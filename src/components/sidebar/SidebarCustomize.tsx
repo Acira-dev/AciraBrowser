@@ -1,12 +1,13 @@
 import { animate } from 'motion/react';
-import { useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent,type ReactNode } from 'react';
-import { Bookmark,BookOpen,Download,History as HistoryGlyph,Minus,Package,PanelRight,PanelTop,Pin,Plus,Star,UserRound,type LucideIcon } from '../AppIcons';
+import { Fragment,useEffect,useLayoutEffect,useMemo,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent,type ReactNode } from 'react';
+import { Bookmark,BookOpen,Download,History as HistoryGlyph,Minus,Package,PanelRight,PanelTop,Pin,Plus,Settings2,Star,UserRound,type LucideIcon } from '../AppIcons';
 import { PreviewIcon } from '../PreviewIcon';
-import { SECTION_NAMES,type SectionLayout } from '../../ui/sidebarSections';
+import { FOOTER_ICONS,FOOTER_ICON_NAMES,toggleFooterIcon,type FooterIconId,SECTION_NAMES,type SectionLayout } from '../../ui/sidebarSections';
 import { arrangeOf,canSit,ghostAt,homeIndex,homeOf,isEdge,locate,moveBlock,placementOf,slotAt,stepBlock,type Arrange,type ArrangeContext,type BlockId,type Measured,type Zone } from '../../ui/customizeModel';
 import { animateSpring,glideBy,motionSpeed,pauseGlide,springNow } from '../../ui/sharedMotion';
 import { motionScale,morphSpring } from '../../ui/splitMotion';
 import { t,translateText } from '../../i18n';
+import { formatShortcut } from '../../ui/platform';
 import './customize.css';
 
 /** Customize sidebar (Beta 14): every section is a collapsed block (icon, name, a small preview of what it holds); drag one to another place, or into the Off tray to turn it off.
@@ -22,6 +23,9 @@ const name=(id:BlockId)=>id==='footer'?t("sidebarcustomize.iconRow"):translateTe
   const chipName=(id:BlockId)=>id==='pinned'?t("sidebarcustomize.pinnedChip"):name(id);   // Off, Pinned tabs also holds pinned folders: its chip says "Pinned"
 const ICONS:Record<BlockId,LucideIcon>={favorites:Star,pinned:Pin,tabs:PanelTop,bookmarks:Bookmark,downloads:Download,history:HistoryGlyph,reading:BookOpen,extensions:Package,sidepanel:PanelRight,footer:UserRound};
 const note=(id:BlockId)=>id==='tabs'?t("sidebarcustomize.tabsNote"):id==='footer'?t("sidebarcustomize.iconRowNote"):undefined;
+/** 14.7: the foot's icons, listed under the Icon row with a switch each (the same minus the blocks have; an icon that is off waits in the Off tray as a chip with the same plus). */
+const FOOT_GLYPHS:Record<FooterIconId,LucideIcon>={bookmarks:Bookmark,downloads:Download,history:HistoryGlyph,settings:Settings2};
+const footName=(id:FooterIconId)=>translateText(FOOTER_ICON_NAMES[id]);
 const THRESHOLD=3,BAND=28;
 const GRIP=[0,1,2,3,4,5].map(at=><i key={at} className="sb-cz-gd"/>);
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t,clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
@@ -52,11 +56,11 @@ export function SidebarCustomize({layout,onChange,onDone,favoritesPlace='top',on
  const [arr,setArr]=useState<Arrange>(base),[live,setLive]=useState<Arrange|null>(null),[drag,setDrag]=useState<Drag|null>(null),[settle,setSettle]=useState<{commit:boolean}|null>(null);
  const shown=live??arr,liveRef=useRef<Arrange|null>(null);liveRef.current=live;
  const press=useRef<{id:BlockId;x:number;y:number;pointer:number;ox:number;oy:number;rect:DOMRect}|null>(null),run=useRef<Run|null>(null),frame=useRef(0),scrolling=useRef(0),pointer=useRef({x:0,y:0});
- const [status,setStatus]=useState('');
+ const [status,setStatus]=useState(''),[footerOff,setFooterOff]=useState<FooterIconId[]>(layout.footerHidden??[]);
  // Written out as it goes (the old Customize's way): the order of the list, what is off, the two edges and where Favorites sit.
  const write=(next:Arrange)=>{
-  const placed=placementOf(next,layout,ctx);
-  if(JSON.stringify(placed)!==JSON.stringify({order:layout.order,hidden:layout.hidden,edges:layout.edges}))onChange(placed);
+  const placed={...placementOf(next,layout,ctx),...(footerOff.length?{footerHidden:footerOff}:{})};
+  if(JSON.stringify(placed)!==JSON.stringify({order:layout.order,hidden:layout.hidden,edges:layout.edges,...(footerOff.length?{footerHidden:footerOff}:{})}))onChange(placed);
   const fav=next.top.includes('favorites')?'top':next.bottom.includes('favorites')?'bottom':null;if(fav&&fav!==favoritesPlace)onFavoritesPlace?.(fav);
  };
 
@@ -225,17 +229,27 @@ export function SidebarCustomize({layout,onChange,onDone,favoritesPlace='top',on
  const turnOn=(id:BlockId)=>{if(drag||settle)return;const to=id==='favorites'?favoritesPlace:homeOf(id);const next=moveBlock(arr,id,to,homeIndex(arr,id,to));if(next!==arr){setArr(next);write(next);}};
  const noteOf=(id:BlockId)=>id==='extensions'&&extensionsPlace!=='sidebar'?t("sidebarcustomize.extensionsInToolbar"):note(id);
  const face=(id:BlockId,room=false)=><><span className="sb-cz-grip" aria-hidden="true">{GRIP}</span><span className="sb-cz-icon"><PreviewIcon icon={ICONS[id]} size={16}/></span><span className="sb-cz-name" title={noteOf(id)?name(id)+". "+noteOf(id):name(id)}><span className="sb-cz-title">{name(id)}</span>{noteOf(id)&&<span className="sb-cz-note">{noteOf(id)}</span>}</span><Preview id={id} previews={previews}/>{room&&canSit(id,'off')&&<i className="sb-cz-off-room" aria-hidden="true"/>}</>;
+const toggleFoot=(icon:FooterIconId)=>{if(drag||settle)return;const next=toggleFooterIcon({...layout,footerHidden:footerOff},icon).footerHidden??[];setFooterOff(next);onChange({...placementOf(arr,layout,ctx),...(next.length?{footerHidden:next}:{})});setStatus(t(next.includes(icon)?"sidebarcustomize.nowOff":"sidebarcustomize.placed",{name:footName(icon)}));};
+ const footRows=()=>FOOTER_ICONS.filter(icon=>!footerOff.includes(icon)).map(icon=>{const Icon=FOOT_GLYPHS[icon];
+  return <div key={'foot:'+icon} className="sb-cz-sub" data-foot-icon={icon} role="listitem" aria-label={footName(icon)}>
+   <span className="sb-cz-icon"><PreviewIcon icon={Icon} size={16}/></span><span className="sb-cz-name"><span className="sb-cz-title">{footName(icon)}</span>{icon==='settings'&&<span className="sb-cz-note">{t("sidebarcustomize.settingsWay",{key:formatShortcut('Ctrl ,')})}</span>}</span>
+   <button type="button" className="sb-cz-off" aria-label={t("sidebarcustomize.turnOffName",{name:footName(icon)})} title={t("sidebarcustomize.turnOff")} onClick={()=>toggleFoot(icon)}><PreviewIcon icon={Minus} size={12}/></button>
+  </div>;});
+ const footChips=()=>footerOff.map(icon=><div key={'chip:'+icon} className="sb-cz-chip" data-foot-chip={icon} role="listitem" aria-label={t("sidebarcustomize.footerIconChip",{name:footName(icon)})}>
+  <span className="sb-cz-chip-icon"><PreviewIcon icon={FOOT_GLYPHS[icon]} size={14}/></span><span className="sb-cz-chip-name">{t("sidebarcustomize.footerIconChip",{name:footName(icon)})}</span>
+  <button type="button" className="sb-cz-chip-on" aria-label={t("sidebarcustomize.turnOnName",{name:footName(icon)})} title={t("sidebarcustomize.turnOn")} onClick={()=>toggleFoot(icon)}><PreviewIcon icon={Plus} size={12}/></button></div>);
  const block=(id:BlockId,zone:Zone):ReactNode=>{
   const gap=drag?.id===id&&drag.lift==='pointer',lifted=drag?.id===id&&drag.lift==='key';
   if(zone==='off')return <div key={id} className="sb-cz-chip" data-block={id} data-gap={gap||undefined} data-lifted={lifted||undefined} tabIndex={0} role="listitem" aria-roledescription="sortable" aria-label={t("sidebarcustomize.chipLabel",{name:chipName(id)})} onKeyDown={event=>keys(event,id)}>
    <span className="sb-cz-chip-icon"><PreviewIcon icon={ICONS[id]} size={14}/></span><span className="sb-cz-chip-name">{chipName(id)}</span>
    <button type="button" className="sb-cz-chip-on" aria-label={t("sidebarcustomize.turnOnName",{name:chipName(id)})} title={t("sidebarcustomize.turnOn")} onClick={()=>turnOn(id)}><PreviewIcon icon={Plus} size={12}/></button></div>;
   const edge=isEdge(id),canOff=canSit(id,'off'),still=!(['top','middle','off','bottom'] as Zone[]).some(z=>z!==zone&&canSit(id,z))&&shown[zone].length<2;   // nowhere to go and no neighbour to swap with (Tabs alone in the list): not draggable, no hand
-  return <div key={id} className="sb-cz-block" data-block={id} data-edge={edge||undefined} data-fixed={!canOff||undefined} data-still={still||undefined} data-gap={gap||undefined} data-lifted={lifted||undefined} tabIndex={0} role="listitem" aria-roledescription="sortable"
+  const node=<div key={id} className="sb-cz-block" data-block={id} data-edge={edge||undefined} data-fixed={!canOff||undefined} data-still={still||undefined} data-gap={gap||undefined} data-lifted={lifted||undefined} tabIndex={0} role="listitem" aria-roledescription="sortable"
    aria-label={noteOf(id)?t("sidebarcustomize.blockLabelNote",{name:name(id),note:noteOf(id)!}):t("sidebarcustomize.blockLabel",{name:name(id)})} onKeyDown={event=>keys(event,id)}>
    {face(id)}
    {canOff&&<button type="button" className="sb-cz-off" aria-label={t("sidebarcustomize.turnOffName",{name:name(id)})} title={t("sidebarcustomize.turnOff")} onClick={()=>turnOff(id)}><PreviewIcon icon={Minus} size={12}/></button>}
   </div>;
+  return id==='footer'?<Fragment key={id}>{node}{footRows()}</Fragment>:node;
  };
  // A place lights softly while the carried block may sit in it (the one the pointer is in a little more); the others stay quiet.
  const aimAt=(z:Zone)=>drag&&canSit(drag.id,z)||undefined,overAt=(z:Zone)=>drag&&zone===z||undefined;
@@ -256,7 +270,8 @@ export function SidebarCustomize({layout,onChange,onDone,favoritesPlace='top',on
     <span className="sb-cz-cap" aria-hidden="true">{t("sidebarcustomize.off")}</span>
     {drag&&!canSit(drag.id,'off')&&<span className="sb-cz-refuse" aria-hidden="true">{t("sidebarcustomize.thisOneStays")}</span>}
     {shown.off.map(id=>block(id,'off'))}
-    {!shown.off.length&&<span className="sb-cz-empty">{drag&&!canSit(drag.id,'off')?t("sidebarcustomize.thisOneStays"):t("sidebarcustomize.offHint")}</span>}
+    {footChips()}
+    {!shown.off.length&&!footerOff.length&&<span className="sb-cz-empty">{drag&&!canSit(drag.id,'off')?t("sidebarcustomize.thisOneStays"):t("sidebarcustomize.offHint")}</span>}
    </div>
    {slot('bottom',t("sidebarcustomize.bottomEdge"))}
   </div>

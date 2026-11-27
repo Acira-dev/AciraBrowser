@@ -163,7 +163,7 @@ export function ProfileSwitcher({
           })}
           {workspaces.length < MAX_WORKSPACES && (
             <button type="button" role="menuitem" className="acira-menu-row" data-profile-workspace-new
-              onClick={() => { close(); setTimeout(() => openWorkspacePopupFromPopup(state, "workspace-edit", { mode: "new" }), 0); }}>
+              onClick={() => openWorkspacePopupFromPopup(state, "workspace-edit", { mode: "new" })}>
               <Plus className="acira-menu-icon" size={16} />
               <span className="acira-menu-title">{t("workspaces.new")}</span>
               <span />

@@ -3,11 +3,12 @@ const tickJudge=()=>new Promise(r=>setImmediate(r));      // the length check of
 // Media controls (desktop/media-controls.cjs): which tabs get a row, and play or pause. The page is a fake WebContents.
 const test=require('node:test');const assert=require('node:assert/strict');const vm=require('node:vm');
 const {EventEmitter}=require('node:events');
-const {createMediaControls,SCRIPTS,PAUSED_KEEP_MS,PLAYING_SCRIPT}=require('../desktop/media-controls.cjs');
+const {createMediaControls,SCRIPTS,PAUSED_KEEP_MS,PLAYING_SCRIPT,PERSON_SCRIPT}=require('../desktop/media-controls.cjs');
 
 function page(frames=1){
- const wc=new EventEmitter(),ran=[];
- const make=index=>({executeJavaScript:(code,gesture)=>{if(code===PLAYING_SCRIPT)return Promise.resolve(0);      // Beta 14.4 (D182): after Chromium's "paused" the page is asked whether an element with sound still plays: the fake page plays nothing
+ const wc=new EventEmitter(),ran=[];wc.person=0;
+ const make=index=>({executeJavaScript:(code,gesture)=>{if(code===PERSON_SCRIPT)return Promise.resolve(index===0?wc.person:0);      // D207: nobody pressed anything unless a test says so
+  if(code===PLAYING_SCRIPT)return Promise.resolve(0);      // Beta 14.4 (D182): after Chromium's "paused" the page is asked whether an element with sound still plays: the fake page plays nothing
   ran.push({frame:index,code,gesture});return Promise.resolve(index===0?1:0);}});
  const all=Array.from({length:frames},(_,i)=>make(i));
  wc.mainFrame={framesInSubtree:all};wc.destroyed=false;wc.isDestroyed=()=>wc.destroyed;wc.ran=ran;
@@ -175,4 +176,28 @@ test('a page with a frame that never answers (an ad) shows the card of its long 
  const wc=new Emitter();wc.mainFrame={framesInSubtree:[{executeJavaScript:()=>new Promise(()=>{})},{executeJavaScript:code=>Promise.resolve(code===PLAYING_SCRIPT?0:code.includes('el.duration')?{n:1,short:0}:1)}]};wc.isDestroyed=()=>false;
  const a=[];createMediaControls().attach('tab-1',wc,p=>a.push(p),{});wc.emit('media-started-playing');wc.emit('audio-state-changed',{audible:true});
  await tickAsync();await tickAsync();assert.deepEqual(a.map(e=>e.media),['playing'],'no waiting on the frame that does not answer');
+});
+
+// D207 (26 Nov): a video the person started plays muted: its card shows at once; a muted video that starts by itself does not; Acira's own tab mute never makes a card go.
+test('D207: a muted video the PERSON started gets its card at once, with the normal look; unmuting changes nothing',async()=>{
+ const m=setup();m.wc.person=1;
+ m.wc.emit('media-started-playing');await tickJudge();await tickJudge();await tickJudge();
+ assert.equal(m.last(),'playing','a click on play, a muted video: the card shows (Chromium reports no sound for a muted element)');assert.equal(typeof m.events.find(e=>e.media==='playing').mediaAt,'number');
+ m.wc.emit('audio-state-changed',{audible:true});assert.equal(m.last(),'playing','unmuted later: nothing changes');
+ const n=setup();n.wc.person=1;n.wc.emit('media-started-playing');await tickJudge();await tickJudge();n.wc.emit('media-paused');await tickJudge();assert.equal(n.last(),'paused','paused: a paused card, as for one with sound');
+});
+test('D207: a muted video that starts BY ITSELF (autoplay feed, muted hero video, an ad) gets no card, as before',async()=>{
+ const m=setup();m.wc.person=0;
+ m.wc.emit('media-started-playing');await tickJudge();await tickJudge();await tickJudge();assert.deepEqual(m.events,[],'no activation at play time: nothing');
+ m.wc.emit('audio-state-changed',{audible:true});assert.equal(m.last(),'playing','it gets one when it becomes audible, as always');
+});
+test('D207: only a muted VIDEO with user activation counts; the script asks the page, in every frame',()=>{
+ const run=(over={},activation=true)=>{const v={tagName:'VIDEO',paused:false,ended:false,muted:true,readyState:4,...over};const ctx=vm.createContext({navigator:{userActivation:{isActive:activation}},document:{querySelectorAll:()=>[v]},window:{}});return vm.runInContext(PERSON_SCRIPT,ctx);};
+ assert.equal(run(),1);assert.equal(run({},false),0,'no click or key');assert.equal(run({loop:true}),0,'a muted loop is decoration, whoever clicked a moment ago');assert.equal(run({paused:true}),0);assert.equal(run({muted:false}),0,'not muted: the ordinary path');assert.equal(run({tagName:'AUDIO'}),0);assert.equal(run({readyState:1}),0);
+ assert.doesNotMatch(PERSON_SCRIPT,/\$\{|require|import\(/);
+});
+test('D207: Acira\'s own tab mute (the speaker button) never makes a card vanish, with or without a person-started video',async()=>{
+ const m=setup();m.wc.emit('media-started-playing');await tickJudge();m.wc.emit('audio-state-changed',{audible:true});assert.equal(m.last(),'playing');
+ m.state.muted=true;m.wc.emit('audio-state-changed',{audible:false});assert.equal(m.last(),'playing','the tab is muted by the person: the card stays, as before');
+ const n=setup();n.wc.person=1;n.wc.emit('media-started-playing');await tickJudge();await tickJudge();await tickJudge();assert.equal(n.last(),'playing');n.state.muted=true;n.wc.emit('audio-state-changed',{audible:false});assert.equal(n.last(),'playing');
 });

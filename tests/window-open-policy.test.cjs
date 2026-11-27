@@ -101,7 +101,7 @@ test('opened views: a page built right after the offer takes the view, and a lat
 });
 
 // ---- routeWindowOpen: the one answer main.cjs carries out ----
-const {routeWindowOpen} = require('../desktop/window-open-policy.cjs');
+const {routeWindowOpen, isPageBlob} = require('../desktop/window-open-policy.cjs');
 const route = (disposition, features = '', ctx = {}, url = 'https://accounts.google.com/AccountChooser') => {
   const answer = routeWindowOpen({url, disposition, features}, ctx);
   return answer.route + (answer.background ? ':background' : '') + (answer.privateTab ? ':private' : '');
@@ -152,6 +152,22 @@ test('route: only web addresses open; about:blank is a pop-up with its opener, a
   assert.equal(route('foreground-tab', 'width=500', {}, 'about:blank'), 'popup');
   for (const url of ['javascript:alert(1)', 'file:///C:/x.txt', 'data:text/html,hi', 'chrome://settings', 'acira://settings', 'intent://x', ''])
     assert.equal(route('foreground-tab', '', {link: true}, url), 'deny', url);
+});
+
+test('route: a website\'s blob: address is a pop-up window, with or without a size; no other blob: opens', () => {
+  const pdf = 'blob:https://portal.example/0b6c1f5e-8a1d-4a53-9f7e-1d2c3b4a5e6f';
+  assert.equal(route('foreground-tab', '', {}, pdf), 'popup');
+  assert.equal(route('new-window', 'width=800,height=600', {}, pdf), 'popup');
+  assert.equal(route('foreground-tab', '', {link: true}, pdf), 'popup', 'a target=_blank link to the PDF');
+  assert.equal(route('background-tab', '', {link: true}, pdf), 'popup');
+  assert.equal(route('new-window', '', {link: true}, pdf), 'popup', 'Shift+click');
+  assert.equal(route('foreground-tab', '', {privateTab: true}, pdf), 'popup:private');
+  assert.equal(route('foreground-tab', '', {}, 'blob:http://127.0.0.1:8080/abc'), 'popup');
+  for (const url of ['blob:null/abc', 'blob:file:///abc', 'blob:chrome-extension://abcdefghijklmnopabcdefghijklmnop/abc', 'blob:acira-browser-ui://ui/abc', 'blob:', 'data:application/pdf;base64,JVBERi0=']) {
+    assert.equal(route('foreground-tab', '', {}, url), 'deny', url);
+    assert.equal(isPageBlob(url), false, url);
+  }
+  assert.equal(isPageBlob(pdf), true);
 });
 
 // ---- 29 Oct: "Acira can't be closed" after a sign-in tab. main.cjs cannot be loaded outside Electron, so the two guards are held by the source;

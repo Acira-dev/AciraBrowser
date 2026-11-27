@@ -721,6 +721,9 @@ function checkCurrent(plan,current){
  }
 }
 
+// Who the feed commit is from. Without it GitHub stamps the signed-in account's own e-mail on the commit (every feed commit up to 14.5 carries it);
+// the project's public commits are Acira-dev's private noreply address only.
+export const FEED_AUTHOR=Object.freeze({name:'Acira-dev',email:'286463772+Acira-dev@users.noreply.github.com'});
 /** Commits the channel documents to feed/ in one commit. Fast-forward only: if somebody else moved main in the meantime this fails and changes nothing.
  *  check(docs) sees the documents as they are in the commit this one builds on, and can stop it. */
 export async function commitFeed({gh,repo:slug,branch=BRANCH,files,message,check,dir='feed'}){
@@ -728,7 +731,7 @@ export async function commitFeed({gh,repo:slug,branch=BRANCH,files,message,check
  if(check){const docs={};for(const file of files)docs[file.file]=await readFeedAt({gh,slug,file:file.file,ref:parent,dir});check(docs);}
  const commit=await ghJson(gh,['api',`repos/${slug}/git/commits/${parent}`]);
  const tree=await ghJson(gh,['api','-X','POST',`repos/${slug}/git/trees`,'--input','-'],{input:JSON.stringify({base_tree:commit.tree.sha,tree:files.map(file=>file.text===null?{path:dir+'/'+file.file,mode:'100644',type:'blob',sha:null}:{path:dir+'/'+file.file,mode:'100644',type:'blob',content:file.text})})});
- const created=await ghJson(gh,['api','-X','POST',`repos/${slug}/git/commits`,'--input','-'],{input:JSON.stringify({message,tree:tree.sha,parents:[parent]})});
+ const created=await ghJson(gh,['api','-X','POST',`repos/${slug}/git/commits`,'--input','-'],{input:JSON.stringify({message,tree:tree.sha,parents:[parent],author:FEED_AUTHOR,committer:FEED_AUTHOR})});
  await gh(['api','-X','PATCH',`repos/${slug}/git/refs/heads/${branch}`,'--input','-'],{input:JSON.stringify({sha:created.sha,force:false})});
  return created.sha;
 }

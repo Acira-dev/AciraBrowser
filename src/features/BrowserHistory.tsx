@@ -7,6 +7,8 @@ import { useSiteIcons } from '../ui/siteIcons';
 import { useT } from '../i18n';
 import { ConfirmAction, LibraryEmpty, LibraryPage, LibrarySection, dayOf, pageHost, useDayWindow, useUndoNotice } from './Library';
 import { cachedFormat } from './libraryModel';
+import { useOtherComputers } from '../runtime/otherTabs';
+import { OtherComputersCards } from './OtherComputersTabs';
 
 const timeFormat = () => cachedFormat('time', { hour: 'numeric', minute: '2-digit' });
 
@@ -26,6 +28,8 @@ export function BrowserHistory({ state, dispatch, onNavigate }: { state: Browser
   const siteIcon = useSiteIcons(state);
   const profileId = state.tabs.find(tab => tab.id === state.activeTabId)?.browserProfileId || state.activeBrowserProfileId;
   const defaultProfileId = state.browserProfiles[0]?.id;
+  // Round 4 (S2): the tabs open on the person's other computers (read-only; empty while sync or the kind is off, and then nothing is drawn). Asked for the window's active profile, as every sync request is.
+  const otherComputers = useOtherComputers(state.activeBrowserProfileId);
   const visits = useMemo(() => state.browsingHistory.filter(item => (item.browserProfileId ?? defaultProfileId) === profileId), [state.browsingHistory, profileId, defaultProfileId]);
   const needle = query.trim().toLowerCase();
   const entries = useMemo(() => needle ? visits.filter(item => `${item.title} ${item.url}`.toLowerCase().includes(needle)) : visits, [visits, needle]);
@@ -70,6 +74,7 @@ export function BrowserHistory({ state, dispatch, onNavigate }: { state: Browser
   return <LibraryPage title={t('history.title')} description={t('history.description')}
     count={visits.length ? `${t('plural.visits', { count: visits.length })} · ${t('plural.sites', { count: sites })}` : undefined}
     search={{ label: t('history.search'), placeholder: t('history.search'), value: query, onChange: setQuery, inputRef: historySearch }} notice={notice} onDismissNotice={dismiss}>
+    {!query && <OtherComputersCards computers={otherComputers} onOpen={url => dispatch({ type: 'tab.new', url })} />}
     {groups.length > 0 ? <div className="lib-days" ref={days}>
       {dayWindow.span.first > 0 && <div aria-hidden="true" style={{ height: dayWindow.offsets[dayWindow.span.first] }} />}
       {groups.slice(dayWindow.span.first, dayWindow.span.last + 1).map((group, at) => <LibrarySection key={group.dayKey} title={group.day} count={group.items.length} day lead={dayWindow.span.first + at === 0} eager

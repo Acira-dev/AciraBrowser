@@ -57,6 +57,9 @@ function decideWindowOpen(details, {link = false, openInFront = false} = {}) {
   return {kind: 'tab', background: false, noopener};
 }
 
+/** A website's own blob: address (blob:https://…): what URL.createObjectURL gives a page. Chromium decides which page may open it. */
+const isPageBlob = url => /^blob:https?:\/\//i.test(String(url ?? ''));
+
 /**
  * What the browser does with one window-open request, as one answer for main.cjs to carry out.
  * ctx: link (the pointer is on this link), privateTab (a private, Tor or secured tab), tor, sameSession (the tab's own page session is the
@@ -64,15 +67,16 @@ function decideWindowOpen(details, {link = false, openInFront = false} = {}) {
  *   'tab'              a new tab, no opener: a link (a link has none to keep), or noopener
  *   'tab-with-opener'  a new tab whose page keeps window.opener and is what window.open() returns (a script's window.open without noopener)
  *   'popup'            a pop-up window, opener kept (size / position / popup=1 features; also a private or Tor tab's script-opened window,
- *                      since a tab of another session cannot be linked to its opener, and about:blank)
+ *                      since a tab of another session cannot be linked to its opener, about:blank, and a website's blob: address, which a
+ *                      tab cannot keep: a portal hands out a PDF it fetched this way)
  *   'window'           a new browser window (Shift+click on a link)
- *   'deny'             anything that is not a web address
+ *   'deny'             anything else that is not a web address
  * background: the tab opens behind the current one. privateTab: carry the opener's privacy to the new tab or window.
  */
 function routeWindowOpen(details, {link = false, privateTab = false, tor = false, sameSession = true, openInFront = false} = {}) {
   const url = String(details?.url ?? '');
   const web = /^https?:\/\//i.test(url);
-  if (!web && url !== 'about:blank') return {route: 'deny', background: false, privateTab};
+  if (!web && url !== 'about:blank' && !isPageBlob(url)) return {route: 'deny', background: false, privateTab};
   const verdict = decideWindowOpen(details, {link, openInFront});
   const privateKind = Boolean(privateTab || tor);
   if (!web) return {route: 'popup', background: false, privateTab};
@@ -131,4 +135,4 @@ function createOpenedViews() {
   };
 }
 
-module.exports = {tokenizeFeatures, readFeatures, decideWindowOpen, routeWindowOpen, createOpenedViews, popupBounds};
+module.exports = {tokenizeFeatures, readFeatures, decideWindowOpen, routeWindowOpen, createOpenedViews, popupBounds, isPageBlob};

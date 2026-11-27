@@ -84,6 +84,8 @@ function createSetupService({
     switch (request.type) {
       case "status":
         exact();
+        // Windows: the person may have chosen the default in Settings a second ago ("Make default", "Check again"), so this answer waits for a fresh one.
+        await defaultBrowser?.refreshDefault?.();
         return {};
       case "move":
         exact(["direction"]);

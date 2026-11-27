@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { HIDE_TIP_EVENT } from '../../ui/tipEvents';
 import { createPortal } from 'react-dom';
 import { placeTooltip,tooltipWidthLimit,type TooltipSide } from '../../ui/tooltipPlacement';
 import '../../styles/transient.css';
@@ -93,6 +94,8 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
       if (el.closest('.acira-sidebar.is-mini:not([data-mini=open])')) return 'quiet';
       // D24: while a row or a folder is carried in the sidebar no tooltip opens (the folder's "double-click to rename" drew over the rows under the pointer).
       if (document.querySelector('.acira-sidebar [data-dragging]')) return 'quiet';
+      // 14.6: while a workspace is carried to a new place in the switcher's grid no tooltip shows ("Home workspace ^3" sat over the profile name in the foot); the press already hid the one that was up, and none opens until the drop.
+      if (document.querySelector('.sb-workspaces[data-reordering]')) return 'quiet';
       const parsed = parseTip(raw);
       // A two-line tip is taller than a toolbar row: beside a button over a website it may find no free spot, and then the
       // title and its keys (one line, which does fit) are better than the system's raw tooltip.
@@ -171,6 +174,7 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
     document.addEventListener('click', click, options);
     document.addEventListener('keydown', key, options);
     window.addEventListener('blur', hide);
+    window.addEventListener(HIDE_TIP_EVENT, hide);
     window.addEventListener('resize', hide);
     window.addEventListener('scroll', hide, options);
     return () => {
@@ -178,7 +182,7 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
       document.removeEventListener('pointerover', over, options); document.removeEventListener('pointerout', out, options);
       document.removeEventListener('focusin', focus, options); document.removeEventListener('focusout', hide, options);
       document.removeEventListener('pointerdown', down, options); document.removeEventListener('click', click, options); document.removeEventListener('keydown', key, options);
-      window.removeEventListener('blur', hide); window.removeEventListener('resize',hide); window.removeEventListener('scroll', hide, options);
+      window.removeEventListener(HIDE_TIP_EVENT, hide); window.removeEventListener('blur', hide); window.removeEventListener('resize',hide); window.removeEventListener('scroll', hide, options);
     };
   }, []);
   return createPortal(<>

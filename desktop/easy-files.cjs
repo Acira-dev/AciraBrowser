@@ -18,16 +18,17 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { siteOf } = require('./upload-folders.cjs');
 
 /** What the pop-up offers (one place to change a number the team may want different). */
 const LIMITS = Object.freeze({
-  screenshots: 24,                 // pictures in the row (the clipboard picture comes first and is not counted)
+  screenshots: 24,                 // pictures in the grid (the clipboard picture comes first and is not counted)
   screenshotDays: 30,              // a screenshot older than this is not "recent"
-  downloads: 3,                    // download rows
-  thumb: 240,                      // thumbnail edge in px (2x of a 112 x 70 tile, 7x of a 32 px row)
+  downloads: 3,                    // downloads: one row of tiles
+  thumb: process.platform === 'darwin' ? 360 : 640,   // the edge a preview is asked for (macOS draws it at the screen's 2x: 720): enough to cover a tile (PREVIEW) even for a wide picture
   thumbMs: 5000,                   // a thumbnail that takes longer than this is given up (and asked for again next time)
-  thumbCache: 160,                 // thumbnails kept in memory (never on disk)
-  firstFrameTiles: 4,              // the pictures on the pop-up's first frame (2.9 tiles show, the next one peeks out): they are waited for, so the pop-up opens with its pictures in place
+  thumbCache: 64,                  // previews kept in memory (never on disk): one pop-up's and a few more
+  firstFrameTiles: 9,              // the pictures in view on the pop-up's first frame (two rows of three and the peeking third): they are waited for, so the pop-up opens with them in place
   firstFrameMs: 300,               // ...but never longer than this: a slow thumbnail fills its tile in afterwards instead of holding the pop-up back
   offerMs: 10 * 60 * 1000,         // a pop-up nobody answers is cancelled after this
   scanFiles: 400,                  // directory entries looked at when looking for screenshots
@@ -35,6 +36,25 @@ const LIMITS = Object.freeze({
 });
 
 const IMAGE = /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif|tiff?)$/i;
+/** A preview covers 112 x 96 at 3x, so the 105 x 96 tile is sharp on a 2x screen even with the interface at 150 %. An opaque one travels as JPEG (a tenth of its PNG), one with
+ *  transparency stays PNG. */
+const PREVIEW = Object.freeze({ w: 336, h: 288, quality: 86 });
+/** macOS's thumbnailer (Electron 45) answers a picture that SAYS it is the size asked for: its getSize, toBitmap, resize and toDataURL are the file squeezed into that square (a window's
+ *  round buttons come out as eggs). Only toPNG() carries the picture in its own shape, so a preview is made again from it. Anywhere else this changes nothing. */
+function ownShape(nativeImage, image) {
+  try { const real = nativeImage.createFromBuffer(image.toPNG()); return real && !real.isEmpty() ? real : image; } catch { return image; }
+}
+function previewURL(image) {
+  const { width, height } = image.getSize(), k = Math.max(PREVIEW.w / width, PREVIEW.h / height);
+  const small = k < 1 ? image.resize({ width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)), quality: 'good' }) : image;
+  try {
+    const pixels = small.toBitmap();                                   // BGRA: every fourth byte is the alpha
+    let opaque = pixels.length > 0;
+    for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) { opaque = false; break; }
+    if (opaque) return 'data:image/jpeg;base64,' + small.toJPEG(PREVIEW.quality).toString('base64');
+  } catch { /* no pixels to read: PNG */ }
+  return small.toDataURL();
+}
 const MIME = Object.freeze({
   png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif', heic: 'image/heic', heif: 'image/heif', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', ico: 'image/x-icon',
   pdf: 'application/pdf', zip: 'application/zip', gz: 'application/gzip', tar: 'application/x-tar', '7z': 'application/x-7z-compressed', rar: 'application/vnd.rar', json: 'application/json', xml: 'application/xml',
@@ -89,6 +109,7 @@ function createEasyFiles(deps) {
   const {
     app, clipboard, nativeImage, dialog, pageDebugger, settings, downloads, emit,
     window = () => null, isPrivate = () => false, env = process.env, now = Date.now, log = () => {}, ownScreenshots = () => [], isOwnScreenshotName = () => false, macScreenshotFolder = null,
+    uploadFolders = () => null,
   } = deps;
   /** macOS lets the person move the screenshots (defaults com.apple.screencapture location): asked in the background, never while a pop-up waits. */
   let macFolder = '';
@@ -111,15 +132,13 @@ function createEasyFiles(deps) {
     const made = (async () => {
       const edge = LIMITS.thumb;
       if (typeof nativeImage.createThumbnailFromPath === 'function') {
-        try { const image = await nativeImage.createThumbnailFromPath(file, { width: edge, height: edge }); if (image && !image.isEmpty()) return image.toDataURL(); } catch { /* no thumbnail for this one: fall through */ }
+        try { const image = await nativeImage.createThumbnailFromPath(file, { width: edge, height: edge }); if (image && !image.isEmpty()) return previewURL(ownShape(nativeImage, image)); } catch { /* no thumbnail for this one: fall through */ }
       }
       if (!IMAGE.test(file) || stat.size > 40 * 1024 * 1024) return null;
       await new Promise(resolve => setImmediate(resolve));
       try {
         const image = nativeImage.createFromBuffer(await fs.promises.readFile(file));
-        if (image.isEmpty()) return null;
-        const { width, height } = image.getSize(), k = Math.min(1, edge / width, edge / height);
-        return (k < 1 ? image.resize({ width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)), quality: 'good' }) : image).toDataURL();
+        return image.isEmpty() ? null : previewURL(image);
       } catch { return null; }
     })();
     // A thumbnailer that never answers (a slow network volume) must not hold every later pop-up for the same file: it is given up after a while and asked again next time.
@@ -191,7 +210,7 @@ function createEasyFiles(deps) {
       const { width, height } = image.getSize();
       items.push({ id: 'clip', section: 'clipboard', name: 'Clipboard', detail: `${width} × ${height}`, bytes: 0, at: now(), picture: true });
       paths.set('clip', { clipboard: image });                           // encoded to a file only if it is picked
-      later.push({ id: 'clip', first: true, make: async () => { const edge = LIMITS.thumb, k = Math.min(1, edge / width, edge / height); return (k < 1 ? image.resize({ width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k)), quality: 'good' }) : image).toDataURL(); } });
+      later.push({ id: 'clip', first: true, make: async () => previewURL(image) });
     }
     const shots = screenshots(accept, { privateWindow, profileId });
     shots.forEach((shot, index) => {
@@ -346,9 +365,21 @@ function createEasyFiles(deps) {
   const setFiles = (p, files) => p.cmd('DOM.setFileInputFiles', { files, backendNodeId: p.backendNodeId });
   const sendCancel = p => p.cmd('Runtime.callFunctionOn', { objectId: p.objectId, functionDeclaration: 'function () { this.dispatchEvent(new Event("cancel", { bubbles: true })); }' }).catch(() => {});
 
+  /** Whose folder memory a request belongs to, read when it is made (a navigation later cannot move it): the website of the top page and the browser profile, or the private session, whose
+   *  folders stay in memory. */
+  function placeOf(w) {
+    try {
+      const secret = Boolean(isPrivate(w) || w.ctx.privacy?.());
+      const profileId = (secret && w.ctx.sessionProfile?.()) || w.ctx.profileId?.() || '';
+      return { profileId, secret, origin: siteOf(w.wc.getURL?.()) };
+    } catch (error) { note('place', error.message); return null; }
+  }
+  const startFolder = place => { try { return (place && uploadFolders()?.folderFor(place)) || ''; } catch (error) { note('folder', error.message); return ''; } };
+  const rememberFolder = (place, file) => { try { if (place && file) uploadFolders()?.remember(place, path.dirname(file)); } catch (error) { note('folder', error.message); } };
+
   async function onChooser(w, params, sessionId) {
     if (api.pending) await dismiss('superseded', { cancelPage: true });
-    const p = { w, sessionId, token: crypto.randomUUID(), backendNodeId: params.backendNodeId, mode: params.mode, cmd: null, objectId: null, multiple: params.mode === 'selectMultiple', accept: '', directory: false, paths: new Map(), settled: false };
+    const p = { w, sessionId, token: crypto.randomUUID(), backendNodeId: params.backendNodeId, mode: params.mode, cmd: null, objectId: null, multiple: params.mode === 'selectMultiple', accept: '', directory: false, paths: new Map(), settled: false, place: placeOf(w) };
     p.cmd = cmdOf(w, sessionId);
     api.pending = p;                                                     // from here a navigation, a closed tab or a newer request can end it
     const alive = () => api.pending === p && !w.dead && !w.wc.isDestroyed();
@@ -435,10 +466,13 @@ function createEasyFiles(deps) {
       // In a test profile the real system window is refused unless the rig says it has put its own stand-in in place (ACIRA_EASY_FILES_DIALOG_OK=1).
       if (testSeam() && env.ACIRA_EASY_FILES_DIALOG_OK !== '1') { await sendCancel(p); note('test-seam: the system window was not opened'); return { ok: true, cancelled: true }; }
       const properties = p.directory ? ['openDirectory'] : ['openFile', ...(p.multiple ? ['multiSelections'] : [])];
-      const parent = window();
-      const chosen = await (parent ? dialog.showOpenDialog(parent, { properties, filters: dialogFilters(p.accept) }) : dialog.showOpenDialog({ properties, filters: dialogFilters(p.accept) }));
+      const parent = window(), start = startFolder(p.place);                // the folder the person last uploaded from on this website (none: the system's own default)
+      const options = { properties, filters: dialogFilters(p.accept), ...(start ? { defaultPath: start } : {}) };
+      const chosen = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
+      const picked = Boolean(chosen && !chosen.canceled && chosen.filePaths?.length);
+      if (picked) rememberFolder(p.place, chosen.filePaths[0]);            // where the person was, even if the page has gone meanwhile
       if (p.w.dead || !p.w.lease || p.w.lease.over) return { ok: true };
-      if (!chosen || chosen.canceled || !chosen.filePaths?.length) { await sendCancel(p); note('browse-cancel'); return { ok: true, cancelled: true }; }
+      if (!picked) { await sendCancel(p); note('browse-cancel'); return { ok: true, cancelled: true }; }
       await setFiles(p, chosen.filePaths); note('browsed', chosen.filePaths.length);
       return { ok: true };
     } finally { api.browsing = false; }

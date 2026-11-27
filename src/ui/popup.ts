@@ -1,3 +1,4 @@
+import {TIMELINE_MAX,timelineHeight} from '../features/history-timeline/timeline';
 import {memberCardLayout} from '../features/memberCard/cardData';
 import { miniRailShown } from '../runtime/miniSidebar';
 import {isTorSupported} from './platform';
@@ -22,7 +23,7 @@ import { TREE_ROW_HEIGHT,allOpenRowCount } from './bookmarkTreeRows';
 import { PANEL_DOWNLOAD_ROWS,PANEL_DOWNLOAD_ROW_HEIGHT,profileDownloads } from './downloadActivity';
 import type { LocaleCode } from '../i18n/locales';
 import { contributorBlockHeight } from '../features/feedback/blockHeight';
-import { easyFilesHeight, EF } from '../features/easyFiles/layout';
+import { easyFilesHeight, easyFilesPlacedHeight, EF } from '../features/easyFiles/layout';
 import { favoriteMenuHeight } from './favoriteMenuHeight';
 
 /** The compact menus have one width per kind (260; the toolbar menu 300), which holds English's longest row (a label and its
@@ -54,7 +55,7 @@ export const localeMenuWidth=(kind:string,locale:LocaleCode=currentLocale())=>ME
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 /** The kinds that open with their left edge at the anchor's x (a menu at the pointer, a panel hung from a row or a chip); the rest right-align to the anchor's right edge (the toolbar's own buttons, at the window's right). */
-const leftAlignedKinds=['tabs','page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','favorite-edit','live-folder','context','split','security','prompt','tor','toolbar-context','workspace-menu','workspace-context','workspace-edit','easy-files','extension-more'];
+const leftAlignedKinds=['tabs','page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','favorite-edit','live-folder','context','split','security','prompt','tor','toolbar-context','history-timeline','workspace-menu','workspace-context','workspace-edit','easy-files','extension-more'];
 /** Whether a popup is opened from a control inside a sidebar standing on the right. The sidebar is then the window's rightmost `sidebarWidth` px (it exists only
  * with the tabs in the sidebar), and a popup opened from it must hang toward the page, on its left, the way a left sidebar's popups hang to their right:
  * the kinds that hang from the anchor's left edge hang from its right edge instead (popupGeometry). Decided from the settings, the anchor and the window's
@@ -77,7 +78,7 @@ export function bookmarksReserve(state:BrowserSnapshot,web:boolean):number{
   return Math.min(bookmarksPopupMax-bookmarksChrome(web),Math.max(1,rows)*TREE_ROW_HEIGHT+8);
 }
 /** The content height a layout carries for a natural height: the clamp popupGeometry applies to estimates and measurements. */
-export const popupContentHeight=(kind:string,natural:number)=>clamp(kind==='palette'?Math.min(natural,paletteMax):kind==='bookmarks'?Math.min(natural,bookmarksPopupMax):natural,compactKinds.has(kind)?36:80,12000);
+export const popupContentHeight=(kind:string,natural:number)=>clamp(kind==='history-timeline'?Math.min(natural,TIMELINE_MAX):kind==='palette'?Math.min(natural,paletteMax):kind==='bookmarks'?Math.min(natural,bookmarksPopupMax):natural,compactKinds.has(kind)?36:80,12000);
 
 /** Recent palette commands live in this origin's storage (shared by the chrome and the overlay). */
 const paletteRecent=()=>{try{const value=JSON.parse(localStorage.getItem('acira-palette-recent')||'[]');return Array.isArray(value)?Math.min(8,value.length):0;}catch{return 0;}};
@@ -147,6 +148,8 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   if(kind==='profile'){const own=state.browserProfiles.find(item=>item.id===state.activeBrowserProfileId),n=own&&!own.private?windowWorkspaces(state).length:0,between=own&&!own.private&&(state.browserProfiles.filter(item=>!item.private).length>=2||profilesAsSpaces(state));/* Open profiles: a divider (9), its name and the segmented control under the profiles (70) */return 81+Math.max(1,state.browserProfiles.length)*44+(own&&!own.private?30:0)+(between?79:0)+(n?9+46+n*30+(n<MAX_WORKSPACES?30:0):0)+(own&&!own.private?contributorBlockHeight():0);}
   // The downloads panel (extensions' panel system): up to five 44px rows (one 32px row says there are none), a divider and the 30px See all downloads row.
   if(kind==='downloads'){const rows=Math.min(PANEL_DOWNLOAD_ROWS,profileDownloads(state,state.activeBrowserProfileId||profileOf(state)).length);return panelChrome+(rows?rows*PANEL_DOWNLOAD_ROW_HEIGHT:32)+9+30;}
+  // The page timeline on Back and Forward: 40 px a stop (features/history-timeline/timeline.ts), scrolling past eleven and a half. The tab's own list is the count main makes its rows from.
+  if(kind==='history-timeline')return timelineHeight(state.tabs.find(item=>item.id===state.activeTabId)?.history?.length??2);
   // Recently closed (R3-39): the header, up to six 52px rows (title and site), a divider and the "Open Rewind" row; measured for the real list.
   if(kind==='recent-closed')return 83+6*52;
   // The Task manager (features/taskManager): the fixed top, the list (a 28px head and 44px rows per workspace that has tabs, a head and 32px rows
@@ -169,10 +172,11 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   // No extensions yet: the empty row and the two ways to add one.
   if(kind==='extensions')return 155;
   // Nine 30px rows on a website; an Acira page has no "Bookmark this page".
-  if(kind==='toolbar-context')return web?392:362; // R3-68: the four Window views (and their two hairlines) replace the two toggles
+  if(kind==='toolbar-context')return web?482:452; // R3-68: the four Window views (and their two hairlines) replace the two toggles. Measured in the app for 14.6 (with its Share row; the old figures were 60 short before that row)
   // Default composition: the twelve optional actions (VPN and Ads and trackers included) and the three built-in controls.
   if(kind==='customize-toolbar')return 696;
   if(kind==='vpn')return 460;
+  if(kind==='share-link')return 292;   // Beta 14.6: the link box, "Share using" and two rows of targets, measured on open (the removed-trackers line adds 20; the QR code takes the grid's place)
   if(kind==='protection')return web?240:120;
   // Site information, its protection facts and controls, and for websites the page actions (Reader, Print, Save, Install).
   // The site panel on a web page: 363 measured (27 Oct, qa/b-popup-heights.mjs), one 32px row more than the 331 it was.
@@ -255,7 +259,7 @@ export function taskManagerHeight(state:BrowserSnapshot,extensions=peekTaskManag
   return 8+100+4+heads*28+tabs.length*44+(extensions?28+extensions*32:0)+52+52;   // (the foot: 44 and a grid step over and under it)
 }
 /** Kinds whose estimate above is measured for the state it is given; a remembered height would only be staler. */
-export const measuredPopupKinds=['easy-files','tabs','workspace-menu','switcher','palette','bookmarks','profile','menu','more-tools','extensions','downloads','toolbar-context','customize-toolbar','security','tab-context','strip-context','split-context','bookmark-edit','find','zoom','dialog','recent-closed','update','whats-new','transfer','feedback','ranks','insider','member-card'];
+export const measuredPopupKinds=['history-timeline','share-link','easy-files','tabs','workspace-menu','switcher','palette','bookmarks','profile','menu','more-tools','extensions','downloads','toolbar-context','customize-toolbar','security','tab-context','strip-context','split-context','bookmark-edit','find','zoom','dialog','recent-closed','update','whats-new','transfer','feedback','ranks','insider','member-card'];
 /** The switcher's "Lock this workspace" row (a workspace other than the first, not locked yet) wraps when its words are longer
  *  than the menu (most languages, and "Windows Hello" on Windows), which no estimate knows: that switcher waits for its measured height. */
 const lockThisRowShown=(state:BrowserSnapshot)=>{const list=windowWorkspaces(state),own=list.find(item=>item.id===state.activeWorkspaceId);return !!own&&list[0]?.id!==own.id&&!own.secured;};
@@ -284,7 +288,7 @@ export function popupGeometry(kind:string,state:BrowserSnapshot,viewport:{width:
   const centeredHere=centered||kind==='dialog';
   // Menu/panel system (round 9): context menus 260 (the toolbar menu 300: its switch rows carry a shortcut), panels 320; the main menu and More tools 340, so the longest label, shortcut and the switch/chevron column
   // (Search tabs and commands, Ctrl+Shift+K) fit untruncated; search panels (tab viewer, palette) and lists keep theirs.
-  const baseWidth=kind==='easy-files'?EF.width:kind==='switcher'?520:kind==='whats-new'?400:kind==='task-manager'?340/* the Acira menu's and More tools' own width: opened from More tools the sheet keeps its box (at 360 it grew for three frames and cut the header's right end) */:kind==='welcome'?Math.max(600,window.innerWidth-24):kind==='ranks'||kind==='insider'||kind==='transfer'||kind==='member-card'?440:kind==='dialog'?(options.dialogWidth??424):kind==='prompt'?(options.dialogWidth??380):kind==='update'?352/* Beta 14: the sample's Update ready prompt is 352 wide */:kind==='feedback'?380:['profile','security','protection','tor','extensions','appearance','downloads','favorite-edit','workspace-edit'].includes(kind)?320:kind==='workspace-menu'?280:kind==='extension-more'?260:kind==='workspace-context'?240:kind==='zoom'?280:kind==='workspace-cover'?480:centeredHere?640:kind==='palette'?640:['context','bookmarks'].includes(kind)?420:kind==='split'?400:kind==='toolbar-context'?300:['page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','bookmark-edit','live-folder'].includes(kind)?260:kind==='menu'?MENU_BASE_WIDTH:kind==='more-tools'?340:kind==='customize-toolbar'?320:kind==='toolbar-overflow'?240:360;
+  const baseWidth=kind==='history-timeline'?320:kind==='easy-files'?EF.width:kind==='switcher'?520:kind==='whats-new'?400:kind==='share-link'?360:kind==='task-manager'?340/* the Acira menu's and More tools' own width: opened from More tools the sheet keeps its box (at 360 it grew for three frames and cut the header's right end) */:kind==='welcome'?Math.max(600,window.innerWidth-24):kind==='ranks'||kind==='insider'||kind==='transfer'||kind==='member-card'?440:kind==='dialog'?(options.dialogWidth??424):kind==='prompt'?(options.dialogWidth??380):kind==='update'?352/* Beta 14: the sample's Update ready prompt is 352 wide */:kind==='feedback'?380:['profile','security','protection','tor','extensions','appearance','downloads','favorite-edit','workspace-edit'].includes(kind)?320:kind==='workspace-menu'?280:kind==='extension-more'?260:kind==='workspace-context'?240:kind==='zoom'?280:kind==='workspace-cover'?480:centeredHere?640:kind==='palette'?640:['context','bookmarks'].includes(kind)?420:kind==='split'?400:kind==='toolbar-context'?300:['page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','bookmark-edit','live-folder'].includes(kind)?260:kind==='menu'?MENU_BASE_WIDTH:kind==='more-tools'?340:kind==='customize-toolbar'?320:kind==='toolbar-overflow'?240:360;
   const desiredWidth=kind==='switcher'&&readCtrlTabShow()==='pictures'?r4Layout(state.tabs.length,viewport).width:Math.max((kind==='page-context'||kind==='bookmark-context')&&options.wide?340:baseWidth,localeMenuWidth(kind));   // Beta 14: a page menu with two-line rows (the image search chooser) is 340
   const width=Math.max(240,Math.min(desiredWidth,viewport.width-24));
   const anchor=source||{x:viewport.width-60,y:48,width:36,height:36};
@@ -297,8 +301,11 @@ export function popupGeometry(kind:string,state:BrowserSnapshot,viewport:{width:
   // Easy Files flips above its button when its WHOLE height does not fit below (the others count at most 280): it is a short, fixed-height list.
   const upwards=kind!=='zoom'&&below<(point||kind==='easy-files'?contentHeight:Math.min(contentHeight,280))&&above>below;
   // The report pop-up is a form: from a button low on the page it slides up over the button rather than being cut off at the window's bottom.
-  const maxHeight=centeredHere?viewport.height-120:kind==='feedback'?viewport.height-48:Math.max(100,upwards?above:below);
-  const height=Math.min(contentHeight,maxHeight,viewport.height-24);
+  // So is the new-workspace and edit-workspace form (14.6): it may take the whole window, so from the switcher, partway down the sidebar, it slides up over it and its Create is never below the form's edge.
+  const maxHeight=centeredHere?viewport.height-120:kind==='feedback'?viewport.height-48:kind==='workspace-edit'?viewport.height-24:Math.max(100,upwards?above:below);
+  const clamped=Math.min(contentHeight,maxHeight,viewport.height-24);
+  // Easy Files takes only a height that holds whole rows of its grid (layout.ts easyFilesFit): never a cut thumbnail. Its content height stays the natural one, so the measure pass leaves it be.
+  const height=kind==='easy-files'?Math.min(clamped,easyFilesPlacedHeight(clamped)):clamped;
   // From a sidebar on the right the left-hung kinds hang from the anchor's right edge, toward the page (popupFromRightSidebar); the right-aligned ones already do.
   const leftAligned=options.align?options.align==='start':leftAlignedKinds.includes(kind)&&!popupFromRightSidebar(state?.settings,anchor,viewport.width);
   // R3-40: the zoom control is a floating island centred over the page, just below the toolbar (never touching it), and grows

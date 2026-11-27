@@ -31,9 +31,10 @@ const pause = (ms, signal) => new Promise((resolve) => {
   signal?.addEventListener('abort', done, { once: true });
 });
 
-function createRelay({ endpoint, fetch: fetchImpl = globalThis.fetch, userAgent = 'Acira', now = () => Date.now(), sleep = pause, backoff = C.BACKOFF, timeouts = {}, patience = {} } = {}) {
-  if (typeof endpoint !== 'string' || !endpoint) throw new TypeError('The relay needs an endpoint.');
-  const base = endpoint.replace(/\/+$/, '');
+function createRelay({ endpoint: endpointSource, fetch: fetchImpl = globalThis.fetch, userAgent = 'Acira', now = () => Date.now(), sleep = pause, backoff = C.BACKOFF, timeouts = {}, patience = {} } = {}) {
+  // the address is a string, or a function asked on every call (the signed address list may move the relay while the app runs)
+  const addressNow = () => String(typeof endpointSource === 'function' ? endpointSource() : endpointSource || '').replace(/\/+$/, '');
+  if ((typeof endpointSource !== 'string' && typeof endpointSource !== 'function') || !addressNow()) throw new TypeError('The relay needs an endpoint.');
   const limits = { call: C.TIMEOUT_CALL, wait: C.TIMEOUT_WAIT, data: C.TIMEOUT_DATA, ...timeouts };
   const waits = { ...PATIENCE, ...patience };
   let offset = 0; // server clock minus this computer's clock, from the last answer
@@ -51,7 +52,7 @@ function createRelay({ endpoint, fetch: fetchImpl = globalThis.fetch, userAgent 
       ...(raw ? { body: raw } : body !== undefined ? { body: JSON.stringify(body) } : {}),
     };
     let response;
-    try { response = await fetchImpl(`${base}?op=${op}${query}`, init); } catch (cause) {
+    try { response = await require('../browser-services/endpoints.cjs').withRefresh('transferRelay', (address) => fetchImpl(`${address.replace(/\/+$/, '')}?op=${op}${query}`, init), { address: addressNow }); } catch (cause) {
       if (signal?.aborted) throw new RelayError('aborted');
       const lost = new RelayError(timeout.aborted && kind === 'data' ? 'slow' : 'offline');
       lost.transient = true;

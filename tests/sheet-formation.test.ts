@@ -41,12 +41,12 @@ test('reduced motion projection has no mist or movement throughout its fade',()=
  for(const frame of layers.mist){assert.equal(frame.opacity,0);assert.equal(frame.transform,'scale(1)');}
 });
 
-test('a cold native sheet never waits for its frost: it condenses on the dense plate and the glass crossfades in',()=>{
+test('D199: a native sheet is not painted while its glass is being taken; a late one opens on the plate and keeps it',()=>{
  const base={native:true,reducedTransparency:false,opaque:false,visible:false};
- assert.equal(popupMaterialProvider({...base,status:'pending'}),'opaque');
+ assert.equal(popupMaterialProvider({...base,status:'pending'}),'pending','not the plate: nothing is drawn until the glass is there');
  assert.equal(popupMaterialProvider({...base,status:'live'}),'live');
  assert.equal(popupMaterialProvider({...base,status:'native'}),'native');
- assert.equal(popupMaterialProvider({...base,status:'pending',visible:true}),'opaque');
+ for(const status of ['pending','live','native'] as const)assert.equal(popupMaterialProvider({...base,status,late:true}),'opaque',`late: the plate for the whole open, even when ${status} comes afterwards`);
  assert.equal(popupMaterialProvider({...base,status:'pending',reducedTransparency:true}),'opaque');
  assert.equal(popupMaterialProvider({...base,status:'pending',native:false}),'css');
 });

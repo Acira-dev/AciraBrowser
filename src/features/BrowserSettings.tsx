@@ -79,6 +79,7 @@ import {
 } from "./settings/registry";
 import { settingsPanels } from "./settings/panels";
 import { useFeedbackView } from "../runtime/feedback";
+import { useAccountView } from "../runtime/account";
 import MemorySaverPanel from "./settings/panels/memory-saver";
 import RewindPanel from "./settings/panels/rewind";
 import { SidePanelSettings } from "./settings/SidePanelSettings";
@@ -106,6 +107,7 @@ const sectionGlyphs: Record<string, AciraGlyphName> = {
   Layout: "layout",
   Sidebar: "sidebar",
   Profiles: "profile",
+  Account: "account",
   Tabs: "tabs",
   "New tab": "empty",
   Search: "search",
@@ -168,7 +170,7 @@ const navSections = (() => {
 })();
 /** The sidebar reads as three groups: who you are, how you browse, and everything else (About last). */
 const navGroups = (() => {
-  const you = ["Profiles", "Appearance", "Layout", "Sidebar", "Tabs", "New tab"], browsing = ["Search", "Privacy", "Protection", "Connection", "Passwords", "Downloads", "Extensions"];
+  const you = ["Profiles", "Account", "Appearance", "Layout", "Sidebar", "Tabs", "New tab"], browsing = ["Search", "Privacy", "Protection", "Connection", "Passwords", "Downloads", "Extensions"];
   const take = (names: string[]) => names.filter((name) => navSections.includes(name));
   const placed = new Set([...you, ...browsing]);
   const rest = navSections.filter((name) => !placed.has(name) && name !== "About");
@@ -187,6 +189,7 @@ const sectionLede: Record<string, string> = {
   Layout: tr("settingslede.layout"),
   Sidebar: tr("settingslede.sidebar"),
   Profiles: tr("settingslede.profiles"),
+  Account: tr("settingslede.account"),
   Tabs: tr("settingslede.tabs"),
   Connection: tr("settingslede.connection"),
   "New tab": tr("settingslede.newTab"),
@@ -307,6 +310,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
   const miniRail = miniRailOn(s, state.windowUi);
   // Beta 14.4: About › Updates › Insider builds is drawn only for a profile it is offered to; search lists it only then.
   const insiderChannel = useFeedbackView('settings').insider.channel.offered;
+  const accountView = useAccountView('settings', state.activeBrowserProfileId), accountAvailable = accountView.available, accountSignedIn = accountView.signedIn, accountComputers = accountView.computers === true, accountSecurity = accountView.security === true;
   /** The settings, the profile's tabs switch and (when the address bar moves) the morph, in one step, so the card, the strip and the sidebar always agree (Appearance › Layout and Tabs share this). */
   const chooseTabLayout = (layout: MiniLayout) => setTabsLayout(state, dispatch, layout === "toolbar" ? "top" : layout);
   const toolbarItems = toolbarVisibilityItems(s, tab).filter(
@@ -351,6 +355,10 @@ export function BrowserSettings({ state, dispatch }: Props) {
       sidebarClosable,
       miniRail,
       insiderChannel,
+      accountAvailable,
+      accountSignedIn,
+      accountComputers,
+      accountSecurity,
     }),
     [
       customColors,
@@ -367,6 +375,10 @@ export function BrowserSettings({ state, dispatch }: Props) {
       miniRail,
       desktopTheme.supported,
       insiderChannel,
+      accountAvailable,
+      accountSignedIn,
+      accountComputers,
+      accountSecurity,
     ],
   );
 
@@ -1375,7 +1387,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
           <nav ref={nav} aria-label={tr("browsersettings.settingsSections")}>
             {navGroups.flatMap(({ title, items }) => [
               <div key={"group-" + title} className="bs-nav-label" role="presentation">{translateText(title)}</div>,
-              ...items.map((label) => (
+              ...items.filter((label) => label !== "Account" || accountAvailable).map((label) => (
               <button
                 key={label}
                 className={section === label ? "selected" : ""}

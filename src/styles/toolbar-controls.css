@@ -389,4 +389,14 @@
 .app.style-acira .browser-shell .address-bar:hover .address-copy,.app.style-acira .browser-shell .address-bar .address-copy:focus-visible{opacity:1;pointer-events:auto}
 .app.style-acira .browser-shell .address-bar .address-copy:hover{background:color-mix(in srgb,currentColor 11%,transparent);color:var(--text,currentColor)}
 .app.style-acira .browser-shell .address-bar:has(.address-field[data-focused=true]) .address-copy{opacity:0;pointer-events:none}
-.app.style-acira .browser-shell .address-bar:is(:hover,:has(.address-copy:focus-visible)):not(:has(.address-field[data-focused=true])):has(.address-copy-slot)>.address-field{-webkit-mask-image:linear-gradient(to left,transparent 0,transparent 26px,#000 40px);mask-image:linear-gradient(to left,transparent 0,transparent 26px,#000 40px)}
+.app.style-acira .browser-shell .address-bar:is(:hover,:has(.address-copy:focus-visible)):not(:has(.address-field[data-focused=true])):has(.address-copy-slot)>.address-field{-webkit-mask-image:linear-gradient(to left,transparent 0,transparent calc(26px + var(--address-reader-room,0px)),#000 calc(40px + var(--address-reader-room,0px)));mask-image:linear-gradient(to left,transparent 0,transparent calc(26px + var(--address-reader-room,0px)),#000 calc(40px + var(--address-reader-room,0px)))}
+/* 14.6 (VAZZ): the Reader button, drawn for an article and while Reader is open (ui/readerButton.ts). It stands at the field's right end in the Copy link
+   button's slot, so it takes no room and nothing is moved by it: at rest the address text fades out under it, as it does under Copy link on hover, and Copy
+   link stands one place further in. The size, the round hover and its timing are the field's other buttons'; on, it is the accent, as a saved star is. */
+.app.style-acira .browser-shell .address-bar .address-reader{position:absolute;right:2px;top:50%;width:22px;height:22px;margin-top:-11px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:none;color:var(--muted);cursor:default;transition:background-color 120ms var(--ease-out,cubic-bezier(.2,0,0,1))}
+.app.style-acira .browser-shell .address-bar .address-reader:hover{background:color-mix(in srgb,currentColor 11%,transparent)}
+.app.style-acira .browser-shell .address-bar .address-reader[aria-pressed=true]{color:var(--accent)}
+.app.style-acira .browser-shell .address-bar .address-field[data-focused=true]~.address-copy-slot .address-reader{opacity:0;pointer-events:none}
+.app.style-acira .browser-shell .address-bar[data-reader]{--address-reader-room:22px}
+.app.style-acira .browser-shell .address-bar[data-reader] .address-copy{right:24px}
+.app.style-acira .browser-shell .address-bar[data-reader=on]>.address-field:not([data-focused=true]){-webkit-mask-image:linear-gradient(to left,transparent 0,transparent 24px,#000 36px);mask-image:linear-gradient(to left,transparent 0,transparent 24px,#000 36px)}

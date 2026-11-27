@@ -21,6 +21,11 @@ const { buildReport, KINDS, CATEGORIES } = require('./feedback-report.cjs');
 const { createFeedbackClient, endpoints: defaultEndpoints } = require('./feedback-client.cjs');
 const { createInsiderService } = require('../insider/insider-service.cjs');
 const { insiderConfig } = require('../insider/insider-config.cjs');
+const { createAccountService } = require('../account/account-service.cjs');
+const { accountConfig } = require('../account/account-config.cjs');
+const { createSyncService } = require('../sync/sync-service.cjs');
+const { syncEnabled } = require('../sync/sync-config.cjs');
+const { electronSyncSend } = require('../sync/sync-client.cjs');
 const { certificateTier } = require('../insider/membership-tier.cjs');
 const { fromB64u, keyPairFromSeed } = require('../insider/acira-signing.cjs');
 
@@ -36,6 +41,11 @@ function createFeedbackService({
   fileSystem = fs, setTimer = setTimeout, clearTimer = clearTimeout, onWarning = () => {},
   /** Beta 14: the Insider programme's settings (insider-config.cjs), where its small files live, and where an event goes (usage-hooks names; nothing personal, never for a private or Tor window). */
   insider: insiderOptions = {}, note = () => {},
+  /** Launch plan, optional accounts (desktop/account/): `config` (account-config.cjs) and its own folder; a test hands both. The account service shares this service's key, Insider certificate, session and transport. */
+  account: accountOptions = {},
+  /** Launch plan, sync (desktop/sync/): `enabled` (a test hands it; else sync-config.cjs decides), `sections` (a function giving the section adapters, built by main over the transfer feature's own pieces: not made until the first round), its own folder,
+   * and `send` (a transport that reads answers of several MB; the account's reads only 64 KB). With sync off nothing in it ever runs. */
+  sync: syncOptions = {},
 }) {
   const keyring = createContributorKeys({ dir: directory, keys, random, now, fileSystem });
   const store = createContributorStore({ dir: directory, fileSystem, warn: onWarning });
@@ -71,9 +81,30 @@ function createFeedbackService({
     ensureProfile: (profileId) => ensureProfile(profileId),
     // Beta 14.5: a member who opens the invites screen or makes a code has joined the invite programme, so their profile asks the server for its record from then on (a friend who joins adds points that it tells
     // about); nothing is asked before that, as for everyone else. The deliberate act is the engagement, as sending a report is.
-    onInvites: (profileId) => { if (certificateTier(certifiedNumber(profileId)) === 'insider' && !store.read(profileId).engaged) store.update(profileId, (current) => { current.engaged = true; return current; }); },
+    onInvites: (profileId) => { if (certificateTier(certifiedNumber(profileId)) !== 'founding' && !store.read(profileId).engaged) store.update(profileId, (current) => { current.engaged = true; return current; }); },
     onActivated: (profileId) => { const certifiedAura = certifiedAuraOf(certifiedNumber(profileId)); store.update(profileId, (current) => { if (!current.aura.played.includes(certifiedAura)) current.aura.played.push(certifiedAura); if (current.aura.pending && current.aura.pending !== 'earlyMember') current.aura.pending = null; return current; }); },
     now, fileSystem, onWarning,
+  });
+  // Launch plan, optional accounts: `account.*` requests (desktop/account/account-service.cjs). It shares this service's rules (an ordinary profile outside a private or Tor window), its transport and proxy check,
+  // the profile's own key (the account-signup call is SIGNED with it and carries the Insider certificate, exactly like the Insider calls) and its Insider certificate. A change to the view is announced
+  // through `emit(profileId, 'account')` like every other one: the interface asks `account.state` again.
+  const accounts = createAccountService({
+    // `accountOptions.keys` is the account's own, stricter protected storage (account/account-storage.cjs: no protection, or on Linux the basic_text / unknown backend, is no account); without it the shared keys are used.
+    directory: accountOptions.directory || path.join(directory, 'account'), keys: accountOptions.keys === undefined ? keys : accountOptions.keys, config: accountOptions.config === undefined ? accountConfig() : accountOptions.config, send: accountOptions.send || send,
+    sign: (profileId, request) => keyring.sign(profileId, { ...request, cert: insider.certificateOf(profileId) }), holdsCertificate: (profileId) => insider.isInsider(profileId),
+    eligible, sessionFor, routed, tell: (profileId) => { try { emit(profileId, 'account'); } catch { /* a closed window */ } }, now, random, fileSystem, onWarning, setTimer, clearTimer,
+    // Round 4 (account security): the two switches are account-config.cjs's own (off in a shipped build); a test may pass its own, and this computer's name and system for "Your computers".
+    ...(accountOptions.computersOn ? { computersOn: accountOptions.computersOn } : {}), ...(accountOptions.securityOn ? { securityOn: accountOptions.securityOn } : {}),
+    ...(accountOptions.deviceName ? { deviceName: accountOptions.deviceName } : {}), ...(accountOptions.platform ? { platform: accountOptions.platform } : {}),
+  });
+  // Launch plan, sync: the engine (desktop/sync/sync-service.cjs). It lives only while the switch is on (sync-config.cjs: shipped OFF; a test profile turns it on with ACIRA_SYNC_ENABLED=1) and accounts hand it a session:
+  // `accounts.sessionFor(profileId)` is the account side's own function (account-service.cjs sessionOf: {url, key, userId, keyCheck, dataKey copy, accessToken()} or null); looked up at each call, so a test may replace it. `sync.*` requests share the path of `account.*`.
+  const syncOn = () => (syncOptions.enabled === undefined ? syncEnabled() : syncOptions.enabled === true);
+  const syncEngine = createSyncService({
+    directory: syncOptions.directory || path.join(directory, 'sync'), enabled: syncOn,
+    accounts: { sessionFor: (profileId) => accounts.sessionFor(profileId), signedIn: (profileId) => accounts.signedIn(profileId), /* Round 4: the account side's cached "two-step sign-in is on" (another piece builds it); a missing function is false */ twoStepOn: (profileId) => (typeof accounts.twoStepOn === 'function' ? accounts.twoStepOn(profileId) === true : false) },
+    sections: () => (typeof syncOptions.sections === 'function' ? syncOptions.sections() : []), send: syncOptions.send || send, profiles, getSession, routeReady, emit: (profileId) => { try { emit(profileId, 'account'); } catch { /* a closed window */ } }, // the sync rows live inside the Account page: its view is asked for again
+    now, random, fileSystem, onWarning, setTimer, clearTimer, applyAtLaunch: syncOptions.applyAtLaunch === true,
   });
   /** The higher of two ranks (either may be null). */
   const higherRank = (a, b) => (model.rankIndex(a) >= model.rankIndex(b) ? a : b);
@@ -357,6 +388,14 @@ function createFeedbackService({
     if (!request || typeof request !== 'object' || Array.isArray(request) || typeof request.type !== 'string') fail('Invalid feedback request.');
     // Automatic enrollment (first Insider build): the profile's first request of this run from an ordinary window asks for its number, quietly and without waiting for it.
     if (!stopped && ctx && eligible(ctx)) void insider.autoEnroll(ctx); // asks nothing unless main allowed it (allowEnroll) and the build has autoEnroll on
+    if (request.type.startsWith('account.')) {
+      const answer = await accounts.handle(request, ctx || {});
+      // Signing out and deleting the account both end this profile's sync: its timer, its switches and its local copies (base files) go with the session; the account's copies on the server are the account's.
+      if ((request.type === 'account.sign-out' || request.type === 'account.delete') && answer && answer.ok === true && typeof request.profileId === 'string') syncEngine.forget(request.profileId);
+      return { account: answer };
+    }
+    // Launch plan, sync: the same path as `account.*`; with sync off every answer is {available: false}, and the profile-id rule (the window's active profile) is the service's.
+    if (request.type.startsWith('sync.')) return { sync: await syncEngine.handle(request, ctx || {}) };
     if (Object.hasOwn(INSIDER_ROUTES, request.type)) return { insider: await handleInsider(INSIDER_ROUTES[request.type], request, ctx || {}) };
     const route = Object.hasOwn(ROUTES, request.type) ? ROUTES[request.type] : null;
     if (!route) fail('Unknown feedback request.');
@@ -376,7 +415,7 @@ function createFeedbackService({
    * Beta 14 + AH rule 9 + AM rule 4: the profile's ID (its key pair) and Insider certificate for the profile copy ("Move or copy this profile to another computer") and, later,
    * any sync. The copy carries the KEY ITSELF, re-encrypted inside its own end-to-end encryption; the operating system's protected file is never copied (it opens only here).
    */
-  const IDENTITY_FORMAT = 'acira-identity', IDENTITY_MAX = 16 * 1024, ENCRYPTED = ['code', 'locked-file'];
+  const IDENTITY_FORMAT = 'acira-identity', IDENTITY_MAX = 16 * 1024, ENCRYPTED = ['code', 'locked-file', 'account' /* round 4: the account's sync package, sealed end to end with the account's data key */], ASIDE_MAX = 4;
   const identity = {
     /**
      * The bytes to put INSIDE the copy's encryption: UTF-8 JSON {format, v:1, key (the 32-byte seed, base64url), publicKey, createdAt, cert|null, recognition}. They hold the private
@@ -436,6 +475,30 @@ function createFeedbackService({
       keyring.remove(profileId); store.remove(profileId); insider.forget(profileId);
       tell(profileId);
     },
+    /**
+     * Round 4, sync (desktop/sync/sections/identity.cjs): what the one-time identity choice shows and needs, no secret: {used, hasCard, points}. `used` = this ID was ever used (it reported or connected something, it has a
+     * certificate, or it has points): a computer whose ID was never used takes the account's silently.
+     */
+    facts(profileId) {
+      const local = store.read(profileId), mine = insider.member(profileId), points = Number.isInteger(local.server?.points) && local.server.points > 0 ? local.server.points : 0;
+      return { used: Boolean(local.engaged) || Boolean(insider.certificateOf(profileId)) || points > 0, hasCard: Boolean(mine), points };
+    },
+    /**
+     * The ID that the person did NOT keep when two were in play is set aside on this computer, never deleted (a later "combine my points" can use it). `bytes` is what export() gives (it holds the private key), so it is
+     * written ONLY wrapped by the operating system's protected storage: without it nothing is written and this throws {code:'storage'}. At most four are kept (the oldest goes). Returns true when it was written.
+     */
+    keepAside(profileId, bytes, meta = {}) {
+      if (!ordinary(profileId)) return false;
+      const protect = accountOptions.keys === undefined ? keys : accountOptions.keys;   // the account's own, stricter protected storage (no Linux basic_text / unknown backend)
+      if (!protect || !protect.available()) throw Object.assign(new Error('Protected storage is not available.'), { code: 'storage' });
+      const file = path.join(directory, 'aside', `${profileId}.json`);
+      let list = [];
+      try { const raw = JSON.parse(fileSystem.readFileSync(file, 'utf8')); if (raw && raw.v === 1 && Array.isArray(raw.items)) list = raw.items.filter((item) => item && typeof item.sealed === 'string'); } catch { /* none yet */ }
+      list.push({ at: now(), points: Number.isInteger(meta.points) ? meta.points : 0, hasCard: meta.hasCard === true, sealed: Buffer.from(protect.wrap(Buffer.from(bytes))).toString('base64') });
+      fileSystem.mkdirSync(path.dirname(file), { recursive: true });
+      require('../atomic-file.cjs').writeFileAtomic(file, JSON.stringify({ v: 1, items: list.slice(-ASIDE_MAX) }), { mode: 0o600, fileSystem });
+      return true;
+    },
     /** What a preview or a proof may see (no secret): {publicKey, insider, number}. */
     peek(profileId) {
       const found = keyring.peek(profileId), mine = insider.member(profileId);
@@ -444,13 +507,13 @@ function createFeedbackService({
   };
 
   const api = {
-    handle, view, available, ensureProfile, refresh, insider, identity,
+    handle, view, available, ensureProfile, refresh, insider, identity, accounts, sync: syncEngine,
     /** A test profile only: which rank emblem the pictures show (null = the dots). Ignored outside a test profile. */
     setEmblem(name) { emblemChosen = name ?? null; },
     /** Every ordinary profile has its key and copy from the Beta 14 update on (nothing is sent). */
     ensureAll() { for (const profile of profiles()) if (!profile.private) { try { ensureProfile(profile.id); } catch (error) { onWarning(`Contributor key: ${error.message}`); } } },
     /** A profile was deleted: its key and its copy go with it. */
-    profileRemoved(profileId) { try { keyring.remove(profileId); store.remove(profileId); insider.forget(profileId); drafts.clear(); } catch (error) { onWarning(`Contributor key: ${error.message}`); } },
+    profileRemoved(profileId) { try { keyring.remove(profileId); store.remove(profileId); insider.forget(profileId); accounts.forget(profileId); syncEngine.forget(profileId); try { fileSystem.rmSync(path.join(directory, 'aside', `${profileId}.json`), { force: true }); } catch { /* none */ } drafts.clear(); } catch (error) { onWarning(`Contributor key: ${error.message}`); } },
     /** Keys and copies whose profile no longer exists (a removal that was cut off) go at start. */
     tidy() { if (!profiles().some((profile) => !profile.private)) return; /* the profile list is not known yet: nothing may be called leftover */ const live = new Set(profiles().filter((profile) => !profile.private).map((profile) => profile.id)); for (const id of new Set([...keyring.list(), ...store.list()])) if (!live.has(id)) { keyring.remove(id); store.remove(id); } insider.tidy(live); },
     /** The aura a profile still owes (its id: 'earlyMember' or 'rank:<rank>'), or null; and that it was shown. */
@@ -490,9 +553,10 @@ function createFeedbackService({
       tickTimer = setTimer(function again() { run(); tickTimer = setTimer(again, TICK); tickTimer.unref?.(); }, TICK);
       launchTimer.unref?.(); tickTimer.unref?.();
       insider.start();
+      syncEngine.start();
     },
     /** A quit has begun: nothing new starts. */
-    stop() { stopped = true; clearTimer(launchTimer); clearTimer(tickTimer); insider.stop(); drafts.clear(); },
+    stop() { stopped = true; clearTimer(launchTimer); clearTimer(tickTimer); insider.stop(); accounts.stop(); syncEngine.stop(); drafts.clear(); },
     get stopped() { return stopped; },
   };
   return api;

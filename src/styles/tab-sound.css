@@ -57,8 +57,6 @@
    optical size (ink 9 x 7.5 against 8 x 8), and takes the x's colour, so it is no larger or heavier than its neighbours. */
 .tab-sound-meter[data-state=muted]>svg{display:block;width:10px;height:10px;margin:-1px}
 .tab-sound-meter[data-state=muted]{width:8px;height:8px}
-:root .app.style-acira .tab-strip-container .browser-tab>.tab-audio>svg{width:12px;height:12px;color:var(--ed-muted)}
-:root .app.style-acira .tab-strip-container .browser-tab>.tab-audio:hover>svg{color:var(--ed-ink)}
 :root .app .tab-strip-container .browser-tab[data-icon-only=true]>.tab-audio{display:none}
 @container (max-width:104px){
 :root .app .tab-strip-container .browser-tab>.tab-audio{display:none}

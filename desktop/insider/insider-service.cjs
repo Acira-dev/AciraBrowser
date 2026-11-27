@@ -54,7 +54,7 @@ function createInsiderService({
   const store = createInsiderStore({ dir: directory, fileSystem, warn: onWarning });
   const keys = loadKeys(config.keys);
   const certText = (profileId) => { try { return store.read(profileId).cert; } catch { return null; } };
-  const client = createInsiderClient({ endpoint: config.endpoint, keys: keyring, certOf: certText, send, ...(wait ? { wait } : {}), ...(random ? { random } : {}) });
+  const client = createInsiderClient({ endpoint: () => config.endpoint, keys: keyring, certOf: certText, send, ...(wait ? { wait } : {}), ...(random ? { random } : {}) });
   const generation = new Map(); // raised when a profile's data is deleted: an answer on its way is ignored
   const claimed = new Map();    // profile id -> window id that holds this run's welcome
   const revealClaimed = new Map(); // profile id -> window id that holds this run's reveal
@@ -101,6 +101,9 @@ function createInsiderService({
   const showsCertified = (profileId) => isInsider(profileId) || lenderOf(profileId) !== null;
   /** Beta 14.5 (reported 25 Nov): the profile whose key makes and lists the invites for this one: its own, else the lending profile's on the same computer (the one that holds the number this profile shows). Never a second number,
    * never a move: the codes are the lender's and so are its invites left. null when neither holds a certificate. */
+  // Beta 14.6: HIDDEN until the Early Members' server part is live (migration 20261126000000_early_invites.sql and the `insider` function that answers a request with no certificate): the function live today answers
+  // such a request `invalid`, so a profile with no pass was offered "Invite someone" and then told a code can't be made. Showing it again is an app change: the last resort here was
+  // `?? (available() && ordinary(profileId) ? profileId : null)` after lenderOf (the profile invites as an Early Member, on its own key, with no certificate).
   const inviterOf = (profileId) => (isInsider(profileId) ? profileId : lenderOf(profileId));
   /** Own member, else the lender's (for the card, the seal and the number only). */
   function shownMember(profileId) { const own = member(profileId); if (own) return own; const from = lenderOf(profileId); return from ? member(from) : null; }
@@ -123,7 +126,7 @@ function createInsiderService({
     const welcome = welcomeOf(ctx.profileId);
     if (!available()) return NONE(welcome);
     const local = store.read(ctx.profileId), mine = member(ctx.profileId), lent = mine ? null : shownMember(ctx.profileId);
-    const inviter = mine || lent ? inviterOf(ctx.profileId) : null;   // the invites of a borrowed profile are its lender's (same computer, same number)
+    const inviter = inviterOf(ctx.profileId);   // the invites of a borrowed profile are its lender's (same computer, same number); one with no pass at all invites as an Early Member, on its own key
     return {
       available: true, insider: Boolean(mine), member: mine || lent, borrowed: Boolean(lent), canInvite: Boolean(inviter), invitesLeft: inviter ? store.read(inviter).invitesLeft : null, invitesOpen: Boolean(inviter) && Boolean(config.invitesOpen) && invitesNow(inviter) === true, invitesAsked: invitesNow(inviter ?? ctx.profileId) !== null,
       channel: { offered: Boolean(mine && config.feed), on: Boolean(mine && config.feed && local.channel !== false) }, // on unless the person turned it off

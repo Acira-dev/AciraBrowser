@@ -34,8 +34,8 @@ export function WorkspaceMenu({ state, dispatch, close, mode }: { state: Browser
   const makeOne = () => spaces ? (close(), openSettings(state, dispatch, { section: 'Profiles', intent: 'add-profile' })) : next(() => openWorkspacePopupFromPopup(state, 'workspace-edit', { mode: 'new' }));
   const subject = mode === 'context' ? list.find(item => target && 'workspaceId' in target && item.id === target.workspaceId) : activeWorkspaceOf(state);
   const profile = state.browserProfiles.find(item => item.id === state.activeBrowserProfileId);
-  // Another popup opens from this one on the next turn, once this one has gone.
-  const next = (run: () => void) => { close(); setTimeout(run, 0); };
+  // The workspace form takes over this menu's own sheet (ui/popupHandover.ts): closing the menu first left frames with no popup at all.
+  const next = (run: () => void) => { run(); };
   const edit = (focus: 'name' | 'icon') => subject && next(() => openWorkspacePopupFromPopup(state, 'workspace-edit', { mode: 'edit', workspaceId: subject.id, focus }));
   const pages = subject ? counts[subject.id]?.pages ?? 0 : 0;
   // R3-38: a locked workspace offers one thing, Unlock: renaming, recolouring and deleting it need it open (a passer-by can't change it), and the

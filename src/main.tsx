@@ -37,6 +37,7 @@ installWindowActive();
 installInputIdle();
 installVideoGlow();
 void import('./features/metrics/reportSettings').then(({installSettingsReport})=>installSettingsReport()).catch(()=>undefined);// Beta 14 (B8): the two settings that live in the interface are told to the usage count (closed values only)
+if(isWindowView)void import('./runtime/syncBridge').then(({installSyncBridge})=>installSyncBridge()).catch(()=>undefined);// Sync (round 4): answers main's asks for the Favorites and the Customize layouts, only the window's own view and only when main asks (never while sync is off)
 performance.mark('acira-render-begin');
 // The last language used is loaded before the first paint (English needs no wait), so nothing flashes in the wrong language.
 void initLocale().catch(()=>undefined).then(()=>{ // Every view (the page, menus and popups in the overlay) follows the language setting on its own.

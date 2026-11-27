@@ -15,13 +15,32 @@
 // arriving page has drawn (a one-pixel capture of it resolves), bounded by HOLD_MAX_MS (a page busy that long on its return): never a blank or half-drawn page area. A press on it during
 // that time ends the wait and goes on to the arriving page.
 const KEEP_WARM = 2, SETTLE_MS = 2000, IDLE_MS = 240000, HOLD_MAX_MS = 1000, CAPTURE_MAX_MS = 3000;
+// D203 (14.6, reported by a member: going back to a split "feels clunky", the panes arrive in steps): a layout that brings in several panes, or takes several away, used to show each arriving
+// view in its own step with no page being left kept on screen (the one-page hold above needs exactly one page on each side), so the panes drew their first frames one after another over a bare
+// page area. begin() names the layout's arriving panes and the pages it leaves: when an arriving pane has been hidden for DRAW_AFTER_MS or more (its frame may be gone: a Mac page that let it go,
+// a Windows page Chromium evicted), every arriving pane is shown UNDER the lowest page being left, each is captured once (a one-pixel capture resolves when it has drawn), and the pages being
+// left go in the same step as the last arrival (bounded by GROUP_HOLD_MAX_MS): one swap, never a frame with a pane missing.
+const DRAW_AFTER_MS = 1500, GROUP_HOLD_MAX_MS = 600;
 
-function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, ms), cancel = id => clearTimeout(id), keepWarm = KEEP_WARM, settleMs = SETTLE_MS, idleMs = IDLE_MS, holdMaxMs = HOLD_MAX_MS,
-  release: letGo, restore, exempt = () => null, capture, outgoing, boundsOf = null, watchPress = null, mark = null, log = null, coverWait = null } = {}) {
+function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, ms), cancel = id => clearTimeout(id), keepWarm = KEEP_WARM, settleMs = SETTLE_MS, idleMs = IDLE_MS, holdMaxMs = HOLD_MAX_MS, groupHoldMaxMs = GROUP_HOLD_MAX_MS, drawAfterMs = DRAW_AFTER_MS,
+  release: letGo, restore, under = null, exempt = () => null, capture, outgoing, boundsOf = null, watchPress = null, mark = null, log = null, coverWait = null } = {}) {
   const hidden = []; // most recently hidden first
   let job = null, disposed = false, sweepTimer = null, busy = false;
   const drop = entry => { const i = hidden.indexOf(entry); if (i >= 0) hidden.splice(i, 1); };
   const cold = entry => !!entry?.framesReleased;
+  /** The layout being applied (begin ... end): which views arrive, which pages it leaves, and the lowest of those (what the arrivals go under). Null when the layout is an ordinary one. */
+  let group = null;
+  const needsDraw = entry => cold(entry) || !entry.everShown || (!!entry.hiddenAt && now() - entry.hiddenAt >= drawAfterMs);
+  function begin(spec) {
+    group = null;
+    if (disposed || !spec || !spec.cover || !under) return;
+    const arriving = (spec.arriving || []).filter(entry => entry && entry !== spec.cover), leaving = spec.leaving || [];
+    if (!arriving.length || !leaving.length || (arriving.length < 2 && leaving.length < 2)) return;
+    if (!arriving.some(needsDraw)) return;
+    group = { arriving: new Set(arriving), leaving: new Set(leaving), cover: spec.cover };
+  }
+  /** The pass is over: a group hold waits for the arrivals that were really shown (a pane the layout then left hidden is not waited for). */
+  function end() { group = null; const j = job; if (j?.targets) { j.expected = j.targets.size; if (j.drawn >= j.expected) stopHold('drawn'); } }
   function schedule(ms) { if (disposed) return; if (sweepTimer) cancel(sweepTimer); sweepTimer = later(sweep, ms); sweepTimer?.unref?.(); }
   /** Let go of the frame of one hidden page past the warm ones (or of any page hidden for idleMs) whose time has come; the next pass follows it. */
   function sweep() {
@@ -60,8 +79,9 @@ function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, m
    * on screen, the arriving page goes under it and the change that hides the other waits until the arriving page has drawn. */
   function flip(entry, run, showing, id) {
     if (disposed) { run(); return; }
+    if (group && showing && group.arriving.has(entry)) { joinGroup(entry, run, id); return; }
     if (job) {
-      if (!showing && entry !== job.target) { job.queued.set(entry, () => { run(); noteHidden(entry); }); return; }
+      if (!showing && entry !== job.target && !job.targets?.has(entry)) { job.queued.set(entry, () => { run(); noteHidden(entry); }); return; }
       stopHold(showing ? 'another page shown' : 'the arriving page hidden');
     }
     if (showing && cold(entry)) {
@@ -94,10 +114,32 @@ function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, m
     run();
     if (showing) noteShown(entry); else noteHidden(entry);
   }
-  function relayout() { if (job && boundsOf && job.bounds !== JSON.stringify(boundsOf(job.target))) stopHold('layout'); }
-  function forget(entry) { drop(entry); entry.framesReleased = false; if (job && (job.target === entry || job.queued.has(entry))) stopHold('closed'); }
+  /** An arriving pane of a group layout: shown under the lowest page being left, captured once; the hold ends when every arrival has drawn (or after groupHoldMaxMs, or a press, or a layout that moved a pane). */
+  function joinGroup(entry, run, id) {
+    let j = job && job.targets ? job : null;
+    if (!j) {
+      if (job) stopHold('another page shown');
+      j = job = { target: entry, targets: new Set(), boundsOf: new Map(), drawn: 0, expected: group.arriving.size, other: group.cover, id, at: now(), queued: new Map(), timer: null, unwatch: null };
+      try { j.unwatch = watchPress ? watchPress(group.cover, entry, () => { if (job === j) stopHold('press'); }) : null; } catch { j.unwatch = null; }
+      const mine = j;
+      j.timer = later(() => { if (job === mine) stopHold('time'); }, groupHoldMaxMs);
+      log?.('frames group hold', id, group.arriving.size + ' arriving, ' + group.leaving.size + ' leaving');
+    }
+    try { under(entry, group.cover); } catch { /* the window is closing */ }
+    entry.framesReleased = false;
+    run(); noteShown(entry);
+    j.targets.add(entry); if (boundsOf) j.boundsOf.set(entry, JSON.stringify(boundsOf(entry)));
+    const settle = () => { if (job !== j) return; if (++j.drawn >= j.expected) stopHold('drawn'); };
+    if (capture) Promise.resolve().then(() => capture(entry)).then(settle, settle); else settle();
+  }
+  function relayout() {
+    if (!job || !boundsOf) return;
+    if (job.targets) { for (const [entry, key] of job.boundsOf) if (key !== JSON.stringify(boundsOf(entry))) { stopHold('layout'); return; } return; }
+    if (job.bounds !== JSON.stringify(boundsOf(job.target))) stopHold('layout');
+  }
+  function forget(entry) { drop(entry); entry.framesReleased = false; if (job && (job.target === entry || job.targets?.has(entry) || job.queued.has(entry))) stopHold('closed'); }
   function dispose() { disposed = true; stopHold('dispose'); if (sweepTimer) cancel(sweepTimer); hidden.length = 0; }
-  return { flip, cold, sweep, relayout, forget, dispose, get holding() { return !!job; }, get order() { return [...hidden]; } };
+  return { flip, cold, sweep, relayout, forget, dispose, begin, end, get holding() { return !!job; }, get order() { return [...hidden]; } };
 }
 
 /** The Electron side of letting a hidden page view's frame go (Mac): a one-pixel capture with `stayHidden` (the page stays hidden and sees nothing),
@@ -112,4 +154,4 @@ async function letGoOfFrame({ parent, view }) {
   parent.removeChildView(view);
   return true;
 }
-module.exports = { createPageFrames, letGoOfFrame, KEEP_WARM, SETTLE_MS, IDLE_MS, HOLD_MAX_MS, CAPTURE_MAX_MS };
+module.exports = { createPageFrames, letGoOfFrame, KEEP_WARM, SETTLE_MS, IDLE_MS, HOLD_MAX_MS, CAPTURE_MAX_MS, DRAW_AFTER_MS, GROUP_HOLD_MAX_MS };

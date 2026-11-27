@@ -11,7 +11,7 @@ import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
-import {parseArguments,planUpdate,planFeedChange,publishPlan,commitFeed,verifyDownload,downloadSmall,inspectWindowsInstaller,standInTransport,haltEffects,main} from '../scripts/publish-update.mjs';
+import {parseArguments,planUpdate,planFeedChange,publishPlan,commitFeed,FEED_AUTHOR,verifyDownload,downloadSmall,inspectWindowsInstaller,standInTransport,haltEffects,main} from '../scripts/publish-update.mjs';
 import {createStandIn,serveStandIn} from '../qa/publish-stand-in.mjs';
 const require=createRequire(import.meta.url),U=require('../packaging/update-publish.cjs');
 const REPO='Acira-dev/AciraBrowserUpdates',COMMIT='b62c4715130a8f17182dced8e94e7fc56425c4c7',VERSION='0.1.0-beta.7';
@@ -372,7 +372,7 @@ test('resuming: running again reuses a release that is already there and uploads
 });
 test('commitFeed builds one fast-forward commit on main from the current head, and a check can stop it on what that head holds',async()=>{
  const github=fakeGitHub();const sha=await commitFeed({gh:github.gh,repo:REPO,files:[{file:'beta-mac.yml',text:'{"version":"1"}\n'}],message:'m'});
- assert.equal(sha,'commit1');assert.equal(github.state.pendingTree.base_tree,'tree-of-head0');assert.equal(github.state.commitBody.parents[0],'head0');assert.equal(github.state.feed['beta-mac.yml'],'{"version":"1"}\n');
+ assert.equal(sha,'commit1');assert.equal(github.state.pendingTree.base_tree,'tree-of-head0');assert.equal(github.state.commitBody.parents[0],'head0');assert.deepEqual([github.state.commitBody.author,github.state.commitBody.committer],[FEED_AUTHOR,FEED_AUTHOR],'the feed commit names Acira-dev\'s noreply address, never the account\'s own e-mail');assert.equal(github.state.feed['beta-mac.yml'],'{"version":"1"}\n');
  const seen=[];await assert.rejects(commitFeed({gh:github.gh,repo:REPO,files:[{file:'beta-mac.yml',text:'{"version":"2"}\n'}],message:'m',check:docs=>{seen.push(docs);throw Error('stop');}}),/stop/);
  assert.deepEqual(seen,[{'beta-mac.yml':{version:'1'}}]);assert.equal(github.state.feed['beta-mac.yml'],'{"version":"1"}\n');
 });

@@ -16,6 +16,17 @@ export function homeRect(tab: MorphRect, area: { width: number; height: number }
   return { x: Math.round(Math.max(0, Math.min(area.width - width, tab.x))), y: Math.round(Math.max(0, Math.min(area.height - height, tab.y))), width: Math.round(width), height: Math.round(height) };
 }
 
+const sameMembers = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id));
+/** D203 (reported 26 Nov, also by a member: going back to a split is "clunky"): the panes now on screen are a split that already existed, brought back by choosing a tab or the split itself. That is a switch, not a change of the
+ *  split: nothing morphs (the page seen alone was drawn as a picture growing and shrinking from full width, then snapped); the panes are laid out at their final places and shown in one step. */
+export const restoresSavedSplit = (before: readonly string[], after: readonly string[], saved: readonly { tabIds: readonly string[] }[]) =>
+  after.length > 1 && !sameMembers(before, after) && saved.some(group => sameMembers(group.tabIds, after));
+/** D203: a page that stays is shown by its picture while the boxes glide, so the picture must be of the page at the size of the box it starts from. A picture taken at another size (the half-width one of the last time the split was
+ *  shown, for a page now seen alone) would be drawn zoomed to cover the box (x2), and a page with no picture would be a bare tile: neither is shown, the change is a cut. */
+export function stillsFit(staying: readonly string[], boxes: readonly PaneBox[], takenAt: ReadonlyMap<string, { width: number; height: number }>) {
+  return staying.every(id => { const box = boxes.find(item => item.tabId === id), size = takenAt.get(id); return Boolean(box && size && Math.abs(size.width - box.width) <= Math.max(4, box.width * .04) && Math.abs(size.height - box.height) <= Math.max(4, box.height * .04)); });
+}
+
 /** A morph is worth running when the panes on screen change and at least one page is on screen both before and after
  *  (the page that stays is what the eye follows): a tab opening in a split with the page you were on, Unsplit, a pane
  *  swap, a layout change. Closing a pane or Unsplit is not one (D191: the page that stays is live at once). Switching to an unrelated tab is not one. */

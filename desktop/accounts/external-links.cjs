@@ -7,16 +7,19 @@ function parseExternalURLs(argv) {
   const found = [],
     seen = new Set();
   for (const argument of argv) {
+    if (typeof argument !== "string" || argument.length > 8192) continue;
+    // Some apps hand a link over with a plain space in it (a path, a search, a #section) or behind it; it used to be dropped without a word. new URL
+    // below writes it as %20. A space before the part that names the site has ended is still not one link, and no other control character passes.
+    const link = argument.replace(/ +$/, "");
     if (
-      typeof argument !== "string" ||
-      argument.length > 8192 ||
-      /[\u0000-\u0020\u007f]/.test(argument) ||
-      !/^https?:\/\//i.test(argument)
+      /[\u0000-\u001f\u007f]/.test(link) ||
+      !/^https?:\/\//i.test(link) ||
+      (link.includes(" ") && !/^https?:\/\/[^/?#\\ ]+[/?#\\]/i.test(link))
     )
       continue;
     let parsed;
     try {
-      parsed = new URL(argument);
+      parsed = new URL(link);
     } catch {
       continue;
     }

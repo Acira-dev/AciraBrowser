@@ -47,6 +47,8 @@ function between(hostname, entry) {
 /** `fetchText(url, session)` -> the answer's text, or throws on any failure (status other than 200, too large, timeout). */
 function createSiteAllowlist({ cachePath, endpoint = '', fileUrl = '', fetchText = electronFetchText, io = fs, now = Date.now }) {
   const file = path.join(cachePath, FILE);
+  // the fallback address is a string or a function asked on every use (the signed address list may move the service while the app runs)
+  const endpointNow = () => (typeof endpoint === 'function' ? endpoint() : endpoint);
   let hosts = new Set(), updated = null, loaded = false, refreshing = null, lastError = null, source = null;
   function load() {
     if (loaded) return; loaded = true;
@@ -59,14 +61,14 @@ function createSiteAllowlist({ cachePath, endpoint = '', fileUrl = '', fetchText
   function allows(hostname) { if (!hosts.size) return false; const labels = String(hostname).toLowerCase().split('.'); for (let i = 0; i < labels.length - 1; i++) if (hosts.has(labels.slice(i).join('.'))) return true; return false; }
   async function refresh(session) {
     load();
-    if (!endpoint && !fileUrl) return status();
+    if (!endpointNow() && !fileUrl) return status();
     if (!refreshing) refreshing = (async () => {
       try {
         let text, from = 'file';
         if (fileUrl) {
-          try { text = await fetchText(fileUrl, session); } catch (error) { if (!(endpoint && isMissing(error))) throw error; from = 'endpoint'; }
+          try { text = await fetchText(fileUrl, session); } catch (error) { if (!(endpointNow() && isMissing(error))) throw error; from = 'endpoint'; }
         } else from = 'endpoint';
-        if (from === 'endpoint') text = await fetchText(endpoint, session);
+        if (from === 'endpoint') text = await require('./endpoints.cjs').withRefresh('siteAllowlist', (address) => fetchText(address, session), { address: endpointNow });
         const next = parseAllowlist(text);
         hosts = next; updated = now(); lastError = null; source = from;
         try { io.mkdirSync(cachePath, { recursive: true }); const tmp = file + '.' + randomUUID().slice(0, 8); io.writeFileSync(tmp, JSON.stringify({ hosts: [...hosts].sort(), updated })); io.renameSync(tmp, file); } catch { /* A read-only profile keeps it in memory. */ }
@@ -76,7 +78,7 @@ function createSiteAllowlist({ cachePath, endpoint = '', fileUrl = '', fetchText
     return status();
   }
   /** Fetches when there is no copy or it is a day old; called on the threat lists' schedule (never from a private or Tor session). */
-  async function maybeRefresh(session) { load(); if ((endpoint || fileUrl) && (updated === null || now() - updated >= PERIOD)) return refresh(session); return status(); }
+  async function maybeRefresh(session) { load(); if ((endpointNow() || fileUrl) && (updated === null || now() - updated >= PERIOD)) return refresh(session); return status(); }
   function status() { return { entries: hosts.size, updated, lastError, source }; }
   return { load, covers, allows, refresh, maybeRefresh, status };
 }

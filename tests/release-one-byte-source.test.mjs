@@ -126,6 +126,19 @@ test('the release bundle is plain ASCII and smaller for it', async () => {
     // 14.5 (25 Nov 2026): the five 14.5 branches together (battery: request memo and edge-poller sleep; extension questions bounded; invite links and points
     // with their words in 13 catalogs; the popup hand-shake bound; D187's caption strip) take the line in this worktree to 10,279,031 bytes, 2,987 over 9.80 MiB.
     // Raised to 9.90 MiB (10,380,902): about 100 KB left. Still catches 12.4 MB.
-    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 9.90 * 1024 * 1024, 'the catalogs of the other languages are packed (the bundle was 12.4 MB)');
+    // Launch plan, sync engine (26 Nov 2026): desktop/sync/ (the service, the client, the seal, the merge, the section adapters and their window host; about 78 KB of code and 20 KB of comments, shipped OFF) takes the bundle
+    // in this worktree from 10,345,139 bytes (the accounts line, 35,763 under 9.90 MiB) to 10,428,922, 48,020 over. Raised to 10.00 MiB (10,485,760): about 56 KB left. Still catches 12.4 MB.
+    // Accounts round 3 and sync joined (launch-sync, 26 Nov 2026): measured in this worktree the joined bundle is 10,433,365 bytes, 52,395 under 10.00 MiB and 52,463 over 9.90 MiB, so the 10.00 MiB raise stays. Of it,
+    // desktop/account/ is 57,289 bytes and desktop/sync/ is 80,772 bytes (esbuild's bytesInOutput per input; both ship OFF). Still catches 12.4 MB.
+    // Round 4 S1 (26 Nov 2026): saved-passwords, history, sign-back-in list and identity kinds (four adapters, the engine's days and identity rounds, the vault's sync calls, the identity module's facts and keep-aside, about 94 KB with
+    // their comments; all shipped OFF) take the bundle in this worktree from 10,433,365 bytes to 10,527,152 (the 13 x 25 new words are in the catalogs, not in this file), 41,392 over 10.00 MiB. Raised to 10.10 MiB (10,590,617): about 63 KB left. Still catches 12.4 MB.
+    // Cloud 2 (26 Nov 2026): the four round 4 pieces joined (S1 passwords, history, sign-back-in list, identity; S2 favorites, customize, tabs; P3 your computers, two-step, recovery key; P4 the move: functions,
+    // migrations and the copy script live outside the bundle, only the address list is in it); all shipped OFF. Measured in this worktree (esbuild, the same plugins as this test), the base 7079f756e is 10,476,745
+    // bytes; S1 alone 10,527,152 (+50,407), S2 alone 10,507,704 (+30,959), P3 alone 10,543,694 (+66,949), P4 alone 10,477,436 (+691). Joined: 10,625,826 bytes (desktop/account/ 102,734 of it, desktop/sync/ 142,184),
+    // 35,209 over 10.10 MiB. Set once to 10.1875 MiB (10,682,368, the smallest step of 64 KiB that holds the joined bundle plus 16 KB): 56,542 bytes left. Still catches 12.4 MB.
+    // 14.6 (26 Nov 2026): the day's main-process work (the Share card, the page timeline, Easy Files' last folder per site, the popup glass hand-shake (D199),
+    // the mute rework, the side panel content) takes the line fd90dcb38 in this worktree to 10,693,056 bytes, 10,688 over 10.1875 MiB. Raised one 64 KiB step to
+    // 10.25 MiB (10,747,904): 54,848 bytes left. Still catches 12.4 MB.
+    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 10.25 * 1024 * 1024, 'the catalogs of the other languages are packed (the bundle was 12.4 MB)');
   } finally { await fs.rm(output, {recursive: true, force: true}); }
 });

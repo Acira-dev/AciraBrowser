@@ -341,11 +341,14 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       // A fullscreen window is the only thing its display shows: another app holding the keyboard (the other monitor, Spotlight, a notification) must not stop
       // its edges, or the sidebar "would not reveal" until a click gave the window the keyboard back. `live()` is main's word for that (the window's Space is showing).
       const state = item.state, effective = view(state), focused = !!win.isFocused?.() || !!item.live?.(), peek = item.peek?.() || null;
-      // Battery: a window nobody can see (minimised, hidden, or covered / on another Space: `item.unseen()`, the interface's own page visibility) and that does not hold the
-      // keyboard can reveal nothing: no pointer can reach it. While nothing of it is showing it costs no look at all; when no window needs a look the poller sleeps (no timer)
-      // and main wakes it (`wake()`) when a window is shown, restored, focused or seen again. A window that can be seen is looked at exactly as before.
+      // Battery (b144): a window nobody can see (minimised or hidden) and that does not hold the keyboard can reveal nothing: no pointer can reach it. While nothing of it is
+      // showing it costs no look at all; when no window needs a look the poller sleeps (no timer) and main wakes it (`wake()`) when a window is shown, restored or focused.
+      // D198 (24 Nov, seen on a Mac): this used to skip a window whose INTERFACE page reads as hidden too (the interface's own page visibility, which main kept as `unseen`). In Seamless the
+      // page view covers the whole window, so the interface reads as hidden while the window is plainly on screen: after one click in another app the poller slept and
+      // nothing woke it, so the sidebar and the top bar never revealed. The interface's page visibility says nothing a pointer could use, so it no longer skips a window; only a
+      // minimised or hidden one does (a window covered by another app is looked at, as before 14.4: the saving is the minimised / hidden / no-window cases).
       if (!focused && !entry.edge.active() && !entry.last.top && !entry.last.side && !entry.last.pinned.top && !entry.last.pinned.side && !entry.notchShown && !entry.cornerShown
-        && (!!win.isMinimized?.() || win.isVisible?.() === false || !!item.unseen?.())) continue;
+        && (!!win.isMinimized?.() || win.isVisible?.() === false)) continue;
       needy.add(item);
       // Windows, Sidebar mode: the caption buttons' notch shows while the pointer is along the top (caption-notch.cjs; its own controller, the same rules as Seamless's top edge).
       // Nothing is sent to the interface: `item.notchShown(shown)` is main's caption overlay going visible or transparent.

@@ -61,6 +61,17 @@ if(/^https?:/.test(location.href)){
         for(const action of Object.keys(defaults)){delete defaults[action];if(ms&&typeof setHandler==='function'&&typeof note.handlers[action]!=='function'){try{setHandler.call(ms,action,null);}catch(error){}}}
       };
       try{Object.defineProperty(note,'pipDefaults',{value:give});}catch(error){}
+      // 14.6: notes when the PAGE closes its own small window (desktop/auto-pip.cjs, VIDEO_STATE_SCRIPT). Kept short: this text is held by every frame.
+      try{
+        const owner=window.Document&&window.Document.prototype,exit=owner&&owner.exitPictureInPicture;
+        if(typeof exit==='function'){
+          const wrapper={exitPictureInPicture(){try{if(this.pictureInPictureElement)note.exitAt=Date.now();}catch(error){/* the exit itself goes on */}return exit.apply(this,arguments);}}.exitPictureInPicture;
+          Object.defineProperty(wrapper,'toString',{value:function toString(){return 'function exitPictureInPicture() { [native code] }';},configurable:true,writable:true});
+          Object.defineProperty(owner,'exitPictureInPicture',{value:wrapper,configurable:true,writable:true,enumerable:true});
+          document.addEventListener('emptied',function(event){try{if(event&&event.target&&event.target===document.pictureInPictureElement)note.emptiedAt=Date.now();}catch(error){}},true);
+          Object.defineProperty(note,'watchesExit',{value:true});
+        }
+      }catch(error){/* then no exit of this frame is taken for a press */}
       try{
         document.addEventListener('enterpictureinpicture',function(event){give(event&&event.target);},true);
         document.addEventListener('leavepictureinpicture',function(){take();},true);

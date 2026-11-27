@@ -6,7 +6,7 @@ import type { BrowserAction, TabSession } from '../../runtime/types';
 import { t } from '../../i18n';
 import { mediaToggle } from '../../ui/mediaRows';
 import { closedPanel, createVolumeSender, keyLevel, levelAt, muteToggle, rememberLevel, rememberedLevel, shownLevel, stepPanel, volumeChange, volumeGlyph, wheelLevel, type VolumeChange, type VolumeInput, type VolumePanel } from '../../ui/mediaVolume';
-import { clock, dotsShown, glowColors, pipState, positionNow, seekAt, seekRatio, trackText, type PlayerInfo } from '../../ui/nowPlaying';
+import { clock, glowColors, soundLookOf, pipState, positionNow, seekAt, seekRatio, trackText, type PlayerInfo } from '../../ui/nowPlaying';
 import { heightCurve, landed } from '../../ui/nowPlayingMotion';
 import { paletteFromColor, samplePalette } from '../../ui/nowPlayingPalette';
 import { isMac } from '../../ui/platform';
@@ -16,7 +16,7 @@ import { shortcutFor, useShortcutKeys } from '../../ui/shortcutKeys';
 import { useAura } from '../../ui/useAura';
 import { useMediaInfo } from '../../ui/useMediaInfo';
 import { noteUse } from '../../features/metrics/noteUse';
-import { DotMatrix } from '../DotMatrix';
+import { SoundToggle } from '../SoundToggle';
 import { SiteIdentityIcon } from '../SiteIdentityIcon';
 import { Line, PlayPause, Speaker } from './NowPlayingIcons';
 import { useWindowInactive } from '../../ui/windowActive';
@@ -242,7 +242,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   const palettes = auraColors, fallback = 'var(--np-fallback)';
   const style = { '--np-c1': palettes[0] ?? fallback, '--np-c2': palettes[1] ?? fallback, '--np-c3': palettes[2] ?? fallback, '--np-c4': palettes[3] ?? fallback, '--np-pos': scrub !== null ? (duration ? scrub / duration : 0) : barRatio, '--np-vol': value, '--np-k': pace() || 1 } as CSSProperties;
   const percent = Math.round(value * 100), glyph = volumeGlyph(value, value <= 0), volumeName = `${t('sidebarmedia.volume')}: ${text.title}`;
-  const dots = dotsShown(tab, info);
+  const look = soundLookOf(tab, info, value);
   const goLabel = `${t('rewindpage.goToTab')}: ${text.title}`;
   const go = () => onGo();
   const seekValue = t('nowplaying.seekValue', { elapsed: clock(position), total: clock(duration) });
@@ -280,7 +280,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
         </button>
         {/* The right end: the ONE dot matrix, only while audio is really playing (A10); it fades out with a small blur when paused and keeps its box. A compact card under the pointer offers play / pause in its place. */}
         <span className="np-right">
-          <span className="np-dots" data-on={dots || undefined} aria-hidden="true"><DotMatrix preset={dots ? 'audio' : 'off'} rows={4} cols={5} snap tone="ink" reducedMotion={calm}/></span>
+          <span className="np-dots" data-on={look || undefined} aria-hidden="true"><SoundToggle variant="card" sound={look ?? 'playing'} reducedMotion={calm}/></span>
           <button type="button" className="np-btn np-play np-hplay" data-sb-focus aria-label={playing ? t('sidebarmedia.pause') : t('sidebarmedia.play')} tabIndex={full ? -1 : 0} aria-hidden={full || undefined} onClick={toggle}><PlayPause playing={playing}/></button>
         </span>
         {/* The closed Mini rail's player (Beta 14 final round, the team 01:34 / 03:13): the artwork is the rail's tile and this is its play / pause, on the tile's corner like the site's icon on the open card's artwork. It is drawn in the rail only

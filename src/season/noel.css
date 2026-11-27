@@ -6,12 +6,13 @@
 .noel-fx { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .noel-fx::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
   background: var(--noel-frost-dark, none) repeat-x 0 0 / 300px 36px;
-  -webkit-mask-image: radial-gradient(circle calc(var(--noel-wr) + .5px) at var(--noel-mx, -99px) var(--noel-my, -99px), transparent 0 55%, #000 100%);
-  mask-image: radial-gradient(circle calc(var(--noel-wr) + .5px) at var(--noel-mx, -99px) var(--noel-my, -99px), transparent 0 55%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle at var(--noel-mx, -99px) var(--noel-my, -99px), transparent calc(var(--noel-wr) * .6 - 2px), #000 calc(var(--noel-wr) * 1.0326 - 1px));
+  mask-image: radial-gradient(circle at var(--noel-mx, -99px) var(--noel-my, -99px), transparent calc(var(--noel-wr) * .6 - 2px), #000 calc(var(--noel-wr) * 1.0326 - 1px));
   transition: --noel-wr .9s cubic-bezier(.2, 0, 0, 1), opacity .4s ease; }
 .app[data-appearance=light] .noel-fx::before { background-image: var(--noel-frost-light, none); }
 :root[data-noel-frost] .noel-fx::before { opacity: 1; }
-/* it clears where the pointer rests, and grows back; on the address field and New Tab's search box it clears while you type */
+/* it clears where the pointer rests, and grows back; on the address field and New Tab's search box it clears while you type.
+   The plate keeps the pointer's last place after it leaves, so at rest (--noel-wr 0) both stops must lie below nothing: any size left over there is a hole in the frost, seen as a dark dot (14.6). */
 [data-noel-host]:hover > .noel-fx::before { --noel-wr: 46px; transition: --noel-wr .18s ease-out, opacity .4s ease; }
 [data-noel-host]:focus-within > .noel-fx:is([data-kind=addr], [data-kind=ntp])::before { opacity: 0; }
 .noel-fx[data-kind=addr]::before { background-position: -37px 0; background-size: 300px 32px; }
@@ -28,10 +29,8 @@
 :root[data-noel] .app .address-bar > .noel-fx { position: absolute; inset: 0; z-index: 0; }
 /* while a card glides to another tab it carries the plate and its snow: the row's own copy waits (the card is gone in the frame the row lands) */
 [data-glide] > .noel-fx { visibility: hidden; }
-[data-reduced-motion=true] .noel-fx::before, .app.opaque-glass .noel-fx::before { transition: none; }
-/* Reduced transparency: a flat cool tint, no texture */
-.app.opaque-glass .noel-fx::before { background-image: linear-gradient(180deg, rgba(214, 232, 255, .20), rgba(214, 232, 255, 0) 70%); }
-.app.opaque-glass[data-appearance=light] .noel-fx::before { background-image: linear-gradient(180deg, rgba(110, 160, 230, .22), rgba(110, 160, 230, 0) 70%); }
+[data-reduced-motion=true] .noel-fx::before { transition: none; }
+/* D202 (14.6, reported: "no more frost"): the frost is decoration, not see-through glass, so Reduce transparency leaves it as it is (only the glass becomes solid). */
 
 /* ---- the sidebar's snow and drift: the bottom-most things in the sidebar ---- */
 .noel-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
@@ -55,6 +54,7 @@
    Standard as it is without the theme (at 240: 60 px for the name, "Personal" needs 54). Narrow hides the name as it always has; Wide has room to spare. */
 :root[data-noel] .app.style-acira .acira-sidebar .sb-foot-icons { gap: 0; }
 :root[data-noel] .app.style-acira .acira-sidebar .sb-foot-icon { width: 24px; }
+:root[data-noel] .app.style-acira .acira-sidebar .sb-sp-row > .sb-sp[data-squeeze] > .sb-foot-icon { max-width: 24px; }   /* the side panel row's squeeze keeps the theme's narrower button */
 :root[data-noel] .app.style-acira .acira-sidebar .sb-foot-profile { padding-inline-end: 6px; }
 .noel-tree-icon { width: 20px; height: 20px; overflow: visible; }
 .noel-tree .tr { fill: color-mix(in srgb, currentColor 7%, transparent); stroke: currentColor; stroke-width: 1.45; stroke-linejoin: round; stroke-linecap: round; }

@@ -121,7 +121,7 @@ export function AppearancePanel({settings,onChange,onMore,profileId,privateMode}
   <section className="appearance-section"><div className="appearance-section-heading"><h3>{t("appearancecontrols.finish")}</h3></div><p>{t("appearancecontrols.colorsTheWindowFrameTabs")}</p><GlassFinishPicker settings={settings} onChange={onChange} columns={6} onAddColour={()=>onMore()}/></section>
   {profileId&&<section className="appearance-section"><div className="appearance-section-heading"><h3>{t('local.workspaceCover')}</h3></div><WorkspaceCoverPicker profileId={profileId} privateMode={privateMode} compact/></section>}
   <div className="appearance-preferences">
-   <GlassOpacitySlider value={settings.reducedTransparency?100:settings.glassOpacity} onChange={glassOpacity=>{transparency.current=true;onChange({glassOpacity});}}/>
+   <GlassOpacitySlider value={settings.glassOpacity} onChange={glassOpacity=>{transparency.current=true;onChange({glassOpacity});}}/>
    {/* The house switch (MenuToggle), like every other popup (R3-B03). */}
    <MenuToggle label={t("appearancecontrols.compactAutomatically")} on={toolbarLayout(settings)==='automatic'} onToggle={()=>onChange(toolbarLayoutPatch(settings,toolbarLayout(settings)==='automatic'?'expanded':'automatic'))}/>
    <MenuToggle label={t("appearancecontrols.reducedTransparency")} on={settings.reducedTransparency} onToggle={()=>{transparency.current=true;onChange({reducedTransparency:!settings.reducedTransparency});}}/>

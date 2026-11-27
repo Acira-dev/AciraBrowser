@@ -103,7 +103,8 @@ function createTransfer(deps) {
     const { payload } = await build({ profileId: request.profileId, include, historyDays: request.historyDays || 0, ui: request.ui, passwords: include.passwords && Boolean(request.password), identity: request.password ? 'locked-file' : false });
     const bytes = await profileFile.seal(payload, { password: request.password || undefined });
     const name = profileFile.defaultFileName(payload.profile.name, new Date(now()));
-    const chosen = await deps.dialog.showSaveDialog(deps.getWindow?.(), { title: deps.tm ? deps.tm('transfer.file.save.title') : 'Save profile file', defaultPath: name, filters: [{ name: 'Acira profile', extensions: [profileFile.EXTENSION] }] });
+    const chosen = await deps.dialog.showSaveDialog(deps.getWindow?.(), { title: deps.tm ? deps.tm('transfer.file.save.title') : 'Save profile file', defaultPath: deps.saves ? deps.saves.path(name) : name, filters: [{ name: 'Acira profile', extensions: [profileFile.EXTENSION] }] });
+    deps.saves?.done(chosen);                                   // the next Save dialog starts where this one was answered
     if (chosen.canceled || !chosen.filePath) return { cancelled: true };
     const target = /\.[A-Za-z0-9]+$/.test(chosen.filePath) ? chosen.filePath : chosen.filePath + '.' + profileFile.EXTENSION;
     fsApi.writeFileSync(target, bytes, { mode: 0o600 });

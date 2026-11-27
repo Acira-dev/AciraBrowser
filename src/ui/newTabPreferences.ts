@@ -56,6 +56,8 @@ export function updateNewTabPreferences(profile:string,patch:Partial<NewTabPrefe
  if(privateMode)temporary.set(id,value);else try{const raw=JSON.stringify(value);localStorage.setItem(prefix+profile,raw);temporary.delete(id);cache.set(id,{raw,value});}catch{temporary.set(id,value);}
  listeners.forEach(listener=>listener());return value;
 }
+/** Sync (round 4): the profile's New Tab choices taken away again (the person's own state, as if never set): the next read is the defaults. */
+export function forgetNewTabPreferences(profile:string){const id=key(profile,false);temporary.delete(id);cache.delete(id);try{localStorage.removeItem(prefix+profile);}catch{}listeners.forEach(listener=>listener());}
 function subscribe(listener:()=>void){listeners.add(listener);const storage=(event:StorageEvent)=>{if(event.key?.startsWith(prefix))listener();};window.addEventListener('storage',storage);return()=>{listeners.delete(listener);window.removeEventListener('storage',storage);};}
 export function useNewTabPreferences(profile:string,privateMode=false){const value=useSyncExternalStore(subscribe,()=>readNewTabPreferences(profile,privateMode));return [value,(patch:Partial<NewTabPreferences>)=>updateNewTabPreferences(profile,patch,privateMode)] as const;}
 export type ArtworkUndo={profile:string;privateMode:boolean;version:string};

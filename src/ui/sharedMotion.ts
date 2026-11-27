@@ -51,6 +51,15 @@ export function publishMotionSpeed(speed: SpeedName): void {
   style.setProperty('--motion-f', String(frequentStretch(classScale(speed, 'S'))));
   // Motion with a set length that Premium never stretches quickens in Fast: `--motion-pace` (1 Premium, .5 Fast, 1 Off).
   style.setProperty('--motion-pace', String(motionPaceOf(speed)));
+  publishSoundMotion();
+}
+/** 14.6: the mute control's morph (components/SoundToggle.tsx) runs on the spring the tab merges use (`tab.merge`, the frequent-surface stretch), handed to CSS as `--tst-ms` and `--tst-ease`. None or Reduce motion: no length, an instant swap. */
+export function publishSoundMotion(): void {
+  if (typeof document === 'undefined') return;
+  const style = document.documentElement.style, spec = motionSpeed() === 'off' ? null : springNow('tab.merge', true);
+  if (!spec) { style.setProperty('--tst-ms', '0ms'); style.setProperty('--tst-ease', 'linear'); return; }
+  const { duration, easing } = springEasing(spec, 1);
+  style.setProperty('--tst-ms', `${Math.round(duration)}ms`); style.setProperty('--tst-ease', easing);
 }
 /** The speed in force right now: Off whenever reduced motion is on (the setting or the OS). Before App has published one,
  * it is Fast. */

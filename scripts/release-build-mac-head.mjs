@@ -9,7 +9,7 @@ import {build as esbuild} from 'esbuild';
 import {build as viteBuild} from 'vite';
 import {root,sha,filesIn,copyMacMaterial} from './release-build.mjs';
 import {bundleSharedExtensionSDK} from './release-shared-sdk.mjs';
-import {bundleDesktop,bundleAnswerPreload,runtimeAlias,rewriteDirname,extApiPackageFiles,PATH_LOADED} from './desktop-bundle.mjs';
+import {bundleDesktop,bundleAnswerPreload,bundleFrameStartPreload,shippedFile,runtimeAlias,rewriteDirname,extApiPackageFiles,PATH_LOADED} from './desktop-bundle.mjs';
 // vite.config.ts imports scripts/one-byte-chunks.mjs (every built chunk as Latin-1 text, scripts/one-byte-source.mjs): the captured config sits in the output folder, so its committed helpers go beside it.
 const chunkHelpers=['scripts/one-byte-chunks.mjs','scripts/one-byte-source.mjs'];
 const require=createRequire(import.meta.url);
@@ -46,10 +46,13 @@ export async function buildCommittedMac(output){
  // The cookie-banner answering preload (browser-services/autoconsent-preload-entry.cjs) is bundled the same way: a sandboxed frame preload cannot require DuckDuckGo's autoconsent.
  const answerPreload=tree.has('desktop/browser-services/autoconsent-preload-entry.cjs')?await bundleAnswerPreload({root,outfile:path.join(output,'desktop/browser-services/autoconsent-preload.cjs'),metafile:true,plugins:[sourceOverlay(false)]}):null;
  if(answerPreload&&Object.values(answerPreload.metafile.outputs).some(file=>file.imports.some(entry=>entry.external&&entry.path!=='electron')))throw new Error('Sandbox cookie-answer preload must bundle every dependency except electron');
+ // 14.6 (RAM): the page-start scripts every session has, as ONE preload (browser-services/frame-start-preload-entry.cjs); the same overlay as the cookie-banner preload so it is built from the committed tree.
+ const frameStart=tree.has('desktop/browser-services/frame-start-preload-entry.cjs')?await bundleFrameStartPreload({root,outfile:path.join(output,'desktop/browser-services/frame-start-preload.cjs'),metafile:true,plugins:[sourceOverlay(false)]}):null;
+ if(frameStart&&Object.values(frameStart.metafile.outputs).some(file=>file.imports.some(entry=>entry.external&&entry.path!=='electron')))throw new Error('Sandbox frame-start preload must bundle every dependency except electron');
  await esbuild({absWorkingDir:root,entryPoints:['src/runtime/core.ts'],outfile:path.join(output,'desktop/runtime.cjs'),bundle:true,platform:'node',format:'cjs',target:'node22',logLevel:'silent',plugins:[overlay]});
  // 14.3: the whole-window snow page's script (desktop/season-overlay.html loads it): package.json's build makes it the same way; tests/release-builders-cover-build-script.test.cjs keeps both builders in step with that script.
  await esbuild({absWorkingDir:root,entryPoints:['src/season/winter/overlay.ts'],outfile:path.join(output,'desktop/season-overlay.js'),bundle:true,platform:'browser',format:'iife',target:'es2022',logLevel:'silent',plugins:[overlay]});
- const write=async(file,target)=>{await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,bytes(file));};
+ const write=async(file,target)=>{await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,await shippedFile(file,bytes(file)));};   // 14.6 (RAM): frame preloads ship without comments and white space (desktop-bundle.mjs shippedFile); every other file as it is
  const config=path.join(output,'captured-vite.config.ts');await write('vite.config.ts',config);for(const file of chunkHelpers)await write(file,path.join(output,file));
  await viteBuild({root,configFile:config,publicDir:false,plugins:[{name:'immutable-committed-renderer',enforce:'pre',resolveId(request,importer){return resolve(request,importer||path.join(root,'index.html'));},load(id){const rel=relative(id);if(!tree.has(rel))return;if(/\.(?:tsx?|m?js|cjs|json|css|html)$/.test(id))return text(rel);const reference=this.emitFile({type:'asset',name:path.basename(id),source:bytes(rel)});return `export default import.meta.ROLLUP_FILE_URL_${reference};`;},transformIndexHtml:{order:'pre',handler(){return text('index.html');}}}],build:{outDir:path.join(output,'dist'),emptyOutDir:false},logLevel:'warn'});
  const builtHTML=await fs.readFile(path.join(output,'dist/index.html'),'utf8'),scripts=[...builtHTML.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)/g)].map(match=>match[1]);if(!scripts.length||scripts.some(file=>!/^\.\/assets\/[^/]+\.js$/.test(file)))throw new Error('Renderer HTML does not reference its built module bundle');for(const script of scripts)await fs.access(path.join(output,'dist',script));

@@ -7,7 +7,7 @@ import { glowColors, mainMediaTab, mediaTabsOf } from '../../ui/nowPlaying';
 import { paletteFromColor, samplePalette } from '../../ui/nowPlayingPalette';
 import { useMediaInfo } from '../../ui/useMediaInfo';
 import { isSiteRow, sidePanelRequest, useSiteMediaRows } from '../../ui/sidePanelSites';
-import { isPreviewRow, usePreviewMediaRows } from '../../ui/previewMedia';
+import { goToPreview, isPreviewRow, usePreviewMediaRows } from '../../ui/previewMedia';
 import { PreviewIcon } from '../PreviewIcon';
 import { ProfileAvatar } from '../../features/accounts/profileModel';
 import { ProfileDot } from '../../features/feedback/ProfileDot';
@@ -63,9 +63,9 @@ function RailMediaTile({ tab, activeTabId, dispatch }: { tab: TabSession; active
   const playing = tab.media === 'playing', name = tabDisplayTitle(tab);
   const toggleLabel = `${playing ? t('sidebarmedia.pause') : t('sidebarmedia.play')} · ${name}`, goLabel = `${t('rewindpage.goToTab')}: ${name}`;
   const style = { '--np-c1': light[0], '--np-c3': light[2] ?? light[0] } as CSSProperties;
-  // 14.1 (as the closed Mini rail's tile, the team 20 Nov: "the video player ... should be clickable"): a click on the tile goes to the playing tab, as the open card's artwork does
-  // (SidebarMedia onGo: a side panel site opens its panel, a link preview is already in front); the play / pause disc on its corner plays and pauses.
-  const go = () => { if (isSiteRow(tab)) void sidePanelRequest({ type: 'sidepanel.open', id: tab.id }); else if (isPreviewRow(tab)) { /* the preview is already in front */ } else if (tab.id !== activeTabId) dispatch({ type: 'tab.select', id: tab.id }); };
+  // 14.1 (as the closed Mini rail's tile, reported 20 Nov: "the video player ... should be clickable"): a click on the tile goes to the playing tab, as the open card's artwork does
+  // (SidebarMedia onGo: a side panel site opens its panel, a shown link preview is already in front, a hidden one's tab brings it back); the play / pause disc on its corner plays and pauses.
+  const go = () => { if (isSiteRow(tab)) void sidePanelRequest({ type: 'sidepanel.open', id: tab.id }); else if (isPreviewRow(tab)) { goToPreview(tab, dispatch); } else if (tab.id !== activeTabId) dispatch({ type: 'tab.select', id: tab.id }); };
   return (
     <div className="sb-rail-media-wrap" style={style}>
       <button type="button" className="sb-rail-btn sb-rail-media" data-sb-focus data-playing={playing || undefined} data-art={art ? '' : undefined} aria-label={goLabel} title={goLabel} onClick={go}>

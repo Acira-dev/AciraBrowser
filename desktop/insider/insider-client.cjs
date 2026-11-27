@@ -17,6 +17,7 @@
 // not an answer and is not worth repeating), 'clock' (clock_skew), 'nokey' (this profile has no readable key).
 const { parseCode, parseMoveCode } = require('./insider-code.cjs');
 const { CERT_MAX } = require('./acira-signing.cjs');
+const endpoints = require('../browser-services/endpoints.cjs');
 
 const RETRIES = 5, BASE_DELAY = 400, MAX_DELAY = 6000;
 const CLAIMS = ['ok', 'used', 'invalid', 'expired', 'revoked', 'rate_limited'];
@@ -73,10 +74,15 @@ function readAnswer(kind, json) {
  * `keys` is the contributor keyring (contributor-key.cjs: sign); `certOf(profileId)` the certificate the profile holds (sent as Acira-Cert) or null; `send(request, session)` the
  * transport ({status, json}); `wait(ms)` the delay between tries (tests pass their own).
  */
-function createInsiderClient({ endpoint, keys, certOf = () => null, send, wait = (ms) => new Promise((resolve) => { const timer = setTimeout(resolve, ms); timer.unref?.(); }), random = Math.random, onTry = () => {} }) {
-  const available = () => Boolean(endpoint);
+function createInsiderClient({ endpoint: endpointOrSource, keys, certOf = () => null, send, wait = (ms) => new Promise((resolve) => { const timer = setTimeout(resolve, ms); timer.unref?.(); }), random = Math.random, onTry = () => {} }) {
+  // The address may be a string or a function that is asked on every call (insider-config.cjs: the signed address list may move the service while the app runs).
+  const endpointNow = typeof endpointOrSource === 'function' ? endpointOrSource : () => endpointOrSource;
+  const available = () => Boolean(endpointNow());
+  // A call that failed like an address problem (no connection, 404, 410) asks the address list once and, if the service moved, is tried once more there (endpoints.cjs withRefresh).
+  const moved = (answer) => !answer.ok && (answer.status === undefined ? answer.failure === 'offline' : answer.status === 404 || answer.status === 410);
+  const once = (kind, profileId, fields, session) => endpoints.withRefresh('insider', (address) => onceAt(address, kind, profileId, fields, session), { address: endpointNow, failed: moved });
 
-  async function once(kind, profileId, fields, session) {
+  async function onceAt(endpoint, kind, profileId, fields, session) {
     const url = new URL(FUNCTIONS[kind], endpoint).href;
     const body = JSON.stringify(fields);
     const headers = keys.sign(profileId, { method: 'POST', url, body, cert: certOf(profileId) });

@@ -12,12 +12,14 @@
 //   ACIRA_INSIDER_ENDPOINT, ACIRA_INSIDER_FEED, ACIRA_INSIDER_PUBLIC_KEY (`kid:publicKey`, several separated by commas), ACIRA_INSIDER_AUTO_ENROLL ('1' = enroll automatically), ACIRA_INSIDER_INVITES_OPEN ('1' = invites are open).
 // (The 16:40 "Insider build" with a build-time activation key is gone: the final design, 15 Nov 18:07, activates with a personal link instead, and no build carries any secret.)
 const { checkedEndpoint } = require('../browser-services/metrics.cjs');
+const endpoints = require('../browser-services/endpoints.cjs');
 
-// The Insider server (16 Nov 2026): its own server project, ONE Edge Function `insider` under which the six names live. The key below is the
-// PUBLIC half of the certificate key made inside that project (its private half never left it).
+// Acira Cloud (lzdndhalljkmqabbtruv): ONE Edge Function `insider` under which the six names live. The key below is the PUBLIC half of the certificate key made inside that project (its private half
+// never left it). The `endpoint` is no longer a constant: it is asked from the signed address list each time (browser-services/endpoints.cjs, service `insider`; the built-in answer is Acira Cloud).
+// The `feed` below stays a built-in constant on purpose: the update feed is never in the list (builds are unsigned on Windows, so a redirected feed could push a fake installer).
 const SHIPPED = Object.freeze({
-  endpoint: 'https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/insider/',
-  // The Insider update feed (rule 8): the same function, `feed/<channel file>`, each request signed for its own path; it is filled at publish time.
+  get endpoint() { return endpoints.get('insider'); },
+  // The Insider update feed (rule 8): the same function, `feed/<channel file>`, each request signed for its own path; the team fills it at publish time.
   feed: 'https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/insider/feed/',
   keys: Object.freeze([Object.freeze({ kid: 'insider-2026-11', publicKey: 'DDXEvzCyVMhYG7Ywl6N3LOchj_IE5MlLM344y87ei4U' })]),
   // OFF from Beta 14.4 (the team's logic, 24 Nov: "when people download the 14.4 public one ... new insiders ... we're gonna give them keys"): a profile no longer enrols itself. The first Insider builds (14.0 to 14.3, the team 16 Nov)
@@ -37,7 +39,8 @@ function insiderConfig(env = process.env, shipped = SHIPPED) {
   const pick = (value) => checkedEndpoint(value || '', { allowLocal: test });
   const withSlash = (value) => (value ? (value.endsWith('/') ? value : `${value}/`) : '');
   return {
-    endpoint: withSlash(pick(test ? env.ACIRA_INSIDER_ENDPOINT : shipped.endpoint)),
+    // asked again on every use (a getter): the address list may move the service while the app runs
+    get endpoint() { return withSlash(pick(test ? env.ACIRA_INSIDER_ENDPOINT : shipped.endpoint)); },
     feed: withSlash(pick(test ? env.ACIRA_INSIDER_FEED : shipped.feed)),
     keys: test ? parseKeys(env.ACIRA_INSIDER_PUBLIC_KEY) : [...shipped.keys],
     autoEnroll: test ? env.ACIRA_INSIDER_AUTO_ENROLL === '1' : shipped.autoEnroll === true,

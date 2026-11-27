@@ -205,9 +205,9 @@ const kinds: [RegExp, (props: { size?: number }) => ReactNode][] = [
   [/\.(bat|cmd|ps1|sh)$/i, Terminal],
 ];
 /** One neutral glyph per kind of file; the 32px tile around it is the same for all of them. */
-export function FileGlyph({ name, bare = false, children }: { name: string; /** Just the 16px icon, for the icon column of a menu row. */ bare?: boolean; /** Shown in the icon's place (the download matrix). */ children?: ReactNode }) {
+export function FileGlyph({ name, bare = false, size = 16, children }: { name: string; /** Just the 16px icon, for the icon column of a menu row. */ bare?: boolean; /** The bare icon drawn larger (Easy Files' tiles). */ size?: number; /** Shown in the icon's place (the download matrix). */ children?: ReactNode }) {
   const Icon = kinds.find(([pattern]) => pattern.test(name))?.[1] ?? FileText;
-  if (bare) return <span className="acira-menu-icon dl-file" aria-hidden="true">{children ?? <Icon size={16} />}</span>;
+  if (bare) return <span className="acira-menu-icon dl-file" aria-hidden="true">{children ?? <Icon size={size} />}</span>;
   return <span className="lib-glyph" aria-hidden="true">{children ?? <Icon size={16} />}</span>;
 }
 

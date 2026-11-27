@@ -15,7 +15,9 @@ export function windowUiState(input:unknown,tabs:readonly Pick<TabSession,'id'>[
  // A closed member leaves its pane, not the whole split: the rest re-tile in the default layout for their count.
  const open=ids.filter(id=>typeof id==='string'&&tabs.some(tab=>tab.id===id)),kept=open.length<ids.length?{tabIds:open,groupId:split.groupId}:raw.split,groups=normalizeSplitGroups(raw.splitGroups,tabs);
  return {...(raw.app===true?{app:true as const}:{}),...(typeof raw.zoomTargetTabId==='string'&&tabs.some(tab=>tab.id===raw.zoomTargetTabId)?{zoomTargetTabId:raw.zoomTargetTabId}:{}),focusMode:own==='focus',...(own?{view:own}:{}),workspaceOpen:raw.workspaceOpen===true,webWorkspaceOpen:raw.webWorkspaceOpen===true,
-  split:normalizeSplit(kept,tabs.map(tab=>tab.id),activeId),...(groups.length?{splitGroups:groups}:{}),...lastTabsOf(raw.lastTabs,tabs)};
+  split:normalizeSplit(kept,tabs.map(tab=>tab.id),activeId),...(groups.length?{splitGroups:groups}:{}),...lastTabsOf(raw.lastTabs,tabs),
+  /* 14.6: where this window's floating side panel stands (a drag puts it at the page area's left or right edge); anything else is the sidebar's side */
+  ...(raw.sidePanelPlace==='left'||raw.sidePanelPlace==='right'?{sidePanelPlace:raw.sidePanelPlace}:{})};
 }
 /** The tab each workspace showed last: only real tabs survive (runtime/workspaces.ts settles the rest). */
 function lastTabsOf(value:unknown,tabs:readonly Pick<TabSession,'id'>[]):{lastTabs?:Record<string,string>}{

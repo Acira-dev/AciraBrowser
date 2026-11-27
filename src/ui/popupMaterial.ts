@@ -19,14 +19,15 @@ export function createPopupMaterialDeadline(fallback:()=>void,budget=popupCaptur
  };
 }
 
-/** A sheet never waits for its captured glass (founder: the first frame lands on the input frame, nothing hidden).
- * While the frozen frost decodes (~35–60ms after mount) the sheet condenses on the dense tint plate, and the complete
- * captured layer crossfades in under the still-moving formation, so the glass thickens with the motion instead of
- * switching on after it. A context/accessibility change replaces sources the same way. */
-export function popupMaterialProvider({native,reducedTransparency,status,opaque}:{native:boolean;reducedTransparency:boolean;status:'pending'|'live'|'native';opaque:boolean;visible?:boolean}):PopupMaterialProvider{
+/** D199 (Beta 14.6, reported: "whenever we click a pop-up ... they're actually glitching when opening, like a small flash"): a sheet's FIRST visible frame is its final material. Until 14.5 a sheet came on screen at once on
+ * the dense tint plate and the captured frost crossfaded in over 180 ms when it had decoded (~40-160 ms later): measured on every popup kind, the first frames stood up to 52 levels from the settled popup (a near-black menu
+ * turning grey in the dark). Now the sheet is not painted while its glass is being taken ('pending'), for at most `glassHoldMs`; the capture normally lands in a few tens of milliseconds. When it is later than that the
+ * sheet opens on the plate (`late`) and KEEPS the plate for that whole open: glass arriving afterwards is never swapped in under the person's eyes. This replaces the earlier rule that a sheet never waits for its glass. */
+export const glassHoldMs=popupCaptureBudgetMs;
+export function popupMaterialProvider({native,reducedTransparency,status,opaque,late=false}:{native:boolean;reducedTransparency:boolean;status:'pending'|'live'|'native';opaque:boolean;visible?:boolean;late?:boolean}):PopupMaterialProvider{
  if(!native)return 'css';
- if(reducedTransparency)return 'opaque';
- if(status==='pending')return 'opaque';
+ if(reducedTransparency||late)return 'opaque';
+ if(status==='pending')return 'pending';
  if(status==='native')return 'native';
  return opaque?'opaque':'live';
 }

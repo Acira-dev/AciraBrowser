@@ -15,6 +15,7 @@ const { sanitize4, USES, PEAKS, importFamily, UNINSTALL_REASONS } = facts4;
 const state = require('./usage-state.cjs');
 const rating = require('./feature-rating.cjs');
 const installMark = require('./install-mark.cjs');
+const endpoints = require('./endpoints.cjs');
 const FILE = 'metrics.json';
 const CHOICES = Object.freeze(['unset', 'on', 'off']);
 const SAMPLE_ID = '00000000-0000-4000-8000-000000000000';
@@ -46,7 +47,11 @@ function checkedEndpoint(value, { allowLocal = false } = {}) {
  *  `installedOn`: the day this install began ('YYYY-MM-DD'), read by main from install-date.cjs (<userData>/install.json, the billboard's too; not stored here, so it survives turning sharing off).
  *  `systemVersion`: the OS version text (windows-version.cjs systemVersion), reduced to a closed OS list before it is sent. */
 function createMetrics({ directory, endpoint = '', allowLocal = false, appVersion, platform, arch, language, send, facts = async () => ({}), routeOk = () => true, ready = () => true, now = () => Date.now(), ratingQuietMs, uninstallSends = String(platform) === 'win32', installedOn = () => '', systemVersion = '', afterSend = () => {}, returningMark = { kind: 'none', get: async () => false, leave: async () => {} } }) {
-  const file = path.join(directory, FILE), target = checkedEndpoint(endpoint, { allowLocal });
+  const file = path.join(directory, FILE);
+  // `endpoint` is an address or a function asked on every use: the signed address list (endpoints.cjs, service `usage`) may move the service while the app runs.
+  const targetNow = () => checkedEndpoint(typeof endpoint === 'function' ? endpoint() : endpoint, { allowLocal });
+  // One POST of `body` to the usage address; a failure that looks like an address problem (no connection, 404, 410) asks the list once and retries once on the new address (endpoints.cjs withRefresh).
+  const post = (body) => endpoints.withRefresh('usage', (address) => send(checkedEndpoint(address, { allowLocal }), body), { address: targetNow });
   let sending = false, sessionCounted = false, pendingOff = Promise.resolve(), flushedAt = 0;
   /** High-frequency counts (page loads, searches, active time) are added in memory and written to the file at most every 10 s, on every read that needs them,
    *  and when the app quits; a crash can lose a few seconds of counting, never anything else. */
@@ -64,7 +69,10 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
   /** choice, installId and route always come first, in that order: the Windows uninstaller reads only the start of this file. */
   const write = (value) => {
     const { initializeAllowed, noticeMissing, choice, installId, route, ...rest } = value;
-    const kept = { choice, installId, ...(choice === 'on' && installId && ROUTES.includes(route) ? { route } : {}), ...rest };
+    // The Windows uninstaller runs without the app, so the usage address in use goes into the head beside the other three keys: after "route", only while sharing is on (the uninstaller uses it
+    // only if its host passes the same rules as an entry of the address list, and otherwise its built-in Acira Cloud address).
+    const usage = choice === 'on' && installId && ROUTES.includes(route) ? targetNow() : '';
+    const kept = { choice, installId, ...(choice === 'on' && installId && ROUTES.includes(route) ? { route } : {}), ...(usage && endpoints.checkedEntry(usage) ? { usage } : {}), ...rest };
     fs.mkdirSync(directory, { recursive: true }); fs.writeFileSync(file + '.tmp', JSON.stringify(kept)); fs.renameSync(file + '.tmp', file);
   };
   /** Applies `change` to the saved state, only while the choice is on with a real id. Never throws. */
@@ -115,7 +123,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
   const marks = async (saved) => { let again = null; try { if (returningMark.kind !== 'none') again = Boolean(await returningMark.get()); } catch { again = null; } return { firstMessageSent: sentBefore(saved).ever, installedBefore: again, installedBeforeKind: returningMark.kind }; };
   async function status() {
     const saved = current();
-    return { choice: saved.choice, enabled: saved.choice === 'on', configured: Boolean(target), endpointHost: target ? new URL(target).hostname : '', lastSent: saved.lastSent, lastSentAt: saved.lastSentAt, sample: saved.installId === '', payload: await payload(saved), askRatings: saved.askRatings, ratingPayload: ratingSample(),
+    return { choice: saved.choice, enabled: saved.choice === 'on', configured: Boolean(targetNow()), endpointHost: targetNow() ? new URL(targetNow()).hostname : '', endpoint: targetNow(), lastSent: saved.lastSent, lastSentAt: saved.lastSentAt, sample: saved.installId === '', payload: await payload(saved), askRatings: saved.askRatings, ratingPayload: ratingSample(),
       marks: await marks(saved), offPayload: offMessage('settings'), idResetsOn: state.idResetDay(saved.idCreated), notice: noticeView(saved),
       uninstallPayload: uninstallSends ? uninstallMessage({ installId: saved.installId || SAMPLE_ID, appVersion, arch, day: today() }) : null };
   }
@@ -123,7 +131,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
   function noticeView(saved) {
     const view = state.noticeStatus(saved.notice, now());
     // Without a counting server (an empty endpoint) nothing can be sent, so there is nothing to tell: no banner, and no hold either.
-    const on = saved.choice === 'on' && Boolean(saved.installId) && Boolean(target);
+    const on = saved.choice === 'on' && Boolean(saved.installId) && Boolean(targetNow());
     return { applies: on && view.applies, visible: on && view.visible, pending: on && view.pending, settled: !on || view.settled, how: on ? view.how : 'none', expiresAt: view.expiresAt };
   }
   /** Counts one use of a feature, only while the choice is on. The count stays on this computer until the next daily message and is deleted when this is turned off.
@@ -215,7 +223,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
   }
   /** The one `off` message, once, never through a manual proxy or Tor (`routeOk`), never retried. Fire and forget; `idle()` waits for it. */
   function queueOff(message) {
-    pendingOff = (async () => { try { if (!target || !routeOk()) return; await send(target, JSON.stringify(message)); } catch { /* it is only a count; nothing is retried */ } })();
+    pendingOff = (async () => { try { if (!targetNow() || !routeOk()) return; await post(JSON.stringify(message)); } catch { /* it is only a count; nothing is retried */ } })();
   }
   /** Settings > Privacy: "Ask me now and then how features are working" (on by default; only offered while sharing is on). */
   function setAskRatings(enabled) {
@@ -231,7 +239,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
     if (saved.choice !== 'on' || !saved.installId) return { sent: false, reason: 'off' };
     let routed = false; try { routed = Boolean(routeOk()); } catch { routed = false; }
     if (saved.route !== (routed ? 'ok' : 'held')) whileOn((current) => (current.installId === saved.installId ? { ...current, route: routed ? 'ok' : 'held' } : current));
-    if (!target) return { sent: false, reason: 'no endpoint' };
+    if (!targetNow()) return { sent: false, reason: 'no endpoint' };
     // One daily message per install per UTC day, whatever happened to the id or the choice since (brief B9): the day comes from the mark in the data folder as well as from this file.
     if (sentBefore(saved).lastSent === today()) return { sent: false, reason: 'already sent today' };
     try {
@@ -243,7 +251,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
       sending = true;
       const message = await payload(saved);
       const first = sentBefore(saved).ever === false;
-      const reply = await send(target, JSON.stringify(message));
+      const reply = await post(JSON.stringify(message));
       if (reply !== 200 && reply !== 202 && reply !== 204) return { sent: false, reason: 'server' };
       // The message was counted: from now on this data folder is an install that has been counted (an update, a repair or turning sharing off and on will not count it again).
       installMark.writeMark(directory, today());
@@ -283,16 +291,16 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
     const message = rating.ratingMessage({ feature, stars, appVersion: String(appVersion), platform: String(platform), day: dayOf(now()) });
     if (!message) throw new Error('Choose 1 to 5 stars.');
     if (!whileOn((saved) => ({ ...saved, rating: rating.answered(saved.rating, feature) }))) return { sent: false, reason: 'off' };
-    if (!target) return { sent: false, reason: 'no endpoint' };
-    try { if (!routeOk()) return { sent: false, reason: 'route' }; const reply = await send(target, JSON.stringify(message)); return reply === 204 || reply === 200 || reply === 202 ? { sent: true } : { sent: false, reason: 'server' }; }
+    if (!targetNow()) return { sent: false, reason: 'no endpoint' };
+    try { if (!routeOk()) return { sent: false, reason: 'route' }; const reply = await post(JSON.stringify(message)); return reply === 204 || reply === 200 || reply === 202 ? { sent: true } : { sent: false, reason: 'server' }; }
     catch { return { sent: false, reason: 'network' }; }
   }
   /** An answer to an in-app question (`survey`, no id): the survey is one of ours (an id), the answer one of a closed list. Sent once, only while sharing is on. */
   async function survey(id, answer) {
     if (typeof id !== 'string' || !facts4.SURVEY_ID.test(id) || !facts4.SURVEY_ANSWERS.includes(answer)) throw new Error('Choose one of the survey answers.');
     if (read().choice !== 'on') return { sent: false, reason: 'off' };
-    if (!target) return { sent: false, reason: 'no endpoint' };
-    try { if (!routeOk()) return { sent: false, reason: 'route' }; const reply = await send(target, JSON.stringify({ schema: 4, event: 'survey', survey: id, answer, appVersion: String(appVersion), platform: String(platform), day: today() })); return reply === 204 || reply === 200 || reply === 202 ? { sent: true } : { sent: false, reason: 'server' }; }
+    if (!targetNow()) return { sent: false, reason: 'no endpoint' };
+    try { if (!routeOk()) return { sent: false, reason: 'route' }; const reply = await post(JSON.stringify({ schema: 4, event: 'survey', survey: id, answer, appVersion: String(appVersion), platform: String(platform), day: today() })); return reply === 204 || reply === 200 || reply === 202 ? { sent: true } : { sent: false, reason: 'server' }; }
     catch { return { sent: false, reason: 'network' }; }
   }
   /** Writes the pending counts and waits for an `off` message that is on its way (tests, and the app at quit). */

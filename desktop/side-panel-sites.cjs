@@ -8,7 +8,11 @@
 // layer. Differences, all from the brief:
 //   - it FLOATS over the page (the page is never resized); docked, it takes a column beside the page like the extension panel does;
 //   - it comes from the sidebar's side (the right in the top-tabs layout), is 400 px wide by default and 340 up to three quarters of the page area (14.1) by dragging its inner edge, remembered per site;
-//   - the frame is a layer over the whole page area so a click outside closes the panel, as Peek's does;
+//   - 14.6 (reported: "I should be able to still scroll on the current website"): a floating card at rest is a layer exactly its own size, so the page beside and
+//     under it takes the wheel, clicks and keys as normal, and the panel stays open (it closes with its x, its sidebar icon, or Esc while it has the keyboard). The frame
+//     covers the page area only while the card moves (opening, closing, a switch, a drag, the width being dragged);
+//   - 14.6 ("you can drag it where you want it ... on a grid"): held by its header it follows the pointer and, let go, glides on its own spring to the nearer of two
+//     places, the page area's left or right edge with the same margins; the place is the window's (WindowUi.sidePanelPlace). A docked card dragged out by its header floats;
 //   - the site's page is a view that cannot fade, so the card's veil (the site's icon on the card's surface) covers it while it opens, closes or switches: the frame sits
 //     ABOVE the page then and below it at rest, and the veil is what fades (200 ms in, 160 ms out, the exact reverse; 120 ms between two sites);
 //   - a closed panel's page keeps running (music plays, messages arrive) until it has been unused for the chosen time and is not playing sound, then it sleeps like a
@@ -23,6 +27,28 @@ const MIN_WIDTH=340,MAX_SHARE=.75;
 const IN_MS=200,OUT_MS=160,VEIL_MS=120,RECENTLY_AUDIBLE_MS=60000,PAINT_CAP_MS=1800,FRAME_IDLE_MS=60000,SWEEP_MS=30000,ESC_PROBE_MS=300;
 /* closing (14.1): the most each step waits (the page's picture, then its paint in the frame) before the next way is taken */
 const STILL_MS=150;
+/* 14.6: the longest a lifted card waits for its picture to be painted under the live page before it goes with its veil instead */
+const LIFT_WAIT_MS=250;
+/* D208 (content in the card): how many sites' last pictures the window keeps (each is the page's own pixels in the site's place, a few MB) */
+const PICTURES_KEPT=4;
+/* D208: the opening's veil stays this long at least over the live page once the page is shown under it, and waits for two of the page's own frames at most
+   FIRST_FRAME_CAP_MS, before it goes in one frame (a page view that was hidden repaints first; a page that has just loaded draws its first frame) */
+const SHOW_HOLD_MS=50,FIRST_FRAME_CAP_MS=300;
+/** A page's own colour, read off a picture of it (BGRA, as Electron's capture gives it): the most common colour along its left, right and bottom edges (a few
+ *  pixels in; the top is left out, where sites put their bars), in steps of 16 levels, averaged within that step. '#rrggbb', or null for nothing usable. */
+function pictureColor(still){
+ try{
+  const {width:w,height:h,pixels:px}=still||{};if(!(w>8&&h>8)||!px||px.length<w*h*4)return null;
+  const counts=new Map(),at=(x,y)=>{const i=(y*w+x)*4;const b=px[i],g=px[i+1],r=px[i+2],key=(r>>4)<<8|(g>>4)<<4|(b>>4),c=counts.get(key)||[0,0,0,0];c[0]++;c[1]+=r;c[2]+=g;c[3]+=b;counts.set(key,c);};
+  const step=Math.max(1,Math.round(Math.min(w,h)/48)),inset=Math.min(3,Math.floor(Math.min(w,h)/8));
+  for(let y=Math.round(h*.15);y<h-inset;y+=step){at(inset,y);at(w-1-inset,y);}
+  for(let x=inset;x<w-inset;x+=step)at(x,h-1-inset);
+  let best=null;for(const c of counts.values())if(!best||c[0]>best[0])best=c;
+  if(!best)return null;
+  const hex=v=>Math.round(v/best[0]).toString(16).padStart(2,'0');
+  return '#'+hex(best[1])+hex(best[2])+hex(best[3]);
+ }catch{return null;}
+}
 /* D155: the longest the host waits for a closing panel page's leave handlers (beforeunload, pagehide, unload) before it closes the page as before */
 const LEAVE_MS=1000;
 /* the page's glide into a docked panel's column (desktop/page-motion.cjs SPRING over 480 ms, Fast at half): the docked card's way out takes the same */
@@ -50,10 +76,13 @@ function maxWidthFor(page,{docked=false,scale=1}={}){
  const area=page.width/scale,room=docked&&dockFits(page,scale)?area-DOCK_GAP-MIN_PAGE_DOCKED:area-2*MARGIN;
  return Math.max(MIN_WIDTH,Math.floor(Math.min(area*MAX_SHARE,room)));
 }
-/** Where the card goes in a page area (window pixels): floating, in the margin of the page area from `side`; docked, in a column the page gives up (`reserve` is that column's
+/** 14.6: the places a floating card can be put (the page area's two edges, the same 12 px margin from each); null = the sidebar's side, as before. */
+const PLACES=['left','right'];
+const placeOf=value=>PLACES.includes(value)?value:null;
+/** Where the card goes in a page area (window pixels): floating, in the margin of the page area from `place` (14.6; else from `side`); docked, in a column the page gives up (`reserve` is that column's
  *  width with its gap). `width` is in interface pixels (400 by default, 340 up to `maxWidthFor` the page area), `scale` the interface scale. A page area too narrow to keep the
  *  minimum page beside a docked panel floats it instead. Pure. */
-function cardGeometry(page,{width=400,side='right',docked=false,scale=1}={}){
+function cardGeometry(page,{width=400,side='right',docked=false,scale=1,place=null}={}){
  if(!page||!(page.width>0)||!(page.height>0))return null;
  const margin=Math.round(MARGIN*scale),header=Math.round(HEADER*scale),gap=Math.round(DOCK_GAP*scale);
  if(page.width<Math.round(MIN_CARD*scale)+2*margin)return null;
@@ -64,12 +93,17 @@ function cardGeometry(page,{width=400,side='right',docked=false,scale=1}={}){
  const dock=canDock&&page.width-w-gap>=Math.round(MIN_PAGE_DOCKED*scale);
  const h=dock?page.height:Math.max(MIN_CARD,Math.round(page.height-2*margin));
  const y=dock?page.y:page.y+margin;
- const x=dock?(side==='left'?page.x:page.x+page.width-w):(side==='left'?page.x+margin:page.x+page.width-margin-w);
- const card={x,y,width:w,height:h},inset=Math.round(INSET*scale);
- /* the frame of a floating panel covers the page area (a click outside the card closes it); a docked panel's frame is only its column and the gap beside it (14.1): the page
-    beside a docked panel is the person's to click, and a click there never closes the panel */
+ /* 14.6: a floating card stands at its place (the page area's left or right edge); a docked one is always the sidebar's side's column */
+ const anchor=dock?(side==='left'?'left':'right'):placeOf(place)||(side==='left'?'left':'right');
+ const x=dock?(side==='left'?page.x:page.x+page.width-w):(anchor==='left'?page.x+margin:page.x+page.width-margin-w);
+ const card={x,y,width:w,height:h},inset=Math.round(INSET*scale),ring=Math.max(1,Math.ceil(scale));
+ /* the frame of a floating panel covers the page area while its card moves (it slides in and out, and is dragged, inside it); a docked panel's frame is only its column and
+    the gap beside it (14.1): the page beside a docked panel is the person's to click, and a click there never closes the panel. `rest` (14.6): the frame's bounds while the
+    card stands still. A floating card's is the card and its 1 px edge (the ring drawn round it), nothing more: nothing outside the card catches the wheel, a click or a key,
+    so the page around it is used as normal while the panel is open (a docked one's is its column, as before). */
  const frame=dock?{x:side==='left'?x:x-gap,y,width:w+gap,height:h}:page;
- return {card:rounded(card),content:rounded({x:card.x+inset,y:card.y+header,width:Math.max(1,card.width-2*inset),height:Math.max(1,card.height-header-inset)}),header,inset,docked:dock,reserve:dock?w+gap:0,side:side==='left'?'left':'right',
+ return {card:rounded(card),content:rounded({x:card.x+inset,y:card.y+header,width:Math.max(1,card.width-2*inset),height:Math.max(1,card.height-header-inset)}),header,inset,docked:dock,reserve:dock?w+gap:0,side:anchor,
+  rest:rounded(dock?frame:{x:card.x-ring,y:card.y-ring,width:card.width+2*ring,height:card.height+2*ring}),
   /* the card's place inside the frame */
   frame:rounded(frame),inner:{x:Math.round(card.x-frame.x),y:Math.round(card.y-frame.y),width:Math.round(card.width),height:Math.round(card.height)}};
 }
@@ -106,7 +140,28 @@ function createSidePanelSites(deps){
  const {WebContentsView,getWindow,pageBounds,sitesOf,sessionOf,webPreferences,attachPage,runtime}=deps;
  const {unreadFromTitle,staysInPanel,siteWidth,keepMinutes}=runtime;
  const live=new Map();                 // site id -> the site's page this window keeps: {id,url,view,wc,painted,lastUsedAt,audible,title,iconKey,iconChanged,open,sleeping,crashed,profileId}
- let panel=null,frameRec=null,sweepTimer=null,sizing=null,handedOver=null,runs=0;
+ let panel=null,frameRec=null,sweepTimer=null,sizing=null,handedOver=null,runs=0,lifts=0;
+ /* D208 (content in the card): each site's last picture (its page's own pixels in the site's place, with that place's size in window pixels) and its colour, kept
+    while the site sleeps; the opening slides in with them and the close leaves with them, the card is never an empty surface. */
+ const pictures=new Map(),colors=new Map();
+ function keepPicture(siteId,still,hole){
+  if(!still||!hole)return;
+  pictures.delete(siteId);pictures.set(siteId,{still,hole:{width:hole.width,height:hole.height}});
+  while(pictures.size>PICTURES_KEPT)pictures.delete(pictures.keys().next().value);
+  const color=pictureColor(still);if(color)colors.set(siteId,color);
+ }
+ /** The kept picture when it was taken in a place as wide as the site's place now (a page lays out by its width: the same width is the same layout, top down). */
+ function pictureFor(siteId,g){const pic=pictures.get(siteId);return pic&&g&&Math.abs(pic.hole.width-g.content.width)<=1?pic:null;}
+ /* the page's own colour, off its last picture: below a picture shorter than the place now (the loader's surface is the card's own, the theme's) */
+ function fillFor(siteId){return colors.get(siteId)||null;}
+ /** A picture of a live site's page now, kept (the page must be on screen: a hidden view captures nothing) */
+ function capturePicture(rec,g){
+  if(!alive(rec)||!g)return Promise.resolve();
+  return Promise.resolve().then(()=>rec.wc.capturePage()).then(image=>{
+   const size=image&&!image.isEmpty()?image.getSize():null,pixels=size?image.toBitmap():null;
+   if(size&&pixels&&pixels.length===size.width*size.height*4)keepPicture(rec.id,{width:size.width,height:size.height,pixels},g.content);
+  }).catch(()=>{});
+ }
  const now=()=>(deps.now||Date.now)();
  const timers={set:(fn,ms)=>(deps.setTimeout||setTimeout)(fn,ms),clear:id=>(deps.clearTimeout||clearTimeout)(id)};
  const scale=()=>{try{return Number(deps.uiScale?.())||1;}catch{return 1;}};
@@ -227,14 +282,16 @@ function createSidePanelSites(deps){
   /* zoomed with the interface: Chromium puts a page's zoom back at a navigation, so it is set once the page is there (pushFrame sets it again if the interface size changes) */
   try{wc.setZoomFactor?.(scale());}catch{}
   wc.on('dom-ready',()=>{try{wc.setZoomFactor?.(scale());}catch{}});
-  wc.ipc.on('acira:side-panel-sites-frame',(_event,command,x)=>onFrameCommand(command,x));
+  wc.ipc.on('acira:side-panel-sites-frame',(_event,command,x,extra)=>onFrameCommand(command,x,extra));
   wc.on('before-input-event',(event,input)=>{
    if(!input||input.type!=='keyDown'||input.isAutoRepeat||!panel)return;
    if(input.key==='Escape'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();void close();}
    /* F6 moves the keyboard between the card's header buttons and the site (the two are separate views, so Tab cannot cross) */
    else if(input.key==='F6'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();const rec=live.get(panel.siteId);if(alive(rec))try{deps.focusPage?.(rec.wc);}catch{}}
   });
-  rec.ready=new Promise(resolve=>{wc.once('did-finish-load',resolve);});
+  /* D208: the frame's view is shown only once its page has loaded (place()): before that it was a visible view with nothing in it, over the page, for as long as
+     the load took (a new frame: the first opening in a window, or one after a minute unused) */
+  rec.loaded=false;rec.ready=new Promise(resolve=>{wc.once('did-finish-load',()=>{rec.loaded=true;resolve();});});
   wc.loadFile(FRAME).catch(()=>{});
   const w=win();if(w)w.contentView.addChildView(view);
   try{view.setVisible(false);}catch{}
@@ -257,7 +314,15 @@ function createSidePanelSites(deps){
    lang:deps.lang?.()||'en',rtl:/^(ar|he|fa|ur)(-|$)/i.test(deps.lang?.()||''),labels,
    site:{id:site?.id||'',title:(wc&&!wc.isDestroyed()&&wc.getTitle())||site?.title||'',icon:site?.icon||''},
    canGoBack:!!(wc&&!wc.isDestroyed()&&wc.navigationHistory.canGoBack()),loading:!!(wc&&!wc.isDestroyed()&&wc.isLoading()),crashed:!!rec?.crashed,
-   veiled:panel?!(panel.entered&&rec&&rec.painted&&!panel.switching):true,
+   veiled:panel?!(panel.entered&&rec&&rec.painted&&!panel.switching&&(!panel.opening||panel.drawn)&&!(panel.lift&&panel.lift.phase!=='landing')):true,
+   /* 14.6: the frame's bounds in each state (the card while it stands still, the page area while it moves) and the card's own rect, all in window pixels: the frame lays
+      the card out by the size it is given, so the card stays on the same pixels in the frame that the bounds change */
+   views:g?[g.frame,g.rest,...(pageBounds()?[pageBounds()]:[])]:[],at:g?g.card:null,page:pageBounds()||null,
+   /* 14.6: the two places a floating card can be dragged to, and the drag in progress (its run, and 'prep' (the picture is laid under the live page), 'held' (the frame is
+      the page area, on top, the card follows the pointer), 'gliding' (let go: it glides to its place), 'landing' (the live page is shown at the new place)) */
+   places:g?placesFor(g):null,lift:panel&&panel.lift?{run:panel.lift.run,phase:panel.lift.phase}:null,
+   /* D208: the page's own colour (off its last picture): below a picture shorter than the site's place now */
+   fill:panel?fillFor(panel.siteId):null,
    /* D124: a docked card says it has landed this long after it starts to slide in: when it is within 1 window pixel of its place (main then takes the column under it and lifts the veil) */
    land:g&&g.docked?landingMs(g.card.width,timesOf(s).dock):undefined,
    ...extra
@@ -290,8 +355,19 @@ function createSidePanelSites(deps){
   if(!panel)return null;
   const page=pageBounds();if(!page)return null;
   const site=siteById(panel.siteId);
-  return cardGeometry(page,{width:panel.width??siteWidth(site),side:sideNow(),docked:panel.docked,scale:scale()});
+  return cardGeometry(page,{width:panel.width??siteWidth(site),side:sideNow(),docked:panel.docked,scale:scale(),place:panel.place});
  }
+ /** 14.6: where the card would stand at each place (window pixels), for the frame's outline and glide; none for a docked card (it is undocked by the drag first). */
+ function placesFor(g){
+  const page=pageBounds();if(!panel||!page||!g||g.docked)return null;
+  const site=siteById(panel.siteId),out={};
+  for(const place of PLACES){const at=cardGeometry(page,{width:panel.width??siteWidth(site),side:sideNow(),docked:false,scale:scale(),place});if(at)out[place]=at.card;}
+  return out;
+ }
+ /** 14.6: the card stands still (not opening, closing, switching, lifted by its header or widened by its edge): its frame is then exactly the card (a floating one), so
+  *  the page around it takes the wheel, clicks and keys. It grows to the page area for any of those motions, with the card at the same pixels (the frame lays the card
+  *  out by the size it is given, side-panel-sites-frame.html `layout`). */
+ function standing(){return !!panel&&!panel.closing&&!panel.frameOnTop&&!panel.lift&&!sizing&&!panel.fullscreen;}
  function place(){
   if(!panel)return;
   const w=win(),g=geometry();
@@ -300,7 +376,7 @@ function createSidePanelSites(deps){
   const rec=live.get(panel.siteId);
   if(panel.fullscreen&&alive(rec)){presentFullscreen(rec);return;}
   raise();
-  if(frameRec&&!frameRec.view.webContents.isDestroyed()){frameRec.view.setBounds(g.frame);frameRec.view.setVisible(true);}
+  if(frameRec&&!frameRec.view.webContents.isDestroyed()){frameRec.view.setBounds(standing()?g.rest:g.frame);frameRec.view.setVisible(frameRec.loaded!==false);}
   /* A site's page is a native view and cannot fade: it is hidden while the card is opening or closing (the card is translucent then and would show the page through it, still and unmoved) and while the veil swaps one site for another. */
   if(alive(rec)){rec.view.setBounds(g.content);rec.view.setVisible(!rec.crashed&&!panel.pageHidden);}
   /* the interface's appearance reaches main with the layout, a moment after the action that changed it (sync() above sees the old one): the card follows it here */
@@ -359,7 +435,9 @@ function createSidePanelSites(deps){
   const rec=ensureLive(site);
   rec.open=true;rec.iconChanged=false;
   const docked=site.docked===true;
-  panel={siteId,run:++runs,pageHidden:true,docked,width:undefined,geometry:null,entered:false,closing:false,switching:false,frameOnTop:true,focusBefore:keepFocus?null:(deps.focusedContents?.()||null),entering:true};
+  /* 14.6: the card's place in this window (where it was last dragged to; none = the sidebar's side) */
+  let where=null;try{where=placeOf(deps.place?.());}catch{}
+  panel={siteId,run:++runs,pageHidden:true,docked,width:undefined,geometry:null,entered:false,closing:false,switching:false,frameOnTop:true,focusBefore:keepFocus?null:(deps.focusedContents?.()||null),entering:true,place:where,lift:null};
   const frame=ensureFrame();
   place();
   /* 14.1 (D124): a DOCKED panel arrives by sliding into its column, opaque, from the column's outer edge, over the page as it is; the page gives up the column only once the
@@ -368,7 +446,12 @@ function createSidePanelSites(deps){
   else if(deps.relayout)deps.relayout();
   await frame.ready;
   if(!panel||panel.siteId!==siteId)return {ok:true};
-  pushFrame({phase:'in'});
+  /* the frame has loaded: it is placed (and shown) now, with the opening's first state in the same turn */
+  if(frameRec)place();
+  /* D208: the card slides in with the site's last picture in its place (or its colour with its icon): never empty */
+  const pic=pictureFor(siteId,panel.geometry);
+  panel.opening=true;panel.drawn=false;
+  pushFrame({phase:'in',...(pic?{picture:pic.still}:{})});
   panel.cap=timers.set(()=>{rec.painted=true;settleVeil();},PAINT_CAP_MS);
   publish();
   return {ok:true};
@@ -376,12 +459,29 @@ function createSidePanelSites(deps){
  /** The frame's card has formed (opening) or the page painted: the veil fades when both are true. */
  function settleVeil(){
   if(!panel)return;const rec=live.get(panel.siteId);
-  if(panel.entered&&rec&&rec.painted){timers.clear(panel.cap);pushFrame();}
+  /* 14.6: a card lifted by its header holds the site's picture until it has landed at its place and the live page is shown there */
+  if(panel.lift&&panel.lift.phase!=='landing')return;
+  if(panel.entered&&rec&&rec.painted){timers.clear(panel.cap);
+   /* D208: the opening's veil (the site's last picture, or the loader) goes in ONE frame, so only once the live page is on screen and has drawn: shown under
+      the veil for SHOW_HOLD_MS at least and two frames of its own (FIRST_FRAME_CAP_MS at most). A page that was hidden repaints first, and a page that has
+      just loaded (dom-ready) has drawn its first frame: no empty page between the veil and the site. */
+   if(panel.opening&&!panel.drawn){
+    if(panel.checking)return;panel.checking=true;const p=panel,shownAt=p.shownAt??now();
+    const frames=Promise.race([Promise.resolve().then(()=>rec.wc.executeJavaScript('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))',true)).catch(()=>{}),new Promise(r=>timers.set(r,FIRST_FRAME_CAP_MS))]);
+    const held=new Promise(r=>timers.set(r,Math.max(0,SHOW_HOLD_MS-(now()-shownAt))));
+    Promise.all([frames,held]).then(()=>{if(panel!==p||p.closing)return;p.checking=false;p.drawn=true;pushFrame();});
+    return;
+   }
+   pushFrame();}
  }
- /** The veil is gone: the page is what shows; the frame goes under it again and the keyboard goes to the site. */
+ /** The veil is gone: the page is what shows; the frame goes under it again and the keyboard goes to the site. 14.6: only when a veil was up (an opening, a switch, a
+  *  drag's landing): the frame says 'veil-gone' after any state it is sent unveiled (a title, a load), and with the page now usable beside an open panel, a panel page's
+  *  new title moved the keyboard out of the page the person was typing in. */
  function veilGone(){
   if(!panel||panel.closing)return;
-  panel.frameOnTop=false;panel.switching=false;raise();place();
+  if(!panel.frameOnTop&&!panel.lift)return;
+  if(panel.lift&&panel.lift.phase!=='landing')return;
+  panel.lift=null;panel.frameOnTop=false;panel.switching=false;raise();place();pushFrame();
   const rec=live.get(panel.siteId);
   if(alive(rec)&&deps.focusPage)try{deps.focusPage(rec.wc);}catch{}
   publish();
@@ -389,6 +489,9 @@ function createSidePanelSites(deps){
  async function switchTo(site){
   const from=panel.siteId;if(from===site.id)return {ok:true};
   const previous=live.get(from),t=timesOf(speed());
+  /* 14.6: a drag that was under way ends where the card is (the veil comes up over it, the new site lands at the card's place) */
+  if(panel.lift){panel.lift=null;panel.pageHidden=false;}
+  if(alive(previous)&&!panel.pageHidden)void capturePicture(previous,panel.geometry);
   panel.switching=true;panel.frameOnTop=true;panel.entered=true;
   if(alive(previous)){previous.open=false;previous.lastUsedAt=now();}
   /* the new page starts loading now (a head start); it is shown only under the veil */
@@ -404,7 +507,8 @@ function createSidePanelSites(deps){
    if(deps.relayout)deps.relayout();
    publish();
   };
-  raise();
+  /* 14.6: place() (not raise() alone): the frame of a card at rest is the card's own size, and the veil swap runs in the page-area frame */
+  place();
   /* the veil comes up over the old site (it keeps showing until the veil is whole), then the two swap */
   pushFrame({phase:'rest',veiled:true});
   if(t.veil)panel.swapTimer=timers.set(swap,Math.round(t.veil*.7)+10);else swap();
@@ -430,8 +534,12 @@ function createSidePanelSites(deps){
   const p=panel,rec=live.get(p.siteId);
   if(p.fullscreen)leaveFullscreen(rec);
   p.closing=true;p.out=false;p.covered=false;timers.clear(p.cap);timers.clear(p.swapTimer);
+  /* 14.6: a close while the card is held by its header (Esc mid-drag): it leaves from where it is, with the site's picture it holds */
+  const lifted=!!p.lift;p.lift=null;
   if(alive(rec)){rec.open=false;rec.lastUsedAt=now();}
   p.restoreFocus=restoreFocus;
+  /* 14.6: a floating card at rest has a frame of its own size: it grows to the page area for the slide out (the card stays on its pixels) */
+  if(frameRec&&!frameRec.view.webContents.isDestroyed()&&p.geometry&&!p.fullscreen)try{frameRec.view.setBounds(p.geometry.frame);}catch{}
   if(p.docked&&deps.relayout)deps.relayout();
   const t=timesOf(speed());
   p.closePromise=new Promise(resolve=>{
@@ -439,7 +547,7 @@ function createSidePanelSites(deps){
    if(!t.out||!frameRec||frameRec.view.webContents.isDestroyed()){p.done();return;}
    publish();
    /* nothing of the page on screen (still opening under the veil, crashed): the card goes at once */
-   if(!(alive(rec)&&!p.pageHidden&&!rec.crashed)){goOut(p);return;}
+   if(!(alive(rec)&&!p.pageHidden&&!rec.crashed)){if(lifted&&pictureFor(p.siteId,p.geometry))cover(p);else goOut(p);return;}
    const run=p.run;
    p.stillTimer=timers.set(()=>cover(p),STILL_MS);
    Promise.resolve().then(()=>rec.wc.capturePage()).then(image=>{
@@ -448,6 +556,7 @@ function createSidePanelSites(deps){
        live page's (a bare Electron 45 check: mean 0, worst 0 levels), where a JPEG in an <img> left fringes of up to 54 levels at coloured edges */
     let still=null;try{const size=image&&!image.isEmpty()?image.getSize():null,pixels=size?image.toBitmap():null;if(size&&pixels&&pixels.length===size.width*size.height*4)still={width:size.width,height:size.height,pixels};}catch{still=null;}
     if(!still){cover(p);return;}
+    keepPicture(p.siteId,still,p.geometry?.content);
     timers.clear(p.stillTimer);p.stillTimer=timers.set(()=>cover(p),STILL_MS);
     pushFrame({phase:'still',still});
    },()=>cover(p));
@@ -458,7 +567,9 @@ function createSidePanelSites(deps){
  function cover(p){
   if(panel!==p||!p.closing||p.out||p.covered)return;
   p.covered=true;timers.clear(p.stillTimer);p.stillTimer=timers.set(()=>goOut(p),STILL_MS);
-  pushFrame({phase:'cover',veiled:true});
+  /* D208: the site's kept picture when there is one for this place (the card leaves with its content), else the veil in the site's colour with its icon */
+  const pic=pictureFor(p.siteId,p.geometry);
+  pushFrame({phase:'cover',veiled:true,...(pic?{picture:pic.still}:{})});
  }
  /** The picture (or the veil) is painted under the live page: the page goes and the card glides out. */
  function goOut(p){
@@ -481,14 +592,22 @@ function createSidePanelSites(deps){
   if(p.restoreFocus!==false&&p.focusBefore){try{deps.restoreFocus?.(p.focusBefore);}catch{}}
   publish();
  }
- function onFrameCommand(command,x){
+ function onFrameCommand(command,x,extra){
   if(!panel)return;
   switch(command){
-   case 'close':case 'outside':void close();break;
+   case 'close':void close();break;
+   /* 14.6: a click on the page no longer closes a floating panel (reported: "you can manage both"); at rest there is no layer over the page to catch it anyway */
+   case 'outside':break;
+   case 'drag-press':press();break;
+   case 'drag-start':liftWhenReady();break;
+   case 'lift-painted':if(panel.lift&&panel.lift.phase==='prep'&&(x===undefined||x===panel.lift.run)){panel.lift.painted=true;if(panel.lift.wanted)lift();}break;
+   case 'drag-drop':drop(extra,x);break;
+   case 'drag-landed':landed(x);break;
+   case 'drag-cancel':cancelLift(x);break;
    case 'entered':if(panel.closing)break;panel.entered=true;
     /* a docked card has landed in its column (D124): the page gives up the column now, under it */
     if(panel.landing){panel.landing=false;if(deps.relayout)deps.relayout();}
-    if(panel.pageHidden&&!panel.swapTimer){panel.pageHidden=false;place();}settleVeil();pushFrame();break;
+    if(panel.pageHidden&&!panel.swapTimer){panel.pageHidden=false;panel.shownAt=now();place();}settleVeil();pushFrame();break;
    case 'gone':panel.done?.();break;
    /* the picture of the page (or the veil) is painted under the live page, for this close (the frame answers with the run it was told) */
    case 'still-ready':if(panel.closing&&!panel.out&&(x===undefined||x===panel.run))goOut(panel);break;
@@ -497,13 +616,71 @@ function createSidePanelSites(deps){
    case 'reload':{const rec=live.get(panel.siteId);if(alive(rec)){rec.crashed=false;try{rec.wc.reload();}catch{}place();pushFrame();}break;}
    case 'dock':setDocked(!panel.docked);break;
    case 'tab':void openAsTab();break;
-   case 'resize-start':sizing={x,width:(panel.geometry?.card.width||0)/scale()};break;
+   /* 14.6: while the edge is held the frame is the page area (the card's edge moves in it ahead of the page), and the card's own size again once it is let go */
+   case 'resize-start':if(panel.lift)break;sizing={x,width:(panel.geometry?.card.width||0)/scale()};place();pushFrame();break;
    /* 14.1: as wide as the window allows (maxWidthFor: three quarters of the page area), as narrow as 340; what is saved at the end is what the person sees */
-   case 'resize-move':if(sizing&&Number.isFinite(x)){const delta=(x-sizing.x)*(sideNow()==='left'?1:-1)/scale(),most=maxWidthFor(pageBounds(),{docked:!!panel.geometry?.docked,scale:scale()});panel.width=clamp(Math.round(sizing.width+delta),MIN_WIDTH,most);place();pushFrame();}break;
-   case 'resize-end':if(sizing){sizing=null;if(panel.width)try{deps.setWidth?.(panel.siteId,panel.width);}catch{}}break;
+   case 'resize-move':if(sizing&&Number.isFinite(x)){const delta=(x-sizing.x)*((panel.geometry?.side||sideNow())==='left'?1:-1)/scale(),most=maxWidthFor(pageBounds(),{docked:!!panel.geometry?.docked,scale:scale()});panel.width=clamp(Math.round(sizing.width+delta),MIN_WIDTH,most);place();pushFrame();}break;
+   case 'resize-end':if(sizing){sizing=null;if(panel.width)try{deps.setWidth?.(panel.siteId,panel.width);}catch{}place();pushFrame();}break;
    case 'reset-width':{const id=panel.siteId;panel.width=400;sizing=null;place();pushFrame();try{deps.setWidth?.(id,400);}catch{}break;}
    default:break;
   }
+ }
+ /* ---- 14.6: held by its header, the card is put at a place ---- */
+ /** The header is pressed (not one of its buttons): a picture of the live page is taken and laid in the card's hole UNDER the live page, so nothing changes on screen and
+  *  the card can be lifted the moment the pointer moves. A press that is let go without moving costs that picture and nothing else. */
+ function press(){
+  const p=panel;if(!p||p.closing||p.fullscreen||p.lift||p.frameOnTop||sizing)return;
+  const rec=live.get(p.siteId),lift={run:++lifts,phase:'prep',painted:false,wanted:false,cap:null,safety:null};p.lift=lift;
+  const send=still=>{if(panel!==p||p.lift!==lift)return;const kept=still||pictureFor(p.siteId,p.geometry)?.still||null;pushFrame(kept?{picture:kept}:{});};
+  if(!(alive(rec)&&!p.pageHidden&&!rec.crashed)){send(null);return;}
+  Promise.resolve().then(()=>rec.wc.capturePage()).then(image=>{
+   let still=null;try{const size=image&&!image.isEmpty()?image.getSize():null,pixels=size?image.toBitmap():null;if(size&&pixels&&pixels.length===size.width*size.height*4)still={width:size.width,height:size.height,pixels};}catch{still=null;}
+   if(still)keepPicture(p.siteId,still,p.geometry?.content);
+   send(still);
+  },()=>send(null));
+ }
+ /** The pointer moved with the header held: the card is lifted as soon as its picture is painted (LIFT_WAIT_MS at most: then the card's veil is what the hole shows). */
+ function liftWhenReady(){
+  const p=panel;if(!p||!p.lift||p.closing||p.lift.phase!=='prep')return;
+  p.lift.wanted=true;
+  if(p.lift.painted){lift();return;}
+  const lift_=p.lift;timers.clear(lift_.cap);lift_.cap=timers.set(()=>{if(panel===p&&p.lift===lift_)lift();},LIFT_WAIT_MS);
+ }
+ /** The frame becomes the page area, above the site's page, and the page is hidden in the same turn (the picture under it shows its pixels): from here the card is the
+  *  frame's to move, in the frame the pointer moves. A docked card floats first (the page takes its column back on its glide while the card follows the pointer). */
+ function lift(){
+  const p=panel;if(!p||!p.lift||p.lift.phase!=='prep'||p.closing)return;
+  timers.clear(p.lift.cap);
+  const undock=!!p.geometry?.docked;
+  if(undock){p.docked=false;p.landing=false;try{deps.setDocked?.(p.siteId,false);}catch{}}
+  p.lift.phase='held';p.frameOnTop=true;p.pageHidden=true;p.opening=true;p.drawn=false;p.checking=false;
+  place();pushFrame();
+  if(undock&&deps.relayout)deps.relayout();
+  publish();
+ }
+ /** Let go: the card glides to `where` (the nearer place, the frame's choice) and the place is kept for this window. The live page goes to the new place, still hidden. */
+ function drop(where,run){
+  const p=panel;if(!p||!p.lift||p.lift.phase!=='held'||(run!==undefined&&run!==p.lift.run))return;
+  const chosen=placeOf(where);
+  if(chosen){p.place=chosen;try{deps.setPlace?.(chosen===sideNow()?null:chosen);}catch{}}
+  p.lift.phase='gliding';
+  place();pushFrame();
+  /* the frame says when the glide has ended; should it not, the card lands anyway */
+  const lift_=p.lift;timers.clear(lift_.safety);lift_.safety=timers.set(()=>{if(panel===p&&p.lift===lift_)landed(lift_.run);},timesOf(speed()).dock+400);
+ }
+ /** The card has landed at its place: the live page is shown there, under the card's picture, and once it has drawn the picture goes in one frame ('veil-gone' then
+  *  puts the frame under the page again, the card's own size at its new place). */
+ function landed(run){
+  const p=panel;if(!p||!p.lift||p.lift.phase!=='gliding'||(run!==undefined&&run!==p.lift.run))return;
+  timers.clear(p.lift.safety);
+  p.lift.phase='landing';p.pageHidden=false;p.shownAt=now();
+  place();pushFrame();settleVeil();
+ }
+ /** A press let go without a drag: the picture laid under the page goes (nothing changed on screen). A card already lifted lands where it is. */
+ function cancelLift(run){
+  const p=panel;if(!p||!p.lift||(run!==undefined&&run!==p.lift.run))return;
+  if(p.lift.phase==='prep'){timers.clear(p.lift.cap);p.lift=null;pushFrame();return;}
+  if(p.lift.phase==='held'){p.lift.phase='gliding';landed(p.lift.run);}
  }
  function setDocked(docked){
   if(!panel)return;
@@ -523,6 +700,8 @@ function createSidePanelSites(deps){
   if(key!=='Escape'||input.control||input.meta||input.alt||input.shift)return;
   if(input.type==='keyUp'){if(rec.escHeld){event.preventDefault();}return;}
   if(input.type!=='keyDown'||input.isAutoRepeat)return;
+  /* Beta 14.6 (D197): the right-click menu Acira drew for this page is the first thing Esc closes (the key went to the page, or closed the panel, and the menu stayed) */
+  try{if(deps.closeMenu&&deps.closeMenu(rec.wc)){event.preventDefault();return;}}catch{}
   event.preventDefault();rec.escHeld=true;
   const wc=rec.wc;
   const answer=Promise.race([Promise.resolve(wc.executeJavaScript(ESC_PROBE)),new Promise(resolve=>timers.set(()=>resolve(true),ESC_PROBE_MS))]).catch(()=>true);
@@ -580,7 +759,11 @@ function createSidePanelSites(deps){
   if(wanted)void close({restoreFocus:false});
  }
  function fromPanel(fn){panelOpening++;try{return fn();}finally{panelOpening--;}}
- function sync(){
+ /* D208: a site pinned in this window just now (Add to side panel, the "+") is usually opened next: its card's frame is made ready then, as the pointer's rest on an
+    icon does (warm), so the first opening does not wait for the frame's page. Only on the pin itself (main hands sync the committed action): sites that appear
+    otherwise (a window's saved state arriving after the host is made, a profile switch) never warm it. Never the site's own page: a page never opened is never loaded. */
+ function sync(action){
+  if(action&&action.type==='sidepanel.pin'&&!panel&&win())api.warm();
   for(const rec of [...live.values()]){
    const site=siteById(rec.id);
    if(!site||rec.profileId!==profileId()){
@@ -629,8 +812,9 @@ function createSidePanelSites(deps){
    if(request.type==='sidepanel.toggle')return toggle(id);
    if(request.type==='sidepanel.open')return open(id);
    if(request.type==='sidepanel.close')return close().then(()=>({ok:true}));
-   /* 14.1: a click on empty sidebar space closes the panel only where it floats over the page (as a click on the page outside it does); a docked panel is part of the layout and stays */
-   if(request.type==='sidepanel.dismiss'){if(!panel||panel.closing||panel.fullscreen)return Promise.resolve({ok:false,code:'none'});if(panel.geometry?panel.geometry.docked:panel.docked)return Promise.resolve({ok:false,code:'docked'});return close().then(()=>({ok:true}));}
+   /* 14.1 had a click on empty sidebar space close a floating panel. 14.6 (reported: "you can manage both"): the panel stays open beside the page; it closes with its x,
+      its sidebar icon, or Esc while it has the keyboard */
+   if(request.type==='sidepanel.dismiss')return Promise.resolve({ok:false,code:panel&&!panel.closing?'kept':'none'});
    if(request.type==='sidepanel.state')return Promise.resolve(snapshot());
    if(request.type==='sidepanel.warm')return Promise.resolve({ok:true,frame:api.warm()||null});
    /* the now-playing card's volume slider at 0 (and back) on a panel site's row: the page is muted, as a tab's is by `tab.mute` */
@@ -643,7 +827,7 @@ function createSidePanelSites(deps){
   isOpen:()=>!!panel&&!panel.closing,
   /** Main's fullscreen permission: only the shown panel's page may take the window fullscreen. */
   canFullscreen,
-  current:()=>panel?{siteId:panel.siteId,docked:panel.docked,closing:panel.closing}:null,
+  current:()=>panel?{siteId:panel.siteId,docked:panel.docked,closing:panel.closing,place:panel.geometry?.side||null,lift:panel.lift?panel.lift.phase:null}:null,
   /** The page (webContents) of one site, for the extension of main's protections and for tests. */
   pageOf:id=>{const rec=live.get(id);return alive(rec)?rec.wc:null;},
   owns:wc=>!!wc&&[...live.values()].some(rec=>alive(rec)&&rec.wc===wc),
@@ -680,4 +864,4 @@ function createSidePanelSites(deps){
  return api;
 }
 
-module.exports={createSidePanelSites,LEAVE_MS,landingMs,cardGeometry,maxWidthFor,MIN_WIDTH,MAX_SHARE,trimBounds,mayIdleSleep,speedOf,timesOf,ESC_PROBE,MARGIN,HEADER,DOCK_GAP,IN_MS,OUT_MS,VEIL_MS};
+module.exports={createSidePanelSites,PLACES,LIFT_WAIT_MS,LEAVE_MS,PICTURES_KEPT,SHOW_HOLD_MS,FIRST_FRAME_CAP_MS,pictureColor,landingMs,cardGeometry,maxWidthFor,MIN_WIDTH,MAX_SHARE,trimBounds,mayIdleSleep,speedOf,timesOf,ESC_PROBE,MARGIN,HEADER,DOCK_GAP,IN_MS,OUT_MS,VEIL_MS};

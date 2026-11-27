@@ -41,6 +41,10 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:400 1
 #shadow{position:absolute;inset:0;border-radius:12px;box-shadow:var(--lift)}
 #extras{pointer-events:none}#extras>*{pointer-events:auto}
 #surface{position:absolute;inset:2px;border-radius:10px;background:var(--card)}
+/* Back on its tab: the picture the page was left with fills the card while it opens again, where the page view will be, so nothing blank or loading shows. */
+#still{position:absolute;left:0;top:var(--header,44px);width:100%;height:calc(100% - var(--header,44px));display:block;border-radius:0 0 12px 12px;pointer-events:none}
+body[data-layout=rail] #still{border-radius:12px}
+body.pictured #matrix,body.pictured #host{visibility:hidden}
 #fill{position:absolute;inset:var(--header,44px) 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink-quiet);font-size:13px;letter-spacing:.01em;padding:0 16px;text-align:center}
 /* While the page loads: the dot-matrix loader (the app's "Working" lights, a square grid lighting up only) over the site's name. */
 #matrix{width:32px;height:32px;flex:none;color:var(--ink-2)}
@@ -137,6 +141,7 @@ body.gone #scrim,body.gone #card,body.gone #shade,body.gone #extras,body.gone #b
   <div id="state" role="status" hidden><strong id="st-title"></strong><span id="st-addr"></span><span id="st-reason"></span><span id="st-code"></span>
    <div id="st-actions"><button id="retry" class="act ghost" type="button" hidden></button><button id="dl" class="act primary" type="button" hidden></button><button id="dl-tab" class="act ghost" type="button" hidden></button></div></div>
  </div>
+ <canvas id="still" aria-hidden="true" hidden></canvas>
  <div id="bar" role="toolbar">
   <div class="group">
    <button id="back" class="icon" type="button"><svg viewBox="0 0 16 16"><path d="M13 8H3.5M7.5 3.75 3.25 8l4.25 4.25"/></svg></button>
@@ -257,8 +262,27 @@ function enter(state){
  setTimeout(()=>{if(!leaving)peekFrame.command('entered');},Math.round(timeTo(grow,velocity,.95)));
  aperture.finished.then(()=>{if(!leaving)formed();},()=>{});
 }
+/* Main parks the preview when its tab is left (14.6) and takes both views off the window: the frame goes back to how it stood before it opened, so the first thing it shows on the way back is nothing, then its own opening. */
+let returned=0,holding=false,stillTimer=0;
+const unpicture=()=>{clearTimeout(stillTimer);stillTimer=0;const picture=$('still');picture.hidden=true;picture.width=0;picture.height=0;body.classList.remove('pictured');};
+function reset(){
+ for(const a of anim.splice(0))a.cancel();unpicture();
+ body.classList.remove('formed','gone');entered=false;started=false;leaving=false;holding=false;
+ for(const el of [card,$('shade'),$('extras')]){el.style.opacity='';el.style.clipPath='';el.style.transform='';}
+ $('notice').classList.remove('show');
+}
+/* The way back: the same opening, from the same link, round the picture of the page. With no picture (it was left while still loading, or on its failure or download card) it opens as it first did, loader and all. */
+function comeBack(state){
+ reset();const still=typeof state.still==='string'&&state.still.startsWith('data:image/jpeg;base64,')?state.still:'';
+ if(!still)return;
+ holding=true;const turn=returned,go=()=>{if(!holding||turn!==returned)return;holding=false;if(latest&&latest.geometry&&!started&&!leaving)enter(latest);};
+ body.classList.add('pictured');
+ // Decoded from the bytes handed over (the frame may load nothing: its content policy allows only its font) and painted onto a canvas.
+ let bytes;try{const text=atob(still.slice(23));bytes=new Uint8Array(text.length);for(let i=0;i<text.length;i++)bytes[i]=text.charCodeAt(i);}catch{unpicture();go();return;}
+ createImageBitmap(new Blob([bytes],{type:'image/jpeg'})).then(bitmap=>{if(!holding||turn!==returned){bitmap.close();return;}const picture=$('still');picture.width=bitmap.width;picture.height=bitmap.height;picture.getContext('2d').drawImage(bitmap,0,0);bitmap.close();picture.hidden=false;go();},()=>{unpicture();go();});
+}
 function leave(state){
- if(leaving)return;leaving=true;started=true;body.classList.remove('formed');
+ if(leaving)return;leaving=true;started=true;holding=false;unpicture();body.classList.remove('formed');
  const g=state.geometry?.card||latest?.geometry?.card,link=state.link||latest?.link;
  if(speed==='off'||state.reducedMotion||!g){body.classList.add('gone');setTimeout(()=>peekFrame.command('gone'),0);return;}
  for(const a of anim.splice(0))a.cancel();
@@ -281,6 +305,7 @@ function leave(state){
 const local=host=>host==='localhost'||host.endsWith('.localhost')||host==='[::1]'||/^127\./.test(host)||/\.onion$/i.test(host)||/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host);
 const parts=url=>{try{const u=new URL(url);return {host:u.host.replace(/^www\./,''),rest:(u.pathname==='/'?'':u.pathname)+u.search+u.hash,insecure:u.protocol==='http:'&&!local(u.hostname)};}catch{return {host:'',rest:'',insecure:false};}};
 peekFrame.onState(state=>{
+ if(state.park){reset();return;}
  const layout=state.layout||'bar',header=state.header??44,slim=layout==='bar'&&header<44;
  body.dataset.layout=layout;root.style.setProperty('--header',header+'px');body.classList.toggle('slim',slim);body.classList.toggle('icons',slim);root.dir=state.dir==='rtl'?'rtl':'ltr';
  body.classList.toggle('light',state.dark===false);body.classList.toggle('reduced',!!state.reducedMotion||state.speed==='off');
@@ -310,7 +335,10 @@ peekFrame.onState(state=>{
   $('st-reason').textContent=fail?fail.message||'':file.name?file.url||'':'';$('st-code').textContent=fail&&fail.code!==fail.message?fail.code||'':'';
   $('retry').hidden=!fail;$('retry').textContent=labels.tryAgain||'';$('dl').hidden=!file;$('dl').textContent=labels.download||'';$('dl-tab').hidden=!file;$('dl-tab').textContent=labels.openAsTab||'';}
  revealed=!!state.revealed;if((revealed||stated)&&matrixFrame){cancelAnimationFrame(matrixFrame);matrixFrame=0;}else if(!revealed&&!stated&&g)runMatrix();
- if(!started&&g)requestAnimationFrame(()=>{if(!started&&!leaving)enter(latest);});
+ if(state.returnSeq&&state.returnSeq!==returned){returned=state.returnSeq;comeBack(state);if(holding)return;}
+ // The page view is up again: the picture under it goes (a later state, failure or download card must not show it).
+ if(body.classList.contains('pictured')&&(revealed&&!holding||stated)&&!stillTimer)stillTimer=setTimeout(unpicture,stated?0:900);
+ if(!started&&!holding&&g)requestAnimationFrame(()=>{if(!started&&!holding&&!leaving)enter(latest);});
 });
 // Ready once Inter is in, so the first card is drawn in it.
 document.fonts.load('400 13px Inter').catch(()=>{}).finally(()=>peekFrame.command('ready'));

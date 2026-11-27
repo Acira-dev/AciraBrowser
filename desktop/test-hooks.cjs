@@ -34,8 +34,14 @@ const HOOK_ENV = Object.freeze([
   // These already need a test profile where they are read; dropped too, so a later change that forgets that check stays safe.
   'ACIRA_TEST_QUIET_NETWORK', 'ACIRA_TEST_TOR_SIMULATE_BLOCK', 'ACIRA_TEST_PASSKEY_STUB', 'ACIRA_TEST_DATABASE_CHOICE', 'ACIRA_TEST_SERVICES_DELAY_MS', 'ACIRA_TEST_SHOW_LAST_RESORT_MS' /* the window's last-resort show (show-fallback.cjs): shorter than 45 s, test profile only */,
   'ACIRA_TEST_LIVE_PRS', 'ACIRA_TEST_LIVE_PRS_TRACE', 'ACIRA_TEST_PRIVATE_PREPARE', 'ACIRA_PASSWORDS_TEST_GATE', 'ACIRA_PASSWORDS_TEST_FILES', 'ACIRA_MASKS_TEST_ORIGINS', 'ACIRA_METRICS_ENDPOINT', 'ACIRA_SITE_REPORT_ENDPOINT', 'ACIRA_TRANSFER_ENDPOINT',
-  'ACIRA_FEEDBACK_REPORT_ENDPOINT', 'ACIRA_FEEDBACK_CONTRIBUTOR_ENDPOINT', 'ACIRA_FEEDBACK_DISCORD_INVITE', // Beta 14 feedback: where reports go and the Discord invitation; read only on a test profile (feedback-client.cjs endpoints()), dropped in real builds
+  'ACIRA_FEEDBACK_REPORT_ENDPOINT', 'ACIRA_FEEDBACK_CONTRIBUTOR_ENDPOINT', 'ACIRA_FEEDBACK_DELETE_ENDPOINT', 'ACIRA_ACCOUNT_ENDPOINT', 'ACIRA_SYNC_ENDPOINT' /* the address list (browser-services/endpoints.cjs): the other services' test addresses; a test profile never fetches the list */, 'ACIRA_FEEDBACK_DISCORD_INVITE', // Beta 14 feedback: where reports go and the Discord invitation; read only on a test profile (feedback-client.cjs endpoints()), dropped in real builds
   'ACIRA_INSIDER_ENDPOINT', 'ACIRA_INSIDER_FEED', 'ACIRA_INSIDER_PUBLIC_KEY', 'ACIRA_INSIDER_AUTO_ENROLL', 'ACIRA_INSIDER_INVITES_OPEN', // Beta 14 Insider programme: the functions' address, the Insider feed and the test public key(s); read only on a test profile (insider-config.cjs), dropped in real builds
+  'ACIRA_ACCOUNT_ENABLED', 'ACIRA_ACCOUNT_URL', 'ACIRA_ACCOUNT_KEY', 'ACIRA_ACCOUNT_SIGNUP_URL', 'ACIRA_ACCOUNT_COMPUTERS', 'ACIRA_ACCOUNT_SECURITY' /* round 4: Your computers and two-step / recovery key; off unless a test profile says 1 (account-config.cjs) */, // Launch plan accounts: the test profile's on switch (the shipped one is false), the service's address, its public key and the account-signup function; read only on a test profile (account-config.cjs), dropped in real builds
+  'ACIRA_SYNC_PASSWORDS', 'ACIRA_SYNC_HISTORY', 'ACIRA_SYNC_SIGNINS', 'ACIRA_SYNC_IDENTITY', // Round 4 sync: 1 turns that kind on for a test profile (desktop/sync/sync-config.cjs kindEnabled); the shipped switches are off; read only on a test profile, dropped in real builds
+  'ACIRA_SYNC_FAVORITES', // Round 4 (S2): 1 turns the Favorites sync section on for a test profile (desktop/sync/sync-config.cjs favoritesSyncEnabled); shipped off; dropped in real builds
+  'ACIRA_SYNC_CUSTOMIZE', // Round 4 (S2): 1 turns the Customize layouts sync section on for a test profile (customizeSyncEnabled); shipped off; dropped in real builds
+  'ACIRA_SYNC_TABS', // Round 4 (S2): 1 turns the tabs-on-other-computers section on for a test profile (tabsSyncEnabled); shipped off; dropped in real builds
+  'ACIRA_SYNC_ENABLED', // Launch plan sync: 1 turns sync on for a test profile (desktop/sync/sync-config.cjs syncEnabled); the shipped switch is off; read only on a test profile, dropped in real builds
   'ACIRA_RETURNING_MARK_FILE', // Beta 14: a file that stands in for the "installed here before" registry value / preferences value in a test profile (install-mark.cjs createReturningMark); a test profile never touches the real registry or preferences; dropped in real builds
   'ACIRA_RANK_EMBLEM', // Beta 14 rank emblems (a proposal): the drawing a test profile shows instead of the dots (feedback-service.cjs emblem()); dropped in real builds
   'ACIRA_FRESH_WELCOME', // Beta 14 fresh-install welcome: lets a test profile be treated as a first run (main.cjs, beside markWelcomeOwed); read only together with ACIRA_BROWSER_TEST_DATA; dropped in real builds, where a first run is fresh by itself
@@ -64,6 +70,7 @@ const KEPT_ENV = Object.freeze({
   ACIRA_STARTUP_PROFILE: 'writes an in-process start-up CPU profile to the file the launcher names (no debugging port)',
   ACIRA_STARTUP_REQUIRES: 'writes module load times to the file the launcher names',
   ACIRA_PERF: 'keeps background throttling on for timing runs on a test profile',
+  ACIRA_BLOCK_PROBE: 'a measuring switch of content blocking (cosmetic or requests), read only on a test profile; with none it is empty and nothing changes',
   ACIRA_DISSOLVE: 'chooses the page dissolve style (looks only)',
   ACIRA_MATERIAL: 'turns the window material off (looks only)',
   ACIRA_NO_SPLASH: 'skips the start-up splash (looks only)',

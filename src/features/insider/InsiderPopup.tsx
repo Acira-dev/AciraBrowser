@@ -90,8 +90,8 @@ function Invites() {
     // 'closed': the server's own invites switch is shut (none_left with `closed`): the member's codes are all still theirs, so the calm line says invites are not open, not that none are left
     setProblem(result.result === 'none_left' ? t('insider.invites.noneLeft') : result.result === 'closed' ? t('insider.invites.closed') : t('insider.invites.problem'));
   };
-  // Beta 14.5: the code, or a link that carries it (acira://insider/invite?c=<code>): a friend who has Acira opens it and gets the same confirmation sheet; the code itself works as before
-  const copy = async (what: 'code' | 'link' = 'code') => { try { await navigator.clipboard.writeText(what === 'link' ? `acira://insider/invite?c=${made}` : made); noteUse('insiderInviteCopied'); setCopied(what); const mine = ++stamp.current; window.setTimeout(() => { if (stamp.current === mine) setCopied(''); }, 1600); } catch { /* the code stays on screen to be copied by hand */ } };
+  // Beta 14.5/14.6: the code, or the invite page's link (https://acirabrowser.com/invite/#<code>; the code is in the fragment, which never reaches the website): it works for a friend with Acira (the page's "Open in Acira" opens acira://insider/invite?c=<code>, which Acira accepts) and for one without (it offers the download first); the code itself works as before
+  const copy = async (what: 'code' | 'link' = 'code') => { try { await navigator.clipboard.writeText(what === 'link' ? `https://acirabrowser.com/invite/#${made}` : made); noteUse('insiderInviteCopied'); setCopied(what); const mine = ++stamp.current; window.setTimeout(() => { if (stamp.current === mine) setCopied(''); }, 1600); } catch { /* the code stays on screen to be copied by hand */ } };
   const stateText = (state: InviteRow['state']) => t(state === 'used' ? 'insider.invites.used' : state === 'unused' ? 'insider.invites.unused' : 'insider.invites.expired');
   if (!view.insider.insider && !view.insider.canInvite) return <div className="ins-screen"><h2 className="ins-title">{t('insider.invites.title')}</h2><p className="ins-text">{t('insider.invites.problem')}</p></div>;
   if (!open && answer === 'wait' && !view.insider.invitesAsked) return <div className="ins-screen"><h2 className="ins-title">{t('insider.invites.title')}</h2></div>;
@@ -102,7 +102,7 @@ function Invites() {
   </div>;
   return <div className="ins-screen">
     <h2 className="ins-title">{t('insider.invites.title')}</h2>
-    {(view.insider.member?.number ?? 0) > FOUNDING_LAST && <p className="ins-text ins-points-rule">{t('insider.invites.points', { count: 25 })}</p>}
+    {!((view.insider.member?.number ?? FOUNDING_LAST + 1) <= FOUNDING_LAST) && <p className="ins-text ins-points-rule">{t('insider.invites.points', { count: 25 })}</p>}
     {made && <div className="ins-made" role="group" aria-label={t('insider.invites.code')}>
       <p className="ins-label">{t('insider.invites.code')}</p>
       <p className="ins-code" dir="ltr">{made}</p>

@@ -8,6 +8,6 @@ const main = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8'
 
 test('main builds the edge poller once for the whole app, not once per window', () => {
   assert.equal([...main.matchAll(/watchChromeEdges\(/g)].length, 1, 'one call site');
-  assert.match(main, /edgePoller=sharedEdgePoller\?\?=require\('\.\/edge-reveal\.cjs'\)\.watchChromeEdges\(/);
+  assert.match(main, /edgePoller=sharedEdgePoller\?\?=(?:\(\(\)=>\{const poller=)?require\('\.\/edge-reveal\.cjs'\)\.watchChromeEdges\(/);   // D198: wrapped to add the one app-level focus wake
   assert.match(main, /nativeThemeOwner=null,sharedEdgePoller=null;/, 'the shared poller lives beside the other app-wide state, outside the window function');
 });

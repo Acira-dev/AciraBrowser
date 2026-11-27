@@ -366,7 +366,7 @@ function syncHeads() {
     // THE CORNER IS ONE VALUE (the team, 19 Nov, on the real takes of "the head is the column": a ridge at the sidebar's edge, the head 8 to 12 levels over the bar it joins on the window's top rows, and on the
     // first frame of a reveal the arriving head 38 levels over both resting states at the window's edge). Two things follow.
     // 1. In every state the head's light at a point is the column's at the FARTHER of its two distances from the page (across, and up from the bar's foot): at the edge it is the bar's light on every row, further
-    //    in the column's. The side layer's own mask does it (`data-headed`, styles/ambient.css; the clamp's four alphas from the band's height, `--amb-d1..4`): a docked sidebar and the Mini rail need no piece.
+    //    in the column's. The side layer's own mask does it (`data-headed`, styles/ambient.css; the clamp's eleven alphas from the band's height, `--amb-d1..11`): a docked sidebar and the Mini rail need no piece.
     // 2. A FLOATING sidebar travels over the bar, and what travels must never be brighter than what stood there: its head is the BAR'S OWN colours, standing still, seen through the sidebar's field (this piece:
     //    the top row, no fall-off of its own, the field on its wrapper and on its travelling picture), and the column joins it over the 40 px under the foot (the piece goes out, the column comes in).
     const wants = floats, lit = floats || stands;

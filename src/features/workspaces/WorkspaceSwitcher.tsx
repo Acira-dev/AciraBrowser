@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { ChevronDown, LockKeyhole, MoreHorizontal, Plus } from '../../components/AppIcons';
 import { WorkspacePlaybackGlyph } from '../../components/WorkspacePlaybackGlyph';
 import { workspacePlaying } from '../../ui/workspaceAudio';
@@ -14,6 +14,7 @@ import { animateSpring, motionSpeed, springTo } from '../../ui/sharedMotion';
 import { commandLabel, shortcutFor, useShortcutKeys } from '../../ui/shortcutKeys';
 import { useWorkspaceSlide } from '../../ui/workspaceMotion';
 import { openWorkspacePopup } from '../../ui/workspaceTarget';
+import { armReorder, type ReorderRun } from '../../ui/workspaceReorder';
 import '../../styles/workspaces.css';
 import { t } from '../../i18n';
 
@@ -60,9 +61,13 @@ function DropNote() {
  * the column needs (the + is the last cell), so nothing scrolls, fades or hides. This is the row's size for a count and a sidebar width (pure, so it is tested for 8, 10, 14 and 16 at 168, 240 and 312):
  * the host is 6 px of padding over the cell lines. `width` is the sidebar's width (the row has 8 px of padding on each side). */
 export const WS_CELL = 28, WS_ROW_PAD = 6, WS_SIDE_PAD = 8;
+/** 14.6 (the team picked "(b), squeezed into the last row"): the + never stands on a line of its own. When it would (8 and 16 workspaces at Standard, 10 at Narrow and at Wide, 5 and 15 at Narrow), the cells are a little narrower instead,
+ * so the + joins the last line and the grid has one line less: `perLine` cells to a line, each `cell` px wide (24.9 to 28; at most one cell more per line than the column holds, so never narrower than the row's width over one more cell).
+ * `plain` is the 28 px grid before the squeeze. */
 export const workspaceRowLayout = (count: number, width: number) => {
-  const perLine = Math.max(1, Math.floor((width - 2 * WS_SIDE_PAD) / WS_CELL)), cells = count + 1, lines = Math.max(1, Math.ceil(cells / perLine));
-  return { perLine, lines, height: 2 * WS_ROW_PAD + lines * WS_CELL };
+  const line = width - 2 * WS_SIDE_PAD, plain = Math.max(1, Math.floor(line / WS_CELL)), cells = count + 1, plainLines = Math.max(1, Math.ceil(cells / plain));
+  const alone = plainLines > 1 && (cells - 1) % plain === 0, lines = alone ? plainLines - 1 : plainLines, perLine = alone ? Math.ceil(cells / lines) : plain, cell = alone ? line / perLine : WS_CELL;
+  return { perLine, lines, cell, squeezed: alone, height: 2 * WS_ROW_PAD + lines * WS_CELL };
 };
 
 /** The switcher in the sidebar (R3-57, R4-23, R4-48). Shown only once there is a second workspace (D1): one workspace has
@@ -73,7 +78,7 @@ export const workspaceRowLayout = (count: number, width: number) => {
 export function WorkspaceRow({ state, dispatch, moveFocus }: { state: BrowserSnapshot; dispatch: Dispatch; moveFocus: (event: KeyboardEvent<HTMLElement>, from?: HTMLElement) => boolean }) {
   useShortcutKeys();
   // With profiles as spaces the row lists the profiles, MAX_WORKSPACES at most; the profile panel lists them all.
-  const spaces = profilesAsSpaces(state), list = spaces ? windowWorkspaces(state).slice(0, MAX_WORKSPACES) : windowWorkspaces(state), host = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null), placed = useRef(false), lefts = useRef(new Map<string, { x: number; y: number }>()), shownHeight = useRef(0), shownCount = useRef(list.length), shownActive = useRef(state.activeWorkspaceId);
+  const spaces = profilesAsSpaces(state), list = spaces ? windowWorkspaces(state).slice(0, MAX_WORKSPACES) : windowWorkspaces(state), host = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null), placed = useRef(false), lefts = useRef(new Map<string, { x: number; y: number }>()), shownHeight = useRef(0), shownCount = useRef(list.length), shownOrder = useRef(''), reorder = useRef<ReorderRun | null>(null), shownActive = useRef(state.activeWorkspaceId);
   const active = state.activeWorkspaceId, several = list.length > 1, named = list.length <= NAMED_PILL_MAX;
   // The open cell is as wide as its name: a rename (or another icon) changes the cell without changing the row, which the observer below watches, so it has to restart the placement.
   const names = list.map(item => `${item.id}:${nameIn(state, item)}:${workspaceIcon(item)}`).join('|');
@@ -87,15 +92,27 @@ export function WorkspaceRow({ state, dispatch, moveFocus }: { state: BrowserSna
   // 14.5: when adding or deleting a workspace changes the number of lines, the row's height moves from the old one to the new one on the same spring (the tab list above gives or takes it),
   // so the sidebar does not jump; a width change (the sidebar's edge dragged) follows at once.
   useLayoutEffect(() => {
-    const row = host.current, el = pill.current, switched = shownActive.current !== active, countChanged = shownCount.current !== list.length;
+    const row = host.current, el = pill.current, switched = shownActive.current !== active, countChanged = shownCount.current !== list.length, order = list.map(item => item.id).join();
     shownActive.current = active; shownCount.current = list.length;
-    if (!row || !el) { placed.current = false; lefts.current.clear(); shownHeight.current = 0; return; }
+    const reordered = shownOrder.current !== '' && shownOrder.current !== order; shownOrder.current = order;
+    if (!row || !el) { placed.current = false; lefts.current.clear(); shownHeight.current = 0; reorder.current?.abort(); reorder.current = null; return; }
+    // 14.7 (drag to reorder): a workspace count that changes mid-drag ends the drag; the new order after a drop lands the cells that were already drawn in their places and lets the carried one glide on from where it was let go.
+    const run = reorder.current; let landed = false;
+    const fit = () => { if (row) row.style.setProperty('--ws-cell', `${workspaceRowLayout(list.length, row.clientWidth).cell}px`); };
+    fit();
+    if (run?.begun() && countChanged) { run.abort(); reorder.current = null; }
+    else if (run?.pending() && reordered) {
+      const dropped = run.pending()!;
+      for (const cell of row.querySelectorAll<HTMLElement>('[data-ws]')) { const id = cell.dataset.ws ?? ''; lefts.current.set(id, id === dropped.id ? dropped.visual.get(id) ?? { x: cell.offsetLeft, y: cell.offsetTop } : { x: cell.offsetLeft, y: cell.offsetTop }); }
+      run.land(); reorder.current = null; landed = true;
+    }
     const place = (glide: boolean) => {
+      if (reorder.current?.begun()) return;   // the cells are in the hand: the drag places them
       const cells = [...row.querySelectorAll<HTMLElement>('[data-ws],[data-workspace-new]')];
       // 14.3 (Move left / right): when the open workspace itself changes place, the neighbour it swaps with crosses the pill; the dark pill is see-through, so that neighbour's
       // icon fades out while it passes under the pill and back once past (the light pill already covers it).
       const openCell = row.querySelector<HTMLElement>('[data-ws][aria-checked=true]'), openBefore = openCell ? lefts.current.get(openCell.dataset.ws ?? '') : undefined;
-      const swapping = glide && placed.current && !!openCell && openBefore !== undefined && (openBefore.x !== openCell.offsetLeft || openBefore.y !== openCell.offsetTop);
+      const swapping = !landed && glide && placed.current && !!openCell && openBefore !== undefined && (openBefore.x !== openCell.offsetLeft || openBefore.y !== openCell.offsetTop);
       for (const cell of cells) {
         const id = cell.dataset.ws ?? '+', now = { x: cell.offsetLeft, y: cell.offsetTop }, before = lefts.current.get(id);
         if (glide && placed.current && before !== undefined && (before.x !== now.x || before.y !== now.y)) {
@@ -119,12 +136,18 @@ export function WorkspaceRow({ state, dispatch, moveFocus }: { state: BrowserSna
     // A ResizeObserver reports once as soon as it observes. After a glide has just started (a workspace moved, renamed or added: the row's size is the same) that first report must not
     // place everything again without the glide: it put the pill on its new cell at once while the icons were still travelling, so the pill sat over the wrong icon for a few frames (14.3, Move left / right).
     let report = first || switched ? 1 : 0;
-    const observer = new ResizeObserver(() => { if (!report++) return; place(false); shownHeight.current = row.offsetHeight; });
+    const observer = new ResizeObserver(() => { if (!report++) return; fit(); place(false); shownHeight.current = row.offsetHeight; });
     observer.observe(row);
     return () => observer.disconnect();
   }, [active, list.length, several, names]);
   // Keyboard focus moving along the row follows the cells' lines (ArrowLeft / ArrowRight in the cell order; nothing scrolls any more).
   if (!several) return null;
+  // 14.7: pressing a cell chooses it as before; moving the pointer on from the press carries the cell to another place in the grid (a click stays a click). Profiles as spaces have no order of their own to change.
+  const arm = (event: PointerEvent<HTMLElement>, workspace: Workspace) => {
+    const row = host.current, el = pill.current; if (!row || !el || spaces || list.length < 2) return;
+    reorder.current?.abort();
+    reorder.current = armReorder({ host: row, pill: el, id: workspace.id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, commit: (id, to) => dispatch({ type: 'workspace.move', id, to }), done: () => undefined });
+  };
   const choose = (workspace: Workspace) => { if (workspace.id !== active) dispatch({ type: 'workspace.select', id: workspace.id }); };
   const keys = (event: KeyboardEvent<HTMLElement>, workspace?: Workspace) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -143,7 +166,7 @@ export function WorkspaceRow({ state, dispatch, moveFocus }: { state: BrowserSna
       const open = workspace.id === active, name = nameIn(state, workspace), key = workspaceKey(index), color = shownColor(state, workspace), playing = workspacePlaying(state, workspace.id);
       return <button key={workspace.id} type="button" role="radio" aria-checked={open} className="sb-ws" data-ws={workspace.id} data-playing={playing || undefined} data-sb-focus data-colored={color ? '' : undefined}
         style={colorStyle(color)} title={label(state, workspace, index) + (playing ? `\n${t('tabsound.playing')}` : '')} aria-label={playing ? `${name} · ${t('tabsound.playing')}` : name} aria-keyshortcuts={key?.replace(/\s/g, '')}
-        onPointerDown={event => { if (event.button === 0 && event.pointerType !== 'touch') choose(workspace); }}
+        onPointerDown={event => { if (event.button === 0 && event.pointerType !== 'touch') { choose(workspace); arm(event, workspace); } }}
         onClick={() => choose(workspace)} onKeyDown={event => keys(event, workspace)}
         onContextMenu={event => { event.preventDefault(); if (!spaces) openWorkspacePopup(state, 'workspace-context', event, { mode: 'context', workspaceId: workspace.id }); }}>
         <span className="sb-ws-icon"><span className="sb-ws-identity"><SpaceIdentity state={state} workspace={workspace} /></span>{playing && <TabSoundMeter reducedMotion={state.settings.reducedMotion} />}{color && <i className="sb-ws-rail" aria-hidden="true" />}</span>

@@ -15,7 +15,9 @@ function measuredPlacement({current, height, windowHeight, scale = 1, lockedTop,
   // Easy Files flips on its whole height (src/ui/popup.ts popupGeometry has the same rule): the two can never place it differently.
   const up = below < (point || current.kind === 'easy-files' ? height : Math.min(height, px(280))) && above > below;
   const centered = current.origin?.x === .5 && current.origin?.y === .5, keepTop = current.kind === 'palette';
-  const h = Math.min(height, centered || keepTop ? windowHeight - px(120) : Math.max(px(100), up ? above : below), windowHeight - px(24));
+  // The new-workspace and edit-workspace form may take the whole window and slides up over its anchor (14.6; src/ui/popup.ts popupGeometry has the same rule).
+  const room = current.kind === 'workspace-edit' ? windowHeight - px(24) : Math.max(px(100), up ? above : below);
+  const h = Math.min(height, centered || keepTop ? windowHeight - px(120) : room, windowHeight - px(24));
   const y = keepTop
     ? Math.max(px(12), Math.min(windowHeight - h - px(12), current.bounds.y))
     : centered

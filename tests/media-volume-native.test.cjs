@@ -92,5 +92,5 @@ test('the volume command crosses the desktop bridge: a level 0..1, only on volum
  assert.throws(()=>validateCommand({type:'media',tabId:id,action:'play',level:.5},s),'only volume carries a level');
  const main=require('node:fs').readFileSync(require.resolve('../desktop/main.cjs'),'utf8');
  assert.match(main,/if\(c\.action==='volume'\)return mediaControls\.command\(c\.tabId,'volume',c\.level\)/,'main answers with the result (a read resolves with the level)');
- assert.match(main,/mediaControls\.prune\(\[\.\.\.state\.tabs\.map\(t=>t\.id\),\.\.\.sidePanelSites\.siteIds\(\),\.\.\.\(peek\.mediaId\(\)\?\[peek\.mediaId\(\)\]:\[\]\)\]\)/,'closed tabs lose their level (a pinned side panel site keeps its own)');
+ assert.match(main,/mediaControls\.prune\(\[\.\.\.state\.tabs\.map\(t=>t\.id\),\.\.\.sidePanelSites\.siteIds\(\),\.\.\.peek\.mediaIds\(\)\]\)/,'closed tabs lose their level (a pinned side panel site keeps its own)');
 });

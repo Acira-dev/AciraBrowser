@@ -3,13 +3,13 @@ import { useEdgeLight } from './useEdgeLight';
 import { AmbientSideLayer } from './AmbientSideLayer';
 import { AnimatePresence,motion } from 'motion/react';
 import { Fragment,createContext,useCallback,useContext,useEffect,useInsertionEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type DragEvent,type KeyboardEvent,type MouseEvent,type PointerEvent,type ReactNode } from 'react';
-import { ArrowUp,ArrowUpRight,BookOpen,Bookmark,Check,ChevronDown,Clock3,Columns2,Download,FileText,History as HistoryGlyph,PanelTop,Folder,FolderOpen,Link2,Maximize2,PanelsTopLeft,Pin,Plus,Search,Settings2,Star,VolumeX,X,type LucideIcon } from '../AppIcons';
+import { ArrowUp,ArrowUpRight,BookOpen,Bookmark,Check,ChevronDown,Clock3,Columns2,Download,FileText,History as HistoryGlyph,PanelTop,Folder,FolderOpen,Link2,Maximize2,PanelsTopLeft,Pin,Plus,Search,Settings2,Star,VolumeX,Volume2,X,type LucideIcon } from '../AppIcons';
 import { BrandLogo } from '../BrandLogo';
 import { useAddressSidebar } from '../../ui/addressSidebarStore';
 import { DotMatrix } from '../DotMatrix';
 import { PeekMarkerCard } from '../PeekMarkerCard';
-import { TabSoundMeter } from '../TabSound';
-import { tabSound } from '../../ui/tabSound';
+import { soundToggle,tabSound } from '../../ui/tabSound';
+import { SoundToggle } from '../SoundToggle';
 import { tabShowsLoading } from '../../ui/tabLoading';
 import { EditorGlyph,type EditorIconName } from '../EditorGlyph';
 import { LineIcon } from '../LineIcon';
@@ -108,7 +108,7 @@ import { tabGroupColor } from '../../ui/theme';
 import { openWorkspacePage } from '../../ui/workspaceView';
 import { bookmarkPlace,bookmarkRef,bookmarkStep,isBarFolder,openBookmarkMenu,SIZE_REF,zoneRef,type DropWhere } from '../../ui/bookmarkMenu';
 import { folderTitle } from '../../ui/bookmarkFolderName';
-import { CUSTOMIZE_SIDEBAR_EVENT,hideSection,onSidebarRequest,saveSections,sectionHiddenToast,sectionLayout,sectionShown,sidebarWindowId,type SectionId,type SectionLayout } from '../../ui/sidebarSections';
+import { CUSTOMIZE_SIDEBAR_EVENT,footerIconShown,hideSection,onSidebarRequest,saveSections,sectionHiddenToast,sectionLayout,sectionShown,sidebarWindowId,type SectionId,type SectionLayout } from '../../ui/sidebarSections';
 import { groupMembers,profilesAsSpaces,windowWorkspaces } from '../../runtime/workspaces';
 import { openWorkspacePopup } from '../../ui/workspaceTarget';
 import { addToReadingList,removeFromReadingList,useReadingList } from '../../ui/readingList';
@@ -487,7 +487,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  const edge=(id:BlockId,zone:'top'|'bottom'):ReactNode=>id==='favorites'?(zone==='top'?<Fragment key={id}><SidebarTop state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode}/>{favoritesSeparator(favorites.apps.length)&&<div className="sb-sep sb-sep-fav" role="separator"/>}</Fragment>:<div key={id} className="sb-favorites-bottom">{favoritesSeparator(favorites.apps.length)&&<div className="sb-sep" role="separator"/>}<SidebarTop state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode}/></div>)
   :id==='extensions'?(extPlace==='sidebar'?<SidebarExtensions key={id} tab={current} place={zone}/>:null)
   :id==='sidepanel'?<SidePanelIcons key={id} state={state} dispatch={dispatch} current={current} mini={mini} place={zone==='bottom'&&arrangement.bottom.at(-1)==='sidepanel'?'end':zone}/>
-  :id==='footer'?<SidebarFooter key={id} state={state} dispatch={dispatch} current={current} navigate={navigate} edge={zone}/>:null;
+  :id==='footer'?<SidebarFooter key={id} state={state} dispatch={dispatch} current={current} navigate={navigate} edge={zone} hidden={layout.footerHidden}/>:null;
  // The workspace row stands right above the footer's side panel row and footer (where it always was); with the icon row at the top it closes the bottom edge.
  const bottomNodes:ReactNode[]=arrangement.bottom.map(id=>edge(id,'bottom')),footerAt=arrangement.bottom.indexOf('footer'),workspaceAt=footerAt<0?bottomNodes.length:arrangement.bottom[footerAt-1]==='sidepanel'?footerAt-1:footerAt;
  bottomNodes.splice(workspaceAt,0,<WorkspaceRow key="workspaces" state={state} dispatch={dispatch} moveFocus={moveFocus}/>);
@@ -549,7 +549,7 @@ const readSeen=()=>{try{return new Set<string>(JSON.parse(localStorage.getItem(S
 /** The domino mask F's profile panel shows for private windows (ProfileSwitcher.tsx), so both read the same. */
 const PrivateGlyph=()=><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"><path d="M1.75 6.25c0-1.1.9-1.75 2-1.75h8.5c1.1 0 2 .65 2 1.75v1c0 2.3-1.5 4-3.4 4-1.2 0-1.9-.7-2.85-1.9-.95 1.2-1.65 1.9-2.85 1.9-1.9 0-3.4-1.7-3.4-4z"/><path d="M4.5 7.5h1.75M9.75 7.5h1.75" strokeLinecap="round"/></svg>;
 /** Footer: who you are (avatar + name, opens the profile panel) and four places on 28px targets. */
-function SidebarFooter({state,dispatch,current,navigate,edge='bottom'}:{state:BrowserSnapshot;dispatch:Dispatch;current:TabSession;navigate:(page:string)=>void;/** Customize sidebar: the icon row stands at the top edge or the bottom one (the bottom is where it always was). */edge?:'top'|'bottom'}){
+function SidebarFooter({state,dispatch,current,navigate,edge='bottom',hidden}:{/** 14.7 (Customize sidebar): the icons turned off one by one. */hidden?:SectionLayout['footerHidden'];state:BrowserSnapshot;dispatch:Dispatch;current:TabSession;navigate:(page:string)=>void;/** Customize sidebar: the icon row stands at the top edge or the bottom one (the bottom is where it always was). */edge?:'top'|'bottom'}){
  const siteNoteList=useSiteNotifications(state.activeTabId),topBarHidden=hideToolbarOn(state.settings,effectiveView(state.settings,state.windowUi));
  const profile=state.browserProfiles.find(item=>item.id===current.browserProfileId),isPrivate=!!profile?.private,name=isPrivate?'Private':profile?.name||'Personal';
  const downloads=profileDownloads(state,current.browserProfileId);
@@ -566,14 +566,14 @@ function SidebarFooter({state,dispatch,current,navigate,edge='bottom'}:{state:Br
    {isPrivate?<span className="sb-foot-private" aria-hidden="true"><PrivateGlyph/></span>:state.settings.noelOn===true?<i className="noel-hatted"><ProfileAvatar profileId={profile?.id} name={name} color={profile?.color||'#6b7280'} avatar={profile?.avatar} picture={profile?.picture} size={22}/><NoelHat/></i>:<ProfileAvatar profileId={profile?.id} name={name} color={profile?.color||'#6b7280'} avatar={profile?.avatar} picture={profile?.picture} size={22}/>}<span className="sb-foot-name">{name}</span>{isPrivate?null:<ProfileDot profileId={profile?.id}/>}
   </button>
   <div className="sb-foot-icons">
-   {place(t("browsermenu.bookmarks"),current.url==='acira://bookmarks',()=>navigate('bookmarks'),<LineIcon name="bookmark" size={16}/>)}
-   <button type="button" className="sb-foot-icon" data-popup-trigger aria-haspopup="dialog" aria-label={`${active.length?t('dl.btnActive',{count:active.length}):fresh?t('dl.btnNew'):t('browsermenu.downloads')} · ${formatShortcut('Ctrl J')}`} title={`${active.length?t('dl.btnActive',{count:active.length}):fresh?t('dl.btnNew'):t('browsermenu.downloads')} · ${formatShortcut('Ctrl J')}`} aria-current={onDownloads?'page':undefined} onClick={openDownloads}>
+   {footerIconShown({footerHidden:hidden},'bookmarks')&&place(t("browsermenu.bookmarks"),current.url==='acira://bookmarks',()=>navigate('bookmarks'),<LineIcon name="bookmark" size={16}/>)}
+   {footerIconShown({footerHidden:hidden},'downloads')&&<button type="button" className="sb-foot-icon" data-popup-trigger aria-haspopup="dialog" aria-label={`${active.length?t('dl.btnActive',{count:active.length}):fresh?t('dl.btnNew'):t('browsermenu.downloads')} · ${formatShortcut('Ctrl J')}`} title={`${active.length?t('dl.btnActive',{count:active.length}):fresh?t('dl.btnNew'):t('browsermenu.downloads')} · ${formatShortcut('Ctrl J')}`} aria-current={onDownloads?'page':undefined} onClick={openDownloads}>
     <DownloadsGlyph downloads={downloads} reducedMotion={state.settings.reducedMotion} idle={<><LineIcon name="downloads" size={16}/>{fresh?<i className="sb-foot-dot" aria-hidden="true"/>:null}</>}/>
-   </button>
+   </button>}
    {/* 14.3: with the toolbar hidden the website notifications' bell rides here, after Downloads, while the window's list holds a row (the footer's own dot for unread) */}
    {topBarHidden&&siteNoteList.holds&&<button type="button" className="sb-foot-icon sb-foot-notifications" data-popup-trigger aria-haspopup="dialog" aria-label={siteNoteList.unread?t('sitenotes.bellCount',{count:siteNoteList.unread}):t('sitenotes.bell')} title={t('sitenotes.title')} onClick={event=>popup(state,'notifications',event.currentTarget)}><BellIcon size={16}/>{siteNoteList.unread>0?<i className="sb-foot-dot" aria-hidden="true"/>:null}</button>}
-   {place(`History · ${formatShortcut('Ctrl H')}`,current.url==='acira://history',()=>navigate('history'),<LineIcon name="history" size={16}/>)}
-   {place(`Settings · ${formatShortcut('Ctrl ,')}`,current.url==='acira://settings',()=>navigate('settings'),<LineIcon name="settings" size={16}/>)}
+   {footerIconShown({footerHidden:hidden},'history')&&place(`History · ${formatShortcut('Ctrl H')}`,current.url==='acira://history',()=>navigate('history'),<LineIcon name="history" size={16}/>)}
+   {footerIconShown({footerHidden:hidden},'settings')&&place(`Settings · ${formatShortcut('Ctrl ,')}`,current.url==='acira://settings',()=>navigate('settings'),<LineIcon name="settings" size={16}/>)}
    {state.settings.noelOn===true&&<NoelTree label={t('noelsettings.tree')} snowOff={state.settings.noelSnow==='off'} onMenu={event=>popup(state,'noel-context',event.currentTarget,undefined,event)}/>}
    {/* Beta 14: the optional camera button (Settings > Screenshot button > Sidebar bottom row); off by default. It opens the menu the shortcut opens. */}
    {state.settings.screenshotButton==='sidebar'&&<button type="button" className="sb-foot-icon sb-foot-screenshot" data-popup-trigger aria-haspopup="menu" aria-label={t('shortcutCmd.screenshot')} title={`${t('shortcutCmd.screenshot')} · ${formatShortcut('Ctrl Shift 7')}`} onClick={event=>void runtime.browserCommand(screenshotMenuCommand(state.activeTabId,event.currentTarget.getBoundingClientRect()))}><LineIcon name="camera" size={16}/></button>}
@@ -760,6 +760,8 @@ function SidebarApps({state,dispatch,current,profileId,privateMode,rail=false}:{
    onDragStart={event=>{event.dataTransfer.setData(APP_TYPE,app.id);event.dataTransfer.effectAllowed='move';}} onDragEnd={()=>setDrop(null)}>
    <AppIcon app={app} tab={tab} stored={siteIcon(app.url)} reduced={state.settings.reducedMotion}/>
    {state.settings.noelOn===true&&<NoelFx kind="fav"/>}
+   {/* 14.6: a Favorite whose tab plays sound carries the tab row's own bars under its icon; the pointer on the tile morphs them into a small speaker button (the tabs' morph); muted, a quiet speaker with its slash stays in the same spot. A tile is itself a button, so this one is a span; the keyboard has the tile's menu (Mute tab). */}
+   {tab&&tabSound(tab)&&<SoundToggle variant="tile" ink={colours[app.id]||undefined} sound={tabSound(tab)!} label={t(tabSound(tab)==='muted'?"tabsound.unmuteName":"tabsound.muteName",{name:app.title})} title={t(tabSound(tab)==='muted'?"app.unmuteTab":"app.muteTab")} reducedMotion={state.settings.reducedMotion} onToggle={()=>dispatch({type:'tab.mute',id:tab.id,muted:soundToggle(tabSound(tab))!.next})}/>}
   </button>;};
  const addTile=(inPanel=false)=><button type="button" className="sb-app sb-app-add" aria-label={t("acirasidebar.addAFavorite")} title={nameAndNote(t("acirasidebar.addToFavoritesDAdds", { shortcut: formatShortcut('Ctrl Shift D') }))} aria-expanded={editing==='new'} onClick={event=>{/* the second press of a double-click on the stack, or any press within 450 ms of the open, is not a choice of the add tile that came up under the pointer */if(inPanel&&(event.detail>1||performance.now()-openedAt.current<450))return;/* the one exception to E6: the inline editor opens under the grid, where an open panel would cover it (Favorites at the bottom) or hang its fold pill over its title */if(inPanel)closePanel();setEditing(editing==='new'?null:'new');}} onKeyDown={moveFocus}>{inPanel?<PreviewIcon icon={Plus} size={14} className="sb-app-add-ico"/>:<LineIcon name="pin" size={14} className="sb-app-add-ico"/>}</button>;
  const front=stacked[0],stackNames=stacked.slice(0,STACK_PLATES).map(app=>app.title).join(', ');
@@ -1410,10 +1412,9 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,link,copy=fal
   {/* Open alone / Show split view (reported 28 Oct): on hover and on the current pane; kept while the pane is shown by itself. */}
   {pane&&!hidden&&<button type="button" className="sb-tab-action sb-tab-solo" data-persistent={solo||undefined} aria-label={`${soloName}: ${name}`} title={`${soloName} (${formatShortcut('Shift Enter')})`} onClick={toggle}><PreviewIcon icon={solo?Columns2:Maximize2} size={12}/></button>}
   {/* R4-30: a muted tab keeps its speaker-off button (one click unmutes); a tab playing sound shows the equaliser in the close slot (the x on hover or focus), or in its own slot when pinned. Mute is in the tab's menu. */}
-  {sound==='muted'&&<button className="sb-tab-action" data-persistent aria-label={t("tabsound.unmuteName", { name })} aria-pressed={true} title={t("acirasidebar.unmute")} onClick={()=>dispatch({type:'tab.mute',id:tab.id,muted:false})}><PreviewIcon icon={VolumeX} size={12}/></button>}
-  {sound==='playing'&&pinned&&!pinnedCloseOffered(tab,pinned)&&<span className="sb-tab-sound" aria-hidden="true"><TabSoundMeter reducedMotion={state.settings.reducedMotion}/></span>}
+  {sound&&<SoundToggle sound={sound} className="sb-tab-sound-toggle" tabIndex={0} label={t(sound==='muted'?"tabsound.unmuteName":"tabsound.muteName", { name })} title={t(sound==='muted'?"acirasidebar.unmute":"acirasidebar.mute")} reducedMotion={state.settings.reducedMotion} onToggle={()=>dispatch({type:'tab.mute',id:tab.id,muted:soundToggle(sound)!.next})}/>}
   {/* Beta 14: a pinned tab's x puts it to sleep and keeps its place (runtime/pinnedClose.ts); an asleep pinned tab has nothing to close, its menu removes it. */}
-  {(!pinned||pinnedCloseOffered(tab,pinned))&&<button className="sb-tab-close" data-sound={sound==='playing'?'playing':undefined} aria-label={copy?`${t("acirasidebar.removeFromSplit")}: ${name}`:pinned?t("tabpin.sleepName",{name}):t("acirasidebar.closeName", { name: name })} title={copy?t("acirasidebar.removeFromSplit"):pinned?t("tabpin.sleepTip"):controlTitle('Close tab')} onClick={()=>{if(active&&state.settings.noelOn===true)dropSelectedSnow();onClose();}}><LineIcon name="x" size={14}/>{sound==='playing'&&<TabSoundMeter reducedMotion={state.settings.reducedMotion}/>}</button>}
+  {(!pinned||pinnedCloseOffered(tab,pinned))&&<button className="sb-tab-close" aria-label={copy?`${t("acirasidebar.removeFromSplit")}: ${name}`:pinned?t("tabpin.sleepName",{name}):t("acirasidebar.closeName", { name: name })} title={copy?t("acirasidebar.removeFromSplit"):pinned?t("tabpin.sleepTip"):controlTitle('Close tab')} onClick={()=>{if(active&&state.settings.noelOn===true)dropSelectedSnow();onClose();}}><LineIcon name="x" size={14}/></button>}
   {number!==undefined&&<span className="sb-tab-number" data-typed={numberTyped} data-leaving={numberLeaving||undefined} aria-hidden="true">{number}</span>}
   {active&&!hidden&&!copy&&state.settings.noelOn===true&&<NoelFx kind="sel"/>}
  </div>;

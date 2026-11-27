@@ -14,6 +14,8 @@ const oct = (x0: number, y0: number, x1: number, y1: number, c: number) => `M${x
 const glyphs = {
   // People: chamfered head, shoulders as a cut trapezoid.
   profile: [stroke(oct(8, 3.5, 16, 11.5, 2.4)), stroke('M4.5 20.5V18.5L8 15H16L19.5 18.5V20.5')],
+  // Account: the person inside a chamfered ring.
+  account: [stroke(oct(3.5, 3.5, 20.5, 20.5, 5)), stroke(oct(9.5, 7.5, 14.5, 12.5, 1.4)), stroke('M7 17.5L9.5 14.5H14.5L17 17.5')],
   // Appearance: chamfered frame, the dark half solid.
   appearance: [stroke(oct(4, 4, 20, 20, 4)), fill('M12 4H8L4 8V16L8 20H12Z')],
   // Search: chamfered lens, detached handle.

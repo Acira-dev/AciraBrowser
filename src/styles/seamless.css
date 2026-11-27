@@ -195,6 +195,7 @@
    stays on the compositor, in step with the sidebar. Where the toolbar is one slab (Seamless) the rule above this block unnames all of it, these parts too. */
 :root[data-mode-switch='edge'][data-edge-side]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .address-bar>.address-security { view-transition-name: acira-addr-security; view-transition-class: acira-control; }
 :root[data-mode-switch='edge'][data-edge-side]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .address-bar>.address-star { view-transition-name: acira-addr-star; view-transition-class: acira-control; }
+:root[data-mode-switch='edge'][data-edge-side]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .address-bar .address-reader { view-transition-name: acira-addr-reader; view-transition-class: acira-control; }
 :root[data-mode-switch='edge'][data-edge-side]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .address-bar>.address-zoom-indicator { view-transition-name: acira-addr-zoom; view-transition-class: acira-control; }
 :root[data-mode-switch='edge'][data-edge-side]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .address-bar>.address-field { view-transition-name: acira-addr-text; }
 /* the box: the new picture alone, stretched from the old box's width while its left edge glides (edge-glide-address, above); its own round ends are its shape, nothing clips it */
@@ -205,9 +206,9 @@
 @keyframes edge-morph-address { from { transform: scaleX(var(--edge-address-sx, 1)); } }
 /* the parts: one picture each, the new one, from the first frame (never a cross-fade of two) */
 :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-security), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-star),
-:root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-zoom), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-text) { animation: none; opacity: 0; }
+:root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-reader), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-zoom), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-old(acira-addr-text) { animation: none; opacity: 0; }
 :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-security), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-star),
-:root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-zoom), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-text) { animation: none; opacity: 1; mix-blend-mode: normal; }
+:root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-reader), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-zoom), :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-text) { animation: none; opacity: 1; mix-blend-mode: normal; }
 /* the text: its group has its final size from the first frame and glides by `translate` alone, like the box */
 :root[data-mode-switch='edge'][data-edge-side]::view-transition-group(acira-addr-text) { animation-name: edge-glide-addr-text; animation-fill-mode: both; }
 :root:root[data-mode-switch='edge'][data-edge-side]::view-transition-new(acira-addr-text) { width: auto; height: 100%; object-fit: none; object-position: left center; }

@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build as esbuild} from 'esbuild';
 import {build as viteBuild} from 'vite';
 import {bundleSharedExtensionSDK} from './release-shared-sdk.mjs';
-import {bundleDesktop,bundleAnswerPreload,runtimeAlias,workingTreeSource,PATH_LOADED} from './desktop-bundle.mjs';
+import {bundleDesktop,bundleAnswerPreload,bundleFrameStartPreload,shippedFile,runtimeAlias,workingTreeSource,PATH_LOADED} from './desktop-bundle.mjs';
 const require=createRequire(import.meta.url);
 export const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -52,11 +52,16 @@ export async function buildIsolated(output){
   const answerPreload=hasAnswerPreload?await bundleAnswerPreload({root,outfile:path.join(output,'desktop/browser-services/autoconsent-preload.cjs'),metafile:true}):null;
   warnings.push(...(answerPreload?.warnings||[]).map(w=>w.text));
   if(answerPreload&&Object.values(answerPreload.metafile.outputs).some(file=>file.imports.some(entry=>entry.external&&entry.path!=='electron')))throw new Error('Sandbox cookie-answer preload must bundle every dependency except electron');
+  // 14.6 (RAM): the page-start scripts every session has, as ONE preload (browser-services/frame-start-preload-entry.cjs).
+  const frameStart=await bundleFrameStartPreload({root,outfile:path.join(output,'desktop/browser-services/frame-start-preload.cjs'),metafile:true});
+  warnings.push(...frameStart.warnings.map(w=>w.text));
+  if(Object.values(frameStart.metafile.outputs).some(file=>file.imports.some(entry=>entry.external&&entry.path!=='electron')))throw new Error('Sandbox frame-start preload must bundle every dependency except electron');
   // Optional filtering reads this exact preload source to construct an inert
   // child-frame runtime. Preserve its byte-level source contract after bundling.
   // Files the main process opens by path rather than require(): copied as they are.
-  for(const file of PATH_LOADED)await fs.mkdir(path.dirname(path.join(output,file)),{recursive:true}).then(()=>fs.copyFile(path.join(root,file),path.join(output,file)));
-  if(roots.includes('browser-services/content-filter-preload.cjs'))await fs.copyFile(path.join(root,'desktop/browser-services/content-filter-preload.cjs'),path.join(output,'desktop/browser-services/content-filter-preload.cjs'));
+  // 14.6 (RAM): the frame preloads ship without their comments and white space (shippedFile in desktop-bundle.mjs); every other file is copied as it is.
+  for(const file of PATH_LOADED){const target=path.join(output,file);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,await shippedFile(file,await fs.readFile(path.join(root,file))));}
+  if(roots.includes('browser-services/content-filter-preload.cjs'))await fs.writeFile(path.join(output,'desktop/browser-services/content-filter-preload.cjs'),await shippedFile('desktop/browser-services/content-filter-preload.cjs',await fs.readFile(path.join(root,'desktop/browser-services/content-filter-preload.cjs'))));
   // These sandbox preloads are registered by path, outside the native require graph.
   await esbuild({absWorkingDir:root,entryPoints:['src/runtime/core.ts'],outfile:path.join(output,'desktop/runtime.cjs'),bundle:true,platform:'node',format:'cjs',target:'node22',logLevel:'silent'});
   await viteBuild({root,build:{outDir:path.join(output,'dist'),emptyOutDir:false},logLevel:'warn'});

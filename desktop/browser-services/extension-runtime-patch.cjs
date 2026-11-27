@@ -16,6 +16,11 @@ const {createLastError}=require('./extension-api-signature.cjs');
 //  - a native port's onDisconnect runs with lastError when the host is missing, forbidden or exits.
 // The patched copy is written under the profile's userData and registered in place of the original on each session's runtime.
 const WS='\\s+';
+// Chromium's own PDF viewer is a built-in extension (extension_misc::kPdfExtensionId). The engine preload gives every chrome-extension: page
+// Acira's chrome.* APIs, and its chrome.tabs only knows tabs: the viewer, which keeps Chromium's own chrome.tabs for its zoom, then got
+// "No tab with id" wherever it was not in a tab. In a pop-up window a PDF in a frame (an admit card a portal writes into the window it
+// opened) stopped at "0 pages". Chrome gives the viewer its own APIs and nothing else, so neither the loader nor the preload runs in it.
+const PDF_VIEWER='chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/';
 // Answers from Acira's handlers: {__acira_error} is a failure, {__acira_value} wraps a value that could look like one.
 const UNWRAP='const acira_unwrap = (result) => { if (result && typeof result === "object" && typeof result.__acira_error === "string") throw new Error(result.__acira_error); return result && typeof result === "object" && Object.prototype.hasOwnProperty.call(result, "__acira_value") ? result.__acira_value : result; };\n'+
  '      const acira_message = (error) => String(error && typeof error === "object" && "message" in error ? error.message : error);\n';
@@ -29,6 +34,9 @@ const EDITS=[
   'sendNativeMessage: (application, message, callback) => { const run = invokeExtension2("runtime.sendNativeMessage"); const failure = (result) => result && result.__acira_native_error; if (typeof callback === "function") { run(application, message).then((result) => { const error = failure(result); acira_withLastError(error, () => callback(error ? void 0 : result)); }, (error) => acira_withLastError(acira_message(error), () => callback())); return void 0; } return run(application, message).then((result) => { const error = failure(result); if (error) throw new Error(error); return result; }); }'],
  [new RegExp('class NativePort \\{'),
   ()=>`const acira_withLastError = (${createLastError.toString()})(() => globalThis.chrome, () => console);\n      ${UNWRAP}      class NativePort {`],
+ // The library's one page check: every extension page, except Chromium's PDF viewer.
+ [new RegExp('location\\.href\\.startsWith\\("chrome-extension://"\\)\\)'+WS+'\\{'+WS+'injectExtensionAPIs\\(\\);'),
+  'location.href.startsWith("chrome-extension://") && !location.href.startsWith("'+PDF_VIEWER+'")) {\n    injectExtensionAPIs();'],
  [new RegExp('Object\\.freeze\\(chrome\\);'),'/* chrome stays extensible, as in Chrome (see extension-runtime-patch.cjs) */'],
  // Every chrome.* event's hasListener / hasListeners threw "Method not implemented." Todoist's worker calls
  // webNavigation.onCreatedNavigationTarget.hasListener while applying its options, so that step died. Each event now keeps the
@@ -83,7 +91,7 @@ function frameLoader(hash){
  return `"use strict";
 // Acira: loader for the extension engine preload (extension-runtime-patch.cjs). Web pages stop at the first check.
 (() => {
-  if (typeof location === "undefined" || !String(location.href).startsWith("chrome-extension://")) return;
+  if (typeof location === "undefined" || !String(location.href).startsWith("chrome-extension://") || String(location.href).startsWith("${PDF_VIEWER}")) return;
   let text = null;
   try { text = require("electron").ipcRenderer.sendSync(${JSON.stringify(LOADER_CHANNEL)}, ${JSON.stringify(hash)}); } catch (e) { text = null; }
   if (typeof text !== "string") { console.error("Acira: the extension API preload could not be loaded"); return; }
@@ -131,4 +139,4 @@ function installPatchedPreload(session,userData,options={}){
  }catch{return false;}
 }
 
-module.exports={patchPreload,installPatchedPreload,frameLoader,LOADER_CHANNEL,EDITS};
+module.exports={patchPreload,installPatchedPreload,frameLoader,LOADER_CHANNEL,EDITS,PDF_VIEWER};

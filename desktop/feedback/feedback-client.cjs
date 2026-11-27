@@ -8,17 +8,20 @@
 // Failures resolve to {ok:false, failure}: 'offline' (nothing answered), 'later' (the server answered and refused it: limits, its storage, anything
 // else), 'clock' (it said the request's time is off: the computer's clock), 'nokey' (this profile has no readable key).
 const { checkedEndpoint } = require('../browser-services/metrics.cjs');
+const addressList = require('../browser-services/endpoints.cjs');
 const { SCHEMA } = require('./feedback-report.cjs');
 
 const HOUR = 60 * 60 * 1000, REPORTS_PER_HOUR = 10, JSON_MAX = 64 * 1024;
 
-/** The endpoints in use. A test profile never reaches a shipped project: only addresses QA names itself, plain http allowed on 127.0.0.1. */
+/** The endpoints in use, each asked again on every read (getters: the signed address list may move a service while the app runs). A test profile never reaches a shipped project: only
+ * addresses QA names itself, plain http allowed on 127.0.0.1. */
 function endpoints(env = process.env) {
   const test = Boolean(env.ACIRA_BROWSER_TEST_DATA), config = test ? null : require('./feedback-config.cjs');
   const pick = (value) => checkedEndpoint(value || '', { allowLocal: test });
   return {
-    report: pick(test ? env.ACIRA_FEEDBACK_REPORT_ENDPOINT : config.reportEndpoint),
-    contributor: pick(test ? env.ACIRA_FEEDBACK_CONTRIBUTOR_ENDPOINT : config.contributorEndpoint),
+    get report() { return pick(test ? env.ACIRA_FEEDBACK_REPORT_ENDPOINT : config.reportEndpoint); },
+    get contributor() { return pick(test ? env.ACIRA_FEEDBACK_CONTRIBUTOR_ENDPOINT : config.contributorEndpoint); },
+    get delete() { return pick(test ? env.ACIRA_FEEDBACK_DELETE_ENDPOINT : config.deleteEndpoint); },
     discordInvite: checkedEndpoint(test ? env.ACIRA_FEEDBACK_DISCORD_INVITE : config.discordInvite, { allowLocal: test }),
     allowLocal: test,
   };
@@ -40,8 +43,10 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
   const sentAt = [];
   const available = () => Boolean(points.report && points.contributor);
 
-  /** One signed POST. Resolves {ok, json} or {ok:false, failure}. */
-  async function post(url, profileId, payload, session) {
+  /** One signed POST to `which` ('report' | 'contributor'). When it fails like an address problem (no connection, 404, 410) the address list is asked once and the call is tried once more
+   * if that service moved (endpoints.cjs withRefresh). Resolves {ok, json} or {ok:false, failure}. */
+  const post = (which, profileId, payload, session) => addressList.withRefresh(which === 'report' ? 'feedbackReport' : 'feedbackContributor', (url) => postAt(url, profileId, payload, session), { address: () => points[which] });
+  async function postAt(url, profileId, payload, session) {
     const body = JSON.stringify(payload);
     const proof = keys.sign(profileId, { method: 'POST', url, body }); // Beta 14: signed as in AH rule 3 (desktop/insider/acira-signing.cjs)
     if (!proof) return { ok: false, failure: 'nokey' };
@@ -51,7 +56,7 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
     if (answer.status === 200 && answer.json && answer.json.ok === true) return { ok: true, json: answer.json };
     return { ok: false, failure: (answer.json?.error === 'stale' || answer.json?.error === 'clock_skew' || answer.json?.result === 'clock_skew') ? 'clock' : 'later', status: answer.status };
   }
-  const contributor = (profileId, action, fields, session) => post(points.contributor, profileId, { schema: SCHEMA, action, ...fields }, session);
+  const contributor = (profileId, action, fields, session) => post('contributor', profileId, { schema: SCHEMA, action, ...fields }, session);
   return {
     available,
     /** Sends a report: the message, then each file to the address the server gave for it, then "finish". `files` are {bytes, ...record} in the payload's order.
@@ -60,7 +65,7 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
       if (!available()) return { sent: false, failure: 'later' };
       while (sentAt.length && now() - sentAt[0] > HOUR) sentAt.shift();
       if (sentAt.length >= REPORTS_PER_HOUR) return { sent: false, failure: 'later' };
-      const made = await post(points.report, profileId, payload, session);
+      const made = await post('report', profileId, payload, session);
       if (!made.ok) return { sent: false, failure: made.failure };
       const id = typeof made.json.id === 'string' ? made.json.id : '';
       if (!id) return { sent: false, failure: 'later' };
@@ -76,7 +81,7 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
       }
       let state = made.json.state ?? null;
       if (payload.attachments.length) {
-        const finished = await post(points.report, profileId, { schema: SCHEMA, action: 'finish', id, uploaded }, session);
+        const finished = await post('report', profileId, { schema: SCHEMA, action: 'finish', id, uploaded }, session);
         if (finished.ok && finished.json.state) state = finished.json.state;
       }
       return { sent: true, id, state, attachmentsFailed: payload.attachments.length - uploaded.length };

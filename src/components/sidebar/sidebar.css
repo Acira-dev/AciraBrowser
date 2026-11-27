@@ -364,6 +364,9 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 .app.style-acira .acira-sidebar .sb-sp-row+.sb-foot{margin-top:0}
 .app.style-acira .acira-sidebar .sb-sp-row+.sb-foot::before{display:none}
 .app.style-acira .acira-sidebar .sb-sp{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:0}
+/* 14.6 (reported: "yeah same for sidepanels"): a row of six (five sites and the "+", or the six sites of a full row) is one line. Each button is its usual width where six fit, and narrower only where the sixth would have stood alone below (Narrow). */
+.app.style-acira .acira-sidebar .sb-sp-row>.sb-sp[data-squeeze]{flex:1}
+.app.style-acira .acira-sidebar .sb-sp-row>.sb-sp[data-squeeze]>.sb-foot-icon{flex:1 1 0;width:auto;min-width:20px;max-width:28px}
 .app.style-acira .acira-sidebar .sb-sp.sb-sp-rail{flex-direction:column;gap:2px;margin:0;padding:0;order:0}
 .app.style-acira .acira-sidebar .sb-sp-icon{flex:none;color:var(--sb-fg)}
 .app.style-acira .acira-sidebar .sb-sp-glyph{display:grid;place-items:center;width:16px;height:16px;transition:transform var(--sb-fast,120ms) cubic-bezier(.23,1,.32,1)}

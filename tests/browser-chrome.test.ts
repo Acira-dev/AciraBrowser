@@ -30,8 +30,8 @@ test('saved toolbar layouts drop unknown buttons and gain new ones in their defa
 });
 test('keyboard moves stop at either end of the toolbar',()=>{
   const items=normalizeToolbarItems(undefined);
-  assert.equal(moveToolbarItem(items,'profile',-1)[0].id,'profile');
-  assert.equal(moveToolbarItem(items,'extensions',-1)[0].id,'extensions');
+  assert.equal(moveToolbarItem(items,items[0].id,-1)[0].id,items[0].id);
+  assert.equal(moveToolbarItem(items,'extensions',-99)[0].id,'extensions');   // a move past the start stops there (Beta 14.6: the hidden Share button stands before the profile button by default)
   assert.equal(moveToolbarItem(items,items.at(-1)!.id,5).at(-1)!.id,items.at(-1)!.id);
 });
 import {opensSuggestionsOnFocus} from '../src/ui/addressSuggestions';

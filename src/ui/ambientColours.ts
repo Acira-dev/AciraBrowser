@@ -137,9 +137,16 @@ export function fallOff(px: number): number {
  *  curve), beyond `dx = h` it is the column's, and nothing in between is brighter than either: no ridge, no blend needed. The mask is the column's fall-off across less a triangle at the corner (a diagonal
  *  gradient in a square as tall as the band, styles/ambient.css): these are its four alphas, at a quarter, a half, three quarters and the whole of the way from the diagonal to the corner, exact along the
  *  window's top row and never over the bar's value on the rows under it. */
+/** D201 (14.6, the crease was circled in a picture): the clamp above has a corner ON THE DIAGONAL dx = h: the head is flat across the sidebar's last stretch and from the diagonal outwards it is the column's fall-off, so the
+ *  slope across jumps from 0 to the fall-off's own (about 0.2 level per px) in one step, a Mach line from the page's corner up to the window's top. The triangle is now EASED IN over the first `CORNER_EASE` of the band's
+ *  height past the diagonal (a smoothstep on its alphas): the field there is the column's fall-off minus (the column's less the bar's) x smoothstep, so the slope is the fall-off's at the diagonal and 0 at the ease's end,
+ *  continuous on both sides, and the value at the edge is still the bar's. The price is a ridge over the bar's value along the ease: at most about 2 % alpha (CORNER_RIDGE) for a band up to 48 px, under 1.5 levels on the brightest page (it grows with the band's height, so the ease is a share of it and no wider).
+ *  `CORNER_AT` is where each of the eleven alphas stands, as a share of the band's height past the diagonal (the first four as before, d1 now the ease's end; d5..d11 are inside it, every 1/32 of the band's height, styles/ambient.css `--amb-d5..11`). */
+export const CORNER_EASE = 1 / 4, CORNER_RIDGE = .02;
+export const CORNER_AT = [1 / 4, 1 / 2, 3 / 4, 1, 1 / 32, 1 / 16, 3 / 32, 1 / 8, 5 / 32, 3 / 16, 7 / 32];
 export function cornerClamp(height: number): number[] {
-  const H = Math.max(0, height), top = fallOff(H);
-  return [1, 2, 3, 4].map(i => { const across = fallOff(H - H * i / 4); return across > 0 ? Math.round(Math.max(0, 1 - top / across) * 1000) / 1000 : 0; });
+  const H = Math.max(0, height), top = fallOff(H), w = H * CORNER_EASE;
+  return CORNER_AT.map(share => { const u = H * share, across = fallOff(H - u), exact = across > 0 ? Math.max(0, 1 - top / across) : 0, s = w > 0 ? Math.min(1, u / w) : 1; return Math.round(exact * s * s * (3 - 2 * s) * 10000) / 10000; });
 }
 export const bleedFade = (share: number, b: number): number => Math.round(b / (1 - Math.min(.95, Math.max(0, share)) * (1 - b)) * 1000) / 1000;
 export const rgba = (s: AmbientStop) => `rgb(${s.rgb[0]} ${s.rgb[1]} ${s.rgb[2]} / ${Math.round(s.alpha * 1000) / 1000})`;

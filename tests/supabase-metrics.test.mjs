@@ -212,7 +212,8 @@ test('deploy script: needs a valid project ref and a token from the environment,
 
 test('deploy --write sets only the endpoint line, and only to a plain https address', async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'acira-cfg-')), 'metrics-config.cjs');
-  fs.copyFileSync(path.join(root, 'desktop/browser-services/metrics-config.cjs'), file);
+  // the shape the deploy script writes into (the config was one quoted address until the public launch moved it into the signed address list)
+  fs.writeFileSync(file, "'use strict';\nmodule.exports = { endpoint: 'https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/usage' };\n");
   await writeEndpoint(file, 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage');
   const written = require(file); assert.deepEqual(Object.keys(written), ['endpoint']); assert.equal(written.endpoint, 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage');
   assert.equal(require('../desktop/browser-services/metrics.cjs').checkedEndpoint(written.endpoint), written.endpoint, 'the client accepts what the script wrote');

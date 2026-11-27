@@ -88,7 +88,7 @@ test('Esc, a click outside, closing or leaving the source tab close the peek',()
  assert.equal(prevented,true);assert.equal(h.peek.active,false);assert.equal(view.webContents.destroyed,true);assert.equal(h.events.at(-1).peek,null);
  h.peek.open({url:'https://a.test/',sourceTabId:source});const frame=h.children.at(-2);frame.webContents.ipc.emit('acira:peek-frame',{},'close');assert.equal(h.peek.active,false);
  h.peek.open({url:'https://a.test/',sourceTabId:source});h.peek.handle({type:'peek.open',url:'https://b.test/'});assert.equal(h.children.at(-1).webContents.url,'https://b.test/','second peek replaces the first');
- h.peek.onState({...h.state,activeTabId:'other'});assert.equal(h.peek.active,false);
+ const shownView=h.children.at(-1);h.peek.onState({...h.state,activeTabId:'other'});assert.equal(h.peek.active,false,'leaving the tab hides it');assert.ok(!h.children.includes(shownView),'its page is off the window');assert.equal(shownView.webContents.destroyed,false,'and alive');
 });
 
 test('Open as tab keeps the same WebContents; Open in split puts it beside the source',()=>{
@@ -127,7 +127,7 @@ test('Open in split view: the peeked page is the current pane and has the keyboa
 test('requests are validated',()=>{
  const h=harness();
  assert.throws(()=>h.peek.handle({type:'peek.nope'}));assert.throws(()=>h.peek.handle({type:'peek.close',extra:1}));assert.throws(()=>h.peek.handle(null));
- assert.deepEqual(h.peek.handle({type:'peek.state'}),{ok:true,peek:null});assert.deepEqual(h.peek.handle({type:'peek.promote'}),{ok:false,code:'closed'});
+ assert.deepEqual(h.peek.handle({type:'peek.state'}),{ok:true,peek:null,parked:[]});assert.deepEqual(h.peek.handle({type:'peek.promote'}),{ok:false,code:'closed'});
 });
 
 test('the preview grows from the clicked link: a window point becomes a point on the card, clamped',()=>{
@@ -326,7 +326,7 @@ test('main closes only the preview\'s own page menu when the preview asks (a pre
  assert.match(main,/wc\.on\('before-mouse-event',\(_event,input\)=>\{[^]*?if\(input\.type==='mouseDown'\)\{closeOverlay\(false,false,undefined,'dismiss'\);/,'a tab\'s page keeps closing any open menu on a press (17 Nov: named a dismissal, the answer of a question card waiting for one)');
  // 13.4: a menu belongs to the page it was opened over (the tab's page or the preview's page)
  assert.match(main,/pageContextMenu=\{tabId,run:menu\.run,at:Date\.now\(\),owner:wc\.id,/,'the menu knows its page');
- assert.match(main,/function closePageMenuOf\(wc\)\{try\{if\(pageMenuOf\(layout\.overlay,pageContextMenu,wc\.id\)\)closeOverlay\(\);\}catch\{[^}]*\}\}/,'only a page-context overlay opened over that very page');
+ assert.match(main,/function closePageMenuOf\(wc\)\{try\{if\(pageMenuOf\(layout\.overlay,pageContextMenu,wc\.id\)\)\{closeOverlay\(\);return true;\}\}catch\{[^}]*\}return false;\}/,'only a page-context overlay opened over that very page (14.6 D197: it says whether it closed one, so a side panel page can close its own menu first)');
  assert.match(main,/wc\.on\('did-start-navigation',event=>\{if\(event\.isMainFrame&&!event\.isSameDocument\)\{closePageMenuOf\(wc\);/,'a tab page loading another document');
  assert.match(main,/wc\.on\('render-process-gone',\(_e,details\)=>\{closePageMenuOf\(wc\);/,'a tab page crashing');
  assert.match(main,/wc\.on\('destroyed',\(\)=>\{closePageMenuOf\(wc\);pageFullscreen\.leave\(entry\);\}\);/,'a tab page going away');
@@ -381,9 +381,110 @@ test('the card\'s mute reaches the preview\'s page; opened as a tab it stays mut
 
 test('main keeps the open preview\'s volume level (prune lists its id) and gives the preview\'s page to the media listener',()=>{
  const h=harness({attachMedia:()=>{}}),source=h.state.activeTabId;
- assert.equal(h.peek.mediaId(),null);h.peek.open({url:'https://video.test/watch',sourceTabId:source});assert.equal(h.peek.mediaId(),'peek:'+source);h.peek.close();assert.equal(h.peek.mediaId(),null);
+ assert.deepEqual(h.peek.mediaIds(),[]);h.peek.open({url:'https://video.test/watch',sourceTabId:source});assert.deepEqual(h.peek.mediaIds(),['peek:'+source]);h.peek.close();assert.deepEqual(h.peek.mediaIds(),[]);
  const main=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/main.cjs'),'utf8');
- assert.match(main,/mediaControls\.prune\(\[\.\.\.state\.tabs\.map\(t=>t\.id\),\.\.\.sidePanelSites\.siteIds\(\),\.\.\.\(peek\.mediaId\(\)\?\[peek\.mediaId\(\)\]:\[\]\)\]\)/);
+ assert.match(main,/mediaControls\.prune\(\[\.\.\.state\.tabs\.map\(t=>t\.id\),\.\.\.sidePanelSites\.siteIds\(\),\.\.\.peek\.mediaIds\(\)\]\)/);
  assert.match(main,/attachMedia:\(id,wc,send,options\)=>mediaControls\.attach\(id,wc,send,options\)/);
  assert.match(main,/if\(adopted&&!wc\.isDestroyed\(\)&&wc\.isCurrentlyAudible\(\)\)send\(\{audible:true\}\)/,'an adopted page that is already audible shows its sound badge at once');
+});
+
+// 14.6 (EDICT, Windows, 26 Nov): "the Peek window always closes when I switch tabs, it should remain". A preview belongs to the tab it was opened from.
+const tick=()=>new Promise(r=>setTimeout(r,5));
+function twoTabs(extra={}){
+ const shown={value:true},focused=[],h=harness({shows:id=>shown.value&&h.state.activeTabId===id,focusPage:wc=>focused.push(wc),...extra}),a=h.state.activeTabId;
+ h.dispatch({type:'tab.new',url:'https://other.test/'});const b=h.state.activeTabId;h.select(a);
+ const open=(url='https://docs.test/a',tab=a)=>{h.peek.open({url,sourceTabId:tab});const [frame,view]=h.children.slice(-2);const shots=[];view.webContents.capturePage=()=>{shots.push(1);return Promise.resolve({isEmpty:()=>false,toJPEG:()=>Buffer.from('picture-of-'+url)});};
+  frame.webContents.ipc.emit('acira:peek-frame',{},'entered');view.webContents.emit('dom-ready');return {frame,view,shots};};
+ // what main does on a switch: the committed state (peek.onState), then the interface's layout, whose pages it places before restore()
+ const go=tab=>{h.select(tab);h.peek.onState(h.state);};
+ const told=frame=>frame.webContents.sent.filter(x=>x[0]==='acira:peek-frame-state').map(x=>x[1]);
+ return {h,a,b,open,go,told,shown,focused};
+}
+
+test('14.6: switching away hides the preview without closing it: same page alive, both views off the window, the frame back to how it stood before opening',async()=>{
+ const {h,a,b,open,go,told}=twoTabs(),{frame,view,shots}=open();assert.equal(view.visible,true);
+ go(b);
+ assert.equal(view.webContents.destroyed,false,'the page lives on');assert.equal(frame.webContents.destroyed,false,'so does its card');
+ assert.ok(!h.children.includes(view)&&!h.children.includes(frame),'nothing of it covers the other tab');
+ assert.equal(h.peek.active,false);assert.equal(h.events.at(-1).peek,null);assert.deepEqual(told(frame).at(-1),{park:true});
+ assert.equal(shots.length,1,'a picture of the page is asked for, for the way back');
+ assert.equal(h.peek.restore(),false,'nothing comes back while another tab is on screen');assert.ok(!h.children.includes(view));
+});
+
+test('14.6: coming back shows it as it was: the same page (no reload), over its tab only once the layout shows that tab, on its own opening round the picture it was left with, with the keyboard',async()=>{
+ const {h,a,b,open,go,told,shown,focused}=twoTabs(),{frame,view}=open();let loads=0;const load=view.webContents.loadURL.bind(view.webContents);view.webContents.loadURL=url=>{loads++;return load(url);};
+ go(b);await tick();go(a);
+ assert.ok(!h.children.includes(view),'not on the state alone: the old tab may still be on screen');shown.value=false;assert.equal(h.peek.restore(),false,'nor while the layout does not show the tab');shown.value=true;
+ assert.equal(h.peek.restore(),true);assert.equal(h.children.at(-1),view);assert.equal(h.children.at(-2),frame,'the same two views, on top');assert.equal(loads,0,'no reload');assert.equal(view.webContents.destroyed,false);
+ assert.equal(view.visible,false,'the page view waits for the card, as on opening');
+ const sized=[],set=view.setBounds.bind(view);view.setBounds=box=>{sized.push([box.height,view.visible]);set(box);};
+ const back=told(frame).filter(m=>m.returnSeq===1);assert.equal(back[0].still,'data:image/jpeg;base64,'+Buffer.from('picture-of-https://docs.test/a').toString('base64'),'the card opens round the picture of the page');
+ assert.equal(back[0].url,'https://docs.test/a');
+ frame.webContents.ipc.emit('acira:peek-frame',{},'entered');assert.equal(view.visible,true,'then the page itself');
+ const full=view.bounds.height;assert.deepEqual(sized.slice(-2),[[full-1,true],[full,true]],'woken as it is shown: one pixel, then its own size (a page photographed as it left gives no new frame until its size changes)');assert.deepEqual(focused,[view.webContents],'the keyboard is back in it, through main\'s focus gate');
+ assert.ok(told(frame).slice(told(frame).indexOf(back[0])+1).every(m=>m.still===undefined),'the picture is sent once');
+ // and again: leave and come back a second time
+ go(b);go(a);h.peek.restore();assert.equal(told(frame).at(-1).returnSeq,2);assert.equal(h.children.at(-1),view);
+});
+
+test('14.6: each tab keeps its own preview, and Esc, the close button or a click outside close only the one on screen',()=>{
+ const {h,a,b,open,go}=twoTabs(),one=open('https://docs.test/a',a);go(b);const two=open('https://docs.test/b',b);
+ assert.equal(one.view.webContents.destroyed,false,'opening one on another tab does not close the first');assert.deepEqual(h.peek.mediaIds().sort(),['peek:'+a,'peek:'+b].sort());
+ two.view.webContents.emit('before-input-event',{preventDefault:()=>{}},{type:'keyDown',key:'Escape'});assert.equal(two.view.webContents.destroyed,true);assert.equal(one.view.webContents.destroyed,false,'the hidden one is not touched');
+ go(a);assert.equal(h.peek.restore(),true);assert.equal(h.children.at(-1),one.view);
+ one.frame.webContents.ipc.emit('acira:peek-frame',{},'close');assert.equal(one.view.webContents.destroyed,true);go(b);go(a);assert.equal(h.peek.restore(),false,'a closed preview stays closed');
+});
+
+test('14.6: closing the tab closes its hidden preview; Open as tab still keeps the same page after a return; the window closing closes them all',()=>{
+ const {h,a,b,open,go}=twoTabs(),one=open();go(b);
+ h.dispatch({type:'tab.close',id:a});h.peek.onState(h.state);assert.equal(one.view.webContents.destroyed,true,'its tab is gone, so is it');assert.equal(one.frame.webContents.destroyed,true);
+ const t=twoTabs(),kept=t.open();t.go(t.b);t.go(t.a);t.h.peek.restore();kept.frame.webContents.ipc.emit('acira:peek-frame',{},'entered');const before=t.h.state.tabs.length;kept.frame.webContents.ipc.emit('acira:peek-frame',{},'tab');
+ assert.equal(t.h.state.tabs.length,before+1);assert.equal(kept.view.webContents.destroyed,false,'the same page became the tab');
+ const w=twoTabs(),x=w.open();w.go(w.b);const y=w.open('https://docs.test/b',w.b);w.h.peek.closeAll();assert.equal(x.view.webContents.destroyed,true);assert.equal(y.view.webContents.destroyed,true);assert.deepEqual(w.h.peek.mediaIds(),[]);
+});
+
+test('14.6: a hidden preview that plays keeps its now-playing row, and its mute reaches that page',()=>{
+ let send;const {h,a,b,open,go}=twoTabs({attachMedia:(_id,_wc,s)=>{send=s;}}),one=open();send({media:'playing',mediaAt:7});
+ go(b);
+ const event=h.events.at(-1);assert.equal(event.peek,null);assert.equal(event.parked.length,1);assert.deepEqual([event.parked[0].sourceTabId,event.parked[0].media,event.parked[0].mediaId,event.parked[0].mediaAt],[a,'playing','peek:'+a,7]);
+ assert.deepEqual(h.peek.mediaTabs(),[{id:'peek:'+a,media:'playing',mediaAt:7}],'Alt+P and the main sound still see it');
+ assert.deepEqual(h.peek.handle({type:'peek.mute',muted:true,sourceTabId:a}),{ok:true});assert.equal(one.view.webContents.muted,true);assert.deepEqual(h.peek.handle({type:'peek.mute',muted:true}),{ok:false},'without a tab it means the shown one: none here');
+ send({media:'paused'});assert.equal(h.events.at(-1).parked[0].media,'paused','changes while hidden are told');send({media:null});assert.deepEqual(h.events.at(-1).parked,[]);
+ assert.equal(h.peek.sourceOf(one.view.webContents),a,'the hidden page is still known as the tab\'s');
+});
+
+test('14.6: tab sleep treats a hidden preview as a hidden tab: listed, checked by the same page record, let go with its place kept, and reopened (reloaded) when its tab is shown',async()=>{
+ const {h,a,b,open,go}=twoTabs(),one=open();assert.deepEqual(h.peek.sleepTabs(),[],'the one on screen never sleeps');assert.equal(h.peek.sleepEntry('peek:'+a),null);
+ go(b);
+ const [listed]=h.peek.sleepTabs();assert.deepEqual([listed.id,listed.url,listed.contentKind,listed.loading],['peek:'+a,'https://docs.test/a','web',false]);
+ const entry=h.peek.sleepEntry('peek:'+a);assert.equal(entry.view,one.view);assert.equal(entry.privateTab,false);assert.deepEqual(entry.capture,[]);assert.equal(h.peek.sleepEntry('peek:'+a),entry,'one record, so a freeze is remembered');
+ const sent=[];entry.frozen=true;entry.freezeLease={sendCommand:(m,p)=>{sent.push([m,p.state]);return Promise.resolve();},release:()=>sent.push(['released'])};
+ go(a);h.peek.restore();await tick();assert.deepEqual(sent,[['Page.setWebLifecycleState','active'],['released']],'a frozen one is woken before it is shown');go(b);
+ one.view.webContents.executeJavaScript=()=>Promise.resolve([0,420]);
+ assert.deepEqual(await h.peek.discard('peek:'+a),{slept:true});assert.equal(one.view.webContents.destroyed,true,'its page is closed');assert.equal(one.frame.webContents.destroyed,true);assert.deepEqual(h.peek.sleepTabs(),[]);assert.deepEqual(h.peek.mediaIds(),[]);
+ assert.deepEqual(await h.peek.discard('peek:'+a),{slept:false,reason:'gone'});
+ go(a);assert.equal(h.peek.restore(),true);const fresh=h.children.at(-1);assert.notEqual(fresh,one.view);assert.equal(fresh.webContents.url,'https://docs.test/a','reloaded, as a slept tab is');
+ const ran=[];fresh.webContents.executeJavaScript=code=>{ran.push(code);return Promise.resolve();};fresh.webContents.emit('did-finish-load');assert.deepEqual(ran,['scrollTo(0,420)'],'where it was read to');
+});
+
+test('14.6: main brings a hidden preview back after the layout\'s pages are placed, keeps the fast switch off for it, closes them all with the window, and sleeps them as tabs',()=>{
+ const main=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/main.cjs'),'utf8');
+ assert.match(main,/for\(const \[id,entry\] of presentation\)\{[\s\S]*?\n[^\n]*peek\.restore\(\);pageFrames\.relayout\(\);/,'after the pages are placed, under this layout\'s dimming and popups');
+ assert.match(main,/shows:id=>layout\.visible!==false&&Boolean\(layout\.views\?\.some\(view=>view\.tabId===id\)\),focusPage:wc=>focusContents\(wc\),mediaSeen:id=>mediaControls\.seen\(id\)/);
+ assert.match(main,/pageFullscreen\.any\(\)\|\|peekOpen\|\|peek\.active\|\|peek\.holds\(state\.activeTabId\),/,'no early presentation of a page whose preview is about to come back');
+ assert.match(main,/peek\.closeAll\(\);extensionPanel\.destroy\(\)/,'the window closing');
+ assert.match(main,/function setFrozen\(id,frozen\)\{const entry=pages\.get\(id\)\|\|peek\.sleepEntry\(id\),/);
+ assert.match(main,/t\.contentKind==='web'&&pages\.has\(t\.id\)&&!t\.error\),\.\.\.peek\.sleepTabs\(\)\]/);
+ assert.match(main,/async protectedReason\(tab,choice,context\)\{const entry=pages\.get\(tab\.id\)\|\|peek\.sleepEntry\(tab\.id\),/,'the same keep-awake rules as a tab');
+ assert.match(main,/async sleep\(id\)\{if\(peek\.sleepEntry\(id\)\)return peek\.discard\(id\);/);
+});
+
+test('14.6: the frame stands as before opening when parked, and returns on its own opening round the picture (no loader, nothing fetched)',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/rewind/peek-frame.html'),'utf8');
+ assert.match(html,/default-src 'none'; font-src 'self';/,'the frame still loads nothing but its font');
+ assert.match(html,/if\(state\.park\)\{reset\(\);return;\}/);assert.match(html,/state\.still\.startsWith\('data:image\/jpeg;base64,'\)/);
+ assert.match(html,/createImageBitmap\(new Blob\(\[bytes\],\{type:'image\/jpeg'\}\)\)\.then\(/,'decoded from the bytes handed over, then the opening starts');assert.match(html,/if\(latest&&latest\.geometry&&!started&&!leaving\)enter\(latest\);/,'the same opening function, from the same link');
+ assert.match(html,/body\.pictured #matrix,body\.pictured #host\{visibility:hidden\}/,'no loader over the picture');
+ assert.match(html,/<canvas id="still" aria-hidden="true" hidden><\/canvas>/);
+ assert.match(html,/if\(!still\)return;\n holding=true;/,'with no picture it opens as it first did, loader and all');assert.match(html,/comeBack\(state\);if\(holding\)return;\}/);
 });

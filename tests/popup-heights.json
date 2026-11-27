@@ -159,7 +159,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 392
+  "measured": 482
  },
  {
   "kind": "customize-toolbar",
@@ -523,7 +523,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 362
+  "measured": 452
  },
  {
   "kind": "recent-closed",
@@ -678,7 +678,7 @@
  },
  {
   "kind": "easy-files",
-  "label": "a clipboard picture, 5 screenshots and 3 downloads, one file (measured in the real app, 14 Nov 2026: native popup height, the panel itself 325 + 12 of chrome)",
+  "label": "a clipboard picture, 5 screenshots and 3 downloads, one file (measured in the real app, 26 Nov 2026, the grid of 14.6: native popup height; a QA rig)",
   "state": {
    "easyFiles": {
     "pictures": 6,
@@ -691,7 +691,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 337
+  "measured": 511
  },
  {
   "kind": "transfer",
@@ -744,5 +744,46 @@
    "recent": 0
   },
   "measured": 332
+ },
+ {
+  "kind": "share-link",
+  "label": "a clean link on a website",
+  "state": {
+   "tabs": 5,
+   "web": true,
+   "bookmarks": 0,
+   "downloads": 0,
+   "profiles": 1,
+   "recent": 0
+  },
+  "measured": 292
+ },
+ {
+  "kind": "history-timeline",
+  "label": "the page timeline, 7 stops",
+  "state": {
+   "tabs": 5,
+   "web": true,
+   "bookmarks": 0,
+   "downloads": 0,
+   "profiles": 1,
+   "recent": 0,
+   "history": 7
+  },
+  "measured": 292
+ },
+ {
+  "kind": "history-timeline",
+  "label": "the page timeline, 25 stops (it scrolls)",
+  "state": {
+   "tabs": 5,
+   "web": true,
+   "bookmarks": 0,
+   "downloads": 0,
+   "profiles": 1,
+   "recent": 0,
+   "history": 25
+  },
+  "measured": 472
  }
 ]

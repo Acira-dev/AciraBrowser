@@ -6,8 +6,9 @@ import { useSyncExternalStore } from 'react';
  * holds what the sidebar needs to draw it: which tab the open preview came from, the page's icon, whether it is still loading, and
  * the preview that just closed (kept a moment so the card has something to slide back with).
  *
- * Main sends `peek-state` on every change (desktop/rewind/peek.cjs, `publish`): `peek` is null while none is open. A preview closes
- * as soon as its tab stops being the active one, so the marker only ever shows on the current tile or row.
+ * Main sends `peek-state` on every change (desktop/rewind/peek.cjs, `publish`): `peek` is null while none is shown. A preview is hidden
+ * as soon as its tab stops being the active one (14.6: it stays with its tab and comes back with it), so the marker only ever shows on
+ * the current tile or row. `parked` lists the hidden previews that play or have paused a sound: their now-playing cards stay.
  */
 /** `media`, `mediaAt`, `muted`, `mediaId` and `title`: what the preview's page plays, for the now-playing card (ui/previewMedia.ts); absent while it plays nothing. */
 export interface PeekMarker { sourceTabId: string; url: string; favicon: string; loading: boolean; media?: 'playing' | 'paused'; mediaAt?: number; muted?: boolean; mediaId?: string; title?: string }
@@ -54,6 +55,18 @@ export function peekMarkerFor(state: PeekMarkerState, tabId: string | undefined)
   return null;
 }
 
+/** The hidden previews that have a sound, as the same markers (`parked` of the event or of the `peek.state` answer). Pure. */
+export function parkedPreviewsFrom(raw: unknown): PeekMarker[] {
+  const list = raw && typeof raw === 'object' ? (raw as { parked?: unknown }).parked : undefined;
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 24).map(peekMarkerFromState).filter((marker): marker is PeekMarker => !!marker?.media);
+}
+let parked: PeekMarker[] = [];
+const sameParked = (a: PeekMarker[], b: PeekMarker[]) => a.length === b.length && a.every((m, i) => { const n = b[i]!; return m.sourceTabId === n.sourceTabId && m.url === n.url && m.favicon === n.favicon && m.media === n.media && m.mediaAt === n.mediaAt && m.muted === n.muted && m.title === n.title; });
+/** Apply the hidden previews' list; listeners wake only when it changes. */
+export function noteParkedPreviews(next: PeekMarker[]): void { if (sameParked(parked, next)) return; parked = next; emit(); }
+export const parkedPreviewsSnapshot = (): PeekMarker[] => parked;
+
 let state: PeekMarkerState = { open: null, leaving: null };
 const listeners = new Set<() => void>();
 let leaveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -73,18 +86,18 @@ export function notePeekMarker(next: PeekMarker | null): void {
   emit();
 }
 /** Test hook: back to nothing open. */
-export function resetPeekMarker(): void { clearTimeout(leaveTimer); state = { open: null, leaving: null }; emit(); }
+export function resetPeekMarker(): void { clearTimeout(leaveTimer); state = { open: null, leaving: null }; parked = []; emit(); }
 export const peekMarkerSnapshot = (): PeekMarkerState => state;
 
-type Bridge = { subscribeBrowser?: (listener: (event: unknown) => void) => () => void; peek?: (request: { type: 'peek.state' }) => Promise<{ peek?: unknown } | undefined> };
+type Bridge = { subscribeBrowser?: (listener: (event: unknown) => void) => () => void; peek?: (request: { type: 'peek.state' }) => Promise<{ peek?: unknown; parked?: unknown } | undefined> };
 /** Listen to main while anything draws a marker; ask once for a preview that is already open (a window that reloaded its interface). */
 function start(): void {
   if (stop || typeof window === 'undefined') return;
   const bridge = (window as unknown as { acira?: Bridge }).acira;
   if (!bridge?.subscribeBrowser) return;
-  const off = bridge.subscribeBrowser(event => { const next = peekMarkerFromEvent(event); if (next !== undefined) notePeekMarker(next); });
+  const off = bridge.subscribeBrowser(event => { const next = peekMarkerFromEvent(event); if (next !== undefined) { notePeekMarker(next); noteParkedPreviews(parkedPreviewsFrom(event)); } });
   let alive = true;
-  void bridge.peek?.({ type: 'peek.state' }).then(answer => { if (alive && answer && !state.open) { const open = peekMarkerFromState(answer.peek); if (open) notePeekMarker(open); } }).catch(() => {});
+  void bridge.peek?.({ type: 'peek.state' }).then(answer => { if (alive && answer && !state.open) { const open = peekMarkerFromState(answer.peek); if (open) notePeekMarker(open); noteParkedPreviews(parkedPreviewsFrom(answer)); } }).catch(() => {});
   stop = () => { alive = false; off(); stop = undefined; };
 }
 export function subscribePeekMarker(listener: () => void): () => void {
@@ -93,3 +106,5 @@ export function subscribePeekMarker(listener: () => void): () => void {
 }
 /** The open and the leaving preview, as the sidebar's tiles and rows read them. */
 export function usePeekMarkerState(): PeekMarkerState { return useSyncExternalStore(subscribePeekMarker, peekMarkerSnapshot, peekMarkerSnapshot); }
+/** The hidden previews with a sound, for the now-playing card (ui/previewMedia.ts). */
+export function useParkedPreviews(): PeekMarker[] { return useSyncExternalStore(subscribePeekMarker, parkedPreviewsSnapshot, parkedPreviewsSnapshot); }

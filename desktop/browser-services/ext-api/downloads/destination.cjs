@@ -4,7 +4,7 @@
 // Save dialog. The download engine calls chooseDestination() once the response has started.
 const fs = require('node:fs');
 const path = require('node:path');
-const { deviceSafe, fitName, windowsNameUnits } = require('../../../download-preferences.cjs'); // Windows device names ("aux.pdf") get an underscore, as Chromium's own names do
+const { deviceSafe, fitName, windowsNameUnits, saveContext } = require('../../../download-preferences.cjs'); // Windows device names ("aux.pdf") get an underscore, as Chromium's own names do
 
 const illegal = /[<>:"/\\|?*\u0000-\u001f]/g;
 /** A file name from the server's suggestion: one safe path component. */
@@ -43,7 +43,10 @@ async function chooseDestination({item, owner, dialog, preferences, app, t = id 
   const conflict = request.conflictAction || 'uniquify', exists = taken(wanted);
   if (request.saveAs || (conflict === 'prompt' && exists)) {
     fs.mkdirSync(path.dirname(wanted), {recursive: true});
-    return dialog.showSaveDialog(owner && owner.window, {title: t('dl.saveTitle'), defaultPath: conflict === 'uniquify' ? uniquePath(wanted) : wanted});
+    // A "Save as" starts where the person last saved; a folder the extension named itself is kept, and "prompt" asks about the file that is there.
+    const last = request.saveAs && parts.length === 1 && resolved !== folder ? preferences?.lastSaveFolder?.(saveContext(owner)) : '';
+    const target = last ? fitWanted(path.join(last, path.basename(wanted)), platform) : wanted;
+    return dialog.showSaveDialog(owner && owner.window, {title: t('dl.saveTitle'), defaultPath: conflict === 'uniquify' ? uniquePath(target) : target});
   }
   fs.mkdirSync(path.dirname(wanted), {recursive: true});
   return {canceled: false, filePath: conflict === 'overwrite' ? wanted : uniquePath(wanted)};

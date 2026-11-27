@@ -27,3 +27,22 @@
 @media (prefers-reduced-motion:reduce){.app .menu-form-flyout{animation:none}}
 @media (forced-colors:active){.app .menu-form-flyout{border:1px solid CanvasText;background:Canvas;backdrop-filter:none}.app .menu-form-flyout>.menu-form-material{display:none}}
 @keyframes menu-form-enter{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* Beta 14.6: the page's right-click menu opens the extensions' items in this flyout (App.tsx, "Extensions"). The flyout is drawn outside the popup, so the menu's own row rules do not reach its rows: these are the same rows, 30px, in the same tones. */
+.app .menu-form-body .menu-form-rows{display:flex;flex-direction:column;gap:0;min-width:0}
+.app .menu-form-rows .menu-row{display:flex;align-items:center;gap:8px;box-sizing:border-box;width:100%;min-height:30px;height:30px;padding:0 8px;border:0;border-radius:var(--radius-menu-row,4px);background:none;color:var(--text-1,inherit);font:400 13px/1.2 var(--font-ui);text-align:start;cursor:pointer}
+.app .menu-form-rows .menu-row-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .menu-form-rows .menu-row:is(:hover,:focus-visible):not(:disabled){outline:none;background:var(--menu-hover)}
+.app .menu-form-rows .menu-row:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:-2px}
+.app .menu-form-rows .menu-row:disabled{opacity:.5;cursor:default}
+.app .menu-form-rows .ed-editor-icon,.app .menu-form-rows .menu-icon{flex:0 0 16px;width:16px;height:16px;color:var(--text-2,currentColor)}
+.app .menu-form-rows .menu-row>i.menu-icon{display:block;font-style:normal}
+.app .menu-form-rows .menu-row>i.menu-dot{position:relative}
+.app .menu-form-rows .menu-row>i.menu-dot::after{content:"";position:absolute;inset:5px;border-radius:50%;background:currentColor}
+.app .menu-form-rows .menu-row-key{font:400 12px/1 var(--font-ui);color:var(--text-3,var(--muted));background:none;border:0;box-shadow:none;padding:0;margin-inline-start:auto}
+.app .menu-form-rows .menu-heading{display:flex;align-items:center;gap:8px;min-height:30px;height:30px;padding:0 8px;font:500 12px/1.2 var(--font-ui);color:var(--text-2,var(--muted));cursor:default}
+.app .menu-form-rows .menu-heading-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app .menu-form-rows :is(.menu-row,.menu-heading)>img.menu-ext-icon{flex:0 0 16px;width:16px;height:16px;object-fit:contain;border-radius:3px}
+.app .menu-form-rows :is(.menu-row,.menu-heading)[data-depth="1"]{padding-inline-start:24px}
+.app .menu-form-rows :is(.menu-row,.menu-heading)[data-depth="2"]{padding-inline-start:40px}
+.app .menu-form-rows :is(.menu-row,.menu-heading)[data-depth="3"]{padding-inline-start:56px}
+.app .menu-form-rows .menu-rows-sep{width:100%;height:1px;margin:4px 0;border:0;background:var(--divider)}

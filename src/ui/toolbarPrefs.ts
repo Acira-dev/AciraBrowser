@@ -3,13 +3,14 @@ import {t} from '../i18n';
 /** Customizable toolbar actions, stored per local profile. Button order is not browsing data, so a private
  * profile keeps its own layout too; storage is shared with the popup renderer so both stay in step.
  * The Acira menu and pinned extension actions are fixed: the menu is the recovery route to Settings. */
-export type ToolbarItemId='extensions'|'downloads'|'history'|'bookmarks'|'split'|'appearance'|'focus'|'seamless'|'profile'|'routines'|'aifree'|'vpn'|'protection';
+export type ToolbarItemId='extensions'|'downloads'|'history'|'bookmarks'|'split'|'appearance'|'focus'|'seamless'|'profile'|'routines'|'aifree'|'vpn'|'protection'|'share';
 export type ToolbarItem={id:ToolbarItemId;visible:boolean};
-export const toolbarItemLabels:Record<ToolbarItemId,string>={extensions:'Extensions',downloads:'Downloads',history:'History',bookmarks:'All bookmarks',split:'Split view',appearance:'Appearance',focus:'Focus mode',get seamless(){return t('windowview.seamless');},profile:'Profiles',routines:'Tab sets',aifree:'AI-free mode',vpn:'VPN',get protection(){return t('protection.title');}};
+export const toolbarItemLabels:Record<ToolbarItemId,string>={extensions:'Extensions',downloads:'Downloads',history:'History',bookmarks:'All bookmarks',split:'Split view',appearance:'Appearance',focus:'Focus mode',get seamless(){return t('windowview.seamless');},profile:'Profiles',routines:'Tab sets',aifree:'AI-free mode',vpn:'VPN',get protection(){return t('protection.title');},get share(){return t('linkshare.share');}};
 /** The toolbar draws the buttons in this order, left to right. The profile button leads (at the left end of the actions, its
- * place since 25 Oct), so the Focus button sits beside the Acira menu and stays there when Focus is turned on. The Seamless button (14.4, a member's ask: both available, neither replacing the other) is optional and off, just before Focus (Focus stays last, beside the Acira menu). */
+ * place since 25 Oct), so the Focus button sits beside the Acira menu and stays there when Focus is turned on. The Seamless button (14.4, a member's ask: both available, neither replacing the other) is optional and off, just before Focus (Focus stays last, beside the Acira menu).
+ * Beta 14.6: Share (a member's idea) is optional and off, right after the address field. */
 export const defaultToolbarItems:readonly ToolbarItem[]=[
- {id:'profile',visible:true},{id:'extensions',visible:true},{id:'downloads',visible:false},{id:'history',visible:false},{id:'bookmarks',visible:false},
+ {id:'share',visible:false},{id:'profile',visible:true},{id:'extensions',visible:true},{id:'downloads',visible:false},{id:'history',visible:false},{id:'bookmarks',visible:false},
  {id:'split',visible:false},{id:'appearance',visible:false},{id:'routines',visible:false},{id:'aifree',visible:false},{id:'vpn',visible:false},{id:'protection',visible:false},{id:'seamless',visible:false},{id:'focus',visible:true},
 ];
 /** A list saved since the toolbar draws the saved order carries an ORDERED entry. Before (to 0.1.0-beta.10) the profile button was
@@ -34,6 +35,12 @@ export function moveToolbarItem(items:readonly ToolbarItem[],id:ToolbarItemId,de
  const from=items.findIndex(item=>item.id===id),to=Math.max(0,Math.min(items.length-1,from+delta));
  if(from<0||from===to)return [...items];
  const next=[...items];const [moved]=next.splice(from,1);next.splice(to,0,moved);return next;
+}
+
+/** How many of the shown buttons stand between the address field and the pinned extension buttons: the leading run of the profile button and, since Beta 14.6, Share (right after the field). */
+export function leadingToolbarItems(shown:readonly Pick<ToolbarItem,'id'>[]):number{
+ const first=shown.findIndex(item=>item.id!=='share'&&item.id!=='profile');
+ return first<0?shown.length:first;
 }
 
 /** The saved list for a local profile (the defaults when none is saved), as the toolbar draws it. */

@@ -28,16 +28,23 @@ test('custom material settings are bounded at the native boundary and recover sa
  const restored=restoreSnapshot({...s,settings:{...s.settings,glassOpacity:Infinity,tabColor:'url(x)'}});assert.equal(restored.settings.glassOpacity,64);assert.equal(restored.settings.tabColor,undefined);
 });
 
-test('100% opacity and Reduce transparency are one atomic state with a remembered translucent value',()=>{
+test('D202: Window opacity and Reduce transparency are two settings; 100% is the solid end of the same look and switches nothing on',()=>{
  let s=createInitialState();const update=patch=>s=reduceBrowser(s,{type:'settings.update',patch});
  update({glassOpacity:73});assert.equal(s.settings.reducedTransparency,false);
- update({glassOpacity:100});assert.equal(s.settings.reducedTransparency,true);assert.equal(s.settings.translucentOpacity,73);
- update({reducedTransparency:false});assert.equal(s.settings.glassOpacity,73);
- update({reducedTransparency:true});assert.equal(s.settings.glassOpacity,100);
+ update({glassOpacity:100});assert.equal(s.settings.reducedTransparency,false,'100% does not turn Reduce transparency on');assert.equal(s.settings.glassOpacity,100);assert.equal(s.settings.translucentOpacity,73);
+ update({reducedTransparency:true});assert.equal(s.settings.glassOpacity,100,'the switch does not move the slider');assert.equal(s.settings.reducedTransparency,true);
+ update({reducedTransparency:false});assert.equal(s.settings.glassOpacity,100);
  update({glassOpacity:99});assert.equal(s.settings.reducedTransparency,false);assert.equal(s.settings.translucentOpacity,99);
- s=restoreSnapshot(persistedSnapshot(s));assert.equal(s.settings.glassOpacity,99);
- const old=createInitialState();old.settings.glassOpacity=72;old.settings.reducedTransparency=true;delete old.settings.translucentOpacity;const migrated=restoreSnapshot(old);assert.equal(migrated.settings.glassOpacity,100);assert.equal(migrated.settings.translucentOpacity,72);
- update({glassOpacity:64,reducedTransparency:false});assert.equal(s.settings.glassOpacity,64);
+ update({reducedTransparency:true});update({glassOpacity:60});assert.equal(s.settings.reducedTransparency,true,'the person\'s own Reduce transparency stands while the slider moves');assert.equal(s.settings.glassOpacity,60);
+ update({reducedTransparency:false});
+ s=restoreSnapshot(persistedSnapshot(s));assert.equal(s.settings.glassOpacity,60);assert.equal(s.settings.reducedTransparency,false);
+ // a profile saved before the split: the slider had turned Reduce transparency on at 100%, and that cannot be told from the person's own choice: off once at exactly 100%
+ const old=createInitialState();old.settings.glassOpacity=100;old.settings.reducedTransparency=true;old.settings.translucentOpacity=72;delete old.settings.materialSplit;
+ const migrated=restoreSnapshot(persistedSnapshot(old));assert.equal(migrated.settings.glassOpacity,100);assert.equal(migrated.settings.reducedTransparency,false,'once, off');assert.equal(migrated.settings.translucentOpacity,72);assert.equal(migrated.settings.materialSplit,true);
+ // after that the person's own choice stands, at 100% too
+ const chosen=reduceBrowser(migrated,{type:'settings.update',patch:{reducedTransparency:true}});assert.equal(restoreSnapshot(persistedSnapshot(chosen)).settings.reducedTransparency,true);
+ // a profile at 72% with the switch on (old state: the slider was forced to 100, so this only exists by hand) keeps what it says when the marker is absent below 100
+ const mid=createInitialState();mid.settings.glassOpacity=72;mid.settings.reducedTransparency=true;delete mid.settings.materialSplit;assert.equal(restoreSnapshot(persistedSnapshot(mid)).settings.reducedTransparency,true);
 });
 test('Settings retains the last browsing-page zoom target while Focus stays window-owned',()=>{
  let s=reduceBrowser(createInitialState(),{type:'tab.navigate',url:'http://localhost:3333'});const id=s.activeTabId;

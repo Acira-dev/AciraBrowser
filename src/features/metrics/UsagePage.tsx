@@ -35,6 +35,7 @@ export function UsagePage({ dispatch }: { state: BrowserSnapshot; dispatch: (act
         <p className="us-page-fact">{lastSent}</p>
         {resets && <p className="us-page-fact">{resets}</p>}
         {status && !status.configured && <p className="us-page-fact">{t('usage.notConfigured')}</p>}
+        {status?.configured && status.endpoint && <p className="us-page-fact">{t('usage.page.sentTo', { address: status.endpoint })}</p>}
         <p className="us-page-fact">{t('usage.sent.never')}</p>
       </div>
     </Section>

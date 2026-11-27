@@ -1133,6 +1133,8 @@ FunctionEnd
 ;   /KEEP_APP_DATA (electron-builder's installUtil.nsh, uninstallOldVersion): the updater, the branded Repair or Update, and a new setup
 ;   run over Acira all go that way, and either flag stops it here. A person's own uninstall (Settings > Apps, which opens AciraRemove.exe,
 ;   or a silent /S run) has neither.
+; - The address (public launch, the signed address list): the app writes the usage address in use right after "route":"ok" (,"usage":"https://..."); it is used only if its host passes the same rules as an
+;   entry of the list (a 20-character .supabase.co reference with /functions/v1/, or a name ending in .acirabrowser.com, nothing but a-z 0-9 . - _ /), else the built-in AC_USAGE_HOST and AC_USAGE_PATH below.
 ; - Only while sharing is on: the profile's metrics.json must start with {"choice":"on","installId":"<random id>","route":"ok" (the app
 ;   writes those three keys first: desktop/browser-services/metrics.cjs). Turning sharing off deletes the id. "route":"ok" means the app's
 ;   last check found its normal connection, the rule that lets the daily message leave, so this never goes around a manual proxy either.
@@ -1158,6 +1160,14 @@ Function un.AcUsageUninstalled
   Push $9
   Push $R8
   Push $R9
+  Push $R0
+  Push $R1
+  Push $R2
+  Push $R3
+  Push $R4
+  Push $R5
+  Push $R6
+  Push $R7
   ; an update, or a setup run over this version, is not an uninstall (${isUpdated} reads --updated; it uses $R9)
   ${If} ${isUpdated}
     Goto acUsageDone
@@ -1196,6 +1206,76 @@ Function un.AcUsageUninstalled
     Goto acUsageIdChar
   acUsageIdEnd:
   IntCmp $5 36 0 acUsageDone acUsageDone
+  ; The address to send to. Public launch (the signed address list, rule 9): the app writes the usage address in use into the head of metrics.json, right after "route":"ok" (metrics.cjs write), because
+  ; this runs without the app. It is used ONLY if it passes the same rules as an entry of the list: https, nothing but a-z 0-9 . - _ / (so no user, password, port, query or fragment), and either a
+  ; 20-character reference .supabase.co with /functions/v1/ or a name ending in .acirabrowser.com. Anything else, and every file without it, uses the built-in address (AC_USAGE_HOST, AC_USAGE_PATH).
+  ; $R3 = the host, $R4 = the path
+  StrCpy $R3 "${AC_USAGE_HOST}"
+  StrCpy $R4 "${AC_USAGE_PATH}"
+  StrCpy $R0 $2 18 78
+  StrCmpS $R0 ',"usage":"https://' 0 acUsageAddressDone
+  StrCpy $R5 ""
+  StrCpy $R6 0
+  acUsageAddrChar:
+    IntCmp $R6 120 acUsageAddressDone 0 acUsageAddressDone
+    IntOp $R7 $R6 + 96
+    StrCpy $R0 $2 1 $R7
+    StrCmp $R0 "" acUsageAddressDone
+    StrCmpS $R0 '"' acUsageAddrEnd
+    StrCpy $R1 0
+    acUsageAddrFind:
+      StrCpy $R2 "abcdefghijklmnopqrstuvwxyz0123456789.-/_" 1 $R1
+      StrCmp $R2 "" acUsageAddressDone
+      StrCmpS $R2 $R0 acUsageAddrNext
+      IntOp $R1 $R1 + 1
+      Goto acUsageAddrFind
+    acUsageAddrNext:
+    StrCpy $R5 "$R5$R0"
+    IntOp $R6 $R6 + 1
+    Goto acUsageAddrChar
+  acUsageAddrEnd:
+  ; split at the first "/": $R0 = the host, $R2 = the path (from the "/")
+  StrCpy $R1 0
+  acUsageSplit:
+    StrCpy $R0 $R5 1 $R1
+    StrCmp $R0 "" acUsageAddressDone
+    StrCmpS $R0 "/" acUsageSplitEnd
+    IntOp $R1 $R1 + 1
+    Goto acUsageSplit
+  acUsageSplitEnd:
+  StrCpy $R2 $R5 120 $R1
+  StrCpy $R0 $R5 $R1
+  StrCpy $R6 $R0 1
+  StrCmpS $R6 "." acUsageAddressDone
+  StrCmpS $R6 "-" acUsageAddressDone
+  StrLen $R1 $R0
+  StrCpy $R6 $R0 12 -12
+  StrCmpS $R6 ".supabase.co" 0 acUsageNotSupabase
+  IntCmp $R1 32 0 acUsageAddressDone acUsageAddressDone
+  StrCpy $R6 $R2 14
+  StrCmpS $R6 "/functions/v1/" 0 acUsageAddressDone
+  StrCpy $R6 0
+  acUsageRefChar:
+    StrCmp $R6 20 acUsageUse
+    StrCpy $R7 $R0 1 $R6
+    StrCpy $R1 0
+    acUsageRefFind:
+      StrCpy $R5 "abcdefghijklmnopqrstuvwxyz0123456789" 1 $R1
+      StrCmp $R5 "" acUsageAddressDone
+      StrCmpS $R5 $R7 acUsageRefNext
+      IntOp $R1 $R1 + 1
+      Goto acUsageRefFind
+    acUsageRefNext:
+    IntOp $R6 $R6 + 1
+    Goto acUsageRefChar
+  acUsageNotSupabase:
+  IntCmp $R1 17 acUsageAddressDone acUsageAddressDone 0
+  StrCpy $R6 $R0 17 -17
+  StrCmpS $R6 ".acirabrowser.com" acUsageUse acUsageAddressDone
+  acUsageUse:
+  StrCpy $R3 $R0
+  StrCpy $R4 $R2
+  acUsageAddressDone:
   ; today's UTC date, no time: SYSTEMTIME is wYear, wMonth, wDayOfWeek, wDay, ...
   System::Alloc 16
   Pop $1
@@ -1236,11 +1316,11 @@ Function un.AcUsageUninstalled
   System::Call 'winhttp::WinHttpOpen(w "Acira/${VERSION}", i 4, p 0, p 0, i 0) p .r7'
   ${If} $7 <> 0
     System::Call 'winhttp::WinHttpSetTimeouts(p r7, i 1000, i 1000, i 1000, i 1500) i'
-    System::Call 'winhttp::WinHttpConnect(p r7, w "${AC_USAGE_HOST}", i 443, i 0) p .r8'
+    System::Call 'winhttp::WinHttpConnect(p r7, w "$R3", i 443, i 0) p .r8'
   ${EndIf}
   ${If} $8 <> 0
     ; WINHTTP_FLAG_SECURE (0x00800000): https only
-    System::Call 'winhttp::WinHttpOpenRequest(p r8, w "POST", w "${AC_USAGE_PATH}", p 0, p 0, p 0, i 0x00800000) p .r9'
+    System::Call 'winhttp::WinHttpOpenRequest(p r8, w "POST", w "$R4", p 0, p 0, p 0, i 0x00800000) p .r9'
   ${EndIf}
   ${If} $9 <> 0
     ; WINHTTP_OPTION_DISABLE_FEATURE (63): no cookies (1), no redirects (2), no sign-in (4), no keep-alive (8)
@@ -1260,6 +1340,14 @@ Function un.AcUsageUninstalled
   ${EndIf}
   acUsageDone:
   ClearErrors
+  Pop $R7
+  Pop $R6
+  Pop $R5
+  Pop $R4
+  Pop $R3
+  Pop $R2
+  Pop $R1
+  Pop $R0
   Pop $R9
   Pop $R8
   Pop $9

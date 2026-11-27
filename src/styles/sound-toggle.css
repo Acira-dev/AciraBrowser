@@ -1,0 +1,74 @@
+/* 14.6 · The mute button of a tab that plays sound, drawn from the bars (components/SoundToggle.tsx, ui/soundToggle.ts).
+   It lives in the slot the sound bars live in, so nothing moves while it changes. At rest a playing tab shows the live bars only; with the pointer (or keyboard) on the TAB
+   the bars morph into the speaker: the left bars gather into its body, the right bars bend into its two arcs, and the button's plate fades in under them. A click mutes
+   (the arcs pull in, a slash draws across) or unmutes (the slash wipes off, the arcs grow back); a muted tab at rest shows the quiet speaker with its slash and no bars.
+   Transform and opacity only, on the spring the tab merges use (--tst-ms and --tst-ease, ui/soundToggle.ts publishSoundMotion). Reduce motion: --tst-ms is 0, an instant swap. */
+
+.sound-toggle{--st-ink:var(--ed-ink,currentColor);position:relative;flex:none;display:block;box-sizing:border-box;width:var(--tab-control,20px);height:var(--tab-control,20px);margin:0;padding:0;border:0;border-radius:4px;background:none;color:var(--st-ink);cursor:default;line-height:0;-webkit-app-region:no-drag}
+.sound-toggle>.st-layer{position:absolute;pointer-events:none}
+.sound-toggle:focus-visible{outline:2px solid var(--sb-ring,var(--ed-blue,currentColor));outline-offset:-2px}
+
+/* the plate: the same well the tab's other controls take on hover */
+.sound-toggle>.st-plate{inset:0;border-radius:inherit;background:var(--well,rgb(var(--ink,128 128 128) / .1));opacity:0;transform:scale(.88);transition:opacity var(--tst-ms,0ms) var(--tst-ease,linear),transform var(--tst-ms,0ms) var(--tst-ease,linear)}
+
+/* the bars: one live matrix cut in two, left (three columns of five) and right (two): they morph apart */
+.sound-toggle>.st-bars{inset:0;color:var(--st-ink)}   /* the bars are in the ink the 14.5 equaliser used, whatever the strip colours its buttons */
+.sound-toggle .st-bars-l,.sound-toggle .st-bars-r{position:absolute;left:50%;top:50%;display:block;translate:-50% -50%;transition:transform var(--tst-ms,0ms) var(--tst-ease,linear),opacity var(--tst-ms,0ms) var(--tst-ease,linear)}
+.sound-toggle .st-bars-l{clip-path:inset(0 40% 0 0);transform-origin:70% 50%}
+.sound-toggle .st-bars-r{clip-path:inset(0 0 0 60%);transform-origin:20% 50%}
+.sound-toggle .st-bars-l>.st-dots,.sound-toggle .st-bars-r>.st-dots{display:block}
+
+/* the speaker: body, two arcs, the slash */
+.sound-toggle>.st-icon{left:50%;top:50%;width:16px;height:16px;translate:-50% -50%;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sound-toggle .st-body{fill:currentColor;stroke-width:1;opacity:0;transform:scale(.55);transform-origin:5.3px 8px;transition:transform var(--tst-ms,0ms) var(--tst-ease,linear),opacity var(--tst-ms,0ms) var(--tst-ease,linear)}
+.sound-toggle .st-arc{opacity:0;transform:translateX(-2.4px) scale(.45);transform-origin:8px 8px;transition:transform var(--tst-ms,0ms) var(--tst-ease,linear),opacity var(--tst-ms,0ms) var(--tst-ease,linear)}
+.sound-toggle .st-arc-2{transition-delay:calc(var(--tst-ms,0ms) * .12)}
+.sound-toggle .st-slash{opacity:0;transform:scale(0);transform-origin:3px 2.8px;transition:transform calc(var(--tst-ms,0ms) * .55) var(--tst-ease,linear),opacity calc(var(--tst-ms,0ms) * .3) linear}
+
+/* muted: the bars gather away (for as long as they are still there: the length of the morph) */
+.sound-toggle[data-sound=muted] .st-bars-l{opacity:0;transform:translateX(1.6px) scale(.5,.7)}
+.sound-toggle[data-sound=muted] .st-bars-r{opacity:0;transform:translateX(-1.2px) scale(.4,.8)}
+/* back from muted: the returning bars start where they gathered */
+@starting-style{
+.sound-toggle[data-from=muted] .st-bars-l{opacity:0;transform:translateX(1.6px) scale(.5,.7)}
+.sound-toggle[data-from=muted] .st-bars-r{opacity:0;transform:translateX(-1.2px) scale(.4,.8)}
+}
+
+/* muted, any time: the speaker with its slash; quiet at rest */
+.sound-toggle[data-sound=muted] .st-body{opacity:1;transform:none}
+.sound-toggle[data-sound=muted] .st-slash{opacity:1;transform:none}
+.sound-toggle[data-sound=muted]>.st-icon{opacity:.62;transition:opacity var(--tst-ms,0ms) var(--tst-ease,linear)}
+
+/* the pointer or the keyboard on the tab (or on the button itself) */
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle,.sound-toggle:is(:hover,:focus-visible){--st-engaged:1}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle>.st-plate,.sound-toggle:is(:hover,:focus-visible)>.st-plate{opacity:1;transform:none}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle[data-sound=playing] .st-bars-l,.sound-toggle[data-sound=playing]:is(:hover,:focus-visible) .st-bars-l{opacity:0;transform:translateX(1.6px) scale(.5,.7)}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle[data-sound=playing] .st-bars-r,.sound-toggle[data-sound=playing]:is(:hover,:focus-visible) .st-bars-r{opacity:0;transform:translateX(-1.2px) scale(.4,.8)}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle[data-sound=playing] .st-body,.sound-toggle[data-sound=playing]:is(:hover,:focus-visible) .st-body{opacity:1;transform:none}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle[data-sound=playing] .st-arc,.sound-toggle[data-sound=playing]:is(:hover,:focus-visible) .st-arc{opacity:1;transform:none}
+:is(.sb-tab,.browser-tab,.acira-compact-tab,.sb-app):is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview) .sound-toggle[data-sound=muted]>.st-icon,.sound-toggle[data-sound=muted]:is(:hover,:focus-visible)>.st-icon{opacity:1}
+
+/* the compact strip draws its old speaker button at 70 %: the bars stand at full strength, as the equaliser did */
+.app .sound-toggle.acira-compact-tab-audio{opacity:1}
+
+/* where the tab already gave the control a hover plate of its own, the plate above is the only one */
+:root .app.style-acira .browser-tab .tab-audio.sound-toggle:hover,:root .app .acira-compact-tab .acira-compact-tab-audio.sound-toggle:hover,.app.style-acira .acira-sidebar .sb-tab .sound-toggle:hover{background:none}
+
+/* ---- The sidebar row: it stands where the speaker button stood, before the close button ---- */
+.app.style-acira .acira-sidebar .sb-tab-sound-toggle{margin-right:6px}
+.app.style-acira .acira-sidebar .sb-tab-sound-toggle+.sb-tab-close{margin-left:-4px}
+
+/* ---- The Favorites tile: the tab row's own bars (the same matrix, size, motion and ink) under the icon, straight on the tile with nothing behind them; the same morph into a small speaker in the same spot. The speaker takes the icon's own colour (--st-ink). ---- */
+.sound-toggle[data-variant=tile]{--st-ink:var(--sb-fg,currentColor);position:absolute;left:50%;bottom:1px;width:16px;height:11px;margin-left:-8px;border-radius:6px;z-index:2}
+.sound-toggle[data-variant=tile]>.st-icon{width:11px;height:11px}
+.sound-toggle[data-variant=tile]>.st-plate{top:1px}   /* one point of air between the icon and the speaker's plate, so it never reads as lying on the icon */
+.sound-toggle[data-variant=tile]>.st-bars{color:var(--ed-ink,var(--sb-fg))}   /* what a tab row's bars are drawn in */
+@media (min-resolution:2dppx){.sound-toggle[data-variant=tile]>.st-bars{translate:0 .5px}}   /* the matrix is 11 tall in the 12 under the icon: on a 2x screen, one device pixel of air above it and one below */
+.sound-toggle[data-variant=tile][data-sound=muted]>.st-icon{opacity:.6}
+
+/* ---- The sidebar player card: the same look, no control. Sound = the bars; muted (the tab's mute or the video's own) = the quiet slashed speaker in the bars' spot, and the change between them is the same morph. ---- */
+.sound-toggle[data-variant=card]{--st-ink:var(--sb-muted,currentColor);width:20px;height:20px;pointer-events:none}
+
+/* Reduce motion, in the app or on the system: an instant swap, whatever --tst-ms last was */
+.app[data-reduced-motion=true] .sound-toggle .st-move{transition:none}
+@media (prefers-reduced-motion:reduce){.app .sound-toggle .st-move{transition:none}}

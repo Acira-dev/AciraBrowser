@@ -38,7 +38,7 @@ export const captionWidth = (scalePercent: number, platformCaption = true): numb
 
 /** Hidden first to last when the row is too narrow. Profile and Protection are the last optional controls to go. Ids the
  * list does not know hide before all of these. */
-export const hideOrder: readonly string[] = ['sites', 'pinned', 'extensions', 'routines', 'history', 'downloads', 'bookmarks', 'split', 'appearance', 'vpn', 'seamless', 'focus', 'home', 'protection', 'profile'];
+export const hideOrder: readonly string[] = ['sites', 'pinned', 'extensions', 'routines', 'history', 'downloads', 'bookmarks', 'split', 'appearance', 'share', 'vpn', 'seamless', 'focus', 'home', 'protection', 'profile'];
 
 export interface FitItem {
   id: string; width: number;

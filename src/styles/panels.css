@@ -219,7 +219,7 @@ details[open] > summary .acira-menu-chevron {
   border-radius: 4px;
 }
 /* A row without a leading icon still reserves the 16px column, so its text starts at x = 36. */
-:root:root:root .browser-popup .menu-row:not(:has(> :is(svg, .menu-icon, .editor-glyph, .acira-symbol, .site-identity-icon, img, .profile-avatar))) {
+:root:root:root .browser-popup .menu-row:not(:has(> :is(svg, .menu-icon, .editor-glyph, .acira-symbol, .site-identity-icon, img, .profile-avatar, .ws-char))) {
   padding-inline-start: 32px;
 }
 :root:root:root .browser-popup :is(.menu-row, .tab-result-row, .profile-row):is(:hover, [data-cursor='true']) {

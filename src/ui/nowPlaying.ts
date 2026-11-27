@@ -7,7 +7,7 @@ import type { TabSession } from '../runtime/types';
 export interface PlayerInfo {
   has: boolean; element: boolean; playing: boolean;
   title: string; artist: string; album: string;
-  duration: number | null; position: number | null; rate: number; live: boolean; volume: number | null;
+  duration: number | null; position: number | null; rate: number; live: boolean; volume: number | null; /** The media element's own mute (14.6). */ muted?: boolean;
   pip: PipState; prev: boolean; next: boolean;
   artSrc: string | null; art: string | null;
 }
@@ -80,6 +80,13 @@ export function dotsShown(tab: Pick<TabSession, 'media' | 'muted'>, info: Pick<P
   return !info || !info.element || info.playing;
 }
 
+/** 14.6: what the card's right end shows. `playing` = the moving bars (sound is really coming out); `muted` = the quiet speaker with its slash (the media is playing but silent: Acira's tab mute, or the video's own mute or volume at 0, `level`);
+ * null = nothing (paused, or not playing at all). Same words as the tabs' mute control: bars while there is sound, the slashed speaker while there is none. */
+export function soundLookOf(tab: Pick<TabSession, 'media' | 'muted'>, info: Pick<PlayerInfo, 'playing' | 'element' | 'muted'> | null, level: number): 'playing' | 'muted' | null {
+  if (tab.media !== 'playing' || (info && info.element && !info.playing)) return null;
+  return dotsShown(tab, info) && info?.muted !== true && level > 0 ? 'playing' : 'muted';   // the bars keep A10's rule (dotsShown): only while sound is really coming out
+}
+
 /** The picture-in-picture button's state for the tab: what main found, with a card that has not heard yet reading as unavailable (never a button that pops nothing out). */
 export const pipState = (info: Pick<PlayerInfo, 'pip'> | null): PipState => info?.pip ?? 'none';
 
@@ -110,7 +117,7 @@ export function readInfo(value: unknown): PlayerInfo | null {
   return {
     has: o.has, element: o.element === true, playing: o.playing === true,
     title: text(o.title), artist: text(o.artist), album: text(o.album),
-    duration: num(o.duration), position: num(o.position), rate: num(o.rate) || 1, live: o.live === true, volume: num(o.volume),
+    duration: num(o.duration), position: num(o.position), rate: num(o.rate) || 1, live: o.live === true, volume: num(o.volume), muted: o.muted === true,
     pip: PIPS.includes(o.pip as PipState) ? o.pip as PipState : 'none', prev: o.prev === true, next: o.next === true,
     artSrc: typeof o.artSrc === 'string' ? o.artSrc : null, art: typeof o.art === 'string' && o.art.startsWith('data:image/') ? o.art : null,
   };

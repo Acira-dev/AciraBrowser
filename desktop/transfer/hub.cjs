@@ -51,7 +51,7 @@ function createTransferHub(options) {
   const device = () => ({ label: deviceLabel(options.hostname, options.platform), platform: options.platform, appVersion: String(options.version || '') });
   let transport = null;
   if (options.endpoint) {
-    const relay = (options.createRelayImpl || createRelay)({ endpoint: options.endpoint, fetch: options.fetch, userAgent: 'Acira/' + options.version, ...(options.relayOptions || {}) });
+    const relay = (options.createRelayImpl || createRelay)({ endpoint: options.endpointNow || options.endpoint, fetch: options.fetch, userAgent: 'Acira/' + options.version, ...(options.relayOptions || {}) });
     transport = (options.createTransportImpl || createTransport)({ relay, device, ...(options.timings ? { timings: options.timings } : {}), ...(options.random ? { random: options.random } : {}), ...(options.sleep ? { sleep: options.sleep } : {}) });
   }
 

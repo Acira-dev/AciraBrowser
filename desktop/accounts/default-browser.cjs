@@ -132,6 +132,23 @@ async function findWindowsRegistrationAsync({
   );
   return found[0] || found[1] || null;
 }
+/** Windows only: whether the PERSON'S default for both http and https is this program. The answer is Windows' own (the shell's association query behind
+ * Electron's getApplicationInfoForProtocol), so a choice made in Settings > Default apps counts; Acira still reads no UserChoice value itself.
+ * app.isDefaultProtocolClient cannot say this on Windows: it only compares HKCU\Software\Classes\<scheme>\shell\open\command, which neither the
+ * setup nor Windows Settings writes, so it answered "no" with Acira chosen (26 Nov: About went on offering "Make default").
+ * null = Windows gave no answer. The address only names the scheme; nothing is requested. */
+async function windowsOpensWebLinksHere({ app, env = process.env }) {
+  try {
+    const executable = normalizedExecutable(app.getPath("exe"), env);
+    const handlers = await Promise.all(
+      ["http", "https"].map((protocol) => app.getApplicationInfoForProtocol(protocol + "://example.com/")),
+    );
+    if (handlers.some((handler) => typeof handler?.path !== "string" || !handler.path)) return null;
+    return handlers.every((handler) => normalizedExecutable(handler.path, env) === executable);
+  } catch {
+    return null;
+  }
+}
 function createDefaultBrowserService({
   app,
   shell,
@@ -144,6 +161,8 @@ function createDefaultBrowserService({
       executable: app.getPath("exe"),
       name: registeredAppName,
     }),
+  // Windows: true / false / null (no answer). May be a promise, like getRegistration.
+  getWindowsDefault = () => windowsOpensWebLinksHere({ app }),
   now = Date.now,
   browserIconLookup,
   windowsBuild = require("../windows-version.cjs").currentBuild({ platform }),
@@ -151,6 +170,9 @@ function createDefaultBrowserService({
   let registration = null,
     checkedAt = -Infinity,
     lookup = null;
+  let windowsDefault = null,
+    windowsDefaultAt = -Infinity,
+    windowsDefaultLookup = null;
   const iconLookup = browserIconLookup || createBrowserIcons({ app, platform });
   const accept = (found) => {
     registration =
@@ -177,17 +199,34 @@ function createDefaultBrowserService({
     lookup = found.then(accept, () => accept(null)).finally(() => (lookup = null));
     return lookup;
   }
+  /** Ask Windows again which program opens web links; resolves when status() has the new answer. Cheap (no program is started). */
+  function refreshDefault() {
+    if (platform !== "win32" || !app.isPackaged) return Promise.resolve();
+    windowsDefaultLookup ||= new Promise((resolve) => resolve(getWindowsDefault()))
+      .catch(() => null)
+      .then((answer) => {
+        windowsDefault = typeof answer === "boolean" ? answer : null;
+        windowsDefaultAt = now();
+      })
+      .finally(() => (windowsDefaultLookup = null));
+    return windowsDefaultLookup;
+  }
   function registered(force = false) {
     if (platform !== "win32" || !app.isPackaged) return null;
     if (force || now() - checkedAt >= 5000) void refresh();
     return registration;
   }
   // Prefetch the registration a little after startup; status() and registered() refresh it on demand anyway.
-  setTimeout(() => void refresh(), 4000).unref?.();
+  setTimeout(() => {
+    void refresh();
+    void refreshDefault();
+  }, 4000).unref?.();
   function status() {
     let isDefault = false,
       statusKnown = true;
-    if (app.isPackaged)
+    if (platform === "win32" && now() - windowsDefaultAt >= 5000) void refreshDefault();
+    if (platform === "win32" && app.isPackaged && windowsDefault !== null) isDefault = windowsDefault;
+    else if (app.isPackaged)
       try {
         isDefault =
           app.isDefaultProtocolClient("http") &&
@@ -215,7 +254,7 @@ function createDefaultBrowserService({
     return iconLookup.icons(names).catch(() => ({}));
   }
   async function request() {
-    await refresh();
+    await Promise.all([refresh(), refreshDefault()]);
     const current = status();
     if (!current.supported || current.isDefault)
       return { ...current, requested: false };
@@ -242,7 +281,7 @@ function createDefaultBrowserService({
   function warmIcons() {
     if (platform === "win32") setTimeout(() => void browserIcons(), 0);
   }
-  return { status, browserIcons, warmIcons, request };
+  return { status, refreshDefault, browserIcons, warmIcons, request };
 }
 module.exports = {
   REGISTERED_APPLICATION,
@@ -252,5 +291,6 @@ module.exports = {
   findWindowsRegistration,
   findWindowsRegistrationAsync,
   readRegistryStringAsync,
+  windowsOpensWebLinksHere,
   createDefaultBrowserService,
 };

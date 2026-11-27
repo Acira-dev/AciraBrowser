@@ -13,6 +13,7 @@ import { suggestedGlyph } from './workspaceIcons';
 import '../library.css';
 import '../../styles/workspaces.css';
 import { t } from '../../i18n';
+import { ScrollRegion } from '../../components/ScrollRegion';
 
 const colorName: Record<typeof WORKSPACE_COLOR_NAMES[number], () => string> = {
   blue: () => t('workspaces.colorBlue'), purple: () => t('workspaces.colorPurple'), pink: () => t('workspaces.colorPink'), red: () => t('workspaces.colorRed'), orange: () => t('workspaces.colorOrange'),
@@ -64,7 +65,7 @@ export function WorkspaceEditor({ state, dispatch, close }: { state: BrowserSnap
   });
   const [locked, setLocked] = useState(false);
   const [start, setStart] = useState<Start>(target?.mode === 'new' && target.start === 'current' ? 'current' : 'empty');
-  const field = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null);
+  const field = useRef<HTMLInputElement>(null), form = useRef<HTMLFormElement>(null), fields = useRef<HTMLDivElement>(null);
   const full = adding && list.length >= MAX_WORKSPACES, from = activeWorkspaceOf(state) ?? list[0], fromName = from ? shownName(from) : '', fromKey = from ? workspaceKey(list.indexOf(from)) ?? '' : '';
   const count = state.tabs.length, moving = target?.mode === 'new' && target.tabId ? target.tabId : state.activeTabId;
   useLayoutEffect(() => {
@@ -107,6 +108,8 @@ export function WorkspaceEditor({ state, dispatch, close }: { state: BrowserSnap
       <span className="ws-edit-preview" data-colored={color ? '' : undefined} style={color ? { '--ws-color': color } as CSSProperties : undefined}><WorkspaceGlyph icon={icon} />{color && <i className="sb-ws-rail" aria-hidden="true" />}</span>
       <div><strong>{clean || t('workspaces.newTitle')}</strong>{key && <small>{key}</small>}</div>
     </header>
+    {/* Between the preview and the buttons: in a window shorter than the form, only this scrolls (styles/workspaces.css). */}
+    <ScrollRegion contentRef={fields} contentClass="ws-edit-fields">
     <label className="bm-edit-label" htmlFor="ws-edit-name">{t('workspaces.name')}</label>
     <input id="ws-edit-name" ref={field} className="bm-edit-input" value={name} maxLength={WORKSPACE_NAME_MAX} placeholder={t('workspaces.namePlaceholder')} autoComplete="off" spellCheck={false}
       aria-invalid={!!error || undefined} aria-describedby={error ? 'ws-edit-error' : undefined} onChange={event => rename(event.target.value)} />
@@ -131,6 +134,7 @@ export function WorkspaceEditor({ state, dispatch, close }: { state: BrowserSnap
       <div className="ws-edit-lock"><span><strong>{t('workspaces.lockThis')} <span className="ws-beta">{t('workspaces.beta')}</span></strong><small>{t('workspaces.editorLockNote')}</small></span><button type="button" role="switch" className="shields-switch" aria-label={t('workspaces.lockThis')} aria-checked={locked} onClick={() => setLocked(value => !value)}><span aria-hidden="true" /></button></div>
       <p className="ws-edit-scope">{t('workspaces.scopeNote', { profile: profile?.name ?? '' })} <button type="button" className="ws-edit-link" onClick={() => { openSettings(state, dispatch, { section: 'Profiles' }); close(); }}>{t('workspaces.scopeLink')}</button></p>
     </>}
+    </ScrollRegion>
     <hr className="acira-sep" />
     <div className="bm-edit-actions"><button type="button" className="acira-button" onClick={close}>{t('dialog.cancel')}</button><button type="submit" className="acira-button acira-button-primary" disabled={!clean || !!error}>{adding ? t('workspaces.create') : t('workspaces.save')}</button></div>
   </form>;

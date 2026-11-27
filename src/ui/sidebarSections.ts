@@ -15,7 +15,14 @@ const STARTS_HIDDEN:SectionId[]=['downloads','history','reading'];
 const ALL:SectionId[]=['favorites',...MOVABLE_SECTIONS];
 /** The blocks on the sidebar's two edges, in order (Favorites' own edge is the Favorites store's). Missing: the default places (customizeModel.ts). */
 export type SectionEdges={top:string[];bottom:string[]};
-export type SectionLayout={order:SectionId[];hidden:SectionId[];edges?:SectionEdges};
+/** The icons of the foot's row beside the profile button (14.7, Customize sidebar's "Icon row" lists them with a switch each). The profile button is the profile switcher, not one of them. All on unless chosen. */
+export type FooterIconId='bookmarks'|'downloads'|'history'|'settings';
+export const FOOTER_ICONS:readonly FooterIconId[]=['bookmarks','downloads','history','settings'];
+export const FOOTER_ICON_NAMES:Record<FooterIconId,string>={bookmarks:'Bookmarks',downloads:'Downloads',history:'History',settings:'Settings'};
+const footerIconsOf=(saved:readonly string[]|undefined):FooterIconId[]=>FOOTER_ICONS.filter(id=>saved?.includes(id));
+export type SectionLayout={order:SectionId[];hidden:SectionId[];edges?:SectionEdges;/** The foot's icons that are off (absent: none). The same in every layout. */footerHidden?:FooterIconId[]};
+export const footerIconShown=(layout:Pick<SectionLayout,'footerHidden'>,id:FooterIconId)=>!layout.footerHidden?.includes(id);
+export const toggleFooterIcon=(layout:SectionLayout,id:FooterIconId):SectionLayout=>{const now=layout.footerHidden??[],next=footerIconsOf(now.includes(id)?now.filter(item=>item!==id):[...now,id]),{footerHidden:_,...rest}=layout;return next.length?{...rest,footerHidden:next}:rest;};
 
 /** Beta 14, the Shelf (Top + sidebar): a sidebar with no tab list. It has its own hidden list (every library section starts shown: the shelf is nothing but them, so a shelf that opened with
  * Bookmarks alone would look empty), the order is shared with the other layouts, and Tabs and Pinned tabs are not sections of it. Hiding one in the shelf hides nothing in the other layouts. */
@@ -28,6 +35,9 @@ const edgesOf=(saved:{edges?:{top:string[];bottom:string[]}}|undefined):SectionE
  const top=clean(saved.edges.top),bottom=clean(saved.edges.bottom);return {top,bottom};
 };
 export function sectionLayout(prefs:Pick<RailPrefs,'sections'>,shelf=false):SectionLayout{
+ const layout=sectionLayoutOf(prefs,shelf),footerHidden=footerIconsOf(prefs.sections?.footerHidden);return footerHidden.length?{...layout,footerHidden}:layout;
+}
+function sectionLayoutOf(prefs:Pick<RailPrefs,'sections'>,shelf:boolean):SectionLayout{
  const saved=prefs.sections,edges=edgesOf(saved);
  const order=[...new Set((saved?.order??[]).filter((id):id is SectionId=>MOVABLE_SECTIONS.includes(id as SectionId)))];
  // a profile that saved its order before Pinned tabs was a block of its own: Pinned tabs stands before the Tabs list, as it always did
@@ -55,10 +65,11 @@ export function moveSection(layout:SectionLayout,id:SectionId,index:number):Sect
 export const toggleSection=(layout:SectionLayout,id:SectionId):SectionLayout=>sectionLocked(id)?layout:({...layout,hidden:layout.hidden.includes(id)?layout.hidden.filter(item=>item!==id):[...layout.hidden,id]});
 export function saveSections(layout:SectionLayout,profile='',privateMode=false,shelf=false){
  const saved=readRailPrefs(profile,privateMode).sections,edges=layout.edges??saved?.edges;
- if(!shelf){setRailPrefs({sections:{order:layout.order,hidden:layout.hidden,...(edges?{edges}:{}),...(saved?.shelfHidden?{shelfHidden:saved.shelfHidden}:{})}},profile,privateMode);return;}
+ const footer=layout.footerHidden?.length?{footerHidden:[...layout.footerHidden]}:{};
+ if(!shelf){setRailPrefs({sections:{order:layout.order,hidden:layout.hidden,...(edges?{edges}:{}),...(saved?.shelfHidden?{shelfHidden:saved.shelfHidden}:{}),...footer}},profile,privateMode);return;}
  // The shelf has no Tabs: the order the other layouts keep holds Tabs where it was, and the shelf's sections move around it.
  const queue=[...layout.order],order=sectionLayout({sections:saved}).order.map(id=>SHELF_ONLY.includes(id)?id:queue.shift()??id);
- setRailPrefs({sections:{order,hidden:saved?.hidden??[...STARTS_HIDDEN],shelfHidden:layout.hidden,...(edges?{edges}:{})}},profile,privateMode);
+ setRailPrefs({sections:{order,hidden:saved?.hidden??[...STARTS_HIDDEN],shelfHidden:layout.hidden,...(edges?{edges}:{}),...footer}},profile,privateMode);
 }
 
 /** "Hide this section" (a section's right-click menu): the layout with `id` hidden. Hiding one that is hidden changes nothing. */

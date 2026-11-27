@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import {realpathSync} from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import {build as esbuild} from 'esbuild';
+import {build as esbuild, transform as esbuildTransform} from 'esbuild';
 import {oneByteSource, oneByteFile, LATIN1} from './one-byte-source.mjs';
 
 /** Never bundled: Electron itself, and packages the product loads by path or ships as their own file. */
@@ -34,11 +34,7 @@ export const PATH_LOADED = [
   'desktop/page-input-preload.cjs',
   'desktop/preload.cjs',
   'desktop/browser-services/content-filter-preload.cjs',
-  'desktop/browser-services/scriptlet-preload.cjs',
-  'desktop/browser-services/passkey-guard-preload.cjs',
-  'desktop/browser-services/mac-passkey-preload.cjs',
   'desktop/browser-services/passkey-test-stub-preload.cjs',
-  'desktop/browser-services/farbling-preload.cjs',
   'desktop/browser-services/chrome-identity-preload.cjs',
   'desktop/browser-services/tor-identity.cjs',
   'desktop/browser-services/sign-in-beacons.cjs',
@@ -52,7 +48,6 @@ export const PATH_LOADED = [
   'desktop/browser-services/site-notification-preload.cjs',   // 14.3: a page's notifications to Acira's own panel
   'desktop/browser-services/site-notification-worker-preload.cjs',   // 14.3: a service worker's notifications (type 'service-worker')
   'desktop/browser-services/media-session-preload.cjs',   // Beta 14: the page's media-key handlers, for the now-playing card's Previous / Next
-  'desktop/browser-services/pip-signal-preload.cjs',   // Beta 14 (macOS): a video entered picture in picture, so its small window may join a fullscreen Space
   'desktop/devtools-divider.html',   // Beta 14: the divider between a page and its docked Developer tools
   'desktop/devtools-divider-preload.cjs',
   'desktop/rewind/peek-frame.html',
@@ -62,7 +57,6 @@ export const PATH_LOADED = [
   'desktop/tab-card.html',
   'desktop/zap-layer.html',   // Beta 14, Zap: the picker's layer above the page, and the page side that picks and hides
   'desktop/zap-layer-preload.cjs',
-  'desktop/browser-services/zap-preload.cjs',
   'desktop/tab-card-preload.cjs',
   'desktop/swipe-nav.html',
   'desktop/season-overlay.html',   // Noël, Snowfall over the whole window: the click-through snow window above the page, its script (built from src/season/winter/overlay.ts) and its preload
@@ -77,9 +71,7 @@ export const PATH_LOADED = [
   'desktop/passwords/prompt-frame.html',
   'desktop/passwords/prompt-frame-preload.cjs',
   'desktop/browser-services/protected-media-preload.cjs',
-  'desktop/browser-services/store-bar-preload.cjs',
   'desktop/browser-services/search-preview-preload.cjs',
-  'desktop/browser-services/page-risk-preload.cjs',
   'desktop/browser-services/de-amp-preload.cjs',
   'desktop/browser-services/extension-compat.json',
 ];
@@ -88,6 +80,7 @@ export const PATH_LOADED = [
 export const DATA_LOADED = [
   'desktop/ui-preload.cjs', // built from ui-preload-entry.cjs
   'desktop/browser-services/autoconsent-preload.cjs', // built from autoconsent-preload-entry.cjs (the entry only: DuckDuckGo's autoconsent is the file below)
+  'desktop/browser-services/frame-start-preload.cjs', // built from frame-start-preload-entry.cjs (zap, scriptlets, farbling, store bar, passkey guard, page risk, and on macOS the picture-in-picture signal and Mac passkeys, as ONE preload)
   'desktop/browser-services/autoconsent-library.js', // DuckDuckGo's autoconsent, built beside the preload by bundleAnswerPreload and handed to a frame that finds a consent tool (optional-filtering.cjs)
   'desktop/native/build/mac-material.node', // compiled and copied by copyMacMaterial on macOS
   'desktop/browser-services/annoyance-lists', 'desktop/browser-services/helium-annoyances.txt',
@@ -277,6 +270,31 @@ export function onDemandLibrary() {
       `function librarySource(){const text=ipcRenderer.sendSync(${JSON.stringify(LIBRARY_CHANNEL)});if(typeof text!=='string'||text.length<1000)throw new Error('The cookie-banner library was not handed over.');return text;}\n` +
       `module.exports={get default(){if(!globalThis[KEY]){const done=webFrame.executeJavaScriptInIsolatedWorld(${PRELOAD_WORLD},[{code:librarySource(),url:'acira-autoconsent-library.js'}]);if(done&&typeof done.catch==='function')done.catch(()=>{});}const library=globalThis[KEY];if(typeof library!=='function')throw new Error('The cookie-banner library did not load.');return library;}};\n`}));
   }};
+}
+/** 14.6 (RAM, lever 3): the page-start scripts every session has, built into ONE preload (browser-services/frame-start-preload-entry.cjs lists them). A registered preload script is read
+ *  and held by the renderer of every frame of every page, one wrapped function each; esbuild writes no comments and, here, no white space, and the file is one byte per character
+ *  (the same Latin-1 step as the cookie-banner preload). Identifiers and syntax are NOT minified: the scripts wrap built-ins and pass functions into the page's world, and a
+ *  renamed or rewritten function is a risk for nothing. The four builds that write the cookie-banner preload (build-ui-preload.mjs, release-build.mjs and the two committed-source
+ *  builds) write this one the same way. */
+export const FRAME_START_ENTRY = 'desktop/browser-services/frame-start-preload-entry.cjs', FRAME_START_FILE = 'desktop/browser-services/frame-start-preload.cjs';
+export async function bundleFrameStartPreload({root, outfile, plugins = [], metafile = false, logLevel = 'silent'}) {
+  const result = await esbuild({absWorkingDir: root, entryPoints: [FRAME_START_ENTRY], outfile, bundle: true, platform: 'browser', format: 'cjs', target: 'chrome130', external: ['electron'], legalComments: 'none', minifyWhitespace: true, metafile, logLevel, plugins});
+  await oneByteFile(path.resolve(root, outfile), LATIN1);
+  return result;
+}
+/** 14.6 (RAM, lever 3): the frame preloads that are NOT in the frame-start bundle (content-filter, media-session, capture-tracker, search-preview, ...) ship without their comments
+ *  and white space too, one byte per character: the renderer of every frame that runs one reads and holds its text. Only the files the releases copy as they are
+ *  (PATH_LOADED) and only the preloads of the page-start kind (`desktop/browser-services/*-preload.cjs`); identifiers and syntax are not touched, so a function that is
+ *  handed to the page's world (contextBridge.executeInMainWorld) or wraps a built-in is the function it was. The three builds that copy PATH_LOADED call this for each file. */
+/** content-filter-preload.cjs is NOT one of them: optional-filtering.cjs also reads it as TEXT and builds the child-frame runtime out of it by exact string replacement (the electron require, the
+ *  main-frame test, the teardown hook). Stripped, two of the three strings are gone, the injected script no longer parses and filtering inside iframes silently stops, in built apps only.
+ *  It ships byte for byte as committed. */
+export const TEXT_READ_PRELOADS = new Set(['desktop/browser-services/content-filter-preload.cjs']);
+export const isFramePreload = file => /^desktop\/browser-services\/[a-z-]+-preload\.cjs$/.test(file) && !TEXT_READ_PRELOADS.has(file);
+export async function shippedFile(file, bytes) {
+  if (!isFramePreload(file)) return bytes;
+  const out = await esbuildTransform(Buffer.from(bytes).toString('utf8'), {minifyWhitespace: true, loader: 'js', target: 'chrome130', legalComments: 'none'});
+  return Buffer.from(oneByteSource(out.code, LATIN1), 'latin1');
 }
 export async function bundleAnswerPreload({root, outfile, plugins = [], metafile = false, banner, logLevel = 'silent'}) {
   const library = onDemandLibrary(), text = await answerLibrarySource(root);

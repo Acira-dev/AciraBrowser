@@ -16,6 +16,9 @@
  --veil:#161618;--card:#1c1c1f;--ink:rgb(237 237 239/.92);--ink-2:rgb(237 237 239/.64);--hover:rgb(255 255 255/.08);--press:rgb(255 255 255/.12);
  --line:rgb(255 255 255/.10);--highlight:inset 0 1px 0 rgb(255 255 255/.06);--ring:#6ea8ff;
  --e1:0 0 0 1px rgb(0 0 0/.45),0 1px 2px rgb(0 0 0/.2),0 4px 14px -4px rgb(0 0 0/.34);
+ /* 14.6: a floating card's own edge (the ring of e1 without its soft fall-off), and the faint outline of the place a dragged card will land at: the focus ring's blue, which
+    reads on a light page and a dark one alike (the theme's ink did not: the dark theme's light line vanished on a white shop page) */
+ --rim:0 0 0 1px rgb(0 0 0/.45);--ghost-line:rgb(110 168 255/.78);--ghost-fill:rgb(110 168 255/.10);
  --strong:cubic-bezier(.23,1,.32,1);--out:cubic-bezier(.2,0,0,1);
  --in-ms:200ms;--out-ms:160ms;--veil-ms:120ms;--radius:12px;--inset:4px;--header:40px;--shift:20px;
  color-scheme:dark;
@@ -24,12 +27,14 @@ body.light{
  --veil:#f6f6f7;--card:#ffffff;--ink:rgb(29 31 36/.90);--ink-2:rgb(29 31 36/.66);--hover:rgb(0 0 0/.06);--press:rgb(0 0 0/.10);
  --line:rgb(0 0 0/.08);--highlight:inset 0 1px 0 rgb(255 255 255/.7);--ring:#2563eb;
  --e1:0 0 0 1px rgb(0 0 0/.06),0 1px 2px rgb(0 0 0/.06),0 4px 14px -4px rgb(0 0 0/.16);
+ --rim:0 0 0 1px rgb(0 0 0/.06);--ghost-line:rgb(37 99 235/.62);--ghost-fill:rgb(37 99 235/.08);
  color-scheme:light;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:400 13px/1.3 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
-#scrim{position:fixed;inset:0;background:transparent}
+/* 14.6: nothing over the page closes the panel any more (the page is used beside it); while the card moves the frame is the page area and this is what is under the pointer there */
+#scrim{position:fixed;inset:0;background:transparent;pointer-events:none}
 /* 14.1: a docked panel's frame is only its column and the gap beside it; a click in the gap is not "outside" (a docked panel stays) */
 body.docked #scrim{pointer-events:none}
 /* The card sits where main puts it (window pixels, in the frame's own coordinates). It comes from the sidebar's side. */
@@ -37,6 +42,9 @@ body.docked #scrim{pointer-events:none}
    and the veil is the only thing that covers it. A solid card would hide the page until the layers swap and the page would cut in instead of fading in. */
 #card{position:absolute;border-radius:var(--radius);box-shadow:0 0 0 1px var(--line),var(--highlight),var(--e1);opacity:0;transform:translateX(calc(var(--shift) * var(--from)))}
 #chrome{position:absolute;inset:0;background:var(--card)}
+/* 14.6: a FLOATING card at rest is a layer exactly its own size (and its 1 px edge): the page around it takes the wheel, clicks and keys. Its edge is the same ring as before,
+   without the soft fall-off around it, which would be cut by that layer at rest and whole while the card moves; a docked card keeps it (its gap holds it) */
+body:not(.docked) #card{box-shadow:0 0 0 1px var(--line),var(--rim)}
 body.right{--from:1}body.left{--from:-1}
 body.in #card,body.rest #card{opacity:1;transform:none;transition:opacity var(--in-ms) var(--strong),transform var(--in-ms) var(--strong)}
 body.out #card{opacity:0;transform:translateX(calc(var(--shift) * var(--from)));transition:opacity var(--out-ms) var(--strong),transform var(--out-ms) var(--strong)}
@@ -80,6 +88,17 @@ body.docked.veiled:not(.rest) #veil{transition:none}
    hidden the card leaves WITH its content in one glide. No picture in time: the veil comes up at once instead ("covered"), also before the page goes. */
 #snap{position:absolute;left:var(--inset);top:var(--header);width:calc(100% - 2 * var(--inset));height:calc(100% - var(--header) - var(--inset));border-radius:calc(var(--radius) - var(--inset));display:none;pointer-events:none}
 body.snapped #snap{display:block}
+/* D208: the opening slides in with the site in its place: its last picture (#pic, the page's own pixels, top-aligned, the rest in the page's own colour), or, for a
+   site with no picture yet, Acira's loading matrix (the page loader of the tabs: DotMatrix 'loader', 5 x 5, 28 px, in the text colour) centred on the card's own
+   surface; never an empty card. When main says the live page is on screen and has drawn (not veiled), the picture or the loader goes in ONE frame, no fade. */
+#pic{position:absolute;display:none;pointer-events:none}
+body.pictured #pic{display:block}
+#dots{display:none;width:28px;height:28px;color:var(--ink)}
+body.loading #dots{display:block}
+body.loading #veil img,body.loading #veil .mark{display:none!important}
+body.instant:not(.veiled) #pic,body.instant:not(.veiled) #veil{opacity:0;transition:none}
+/* a picture in the site's place has no outline round it (the veil's 1 px line): the live page has none, so nothing changes round it at the handover or at a close's start */
+body.pictured #veil,body.snapped #veil{box-shadow:none}
 body.covered #veil{opacity:1!important;transition:none!important}
 /* A crashed site: the card says so where the page would be, in the words of a crashed tab, with Reload. The page view is hidden meanwhile. */
 #crash{position:absolute;inset:var(--header) var(--inset) var(--inset);background:var(--veil,var(--card));border-radius:calc(var(--radius) - var(--inset));box-shadow:0 0 0 1px var(--line);display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 24px;text-align:center}
@@ -90,18 +109,30 @@ body.crashed #crash{display:flex}
 body.crashed #veil{opacity:0;pointer-events:none}
 /* The edge the width is dragged by: a few pixels on the card's inner side, quiet until it is pointed at. */
 #grip{position:absolute;top:var(--header);bottom:0;width:8px;cursor:col-resize;z-index:2}
-body.right #grip{left:-4px}body.left #grip{right:-4px}
+/* 14.6: the edge is grabbed on the card's own rim (a floating card's frame at rest ends 1 px outside it) */
+body.right #grip{left:-1px}body.left #grip{right:-1px}
 body.docked #grip{display:none}
 #grip::after{content:'';position:absolute;top:50%;height:36px;margin-top:-18px;width:3px;left:50%;margin-left:-1.5px;border-radius:2px;background:var(--ink-2);opacity:0;transition:opacity 120ms var(--out)}
 #grip:hover::after,body.sizing #grip::after{opacity:.5}
 body.sizing,body.sizing *{cursor:col-resize!important}
 /* 14.1: while the edge is dragged the card is whole under the site (no hole): where the site's page and the card part for a frame, the card's own surface shows, never the page behind */
 body.sizing #chrome{clip-path:none!important}
+/* 14.6: held by its header the card follows the pointer (main has made this frame the page area and put it over the site's page, which its picture stands in for);
+   let go, it glides on its own spring (the docked card's: 480 ms at Premium, 240 at Fast, none with Reduce motion) to the place the outline shows */
+body.lifting #veil,body.lifting #pic{transition:none!important}
+body.held #card{transition:none!important}
+body.gliding #card{transition:translate var(--dock-ms) linear(0,.03361,.112,.21091,.31536,.41656,.50969,.59255,.66451,.72589,.77752,.82045,.85584,.88478,.9083,.9273,.94258,.95483,.9646,.97237,.97853,.9834,.98725,.99027,.99265,.99452,.99598,.99712,.99801,.99871,.99925,.99967,1)!important}
+#ghost{position:absolute;display:none;border-radius:var(--radius);box-shadow:inset 0 0 0 1.5px var(--ghost-line);background:var(--ghost-fill);opacity:0;pointer-events:none;transition:opacity 120ms var(--out),left 160ms var(--strong)}
+body.held #ghost,body.gliding #ghost{display:block}
+/* the outline stays while the card glides into it; the landed card covers it exactly (same place, size and corner), so it goes unseen */
+#ghost.shown{opacity:1}
+body.calm #ghost{transition:none}
 @media (forced-colors:active){#card{border:1px solid CanvasText}button:focus-visible{outline-color:Highlight}}
 </style>
 </head>
 <body class="right">
 <div id="scrim"></div>
+<div id="ghost" aria-hidden="true"></div>
 <div id="card" role="complementary" aria-labelledby="name">
  <div id="chrome"></div>
  <canvas id="snap" aria-hidden="true"></canvas>
@@ -113,12 +144,17 @@ body.sizing #chrome{clip-path:none!important}
   <button id="close" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" pathLength="1"/></svg></button>
  </div>
  <div id="crash" role="alert"><strong id="crash-title"></strong><span id="crash-msg"></span><button id="crash-reload" type="button"></button></div>
- <div id="veil" aria-hidden="true"><img id="veil-icon" alt="" src=""><span class="mark" id="veil-mark"></span></div>
+ <div id="veil" aria-hidden="true"><img id="veil-icon" alt="" src=""><span class="mark" id="veil-mark"></span><canvas id="dots" aria-hidden="true"></canvas></div>
+ <canvas id="pic" aria-hidden="true"></canvas>
  <div id="grip" role="separator" aria-orientation="vertical"></div>
 </div>
 <script>
 const api=window.sidePanelSitesFrame,$=id=>document.getElementById(id),body=document.body,card=$('card');
 let speed='premium',phase='',run=-1,settleTimer=0,veilTimer=0,sizing=false,last=null,sizeFrom=null,laid=null,want=null;
+/* 14.6: the card held by its header (null when it is not), and the drag main is on (its run) */
+let drag=null,liftRun=0,sizeRect=null;
+/* D208: a close still on its way out (its card moving, until 'gone'), and whether it went out docked: only such a close can be turned round */
+let outMoving=false,outDocked=false;
 const ms=(base)=>speed==='off'?0:Math.round(base*(speed==='fast'?.6:1));
 $('close').addEventListener('click',()=>api.command('close'));
 $('back').addEventListener('click',()=>api.command('back'));
@@ -126,12 +162,11 @@ $('reload').addEventListener('click',()=>api.command('reload'));
 $('dock').addEventListener('click',()=>api.command('dock'));
 $('tab').addEventListener('click',()=>api.command('tab'));
 $('crash-reload').addEventListener('click',()=>api.command('reload'));
-$('scrim').addEventListener('pointerdown',event=>{if(event.button===0||event.button===2)api.command('outside');});
 $('scrim').addEventListener('contextmenu',event=>{event.preventDefault();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')api.command('close');});
 /* Dragging the inner edge: the pointer's window position goes to main, which clamps the width (340 up to three quarters of the page area, 14.1) and moves the card. */
 const grip=$('grip');
-grip.addEventListener('pointerdown',event=>{if(event.button!==0)return;sizing=true;body.classList.add('sizing');grip.setPointerCapture(event.pointerId);sizeFrom=last&&last.card?{x:Math.round(event.screenX),width:last.card.width/(last.scale||1),card:{...last.card}}:null;api.command('resize-start',{x:event.screenX});event.preventDefault();});
+grip.addEventListener('pointerdown',event=>{if(event.button!==0||drag)return;sizing=true;body.classList.add('sizing');grip.setPointerCapture(event.pointerId);sizeFrom=last&&last.at?{x:Math.round(event.screenX),width:last.at.width/(last.scale||1),card:{...last.at}}:null;api.command('resize-start',{x:event.screenX});event.preventDefault();});
 /* 14.1: the card is always the OUTER of the two edges while the edge is dragged. Widening, it moves HERE, in this frame, with main's own arithmetic and limits (state.size:
    the narrowest and widest in interface px, the room in window px), ahead of the page main moves from the same event; narrowing, it waits for main's state, after the page.
    Either way the two can part by a frame only INSIDE the card, where its surface shows (no hole while sizing), never the page behind and never the site past the card's edge. */
@@ -140,18 +175,108 @@ const follow=event=>{
  const k=last.scale||1,dir=last.side==='left'?1:-1,width=Math.min(s.max,Math.max(s.min,Math.round(from.width+(Math.round(event.screenX)-from.x)*dir/k)));
  const px=Math.min(Math.round(width*k),s.room),c=from.card;
  want=px;if(laid&&px<laid.width)return;
- layout({...last,card:{x:dir>0?c.x:c.x+c.width-px,y:c.y,width:px,height:c.height},hole:null});
+ sizeRect={x:dir>0?c.x:c.x+c.width-px,y:c.y,width:px,height:c.height};
+ layout({...last,hole:null},sizeRect);
 };
 grip.addEventListener('pointermove',event=>{if(!sizing)return;follow(event);api.command('resize-move',{x:event.screenX});});
-const stop=event=>{if(!sizing)return;sizing=false;sizeFrom=null;want=null;body.classList.remove('sizing');try{grip.releasePointerCapture(event.pointerId);}catch{}api.command('resize-end');};
+const stop=event=>{if(!sizing)return;sizing=false;sizeFrom=null;want=null;sizeRect=null;body.classList.remove('sizing');try{grip.releasePointerCapture(event.pointerId);}catch{}api.command('resize-end');};
 grip.addEventListener('pointerup',stop);grip.addEventListener('pointercancel',stop);
 grip.addEventListener('dblclick',()=>api.command('reset-width'));
+/* 14.6 (reported: "You can drag it where you want it exactly to be ... it should be on a grid"): held by its header (anywhere but its buttons) the card follows the
+   pointer and, let go, glides to the nearer of its two places, the page area's left or right edge. At the press main lays a picture of the site in the card's hole UNDER
+   the live page (nothing changes on screen); at the first move it makes this frame the page area, puts it over the site's page and hides the page, whose pixels the
+   picture shows: from then on the card moves HERE, in the frame the pointer moves, over a faint outline of the place it will land at. Main shows the live page at the
+   new place once the card has landed, and the picture goes in one frame when that page has drawn. A docked card comes out of its column when it is pulled 24 px toward the page. */
+const bar=$('bar'),ghost=$('ghost'),START_PX=4,UNDOCK_PX=24;
+const held=()=>!!(drag&&drag.started&&last&&last.lift&&last.lift.phase==='held');
+/** Where the held card stands now (window pixels): the pointer keeps its place in the header (in a narrower or shorter card, as near it as the card allows), inside the page area. */
+function dragRect(){
+ if(!drag||!last)return null;
+ const size=last.at||drag.base,page=last.page,px=drag.base.x+drag.off.x+drag.dx,py=drag.base.y+drag.off.y+drag.dy;
+ let x=px-Math.min(drag.off.x,Math.max(24,size.width-24)),y=py-Math.min(drag.off.y,Math.max(8,size.height-8));
+ if(page){x=Math.max(page.x,Math.min(page.x+page.width-size.width,x));y=Math.max(page.y,Math.min(page.y+page.height-size.height,y));}
+ return {x:Math.round(x),y:Math.round(y),width:size.width,height:size.height};
+}
+/** The place the card would go to if it were let go now: the one whose middle is nearer the card's. */
+function nearest(rect){
+ const places=last&&last.places;if(!places||!rect)return null;
+ const middle=rect.x+rect.width/2;let best=null,distance=Infinity;
+ for(const [name,at] of Object.entries(places)){const d=Math.abs(at.x+at.width/2-middle);if(d<distance){distance=d;best=name;}}
+ return best;
+}
+function outline(name){
+ const at=name&&last&&last.places&&last.places[name],o=last&&origin(last),k=(last&&last.scale)||1;
+ if(!at||!o){ghost.classList.remove('shown');return;}
+ const g=ghost.style;g.left=(at.x-o.x)/k+'px';g.top=(at.y-o.y)/k+'px';g.width=at.width/k+'px';g.height=at.height/k+'px';
+ ghost.classList.add('shown');
+}
+function follow2(){
+ if(!held())return;
+ const rect=dragRect();if(!rect)return;
+ layout(last,rect);outline(nearest(rect));
+}
+bar.addEventListener('pointerdown',event=>{
+ if(event.button!==0||drag||sizing||!last||!last.at||!event.target||event.target.closest('button'))return;
+ /* only a card standing still is picked up (not while it opens, closes or switches) */
+ if(last.lift||last.veiled!==false||body.classList.contains('out')||body.classList.contains('snapped')||body.classList.contains('covered'))return;
+ const box=card.getBoundingClientRect(),k=last.scale||1;
+ drag={id:event.pointerId,sx:event.screenX,sy:event.screenY,dx:0,dy:0,base:{...last.at},off:{x:(event.clientX-box.left)*k,y:(event.clientY-box.top)*k},docked:!!last.docked,started:false,target:null,done:false};
+ try{bar.setPointerCapture(event.pointerId);}catch{}
+ api.command('drag-press');
+});
+bar.addEventListener('pointermove',event=>{
+ if(!drag||event.pointerId!==drag.id||drag.target)return;
+ /* the pointer's travel in window pixels (screen coordinates are the window's, not this zoomed page's: the width's drag reads them the same way) */
+ drag.dx=event.screenX-drag.sx;drag.dy=event.screenY-drag.sy;
+ if(!drag.started){
+  const k=last.scale||1,toward=last.side==='left'?drag.dx:-drag.dx;
+  if(drag.docked?toward>=UNDOCK_PX*k:Math.hypot(drag.dx,drag.dy)>=START_PX*k){drag.started=true;api.command('drag-start');}
+ }
+ follow2();
+});
+/** Let go: the card glides to its place on its own spring, from where it is (its left and top go to the place at once and a translate carries it the rest of the way). */
+function glide(name){
+ const d=drag,target=name&&last&&last.places&&last.places[name],runNow=last&&last.lift?last.lift.run:undefined;
+ const landed=()=>{if(d.done)return;d.done=true;api.command('drag-landed',{x:runNow});};
+ if(!target){landed();return;}
+ const from=dragRect()||target,k=last.scale||1;d.target=target;
+ outline(name);
+ body.classList.remove('held');
+ layout(last,target);card.style.translate=`${(from.x-target.x)/k}px ${(from.y-target.y)/k}px`;
+ if(speed==='off'||(from.x===target.x&&from.y===target.y)){card.style.translate='';landed();return;}
+ void card.offsetWidth;body.classList.add('gliding');card.style.translate='0px 0px';
+ const end=event=>{if(event.target!==card||event.propertyName!=='translate')return;card.removeEventListener('transitionend',end);landed();};
+ card.addEventListener('transitionend',end);
+ setTimeout(landed,(speed==='fast'?240:480)+80);
+}
+const letGo=event=>{
+ if(!drag||event.pointerId!==drag.id||drag.target)return;
+ try{bar.releasePointerCapture(drag.id);}catch{}
+ if(!drag.started||!held()){drag=null;ghost.classList.remove('shown');api.command('drag-cancel');return;}
+ const name=nearest(dragRect())||last.side;
+ api.command('drag-drop',{place:name,x:last.lift.run});
+ glide(name);
+};
+bar.addEventListener('pointerup',letGo);bar.addEventListener('pointercancel',letGo);
+/* the bounds main gives this frame change its size: the card is laid out again for them before that frame is painted */
+window.addEventListener('resize',()=>{if(!last)return;if(sizing){layout({...last,hole:null},sizeRect||last.at);return;}layout(last,held()?dragRect():drag&&drag.target?drag.target:undefined);});
 const letter=name=>(String(name||'').trim().match(/[\p{L}\p{N}]/u)||['?'])[0].toUpperCase();
 /* The main process speaks in window pixels; this page is zoomed with the interface, so one CSS pixel is `scale` window pixels. */
 const rr=(x,y,w,h,r)=>`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
-function layout(state){
-laid=state.card;
- const frame=state.card,k=state.scale||1,w=frame.width/k,h=frame.height/k,r=(state.radius||12)/k,inset=state.inset||4,header=40;
+/* 14.6: this frame is the card's own size while the card stands still and the page area while it moves (main changes it between the two with the card on the same pixels).
+   Main gives every rect in window pixels: the card's own (`at`) and the frame's bounds in each state (`views`). The card is laid out from the bounds this page HAS, read off
+   its own size, so in the frame that the bounds change (the resize comes before the paint) the card is where it was, whichever of main's messages has arrived. */
+function origin(state){
+ const k=state.scale||1,vw=Math.round(window.innerWidth*k),vh=Math.round(window.innerHeight*k);
+ for(const view of state.views||[])if(view&&Math.abs(view.width-vw)<=2&&Math.abs(view.height-vh)<=2)return view;
+ return null;
+}
+/* `at` (window pixels): where the card is to stand instead of main's (the width being dragged, the card held by its header) */
+function layout(state,at){
+ const o=origin(state),abs=at||state.at,frame=abs&&o?{x:abs.x-o.x,y:abs.y-o.y,width:abs.width,height:abs.height}:state.card;
+ if(!frame)return;
+ laid=frame;
+ const k=state.scale||1,w=frame.width/k,h=frame.height/k,r=(state.radius||12)/k,inset=state.inset||4,header=40;
  card.style.left=frame.x/k+'px';card.style.top=frame.y/k+'px';card.style.width=w+'px';card.style.height=h+'px';
  document.documentElement.style.setProperty('--radius',r+'px');
  /* the surface: the card's outline with the site's own rounded card (one inset smaller in radius) cut out */
@@ -159,7 +284,55 @@ laid=state.card;
  $('chrome').style.clipPath=`path(evenodd,'${rr(0,0,w,h,r)} ${hole}')`;
  /* the close's picture goes exactly where main has the page's view (window pixels from main, so it lands on the same device pixels at any interface size) */
  const site=state.hole,snap=$('snap').style;
- if(site){snap.left=site.x/k+'px';snap.top=site.y/k+'px';snap.width=site.width/k+'px';snap.height=site.height/k+'px';snap.borderRadius=site.radius/k+'px';}
+ if(site)for(const box of [snap,$('pic').style]){box.left=site.x/k+'px';box.top=site.y/k+'px';box.width=site.width/k+'px';box.height=site.height/k+'px';box.borderRadius=site.radius/k+'px';}
+}
+/* D208: Acira's loading matrix, as the tabs' page loader draws it (src/components/DotMatrix.tsx: preset 'loader' = working, smooth values, unlit grid behind, a dot
+   .7 of its cell; src/ui/matrixTone.ts: tone 'ink' = the text colour, unlit at .085). A port (this page runs no app code): tests hold it to the component's numbers.
+   About 30 paints a second, only while it is shown; Reduce Motion: the component's resting frame (t = .6). */
+const dotsBezier=(x1,y1,x2,y2)=>x=>{let t=x;for(let i=0;i<6;i++){const cx=3*x1*t*(1-t)*(1-t)+3*x2*t*t*(1-t)+t*t*t-x,dx=3*x1*(1-t)*(1-3*t)+3*x2*t*(2-3*t)+3*t*t;if(Math.abs(cx)<1e-4||!dx)break;t=Math.max(0,Math.min(1,t-cx/dx));}return 3*y1*t*(1-t)*(1-t)+3*y2*t*t*(1-t)+t*t*t;};
+const diamond={dur:2.2,ease:dotsBezier(.16,1,.3,1),keys:[[0,0],[.1,1],[.55,.85],[1,0]]};
+const plusX={dur:2.2,ease:dotsBezier(.65,0,.35,1),keys:[[0,.08],[.14,1],[.72,.95],[1,.08]]};
+const needle={dur:2.4,ease:x=>x,keys:[[0,0],[.08,1],[.36,.05],[1,0]]};
+const dotsPlay=(spec,s)=>{const k=spec.keys,u=s/spec.dur;if(u<=0)return k[0][1];if(u>=1)return k[k.length-1][1];for(let i=1;i<k.length;i++)if(u<=k[i][0])return k[i-1][1]+(k[i][1]-k[i-1][1])*spec.ease((u-k[i-1][0])/(k[i][0]-k[i-1][0]));return k[k.length-1][1];};
+const wSpeed=1.45,pPlus=1.8,pNeedle=4.3,wAll=7.3;
+function working(t,r,c,R,C){
+ const n=Math.min(R,C)>>1,dr=r-(R-1)/2,dc=c-(C-1)/2,ar=Math.abs(dr),ac=Math.abs(dc);
+ const u=((t*wSpeed%wAll)+wAll)%wAll,onPlus=!dr||!dc,onX=ar===ac;
+ let v=dotsPlay(diamond,u-(ar+ac)*.733/(2*n));
+ const up=u-pPlus;if(up>0)v=Math.max(v,onPlus?dotsPlay(plusX,up):onX?dotsPlay(plusX,up-1.1):0);
+ const un=u-pNeedle;if(un>0&&(onPlus||onX)){const direction=Math.round(((Math.atan2(dc,-dr)/(Math.PI/4))+8)%8)%8;v=Math.max(v,!dr&&!dc?dotsPlay(needle,un):dotsPlay(needle,un-direction*.3));}
+ return v;
+}
+const dotsInk=color=>{const m=/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?\s*\)$/i.exec(String(color||'').trim()),ink=m?[+m[1],+m[2],+m[3],m[4]===undefined?1:+m[4]]:[37,38,43,1],rgba=(a)=>`rgba(${ink[0]},${ink[1]},${ink[2]},${+a.toFixed(3)})`;return [rgba(ink[3]),rgba(.085)];};
+let dotsRun=0,dotsLast=0;
+function dotsPaint(t){
+ const node=$('dots'),context=node.getContext&&node.getContext('2d');if(!context)return;
+ const scale=Math.max(2,window.devicePixelRatio||1),R=5,C=5;
+ if(node.width!==Math.round(28*scale)){node.width=Math.round(28*scale);node.height=Math.round(28*scale);}
+ const [on,off]=dotsInk(getComputedStyle(node).color),cell=Math.min(node.width/C,node.height/R),radius=cell*.7/2,ox=(node.width-cell*C)/2,oy=(node.height-cell*R)/2;
+ context.clearRect(0,0,node.width,node.height);
+ for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+  const x=ox+cell*(c+.5),y=oy+cell*(r+.5),v=working(t,r,c,R,C),value=v<0?0:Math.max(0,Math.min(1,v));
+  context.globalAlpha=1;context.fillStyle=off;context.beginPath();context.arc(x,y,radius,0,Math.PI*2);context.fill();
+  if(value){context.globalAlpha=value;context.fillStyle=on;context.beginPath();context.arc(x,y,radius,0,Math.PI*2);context.fill();}
+ }
+ context.globalAlpha=1;
+}
+function dotsStart(reduced){
+ dotsStop();if(reduced){dotsPaint(.6);return;}
+ const run=++dotsRun,loop=now=>{if(run!==dotsRun)return;if(now-dotsLast>=28){dotsLast=now;dotsPaint(now/1000);}setTimeout(()=>{if(run===dotsRun)requestAnimationFrame(loop);},24);};
+ dotsPaint(performance.now()/1000);requestAnimationFrame(loop);
+}
+function dotsStop(){dotsRun++;}
+/* D208: a picture of the page (BGRA from main) on a canvas as wide as the picture and as tall as the site's place is now (the same width is the same layout, top down):
+   its own pixels from the top, the rest in the site's colour. A picture as tall as the place is exactly the live page (no scaling, no colour conversion). */
+function paint(canvas,still,fill,place){
+ const rgba=new Uint8ClampedArray(still.pixels),u=new Uint32Array(rgba.buffer);
+ for(let i=0;i<u.length;i++){const v=u[i];u[i]=(v&0xff00ff00)|((v&0xff)<<16)|((v>>>16)&0xff);}
+ const height=place&&place.width?Math.max(1,Math.round(place.height*still.width/place.width)):still.height;
+ canvas.width=still.width;canvas.height=height;const c=canvas.getContext('2d');
+ if(fill&&height!==still.height){c.fillStyle=fill;c.fillRect(0,0,still.width,height);}
+ c.putImageData(new ImageData(rgba,still.width,still.height),0,0);
 }
 api.onState(state=>{
  last=state;
@@ -173,7 +346,27 @@ api.onState(state=>{
  root.setProperty('--shift',(state.docked?10:20)+'px');root.setProperty('--dock-ms',(speed==='fast'?240:speed==='off'?0:480)+'ms');
  document.documentElement.lang=state.lang||'en';document.documentElement.dir=state.rtl?'rtl':'ltr';
  /* while the edge is dragged, main's card (a step behind the pointer) is taken only when it is at least as wide as the pointer asks: it never pulls a widening card back */
- if(state.card&&!(sizing&&want!==null&&state.card.width<want))layout(state);
+ if((state.at||state.card)&&!(sizing&&want!==null&&(state.at||state.card).width<want))layout(state,held()?dragRect():drag&&drag.target?drag.target:undefined);
+ /* 14.6: the drag's steps as main takes them */
+ const lift=state.lift||null;
+ if(lift&&lift.phase==='prep'&&lift.run!==liftRun){
+  /* the press: the site's picture in its place, under the live page; main lifts the card once it is painted (two frames) */
+  liftRun=lift.run;body.classList.remove('loading');dotsStop();body.classList.add('lifting','instant');
+  if(state.picture){try{paint($('pic'),state.picture,state.fill,state.hole);body.classList.add('pictured');}catch{body.classList.remove('pictured');}}else body.classList.remove('pictured');
+  const told=lift.run;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(last&&last.lift&&last.lift.run===told)api.command('lift-painted',{x:told});}));
+ }
+ body.classList.toggle('held',!!lift&&lift.phase==='held'&&!(drag&&drag.target));
+ if(held())follow2();
+ if(lift&&lift.phase==='landing'&&drag){
+  /* landed at its place: the card stands there by its own left and top (the translate is spent), over the live page main has shown under it */
+  body.classList.remove('gliding','held');card.style.translate='';drag=null;layout(state);
+ }
+ if(!lift&&liftRun){
+  /* the drag is over (the picture gone after the landing, a press let go, or a close or a switch that took over) */
+  liftRun=0;body.classList.remove('lifting','held','gliding');ghost.classList.remove('shown');card.style.translate='';
+  if(drag){try{bar.releasePointerCapture(drag.id);}catch{}drag=null;}
+  layout(state);
+ }
  const site=state.site||{};
  $('name').textContent=site.title||'';$('icon').src=site.icon||'';$('veil-icon').src=site.icon||'';
  $('veil').classList.toggle('nomark',!site.icon);$('veil-mark').textContent=letter(site.title);
@@ -184,37 +377,54 @@ api.onState(state=>{
  body.classList.toggle('crashed',!!state.crashed);
  $('crash-title').textContent=labels.crashTitle||'';$('crash-msg').textContent=labels.crashMessage||'';$('crash-reload').textContent=labels.reload||'';
  body.classList.toggle('veiled',state.veiled!==false);
+ /* D208: the veil's surface is the site's colour (or the theme's), never the card's black or white */
+ if(state.fill)document.documentElement.style.setProperty('--fill',state.fill);else document.documentElement.style.removeProperty('--fill');
  if(state.phase&&(state.phase!==phase||(state.phase==='in'&&state.run!==run))){
   phase=state.phase;run=state.run;clearTimeout(settleTimer);
   if(phase!=='rest')body.classList.remove('landed');
+  /* D208: the opening's picture and loader belong to the opening: a close or a switch never shows them again */
+  if(phase!=='in'){body.classList.remove('pictured','loading','instant');dotsStop();}
   if(phase!=='out'&&phase!=='still'&&phase!=='cover'){body.classList.remove('snapped','covered');const snap=$('snap');snap.width=0;snap.height=0;}
   if(phase==='in'){
-   /* a docked card turned round on its way out goes back in from where it is (no jump to the start); any other opening starts afresh */
-   const turning=state.docked&&body.classList.contains('out');
+   /* a docked card turned round on its way out goes back in from where it is (no jump to the start); any other opening starts afresh. D208: 'out' stays on the
+      body after a close has finished, so the class alone took a docked opening after a FLOATING close for a turn: the card went in from the floating close's
+      place (20 px off, made opaque by the docked rule) and only moved those 20 px, a pop instead of the slide from the column's edge. A turn is a docked close
+      that is still moving now. */
+   const turning=state.docked&&outMoving&&outDocked&&body.classList.contains('out');
+   drag=null;liftRun=0;body.classList.remove('lifting','held','gliding');ghost.classList.remove('shown');card.style.translate='';
+   outMoving=false;
    body.classList.remove('out','rest','still');if(!turning){body.classList.add('still');void card.offsetWidth;body.classList.remove('still');}
+   /* D208: the site's last picture in its place for the slide, or the loader on the card's surface for a site with no picture yet; either goes in one frame */
+   body.classList.remove('pictured','loading');body.classList.add('instant');
+   if(state.picture){try{paint($('pic'),state.picture,state.fill,state.hole);body.classList.add('pictured');}catch{/* the loader instead */}}
+   if(!body.classList.contains('pictured')){body.classList.add('loading');dotsStart(!!state.reduced||speed==='off');}
    requestAnimationFrame(()=>{body.classList.add('in');/* the card is whole and opaque well before its last pixels settle: the page goes under the veil and the veil starts to fade then, so the site shows about when the card has finished (the brief's ~200 ms), not 120 ms after */
    /* docked (D124): landed when main says the card is within 1 px of its place on the spring (state.land), not when the spring formally ends */
    settleTimer=setTimeout(()=>{if(body.classList.contains('docked'))body.classList.add('landed');body.classList.add('rest');api.command('entered');},state.docked?(Number.isFinite(state.land)?state.land:(speed==='fast'?240:speed==='off'?0:480)+20):Math.round(ms(200)*.7)+20);});
   }else if(phase==='still'||phase==='cover'){
    /* closing, first step: the picture (or the veil) is painted in the site's place under the live page; main hides the page only when told, two frames after the paint */
    const told=state.run,painted=()=>{if(phase!==state.phase||run!==told)return;requestAnimationFrame(()=>requestAnimationFrame(()=>api.command('still-ready',{x:told})));};
-   if(phase==='cover'){body.classList.add('covered');painted();}
+   /* D208: no fresh picture in time: the kept one when main has it for this place (the card leaves with its content), else the veil in the site's colour */
+   if(phase==='cover'){let laid=false;if(state.picture){try{paint($('snap'),state.picture,state.fill,state.hole);body.classList.add('snapped');laid=true;}catch{}}if(!laid)body.classList.add('covered');painted();}
    else{
     /* the page's own pixels (BGRA from main) on a canvas of their size, scaled into the site's place: exactly the live page (no JPEG, no colour conversion) */
-    try{const still=state.still,rgba=new Uint8ClampedArray(still.pixels),u=new Uint32Array(rgba.buffer),canvas=$('snap');
-     for(let i=0;i<u.length;i++){const v=u[i];u[i]=(v&0xff00ff00)|((v&0xff)<<16)|((v>>>16)&0xff);}
-     canvas.width=still.width;canvas.height=still.height;canvas.getContext('2d').putImageData(new ImageData(rgba,still.width,still.height),0,0);
+    try{paint($('snap'),state.still,state.fill,null);
      body.classList.add('snapped');painted();
     }catch{/* main puts the veil there instead */}
    }
   }else if(phase==='out'){
-   body.classList.remove('in','rest');body.classList.add('out');settleTimer=setTimeout(()=>api.command('gone'),(state.docked?(speed==='fast'?240:480):ms(160))+20);
+   outMoving=true;outDocked=!!state.docked;
+   body.classList.remove('in','rest');body.classList.add('out');settleTimer=setTimeout(()=>{outMoving=false;api.command('gone');},(state.docked?(speed==='fast'?240:480):ms(160))+20);
   }else if(phase==='rest'){
    body.classList.remove('out','still');body.classList.add('in','rest');
   }
  }
  clearTimeout(veilTimer);
- if(!body.classList.contains('veiled'))veilTimer=setTimeout(()=>api.command('veil-gone'),ms(120)+20);
+ if(!body.classList.contains('veiled')){
+  /* D208: the opening's picture or loader leaves in the frame that shows the live page (no fade): main is told once that frame is painted */
+  if(body.classList.contains('instant')){dotsStop();const told=run;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(run===told&&!body.classList.contains('veiled'))api.command('veil-gone');}));}
+  else veilTimer=setTimeout(()=>api.command('veil-gone'),ms(120)+20);
+ }
 });
 </script>
 </body>

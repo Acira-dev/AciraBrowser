@@ -16,3 +16,7 @@ export const closeSlotShows = (sound: TabSound, engaged: boolean): 'meter' | 'cl
  * in BrowserTabs.css. */
 export const SLOT_MIN_TAB_WIDTH = 105;
 export const soundPlacement = (width: number, iconOnly: boolean): 'slot' | 'badge' => iconOnly || width < SLOT_MIN_TAB_WIDTH ? 'badge' : 'slot';
+
+/** 14.6 (a member's ask, "mute a tab with an on/off button"): a tab that plays or is muted carries one speaker button; one click mutes it, the next unmutes it. `muted` is what the tab is now (the glyph is the speaker-off
+ * when it is muted, the speaker while it plays), `next` is what a click asks for. A tab with no sound has no button. The tab's menu and the keyboard keep their own Mute / Unmute. */
+export const soundToggle = (sound: TabSound): { muted: boolean; next: boolean } | null => sound ? { muted: sound === 'muted', next: sound !== 'muted' } : null;

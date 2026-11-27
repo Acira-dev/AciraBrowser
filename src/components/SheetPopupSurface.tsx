@@ -1,6 +1,7 @@
 import {motion,usePresence} from 'motion/react';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import type {PopupSurfaceProps} from './PopupSurface';
+import {handoverWaitMs,keepsMenu} from '../ui/popupHandover';
 import {runtime} from '../runtime/client';
 import {designTokens} from '../ui/designSystem';
 import {popupMorphMilliseconds} from '../ui/popupTransition';
@@ -10,7 +11,7 @@ import {frequentScale,kick,motionScaleOf,motionScales,motionSpeed,springEasing,s
 import {usePopupBackdrop,type BackdropVideo} from '../ui/usePopupBackdrop';
 import {useToastFrost} from '../ui/useToastFrost';
 import {keyboardInput} from '../ui/inputModality';
-import {popupMaterialProvider,type PopupMaterialProvider} from '../ui/popupMaterial';
+import {glassHoldMs,popupMaterialProvider,type PopupMaterialProvider} from '../ui/popupMaterial';
 import {awaitNativeAck} from '../ui/sheetReadyHandshake';
 import {pickRowFor} from './popupPick';
 import {centreOutDelays,centreOutPull,springCurve,tabViewerOrigin,tabViewerScale} from '../ui/tabViewerMotion';
@@ -69,13 +70,14 @@ function contentVapor(plane:HTMLElement,opening:boolean,duration:number,from:num
 // sheet's centre on the `tabViewer.open` spring (with the launch kick), whatever opened it, while the rows form from the
 // middle outwards; the close scales back into the centre on `tabViewer.close`. The plan lasts as long as the spring settles.
 const tabViewerSpring=(opening:boolean)=>{const speed=motionSpeed(),spec=springFor(opening?'tabViewer.open':'tabViewer.close',speed);return spec?springCurve(spec,opening?kick[speed]*Math.PI*2/spec.duration:0):null;};
-const instantPopupKinds=new Set(["switcher","palette","suggestions","find","zoom","tab-context","group-context","split-context","strip-context","noel-context","bookmark-context","favorite-context","toolbar-context","group-preview"]);
+const instantPopupKinds=new Set(["switcher","palette","suggestions","find","zoom","tab-context","group-context","split-context","history-timeline","strip-context","noel-context","bookmark-context","favorite-context","toolbar-context","group-preview"]);
 // A native glass sheet primes its decoded still before the first visible frame.
 // Acquisition is independent of motion; cold acquisition latency is measured
 // separately from the formation, never disguised as an opaque opening plate.
 // A fresh sheet also waits (bounded) for its measured height to reach the layout, so it never opens at an estimate and
 // resizes a frame later. Exact estimates make this wait zero; it only absorbs drift and content that loads its data.
-const sizeWaitMs=120;
+/* D199: 200, not 120. The measure itself waits up to 150 ms while a popup's content is still loading its data (App.tsx, data-popup-pending): Page information then opened at its estimate and grew a frame later. An exact estimate, and a measure that arrives, make this wait nothing. */
+const sizeWaitMs=200;
 /** One reversible lifecycle restores the original blur-to-focus foreground. */
 // A pointer pick on a menu row (founder videos, 25 Oct; the macOS pattern): the row blinks its highlight for 80ms, then
 // its action runs and the menu fades out in 100ms ease-out. Rows that expand, toggle or open a submenu are not picks.
@@ -178,7 +180,26 @@ function apertureAnimation(node:HTMLElement,{width,height,origin,opening,centere
 }
 /** A passive surface's scene (sceneKey ends in its kind): never a panel to morph from or into. */
 const passiveScene=(key:string)=>/:(?:toast|zoom|group-preview)$/.test(key);
-export function SheetPopupSurface({geometry,state,sceneKey,native=false,closing=false,overlayId,appearance,sizePending=false,keyboard=false,vaporOrigin,from,children}:PopupSurfaceProps) {
+/**
+ * The popup sheet, with the one thing it cannot do by itself: take over from a menu for a form whose box is not known yet (ui/popupHandover.ts). Until the form has its measured box the sheet below is handed the menu's own props,
+ * unchanged, so nothing on screen moves: the same box, rows and glass. The form is mounted beside the menu, unseen and at its coming width, which is how it gets measured. Then the sheet is handed the form, and its ordinary
+ * popup-to-popup morph runs from the menu's box to the form's. Each scene lives in its own slot, so the form that was measured is the form that is shown (its field keeps the keyboard), and a menu's rows are never mounted again.
+ */
+export function SheetPopupSurface(props:PopupSurfaceProps){
+  const kept=useRef<{props:PopupSurfaceProps;slot:number;waitingFor?:string}>({props,slot:0});
+  const [lateFor,setLateFor]=useState<string>();
+  const last=kept.current,waiting=last.waitingFor===props.sceneKey;
+  // A menu that is itself leaving is never kept. A popup that closes while the menu is kept closes as the menu, for good: neither a late measure nor the bound hands a closing sheet to the form.
+  const guess=keepsMenu(last.props.sceneKey,props.sceneKey,!!props.sizePending);
+  const holding=!last.props.closing&&(props.closing?waiting||guess:guess&&lateFor!==props.sceneKey);
+  if(holding)kept.current={...last,waitingFor:props.sceneKey};
+  else kept.current={props,slot:waiting?last.slot+1:last.slot};
+  useEffect(()=>{if(!holding)return;const timer=setTimeout(()=>setLateFor(props.sceneKey),handoverWaitMs);return()=>clearTimeout(timer);},[holding,props.sceneKey]);
+  const shown=holding?{...last.props,closing:props.closing}:props,slot=kept.current.slot;
+  return <PopupSheet {...shown}>{[<div key={slot} className="popup-slot">{shown.children}</div>,
+    holding?<div key={slot+1} className="popup-slot" data-next="" aria-hidden="true" style={{width:props.geometry.bounds.width,height:props.geometry.bounds.height}}>{props.children}</div>:null]}</PopupSheet>;
+}
+function PopupSheet({geometry,state,sceneKey,native=false,closing=false,overlayId,appearance,sizePending=false,keyboard=false,vaporOrigin,from,children}:PopupSurfaceProps) {
   // Selection can publish a new page context before the host close arrives.
   // Record departure before the callback so this frozen glass can finish exiting.
   const [departingScene,setDepartingScene]=useState<string>();
@@ -197,7 +218,10 @@ export function SheetPopupSurface({geometry,state,sceneKey,native=false,closing=
   const primedContext=useRef(context),contextPrimed=primedContext.current===context,visibleReady=ready&&(contextPrimed||inactive);
   /* Beta 14: the welcome has no glass of its own (the whole window frosts behind it, desktop/welcome-frost.cjs) */const welcome=sceneKey.endsWith(':welcome');
   const backdrop=usePopupBackdrop({id:overlayId,enabled:native&&!state.settings.reducedTransparency&&!welcome,closing:inactive,context,geometryKey:`${geometry.bounds.x},${geometry.bounds.y},${geometry.bounds.width},${geometry.bounds.height}`});
-  const baseProvider=welcome?'opaque':popupMaterialProvider({native,reducedTransparency:state.settings.reducedTransparency,status:backdrop.status,opaque:backdrop.opaque,visible:visibleReady});
+  // D199: the sheet waits, unpainted, for its captured glass, at most glassHoldMs; past that it opens on the plate and keeps it for this open (popupMaterial.ts).
+  const [plateKept,setPlateKept]=useState<string>(),glassKey=`${overlayId}:${context}`,late=plateKept===glassKey,waiting=native&&!inactive&&!welcome&&!state.settings.reducedTransparency&&backdrop.status==='pending'&&!late;
+  useEffect(()=>{if(!waiting)return;const timer=setTimeout(()=>setPlateKept(glassKey),glassHoldMs);return()=>clearTimeout(timer);},[waiting,glassKey]);
+  const baseProvider=welcome?'opaque':popupMaterialProvider({native,reducedTransparency:state.settings.reducedTransparency,status:backdrop.status,opaque:backdrop.opaque,visible:visibleReady,late});
   // D193 / Beta 14.5: the native material layer's hand-shake with main is bounded (sheetReadyHandshake.ts). The sheet that is already on screen on its dense plate keeps drawing it until main has put the native glass
   // under it (it used to lose the plate the moment the provider turned native and showed the page through it for the length of the two IPC answers: the flicker of a popup whose capture came late), and a
   // hand-shake that is still unanswered after the bound shows the content on the dense plate for good ('late'): never a popup that stays hidden.
@@ -231,9 +255,9 @@ export function SheetPopupSurface({geometry,state,sceneKey,native=false,closing=
       const layer=nativeLayer?'native':'renderer';
       // Captured renderer material has already decoded and frozen. Native
       // fallback still primes its material/content handshake before reveal.
-      // A local sheet must also wait for Motion to commit its measured box;
-      // otherwise its first visible frame still has the old estimate.
-      if(layer==='renderer'){if(!native&&!ready)await waitForBox();if(cancelled)return;setReady(true);if(native&&overlayId!==undefined)void(async()=>{if(await runtime.overlayReady?.(overlayId,'material',layer))await runtime.overlayReady?.(overlayId,'content',layer);})();return;}
+      // Every sheet also waits for Motion to commit its measured box (D199: the one over a page too): Motion applies a new box a frame after the layout
+      // arrives, and a sheet revealed between the two showed one frame at the old estimate (page information 363, then 459).
+      if(layer==='renderer'){if(!ready)await waitForBox();if(cancelled)return;setReady(true);if(native&&overlayId!==undefined)void(async()=>{if(await runtime.overlayReady?.(overlayId,'material',layer))await runtime.overlayReady?.(overlayId,'content',layer);})();return;}
       // The native hand-shake waits at most nativeAckWaitMs (a false answer is asked again): 'late' hands the sheet its dense plate, which runs this effect again on the renderer layer and shows the content.
       const answer=native&&overlayId!==undefined?await awaitNativeAck(async stage=>runtime.overlayReady?.(overlayId,stage,layer),{cancelled:()=>cancelled}):'acked';
       if(cancelled||answer==='cancelled')return;
@@ -357,7 +381,7 @@ export function SheetPopupSurface({geometry,state,sceneKey,native=false,closing=
     onMouseDown={event=>event.stopPropagation()}>
     <div ref={plane} className="popup-sheet-plane" style={{'--formation-origin':`calc(24px + (100% - 48px) * ${formationOrigin.x}) calc(24px + (100% - 48px) * ${formationOrigin.y})`,...(dialogVapor.kinds[sceneKey.split(':').pop()||'']?.origin?{'--formation-origin':vaporOrigin||dialogVapor.kinds[sceneKey.split(':').pop()||''].origin}:{})} as CSSProperties}>
       <div ref={mist} className="popup-sheet-mist" aria-hidden="true"/>
-      <div ref={material} className="popup-sheet-material" aria-hidden="true">{(provider==='live'||provider==='opaque'||provider==='pending')&&<div className="popup-backdrop-clip" aria-hidden="true"><div className="popup-backdrop-base"/><div className="popup-captured-material" data-shown={backdrop.status==='live'&&!backdrop.opaque||undefined}><BackdropSources videos={backdrop.videos}/><div className="popup-backdrop-tint"/></div></div>}
+      <div ref={material} className="popup-sheet-material" aria-hidden="true">{(provider==='live'||provider==='opaque'||provider==='pending')&&<div className="popup-backdrop-clip" aria-hidden="true"><div className="popup-backdrop-base"/><div className="popup-captured-material" data-shown={provider==='live'||undefined}><BackdropSources videos={backdrop.videos}/><div className="popup-backdrop-tint"/></div></div>}
       <div className="popup-material" aria-hidden="true" style={{inset:24}}/></div>
       <div className="popup-contents" style={{position:'absolute',inset:24,height:'auto'}}><div data-popup-scene={sceneKey} style={{position:'absolute',inset:0,width:geometry.bounds.width,height:geometry.bounds.height}}>{children}</div></div>
     </div>

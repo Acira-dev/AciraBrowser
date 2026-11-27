@@ -15,13 +15,15 @@ function validate(request){
  if(limited.length)throw new Error('Cookies, site storage and cached files can only be cleared for all time. Choose "All time", or clear only history and download records for a shorter range.');
  return {categories,range};
 }
-async function clearBrowsingData({request,profile,privateMode,dispatch,electronSession,certificatePolicy,websiteAuth,cookieRestore,now=Date.now}){
+async function clearBrowsingData({request,profile,privateMode,dispatch,electronSession,certificatePolicy,websiteAuth,cookieRestore,forgetFolders=()=>{},now=Date.now}){
  const {categories,range}=validate(request);
  if(privateMode||!profile||profile.private)throw new Error('Private windows keep nothing on this device. Use an ordinary profile to clear browsing data.');
  const since=range==='all'?0:now()-RANGES[range],results=[];
  if(categories.includes('history')){dispatch({type:'history.clear',since});results.push({category:'history',status:'cleared'});}
  if(categories.includes('downloads')){dispatch({type:'downloads.clear',since});results.push({category:'downloads',status:'cleared',note:'Downloaded files stay on disk.'});}
  const cookies=categories.includes('cookies'),storage=categories.includes('storage'),cache=categories.includes('cache');
+ /* Cookies or site data: every website's upload folder goes too (history goes through the history.clear action above). */
+ if(cookies||storage)forgetFolders(profile.id);
  if(cookies||storage||cache){
   const session=electronSession.fromPartition(profile.partition);
   if(cookies||storage){await certificatePolicy.clearProfile(profile.id);if(!await websiteAuth.cancelSession(session))throw new Error('Website sign-in cache could not be cleared. Try again.');cookieRestore.clear(session);}

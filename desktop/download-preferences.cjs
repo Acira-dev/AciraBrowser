@@ -38,8 +38,8 @@ function nextFreePath(folder,name,taken=()=>false,platform=process.platform){
  throw new Error('No free file name in the download folder.');
 }
 
-function createDownloadPreferences({file,defaultFolder}){
- let value={askWhere:false,folder:'',offerFiles:true,offerFilesPrivate:false,lastSaveFolder:'',screenshotFolder:''};/* Beta 14 (D2): the folder the last Save dialog of a save the person started was answered in (never from a private or Tor window): the next one starts there. Not a setting: nothing in Settings changes it. */const listeners=new Set();/* Easy Files (Beta 14): offer recent files when a site asks for one, in normal windows (on) and in private windows (off). */
+function createDownloadPreferences({file,defaultFolder,now=Date.now}){
+ let value={askWhere:false,folder:'',offerFiles:true,offerFilesPrivate:false,lastSaveFolder:'',screenshotFolder:''};/* Beta 14 (D2): the folder the last Save dialog was answered in: every Save dialog starts there. A private, Tor or secured session's own answer is kept in memory only (privateSaves), never written. Not a setting: nothing in Settings changes it. */const privateSaves=new Map();/* the folders people upload from, per website (upload-folders.cjs), in their own file beside this one */const uploads=require('./upload-folders.cjs').createUploadFolders({file:path.join(path.dirname(file),'upload-folders.json'),now});const listeners=new Set();/* Easy Files (Beta 14): offer recent files when a site asks for one, in normal windows (on) and in private windows (off). */
  // a damaged file is kept aside before the defaults can be saved over it (atomic-file.cjs readJsonFile)
  const saved=require('./atomic-file.cjs').readJsonFile(file,{maxBytes:8191});
  if(saved){if(typeof saved.askWhere==='boolean')value.askWhere=saved.askWhere;if(typeof saved.offerFiles==='boolean')value.offerFiles=saved.offerFiles;if(typeof saved.offerFilesPrivate==='boolean')value.offerFilesPrivate=saved.offerFilesPrivate;if(typeof saved.folder==='string'&&path.isAbsolute(saved.folder))value.folder=saved.folder;if(typeof saved.lastSaveFolder==='string'&&path.isAbsolute(saved.lastSaveFolder))value.lastSaveFolder=saved.lastSaveFolder;if(typeof saved.screenshotFolder==='string'&&path.isAbsolute(saved.screenshotFolder))value.screenshotFolder=saved.screenshotFolder;}
@@ -61,12 +61,24 @@ function createDownloadPreferences({file,defaultFolder}){
   }
   save();const next=get();for(const listener of [...listeners])try{listener(next);}catch{/* a listener never stops a save */}return next;
  }
- /** Where the next Save dialog of a save the person started opens: the folder the last one was answered in, while it still exists, else ''. */
- function lastSaveFolder(){return value.lastSaveFolder&&folderUsable(value.lastSaveFolder)?value.lastSaveFolder:'';}
- /** The Save dialog of a save the person started was answered in this folder: the next one starts there (only an existing folder; kept across restarts). */
- function rememberSaveFolder(folder){if(typeof folder!=='string'||!folderUsable(folder))return false;const resolved=path.resolve(folder);if(resolved===value.lastSaveFolder)return true;value.lastSaveFolder=resolved;try{save();}catch{/* a folder that cannot be remembered is only forgotten */}return true;}
+ /** Where the next Save dialog opens: the folder the last one was answered in, while it still exists, else ''. `context` ({private,key}) of a private session: its own last answer first. */
+ function lastSaveFolder(context){if(context?.private){const own=privateSaves.get(String(context.key||''));if(own&&folderUsable(own))return own;}return value.lastSaveFolder&&folderUsable(value.lastSaveFolder)?value.lastSaveFolder:'';}
+ /** A Save dialog was answered in this folder: the next one starts there (only an existing folder). Kept across restarts; a private session's stays in memory and is dropped with the session. */
+ function rememberSaveFolder(folder,context){if(typeof folder!=='string'||!folderUsable(folder))return false;const resolved=path.resolve(folder);if(context?.private){privateSaves.set(String(context.key||''),resolved);return true;}if(resolved===value.lastSaveFolder)return true;value.lastSaveFolder=resolved;try{save();}catch{/* a folder that cannot be remembered is only forgotten */}return true;}
+ /** A private session closed: what it saved and uploaded from is forgotten. */
+ function forgetPrivateFolders(key){privateSaves.delete(String(key||''));uploads.forgetSecret(key);}
  function destination(name,{taken}={}){return nextFreePath(effectiveFolder(),name,taken);}
  /** Easy Files listens for the two switches. Returns the way to stop listening. */function onChange(listener){listeners.add(listener);return()=>listeners.delete(listener);}
- return {get,set,destination,lastSaveFolder,rememberSaveFolder,onChange};
+ return {get,set,destination,lastSaveFolder,rememberSaveFolder,forgetPrivateFolders,uploads,onChange};
 }
-module.exports={createDownloadPreferences,fitName,nextFreePath,deviceSafe,windowsNameUnits,extensionOf};
+
+/* One rule for every Save dialog (a download's "Save as" and "ask where to save", an extension's, Save page, Save as PDF, screenshots, the exports): it starts where the last one was answered. */
+/** The memory a page, a window or a download belongs to: a private, Tor or secured session has its own, in memory. */
+const saveContext=owner=>({private:Boolean(owner?.private||owner?.tor||owner?.privateMode||String(owner?.profileId||'').startsWith('private-')),key:String(owner?.profileId||'')});
+/** The folder a Save dialog starts in: the last one answered, else the download folder, else `fallback` (the system's Downloads). `preferences` may be missing. */
+const saveStart=(preferences,context,fallback)=>preferences?.lastSaveFolder?.(context)||preferences?.get?.().folder||(typeof fallback==='function'?fallback():fallback);
+/** A Save dialog was answered: the next one starts in the same folder. A cancelled one teaches nothing. Returns the answer. */
+function savedIn(preferences,context,answer){if(answer&&!answer.canceled&&answer.filePath)try{preferences?.rememberSaveFolder?.(path.dirname(answer.filePath),context);}catch{/* a folder that cannot be remembered is only forgotten */}return answer;}
+/** The two steps for a module that only knows a file name: `path(name)` is the dialog's defaultPath, `done(answer)` remembers. All three are asked when used. */
+const saveMemory=({preferences,context=()=>({private:false}),fallback})=>({path:name=>path.join(saveStart(preferences(),context(),fallback)||'',path.basename(String(name))),done:answer=>savedIn(preferences(),context(),answer)});
+module.exports={createDownloadPreferences,fitName,nextFreePath,deviceSafe,windowsNameUnits,extensionOf,saveContext,saveStart,savedIn,saveMemory};

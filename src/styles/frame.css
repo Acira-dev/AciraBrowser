@@ -34,6 +34,9 @@
 }
 /* With the sidebar open the toolbar has no surface of its own; with the tabs in the sidebar it keeps none while the sidebar is away. */
 :root:root:root:not([data-edge-float]) .app.style-acira:not([data-toolbar-color]):has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus)) .browser-shell > .browser-toolbar.acira-persistent-toolbar { background: transparent; }
+/* D202 (14.6): not see-through (Reduce transparency, the person's or macOS's, or no window material), the older rule that paints every strip the chrome's own colour still reached the top tab strip, while the
+   frame and the toolbar under it were already one surface: a flat dark block over the tabs, from the sidebar's edge, with the frame's light stopping at it. On that frame the strip has no paint of its own. */
+:root:root:root:not(:is([data-material=acrylic],[data-material=vibrancy])):not([data-edge-float]) .app.style-acira:not(.native-layer):not([data-toolbar-color]):is(:has(> .ed-rail.is-expanded),:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell > .acira-tab-row { background: transparent; }
 /* On that frame the address field's backdrop is only the frame's own veil, so its CSS blur painted the veil a second time (a darker
    field once the sidebar opened), and a view transition draws a captured backdrop over the field's whole morphing box: a dark block
    beside the field as it glides. The native material is the glass here, as acrylic's is (frost-preview.css). */

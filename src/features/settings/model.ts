@@ -7,6 +7,8 @@ export const settingsSections = [
   'Layout',
   'Sidebar',
   'Profiles',
+  // Optional accounts (email and password): its row is listed only while the account service is offered (SettingsContext.accountAvailable).
+  'Account',
   'Tabs',
   'New tab',
   'Search',
@@ -37,6 +39,10 @@ export type SettingsAvailability =
   | 'sidebar-closable' // not Sidebar + address in Full, where the sidebar is held open and "Show sidebar" has nothing to switch (13.5)
   | 'sidebar-edge' // a closed sidebar comes back from the window's edge here: sidebar tabs, closable, and not Mini (Beta 14: with Mini the rail is what the mouse reaches)
   | 'hide-toolbar-row' // tabs in a sidebar with the toolbar over the page (not Sidebar mode, not Seamless): Appearance › Layout › Hide the toolbar
+  | 'account-signed-out' // Optional accounts: Settings › Account is offered (runtime/account.ts view.available) and nobody is signed in: Create an account, Sign in
+  | 'account-signed-in' // the same, and someone is signed in: Sign out, Change password, Delete account
+  | 'account-computers' // Round 4: signed in and main offers "Your computers" (runtime/account.ts view.computers; off in a shipped build)
+  | 'account-security' // Round 4: signed in and main offers the Security group (view.security: two-step sign-in, the recovery key; off in a shipped build)
   | 'insider-channel' // Beta 14.4: About › Updates › Insider builds is offered to this profile (its row is drawn only then)
   | 'vertical-tabs'; // sidebar-tabs layout only // only the three built-in engines exist; custom engines use the Search engines panel
 
@@ -60,6 +66,13 @@ export interface SettingsContext {
   sidebarClosable?: boolean;
   /** Beta 14.4: About › Updates offers Insider builds to this profile (runtime/feedback.ts insider.channel.offered). */
   insiderChannel?: boolean;
+  /** Optional accounts: the account service is offered here (runtime/account.ts), so Settings › Account and its search entries exist. */
+  accountAvailable?: boolean;
+  /** Someone is signed in to the account on this computer. */
+  accountSignedIn?: boolean;
+  /** Round 4: main offers "Your computers" / the Security group (both absent while their switches are off). */
+  accountComputers?: boolean;
+  accountSecurity?: boolean;
   /** Beta 14: the closed sidebar is a Mini rail in this window (runtime/miniSidebar.ts miniRailOn), so the edge-reveal rows are not listed. Absent means it is not. */
   miniRail?: boolean;
 }
@@ -144,6 +157,14 @@ export function isAvailable(entry: SettingsEntry, context: SettingsContext) {
       return context.stockSearch === false;
     case 'vertical-tabs':
       return Boolean(context.verticalTabs);
+    case 'account-signed-out':
+      return Boolean(context.accountAvailable) && !context.accountSignedIn;
+    case 'account-signed-in':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn);
+    case 'account-computers':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && Boolean(context.accountComputers);
+    case 'account-security':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && Boolean(context.accountSecurity);
     case 'insider-channel':
       return Boolean(context.insiderChannel);
     case 'hide-toolbar-row':

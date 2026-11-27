@@ -11,12 +11,12 @@ Object.assign(globalThis, { window: { acira: { platform: 'win32' } } });
 Object.assign(globalThis, { localStorage: { getItem: (key: string) => key === 'acira-ctrl-tab-show' ? JSON.stringify('names') : null, setItem() {}, removeItem() {} } });
 
 // Heights measured in the real app by qa/b-popup-heights.mjs (re-run it after changing a popup's rows, padding or content).
-interface MeasuredCase { kind: string; label: string; measured: number; state: { easyFiles?: { pictures: number; downloads: number; multiple?: boolean }; tabs: number; web: boolean; bookmarks: number; downloads: number; profiles: number; recent: number; target?: string; workspaces?: number; parent?: string; /** R3-38: the newest workspace is secured and locked (its switcher shows Unlock). */ locked?: boolean } }
+interface MeasuredCase { kind: string; label: string; measured: number; state: { history?: number; easyFiles?: { pictures: number; downloads: number; multiple?: boolean }; tabs: number; web: boolean; bookmarks: number; downloads: number; profiles: number; recent: number; target?: string; workspaces?: number; parent?: string; /** R3-38: the newest workspace is secured and locked (its switcher shows Unlock). */ locked?: boolean } }
 const cases: MeasuredCase[] = JSON.parse(fs.readFileSync(new URL('./popup-heights.json', import.meta.url), 'utf8'));
 
 const snapshot = (state: MeasuredCase['state']) => ({
   activeTabId: 'active',
-  tabs: Array.from({ length: state.tabs }, (_, index) => ({ id: index ? `tab-${index}` : 'active', contentKind: index || state.web ? 'web' : 'internal' })),
+  tabs: Array.from({ length: state.tabs }, (_, index) => ({ id: index ? `tab-${index}` : 'active', contentKind: index || state.web ? 'web' : 'internal', history: Array.from({ length: (!index && state.history) || 1 }, () => 'https://example.com/') })),
   bookmarks: Array.from({ length: state.bookmarks }, (_, index) => `https://example.com/${index}`),
   downloads: Array.from({ length: state.downloads }, () => ({})),
   // Every ordinary profile has at least one workspace (R4-48: the profile panel lists them; the switcher popover counts them).

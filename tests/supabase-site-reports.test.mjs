@@ -491,7 +491,8 @@ test('deploy --write sets only the two endpoint values, and only to plain https 
   const file = path.join(dir, 'site-reports-config.cjs');
   const real = path.join(root, 'desktop/browser-services/site-reports-config.cjs');
   const template = "'use strict';\n// Where reports go. reportEndpoint and allowlistEndpoint are addresses, never keys.\nmodule.exports = { reportEndpoint: '', allowlistEndpoint: '' };\n";
-  for (const source of [template, ...(fs.existsSync(real) ? [fs.readFileSync(real, 'utf8')] : [])]) {
+  // (the shipped config asks the signed address list since the public launch and holds no quoted values: only the template shape is written into)
+  for (const source of [template, template.replace("reportEndpoint: ''", "reportEndpoint: 'https://kqioquxkyprnaupqocnx.supabase.co/functions/v1/report'")]) {
     fs.writeFileSync(file, source);
     const endpoints = endpointsFor('abcdefghijklmnopqrst');
     await writeEndpoints(file, endpoints);

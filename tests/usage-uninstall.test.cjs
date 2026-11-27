@@ -120,7 +120,7 @@ function runUninstallMessage({ params = '/currentuser /S', files = {}, qa = fals
       case 'IfErrors': if (error) jump(a[0].text); else jump(a[1]?.text); break;
       case '${GetParameters}': reg[a[0].text] = params; break;
       case '${GetOptions}': { const found = getOption(value(a[0]), value(a[1])); error = found === null; reg[a[2].text] = found ?? ''; break; }
-      case 'StrCpy': { const src = value(a[1]), max = a[2] ? Number(value(a[2])) : undefined, from = a[3] ? Number(value(a[3])) : 0; assert.ok(max === undefined || max >= 0); reg[a[0].text] = src.slice(from, max === undefined ? undefined : from + max); break; }
+      case 'StrCpy': { const src = value(a[1]), max = a[2] ? Number(value(a[2])) : undefined, from = a[3] ? Number(value(a[3])) : 0; assert.ok(max === undefined || max >= 0); const start = from < 0 ? Math.max(0, src.length + from) : from; reg[a[0].text] = src.slice(start, max === undefined ? undefined : start + max); break; }
       case 'StrCmp': case 'StrCmpS': { const x = value(a[0]), y = value(a[1]); const same = op.text === 'StrCmpS' ? x === y : x.toLowerCase() === y.toLowerCase(); jump(same ? a[2].text : a[3]?.text); break; }
       case 'IntCmp': { const x = Number(value(a[0])), y = Number(value(a[1])); jump(x === y ? a[2].text : x < y ? a[3]?.text : a[4]?.text); break; }
       case 'IntOp': { assert.equal(a[2].text, '+'); reg[a[0].text] = String(Number(value(a[1])) + Number(value(a[3]))); break; }
@@ -401,4 +401,32 @@ test('Beta 14: the seven words in the installer script, the remover and the app 
   assert.ok(validateUninstall(longest, NOW)); const bytes = Buffer.byteLength(JSON.stringify(longest)); assert.ok(bytes < 220 && bytes < UNINSTALL_MAX_BYTES, `longest with a reason is ${bytes} bytes`);
   // the message "What's sent" shows is the one without a reason (what Skip sends); the reason is described in the sheet's sentence in every language
   assert.deepEqual(uninstallMessage({ installId: SAMPLE_ID, appVersion: '1', arch: 'x64', day: '2026-11-03', reason: 'nonsense' }).schema, 1, 'an unknown word is no reason');
+});
+
+// Public launch (the signed address list, rule 9): the uninstaller runs without the app, so the app writes the usage address in use into the head of metrics.json, after "route".
+test('the address the app wrote is used when it passes the list\'s rules, and the built-in address otherwise', async () => {
+  const { AC_USAGE_HOST, AC_USAGE_PATH } = defines();
+  const ok = await savedFile({ endpoint: 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage' });
+  assert.match(ok.text, /^\{"choice":"on","installId":"[0-9a-f-]{36}","route":"ok","usage":"https:\/\/abcdefghijklmnopqrst\.supabase\.co\/functions\/v1\/usage"/, 'the app writes it right after route');
+  const to = (files) => { const run = runUninstallMessage({ files }); const connect = run.calls.find((c) => c.fn === 'winhttp::WinHttpConnect'), request = run.calls.find((c) => c.fn === 'winhttp::WinHttpOpenRequest'); return run.sent.length ? [connect.args[1].value, request.args[2].value] : null; };
+  assert.deepEqual(to(ok.files), ['abcdefghijklmnopqrst.supabase.co', '/functions/v1/usage'], 'the moved address');
+  const plain = await savedFile({ endpoint: 'https://x.supabase.co/functions/v1/usage' });
+  assert.doesNotMatch(plain.text, /"usage":/, 'an address that is not a valid entry is not written');
+  assert.deepEqual(to(plain.files), [AC_USAGE_HOST, AC_USAGE_PATH], 'no address in the file: the built-in one');
+  const own = await savedFile({ endpoint: 'https://api.acirabrowser.com/v1/usage' });
+  assert.deepEqual(to(own.files), ['api.acirabrowser.com', '/v1/usage'], 'a name ending in .acirabrowser.com');
+  // the file is read by a small program with no URL parser: every shape the list would refuse falls back, whatever the file says
+  const key = (address) => ok.text.replace('https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage', address);
+  const refused = ['https://evil.example.com/functions/v1/usage', 'https://abcdefghijklmnopqrst.supabase.co/rest/v1/usage', 'https://ABCDEFGHIJKLMNOPQRST.supabase.co/functions/v1/usage', 'https://abcdefghijklmnopqrst.supabase.co:8443/functions/v1/usage',
+    'https://abcdefghijklmnopqrs.supabase.co/functions/v1/usage', 'https://abcdefghijklmnopqrstu.supabase.co/functions/v1/usage', 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage?x=1', 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/usage#x',
+    'https://user@abcdefghijklmnopqrst.supabase.co/functions/v1/usage', 'https://.acirabrowser.com/x', 'https://evilacirabrowser.com/x', 'https://acirabrowser.com/x', 'https://abcdefghijklmnopqrst.supabase.co', 'https://abcdefghijkl-nopqrst.supabase.co/functions/v1/usage',
+    'https://' + 'a'.repeat(130) + '.acirabrowser.com/x', 'http://abcdefghijklmnopqrst.supabase.co/functions/v1/usage'];
+  for (const address of refused) {
+    const text = key(address); assert.ok(text !== ok.text);
+    assert.deepEqual(to({ [`${APPDATA}\\AciraBrowser\\metrics.json`]: text }), [AC_USAGE_HOST, AC_USAGE_PATH], address);
+  }
+  const unterminated = ok.text.replace('/functions/v1/usage"', '/functions/v1/usage');
+  assert.deepEqual(to({ [`${APPDATA}\\AciraBrowser\\metrics.json`]: unterminated.split('\n')[0] }), [AC_USAGE_HOST, AC_USAGE_PATH], 'no closing quote in the part the program reads');
+  assert.equal(runUninstallMessage({ files: ok.files, qa: true }).sent.length, 0, 'a QA build still sends nothing');
+  assert.equal(runUninstallMessage({ files: ok.files }).stackLeft, 0, 'every pushed register is restored');
 });

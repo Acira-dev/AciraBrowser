@@ -83,9 +83,11 @@ test('R4-30: one lightweight renderer, paused when the window is hidden, only fo
   assert.match(dot,/!document\.hidden/,'the shared paint loop stops while the window is hidden or minimised');
   assert.match(dot,/const painters = new Set/,'every matrix shares one loop');
   assert.match(meter,/preset="audio"/);
-  for(const file of ['src/App.tsx','src/components/BrowserTabsHorizontal.tsx','src/components/CompactTabs.tsx','src/components/sidebar/AciraSidebar.tsx']){
+  assert.match(read('src/components/SoundToggle.tsx'),/bars = sound === 'playing' \|\| !gone;/,'14.6: the bars of the mute control exist only for a playing tab (and for the length of the morph after a mute)');
+  assert.match(read('src/components/SoundToggle.tsx'),/\{bars && <span className="st-layer st-bars"/);
+  for(const file of ['src/components/BrowserTabsHorizontal.tsx','src/components/CompactTabs.tsx']){
     const source=read(file);
-    assert.match(source,/sound==='playing'|tabSound\(t\) === 'playing'/,`${file} mounts the meter only for a playing tab`);
+    assert.match(source,/sound==='playing'/,`${file} mounts the badge only for a playing tab`);
     assert.doesNotMatch(source,/\(tab\.audible\|\|tab\.muted\)|\(t\.audible \|\| t\.muted\)/,`${file} no longer shows the speaker for a playing tab`);
   }
 });
@@ -98,10 +100,10 @@ test('R4-30: hover and keyboard focus swap the equaliser for the x on the strip,
 });
 
 test('R4-30: mute stays one click away: the muted button, and Mute tab in the tab menu',()=>{
-  assert.match(read('src/App.tsx'),/tabSound\(t\) === 'muted' && <button/);
+  assert.match(read('src/App.tsx'),/\{tabSound\(t\) && <SoundToggle sound=\{tabSound\(t\)!\} className="tab-audio"/,'14.6: a playing tab has the button too (the bars morph into it), a muted one keeps it');
   assert.match(read('src/App.tsx'),/context\.muted \? tr\("app\.unmuteTab"\) : tr\("app\.muteTab"\)/,'the right-click menu still mutes and unmutes');
-  assert.match(read('src/components/CompactTabs.tsx'),/sound==='muted'&&!tab\.pinned&&<button/);
-  assert.match(read('src/components/sidebar/AciraSidebar.tsx'),/sound==='muted'&&<button className="sb-tab-action"/);
+  assert.match(read('src/components/CompactTabs.tsx'),/sound&&!tab\.pinned&&<SoundToggle/);
+  assert.match(read('src/components/sidebar/AciraSidebar.tsx'),/sound&&<SoundToggle sound=\{sound\} className="sb-tab-sound-toggle"/);
 });
 
 test('R4-38: the badge on a site icon is bare square dots on a hard-edged cut-out: no box, no border, no rounded corners',()=>{
@@ -146,9 +148,7 @@ test('Muted: the original speaker-off glyph, never a dot matrix, and the equalis
   assert.match(sound,/<VolumeX size=\{10\} \/>/,'the badge is the same glyph as the button, small');
   assert.doesNotMatch(sound,/TabMutedMark/);
   assert.match(sound,/data-state="muted"/);
-  assert.match(read('src/App.tsx'),/className="tab-audio is-muted"[^\n]*<VolumeX size=\{14\}\/>/,'the strip button holds the speaker-off glyph');
-  const css=read('src/styles/tab-sound.css');
-  assert.match(css,/\.tab-audio>svg\{width:12px;height:12px;color:var\(--ed-muted\)\}/,'drawn at the x\'s optical size and in its colour');
+  assert.match(read('src/components/SoundToggle.tsx'),/<path className="st-slash st-move"/,'the button holds the speaker with its slash while muted (14.6: drawn in SoundToggle, one glyph for every surface)');
 });
 
 test('Muted: no room, no button. Below 105px, icon-only and pinned tabs the speaker-off button leaves and the cross takes the icon\'s corner',()=>{
@@ -162,8 +162,7 @@ test('Muted: no room, no button. Below 105px, icon-only and pinned tabs the spea
   assert.match(read('src/components/CompactTabs.tsx'),/sound==='muted'&&<TabMutedBadge\/>/);
   const app=read('src/App.tsx');
   assert.doesNotMatch(app,/!t\.pinned && tabSound\(t\) === 'muted'/,'a pinned tab shows it too (as the badge)');
-  assert.match(app,/className="tab-audio is-muted"[^\n]*<VolumeX/,'the button holds the glyph, and is still the unmute control');
-  assert.match(app,/type: 'tab\.mute', id: t\.id, muted: false/);
+  assert.match(app,/<SoundToggle sound=\{tabSound\(t\)!\} className="tab-audio"[^\n]*onToggle=\{\(\) => dispatch\(\{ type: 'tab\.mute', id: t\.id, muted: soundToggle\(tabSound\(t\)\)!\.next \}\)\}/,'the button is still the unmute control');
 });
 
 test('Muted: the new string is in every catalog',()=>{

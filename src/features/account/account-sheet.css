@@ -1,0 +1,74 @@
+/* The code sheets of Settings › Account (AccountSheet.tsx): six boxes of the app's own field, narrow and centred, and the quiet "Forgot password?" button at the start of the footer. Nothing else is new. */
+.website-auth-dialog .account-code {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+  direction: ltr;
+}
+:where(.website-auth-dialog) .account-code input.account-digit {
+  height: 44px;
+  padding: 0;
+  text-align: center;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.website-auth-dialog footer .account-forgot {
+  margin-inline-end: auto;
+}
+/* Round 4 (account security): the twelve recovery words (8a), the scan sheet (7a) and the asked words (8b). The app's own sheet and fields; only these small layouts are new. */
+.website-auth-dialog .account-words {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 10px;
+  border: 1px solid var(--input-edge, rgba(0, 0, 0, 0.14));
+  border-radius: 12px;
+  direction: ltr;
+}
+:where(.website-auth-dialog) .account-words li.account-word {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--input-edge, rgba(0, 0, 0, 0.14));
+  border-radius: 999px;
+  font-size: 15px;
+  user-select: text;
+}
+:where(.website-auth-dialog) .account-words li span.account-word-n {
+  font-size: 11px;
+  color: var(--text-secondary, #5b6470);
+  font-variant-numeric: tabular-nums;
+}
+.website-auth-dialog .account-scan {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+.website-auth-dialog .account-qr {
+  flex: none;
+  width: 160px;
+  height: 160px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+.website-auth-dialog .account-secret-text {
+  margin: 2px 0 10px;
+  font: 600 17px/24px var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.website-auth-dialog .account-ask {
+  display: grid;
+  gap: 4px;
+}
+.account-computer-icon { display: inline-flex; margin-inline-end: 4px; }

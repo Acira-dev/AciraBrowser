@@ -1,11 +1,10 @@
 'use strict';
-// Where "Move or copy this profile to another computer" with a code talks to: the `transfer` Edge Function in the relay's OWN Supabase project, which
-// holds only locked bytes and deletes them as soon as the other computer has them. THIS IS THE ONE CONFIGURATION PLACE: the project reference below,
-// and nothing else, decides where the app goes. It is a reference, never a key: the app holds no secret. It is empty until the team have created that project and run
-// scripts/deploy-transfer.mjs --write, which puts the reference here. While it is empty "Move with a code" says it is not available yet and offers the profile file.
-// A test profile (ACIRA_BROWSER_TEST_DATA) never reaches the project: it uses only an address QA names itself in ACIRA_TRANSFER_ENDPOINT, which may be
+// Where "Move or copy this profile to another computer" with a code talks to: Acira Cloud's `transfer` Edge Function (supabase-transfer/), which holds only locked bytes and deletes them as soon as
+// the other computer has them. THE ADDRESS IS ASKED FROM THE SIGNED ADDRESS LIST each time (endpoints.cjs, service `transferRelay`; the built-in answer is packaging/endpoints.services.json): there
+// is no project reference here any more. It is an address, never a key: the app holds no secret. While it is empty "Move with a code" says it is not available yet and offers the profile file.
+// A test profile (ACIRA_BROWSER_TEST_DATA) never reaches the shipped address: it uses only an address QA names itself in ACIRA_TRANSFER_ENDPOINT, which may be
 // plain http on 127.0.0.1 or localhost (the local stand-in, qa/transfer-relay/local-relay.mjs), and has none when QA names none.
-const config = { projectRef: 'iyvdsbtbhiibtqrtbwnl' };
+const endpoints = require('./endpoints.cjs');
 
 /** A Supabase project reference: 20 lowercase letters and digits (Project Settings > General). */
 const PROJECT_REF = /^[a-z0-9]{20}$/;
@@ -22,10 +21,9 @@ function checkedEndpoint(value, { allowLocal = false } = {}) {
   return url.href.replace(/\/+$/, '');
 }
 
-/** The address this process uses: the shipped one, or, in a test profile, only the one QA named. '' means "not available". */
+/** The address this process uses right now: the signed list's (else the built-in) one, or, in a test profile, only the one QA named. '' means "not available". */
 function resolveEndpoint(env = process.env) {
-  if (env.ACIRA_BROWSER_TEST_DATA) return checkedEndpoint(env.ACIRA_TRANSFER_ENDPOINT, { allowLocal: true });
-  return checkedEndpoint(endpointFor(config.projectRef));
+  return checkedEndpoint(endpoints.get('transferRelay', env), { allowLocal: Boolean(env.ACIRA_BROWSER_TEST_DATA) });
 }
 
-module.exports = { projectRef: config.projectRef, endpoint: endpointFor(config.projectRef), configured: Boolean(endpointFor(config.projectRef)), PROJECT_REF, endpointFor, checkedEndpoint, resolveEndpoint };
+module.exports = { get endpoint() { return resolveEndpoint(); }, get configured() { return Boolean(resolveEndpoint()); }, PROJECT_REF, endpointFor, checkedEndpoint, resolveEndpoint };

@@ -74,6 +74,8 @@ export function SidePanelIcons({ state, dispatch, current, rail = false, toolbar
     setDragging(null); setOver(null);
   };
   const icon = toolbar ? 'icon-button toolbar-site' : 'sb-foot-icon sb-sp-icon', plus = !rail && sites.length < SIDE_PANEL_MAX_SITES;
+  /* Nothing stands on a line of its own: every sidebar size has room for five buttons, so only a row of six could drop its last one (at Narrow): five sites and the "+", or the six sites of a full row. That row shares its line (sidebar.css). */
+  const squeeze = !rail && !toolbar && sites.length + (plus ? 1 : 0) === SIDE_PANEL_MAX_SITES;
   /** A site's face: its own icon, the sound mark and the unread dot (the same in the row, the Shelf's rail and the Mini rail's column). */
   const face = (site: SidePanelSite, open: boolean): ReactNode => { const mark = panel.marks[site.id]; return <>
     <span className="sb-sp-glyph"><SiteIdentityIcon url={site.url} favicon={site.icon} size={16} className="sb-sp-site" /></span>
@@ -81,7 +83,7 @@ export function SidePanelIcons({ state, dispatch, current, rail = false, toolbar
     {mark?.dot && !open ? <i className="sb-foot-dot sb-sp-dot" aria-hidden="true" /> : null}
   </>; };
   const labelOf = (site: SidePanelSite) => { const mark = panel.marks[site.id]; return [site.title, mark?.unread ? t('sidepanel.unread') : '', mark?.audible ? t('tabsound.playing') : ''].filter(Boolean).join(', '); };
-  const group = <div className={toolbar ? 'toolbar-sites' : rail ? 'sb-sp sb-sp-rail' : 'sb-sp'} role="group" aria-label={t('sidepanel.group')} ref={row} data-count={toolbar ? sites.length + (plus ? 1 : 0) : sites.length}>
+  const group = <div className={toolbar ? 'toolbar-sites' : rail ? 'sb-sp sb-sp-rail' : 'sb-sp'} role="group" aria-label={t('sidepanel.group')} ref={row} data-count={toolbar ? sites.length + (plus ? 1 : 0) : sites.length} data-squeeze={squeeze ? '' : undefined}>
     {sites.map((site, index) => {
       const mark = panel.marks[site.id], open = panel.open === site.id, name = site.title;
       const label = labelOf(site);

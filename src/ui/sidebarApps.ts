@@ -116,6 +116,8 @@ export const setSidebarAppsPlace=(profile:string,privateMode:boolean,place:'top'
 export const seedSidebarApps=(profile:string,privateMode:boolean,seed:{url:string;title:string}[])=>update(profile,privateMode,value=>value.seeded?value:{...value,seeded:true,apps:[...value.apps,...seed.flatMap(item=>{const url=normalizeAppUrl(item.url);return url&&!value.apps.some(app=>app.url===url)?[{id:newId(),url,title:item.title.slice(0,80)||appHost(url)}]:[];})].slice(0,SIDEBAR_APPS_MAX)});
 function subscribe(listener:()=>void){window.addEventListener(EVENT,listener);window.addEventListener('storage',listener);return()=>{window.removeEventListener(EVENT,listener);window.removeEventListener('storage',listener);};}
 export const readSidebarApps=(profile='',privateMode=false)=>read(profile,privateMode);
+/** Sync (round 4, ui/syncPrefs.ts): the profile's Favorites record changed in one write, through this module's own writer (so the event fires and every window follows). Ordinary profiles only. */
+export const changeSidebarAppsRecord=(profile:string,change:(value:SidebarApps)=>SidebarApps)=>update(profile,false,change);
 export function useSidebarApps(profile='',privateMode=false){return useSyncExternalStore(subscribe,()=>read(profile,privateMode));}
 
 /** What a click on a favorite tile does. A favorite is linked to one tab (runtime/favoriteTabs.ts), an ordinary tab of the list: a plain click opens

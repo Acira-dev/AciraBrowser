@@ -229,5 +229,5 @@ test('main wires the facts and the use counters in one place each, and never pas
 
 test('a test profile never sends to the shipped (live) endpoint: only an address QA names itself', () => {
  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
- assert.match(main, /endpoint:test\?\(process\.env\.ACIRA_METRICS_ENDPOINT\|\|''\):\(app\.isPackaged&&!buildIdentity\.qa\?require\('\.\/browser-services\/metrics-config\.cjs'\)\.endpoint:''\)/, 'Beta 14 B9: only a packaged, real-identity build reaches the live address');
+ assert.match(main, /endpoint:\(\)=>test\?\(process\.env\.ACIRA_METRICS_ENDPOINT\|\|''\):\(app\.isPackaged&&!buildIdentity\.qa\?require\('\.\/browser-services\/metrics-config\.cjs'\)\.endpoint:''\)/, 'Beta 14: only a packaged, real-identity build reaches the live address');
 });

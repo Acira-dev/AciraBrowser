@@ -61,6 +61,8 @@ function createWindowSidePanelSites(ctx){
   /* The right-click menu: the page menu a tab has, for this page and the tab on screen (the way a link preview's is). */
   wc.on('context-menu',(_event,params)=>{try{ctx.showPageContextMenu(wc,params,ctx.activeTabId(),rec.view.getBounds(),true);}catch{/* the menu is an extra */}});
   wc.on('did-start-navigation',event=>{if(event.isMainFrame&&!event.isSameDocument)try{ctx.closePageMenuOf(wc);}catch{}});
+  /* Beta 14.6 (D197, EDICT, Windows: the menu did not go away in WhatsApp or Pinterest): a press in the page closes the menu that belongs to it (a second right-click opens its own after that), as a click away from a tab's menu does */
+  wc.on('before-mouse-event',(_event,mouse)=>{if(mouse&&mouse.type==='mouseDown')try{ctx.closePageMenuOf(wc);}catch{}});
   wc.on('destroyed',()=>{try{ctx.closePageMenuOf(wc);}catch{}});
   /* The browser's keys work from the panel too (Cmd+T, Cmd+L, Cmd+,…); the host's own Esc and Cmd+W come first and mark the event handled. */
   wc.on('before-input-event',(event,input)=>{if(event.defaultPrevented)return;try{ctx.shortcut(wc,event,input);}catch{}});
@@ -85,12 +87,16 @@ function createWindowSidePanelSites(ctx){
   attachMedia:(id,wc,send,options)=>ctx.attachMedia?.(id,wc,send,options),
   side:ctx.side,dark:ctx.dark,reducedMotion:ctx.reducedMotion,motionSpeed:ctx.motionSpeed,lang:ctx.lang,labels:ctx.labels,
   emit:ctx.emit,relayout:ctx.relayout,raiseAbove:ctx.raiseAbove,available:ctx.available,
+  closeMenu:wc=>{try{return ctx.closePageMenuOf(wc)===true;}catch{return false;}},
   keepMinutes:()=>ctx.state().settings.sidePanelKeepMinutes,
   underPressure:ctx.underPressure,inspect:ctx.inspect,
   focusedContents:ctx.focusedContents,restoreFocus:ctx.restoreFocus,/* the keyboard goes to the site (or the card) through main's focus gate: a panel whose veil lifts while Acira is in the background records it for the window's activation instead of bringing Acira forward */
   focusPage:wc=>{try{if(typeof ctx.focus==='function')ctx.focus(wc);else wc.focus();}catch{}},
   setWidth:(id,width)=>ctx.dispatch({type:'sidepanel.width',id,width}),
   setDocked:(id,docked)=>ctx.dispatch({type:'sidepanel.dock',id,docked}),
+  /* 14.6: where this window's floating card was last dragged to (the page area's left or right edge; none = the sidebar's side), kept with the window */
+  place:()=>{const place=ctx.state().windowUi?.sidePanelPlace;return place==='left'||place==='right'?place:null;},
+  setPlace:place=>ctx.dispatch({type:'ui.update',patch:{sidePanelPlace:place==='left'||place==='right'?place:null}}),
   noteIcon:(id,wc,icons)=>ctx.noteIcon(id,wc,icons),
   /* Right click on an icon: Acira's own page menu (the one the page right-click uses), with Remove (and Reset width while the site has its own). */
   showMenu:({site,anchor})=>{

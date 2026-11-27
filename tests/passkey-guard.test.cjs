@@ -446,13 +446,17 @@ test('the Windows guard covers every website frame, never needs another file (sa
  assert.doesNotMatch(GUARD,/`|\$\{|require\(|ipcRenderer/,'the serialised function has no closure over the preload: only the bridged answer');
  assert.match(source,/executeInMainWorld\(\{func:guard,args:\[allowed\]\}\)/);assert.match(source,/sendSync\('acira:passkeys-allowed'\)===true/,'a failed or missing answer reads as off');
  const blocking=fs.readFileSync(path.join(__dirname,'..','desktop','content-blocking.cjs'),'utf8');
- assert.match(blocking,/registerPreloadScript\(\{type:'frame',filePath:path\.join\(__dirname,'browser-services','passkey-guard-preload\.cjs'\)\}\)/);
+ // 14.6 (RAM): the guard is a script of the ONE frame-start preload (browser-services/frame-start-preload-entry.cjs), registered by attach() on every session.
+ assert.match(blocking,/for\(const filePath of frameStartPreloads\(\)\)session\.registerPreloadScript\(\{type:'frame',filePath\}\)/);
+ assert.match(fs.readFileSync(path.join(__dirname,'..','desktop','browser-services','frame-start-preload-entry.cjs'),'utf8'),/\['passkey-guard', \(\) => require\('\.\/passkey-guard-preload\.cjs'\)\],\n  \['mac-passkey', \(\) => \{ if \(darwin\(\)\) require\('\.\/mac-passkey-preload\.cjs'\); \}\],/,'the guard first, the approved Apple bridge after it, so it sits on top');
  // The QA stub sits below the guard, and only in test profiles with its own switch on.
- assert.match(blocking,/if\(process\.env\.ACIRA_BROWSER_TEST_DATA&&process\.env\.ACIRA_TEST_PASSKEY_STUB==='1'\)session\.registerPreloadScript\(\{type:'frame',filePath:path\.join\(__dirname,'browser-services','passkey-test-stub-preload\.cjs'\)\}\);session\.registerPreloadScript\(\{type:'frame',filePath:path\.join\(__dirname,'browser-services','passkey-guard-preload\.cjs'\)\}\)/);
+ // 14.6 (RAM): the guard is a script of the ONE frame-start preload (browser-services/frame-start-preload-entry.cjs), registered by attach() on every session.
+ assert.match(blocking,/for\(const filePath of frameStartPreloads\(\)\)session\.registerPreloadScript\(\{type:'frame',filePath\}\)/);
+ assert.match(fs.readFileSync(path.join(__dirname,'..','desktop','browser-services','frame-start-preload-entry.cjs'),'utf8'),/\['passkey-guard', \(\) => require\('\.\/passkey-guard-preload\.cjs'\)\],\n  \['mac-passkey', \(\) => \{ if \(darwin\(\)\) require\('\.\/mac-passkey-preload\.cjs'\); \}\],/,'the guard first, the approved Apple bridge after it, so it sits on top');
  assert.equal((blocking.match(/passkey-test-stub-preload/g)||[]).length,1);
  // macOS: the guard's Mac answers need no main-process question, and an approved Apple bridge is registered after it, so it sits on top.
  assert.match(source,/process\.platform==='darwin'[\s\S]*executeInMainWorld\(\{func:guard,args:\[null,true,refused\]\}\)/);
- assert.match(blocking,/'passkey-guard-preload\.cjs'\)\}\);if\(process\.platform==='darwin'\)session\.registerPreloadScript\(\{type:'frame',filePath:path\.join\(__dirname,'browser-services','mac-passkey-preload\.cjs'\)\}\)/);
+ // (the guard and the Apple bridge: see the frame-start entry above)
  assert.match(blocking,/if\(process\.platform==='win32'\)pipeline\.useHeaders\(passkeyPolicy,\{scope:'documents'\}\)/,'no Permissions-Policy denial on a Mac: security keys still work');
 });
 

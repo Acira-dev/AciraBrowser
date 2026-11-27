@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "services": {
+    "insider": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/insider/",
+    "feedbackReport": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/feedback/report",
+    "feedbackContributor": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/feedback/contributor",
+    "feedbackDelete": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/feedback/delete_me",
+    "usage": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/usage",
+    "siteReport": "https://kqioquxkyprnaupqocnx.supabase.co/functions/v1/report",
+    "siteAllowlist": "https://kqioquxkyprnaupqocnx.supabase.co/functions/v1/allowlist",
+    "transferRelay": "https://iyvdsbtbhiibtqrtbwnl.supabase.co/functions/v1/transfer",
+    "account": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/account",
+    "sync": "https://lzdndhalljkmqabbtruv.supabase.co/functions/v1/sync"
+  }
+}

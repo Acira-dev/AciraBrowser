@@ -200,6 +200,52 @@ function createVault({dir,keys,now=Date.now,randomBytes=crypto.randomBytes}){
    for(const entry of indexOf(profileId).values())if(entry.kind==='connection'||entry.kind==='mask'){state.records.delete(entry.id);any=true;}
    if(any){state.index=null;persist(profileId,state);}return any;
   },
+  // --- sync (desktop/sync/sections/passwords.cjs) ---------------------------------------------------------------------
+  // The account copy of the saved logins (kind `login` only: never masks, the connection or the "never save" rows). The vault's own files and records are unchanged; these only read and write whole logins by id, keep an item's id, and
+  // write the file ONCE per batch. A failure carries a code and fixed text, never a site, username or password.
+  /** Every login with its secrets, as the sync section carries it: {id, origin, username, password, note, createdAt, updatedAt}. */
+  syncRead(profileId){return api.all(profileId).map(e=>({id:e.id,origin:e.origin,username:e.username,password:e.password,note:e.note||'',createdAt:e.createdAt,updatedAt:e.updatedAt}));},
+  /** put: logins to write under THEIR ids (a login already here is replaced; the same site and username under another id is one login, the newer content stays under the account's id); remove: ids of logins to delete. -> {skipped: ids that were refused} */
+  syncApply(profileId,{put=[],remove=[]}={}){
+   const state=load(profileId),index=indexOf(profileId),skipped=[];let changed=false;
+   for(const id of remove){const entry=index.get(String(id));if(entry&&entry.kind==='login'){state.records.delete(entry.id);index.delete(entry.id);changed=true;}}
+   for(const item of put){
+    try{
+     if(!item||typeof item.id!=='string'||!SAFE_RECORD.test(item.id))throw new Error('id');
+     const next=fields(item),createdAt=Number.isFinite(item.createdAt)?item.createdAt:now(),updatedAt=Number.isFinite(item.updatedAt)?item.updatedAt:createdAt;
+     const own=index.get(item.id);if(own&&own.kind!=='login')throw new Error('kind');
+     const twin=[...index.values()].find(e=>e.kind==='login'&&e.id!==item.id&&e.origin===next.origin&&e.username===next.username);
+     let payload={kind:'login',...next,createdAt,updatedAt};
+     if(twin){const old=api.get(profileId,twin.id);if(old.updatedAt>updatedAt)payload={kind:'login',origin:old.origin,username:old.username,password:old.password,note:old.note,createdAt:old.createdAt,updatedAt:old.updatedAt};state.records.delete(twin.id);index.delete(twin.id);}
+     if(!own&&!twin&&state.records.size>=MAX_RECORDS)throw new Error('full');
+     state.records.set(item.id,seal(profileId,item.id,payload));index.set(item.id,{id:item.id,kind:'login',origin:payload.origin,username:payload.username,createdAt:payload.createdAt,updatedAt:payload.updatedAt});changed=true;
+    }catch{skipped.push(item&&typeof item.id==='string'?item.id:'');}
+   }
+   if(changed){state.index=null;persist(profileId,state);}
+   return {skipped};
+  },
+  /** First sync: a login here that means the same as one on the account takes the account's id (the record is sealed again under it). map: Map(oldId -> newId). */
+  syncRekey(profileId,map){
+   const state=load(profileId),index=indexOf(profileId);let changed=false;
+   for(const [from,to] of map){
+    const entry=index.get(String(from));if(!entry||entry.kind!=='login'||typeof to!=='string'||!SAFE_RECORD.test(to)||state.records.has(to))continue;
+    const old=api.get(profileId,entry.id);state.records.delete(entry.id);
+    state.records.set(to,seal(profileId,to,{kind:'login',origin:old.origin,username:old.username,password:old.password,note:old.note,createdAt:old.createdAt,updatedAt:old.updatedAt}));changed=true;
+   }
+   if(changed){state.index=null;persist(profileId,state);}
+  },
+  /** Text kept beside the vault that must not be plain (the sync base copy of the logins): sealed with its own key made from the vault's master key (AES-256-GCM, HKDF-SHA256), base64 of iv + tag + ciphertext. */
+  sealText(profileId,text){
+   profileCheck(profileId);const key=Buffer.from(crypto.hkdfSync('sha256',loadMaster(true),Buffer.from(profileId,'utf8'),Buffer.from('acira-passwords/sync-base/v1'),32)),iv=randomBytes(12);
+   const cipher=crypto.createCipheriv('aes-256-gcm',key,iv,{authTagLength:16});const ct=Buffer.concat([cipher.update(String(text),'utf8'),cipher.final()]);
+   return Buffer.concat([iv,cipher.getAuthTag(),ct]).toString('base64');
+  },
+  openText(profileId,sealed){
+   profileCheck(profileId);const bytes=Buffer.from(String(sealed),'base64');if(bytes.length<28)throw new Error('bad text');
+   const key=Buffer.from(crypto.hkdfSync('sha256',loadMaster(true),Buffer.from(profileId,'utf8'),Buffer.from('acira-passwords/sync-base/v1'),32));
+   const decipher=crypto.createDecipheriv('aes-256-gcm',key,bytes.subarray(0,12),{authTagLength:16});decipher.setAuthTag(bytes.subarray(12,28));
+   return Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8');
+  },
   removeProfile(profileId){profileCheck(profileId);profiles.delete(profileId);for(const name of [fileOf(profileId),`${fileOf(profileId)}.bak`])try{fs.rmSync(name,{force:true});}catch{}return true;},
   removeAll(profileId){return api.removeProfile(profileId);},
   lock(){profiles.clear();},

@@ -83,7 +83,7 @@ test('the feed folder comes from the installed app\'s app-update.yml, or the sou
 
 test('content-blocking hands the file address to the allow-list and the packaged app reads its own feed folder',()=>{
  const blocking=fs.readFileSync(path.join(__dirname,'../desktop/content-blocking.cjs'),'utf8');
- assert.match(blocking,/createSiteAllowlist\(\{cachePath:[^}]*,fileUrl:require\('\.\/browser-services\/site-allowlist\.cjs'\)\.allowlistFileURL\(\),endpoint:require\('\.\/browser-services\/site-reports\.cjs'\)\.endpoints\(\)\.allowlist(?:,\.\.\.\(backgroundNetwork\?\{fetchText:backgroundNetwork\.fetchText\}:\{\}\))?\}\)/);
+ assert.match(blocking,/createSiteAllowlist\(\{cachePath:[^}]*,fileUrl:require\('\.\/browser-services\/site-allowlist\.cjs'\)\.allowlistFileURL\(\),endpoint:\(\)=>require\('\.\/browser-services\/site-reports\.cjs'\)\.endpoints\(\)\.allowlist(?:,\.\.\.\(backgroundNetwork\?\{fetchText:backgroundNetwork\.fetchText\}:\{\}\))?\}\)/);
  assert.match(fs.readFileSync(path.join(__dirname,'../desktop/test-hooks.cjs'),'utf8'),/'ACIRA_SITE_ALLOWLIST_FILE'/);
 });
 

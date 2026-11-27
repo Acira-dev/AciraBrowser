@@ -3,14 +3,16 @@
 .sheet-popup .popup-sheet-plane{position:absolute;inset:-24px;border-radius:inherit;pointer-events:none;
  opacity:0;transform:none;transform-origin:var(--formation-origin,50% 50%)}
 .sheet-popup:not([data-formation-ready]) .popup-sheet-plane{will-change:opacity,transform}
-/* Frost that lands before the reveal is simply there; frost that lands while the sheet condenses crossfades in on the
-   formation's own curve, finishing with the motion (never a switch-on after it). */
-.sheet-popup[data-preparing] .popup-captured-material{transition:none}
+/* D199 (Beta 14.6): the captured frost is simply there from the sheet's first visible frame (the sheet waits for it, popupMaterial.ts). It never fades in over the dense plate while the person is looking: until
+   14.5 it did, 0.18s x the motion speed, and every popup opened as a darker (or lighter) card that turned into glass. A sheet whose glass is late keeps the plate. */
 .sheet-popup .popup-sheet-material{position:absolute;inset:0;border-radius:inherit;pointer-events:none;mask-image:none}
 .sheet-popup .popup-contents{pointer-events:auto}
+/* 14.6, a menu handing over to a form (components/SheetPopupSurface.tsx): a slot adds no box of its own; the form that is still being measured is laid out beside the menu, unseen (opacity, so that its field can take the keyboard). */
+.popup-slot{display:contents}
+.popup-slot[data-next]{display:block;position:absolute;left:0;top:0;opacity:0;pointer-events:none}
 .sheet-popup .popup-backdrop-clip{position:absolute;inset:24px;overflow:hidden;border-radius:inherit;pointer-events:none}
 .sheet-popup .popup-backdrop-base,.sheet-popup .popup-captured-material{position:absolute;inset:0;pointer-events:none}
-.sheet-popup .popup-captured-material{opacity:0;transition:opacity calc(.18s * var(--motion-scale,1)) cubic-bezier(.23,1,.32,1)}
+.sheet-popup .popup-captured-material{opacity:0}
 .sheet-popup .popup-captured-material[data-shown]{opacity:1}
 .sheet-popup .popup-backdrop-sources{position:absolute;inset:-64px;filter:blur(32px);pointer-events:none}
 .sheet-popup .popup-backdrop-video{position:absolute;max-width:none;object-fit:fill;pointer-events:none}

@@ -82,7 +82,9 @@ export function usePopupBackdrop({id,enabled,closing,context,geometryKey=''}:{id
       if(cancelled)return;cancelled=true;deadline.cancel();lifetime.close();snapshotController.abort();
       for(const pending of acquired)pending.controller.abort();
       if(ownedRequest){cancel(ownedRequest);if(request.current===ownedRequest)request.current=null;}
-      stop(created);stop(published.current);published.current=[];
+      stop(created);
+      // 14.6: glass that is on the screen stays on it. A capture that fails while an earlier frame is drawn (a popup that took over from another one) used to throw that frame away and turn the sheet to the native layer, under the person's eyes.
+      if(published.current.length)return;
       setState({status:'native',videos:[],opaque:false});
     };
     // Snapshot decode and legacy acquisition have separate bounded budgets.

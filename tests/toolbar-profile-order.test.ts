@@ -21,10 +21,13 @@ async function readAfterRestart(profile: string) {
   return {mod, items: mod.readToolbarItems(profile) as {id: string; visible: boolean}[]};
 }
 const ids = (items: {id: string}[]) => items.map(item => item.id);
+// Beta 14.6: Share stands first in the default list, hidden (tests/toolbar-share-card.test.ts); the order of everything else is what these tests are about.
+const earlier = (list: string[]) => list.filter(id => id !== 'share');
 
 test('a toolbar nobody customised looks as before: the profile button leads, the Focus button sits last, beside the menu', async () => {
   const {defaultToolbarItems} = await fresh();
-  assert.equal(defaultToolbarItems[0].id, 'profile');
+  assert.equal(defaultToolbarItems.find((item: {visible: boolean}) => item.visible)!.id, 'profile');
+  assert.equal(earlier(ids(defaultToolbarItems))[0], 'profile');
   assert.equal(defaultToolbarItems.at(-1)!.id, 'focus');
   assert.deepEqual(defaultToolbarItems.filter((item: {visible: boolean}) => item.visible).map((item: {id: string}) => item.id), ['profile', 'extensions', 'focus']);
 });
@@ -34,7 +37,8 @@ test('a list saved before this change keeps its look: the profile button first, 
   // beta.10 and earlier saved the default list with the profile button last (and drew it first).
   store.set('acira-toolbar-items:profile-old', JSON.stringify([{id: 'extensions', visible: true}, {id: 'downloads', visible: true}, {id: 'focus', visible: true}, {id: 'profile', visible: true}]));
   const {items} = await readAfterRestart('profile-old');
-  assert.deepEqual(ids(items).slice(0, 3), ['profile', 'extensions', 'downloads']);
+  assert.equal(ids(items)[0], 'profile');
+  assert.deepEqual(earlier(ids(items)).slice(0, 3), ['profile', 'extensions', 'downloads']);
   assert.equal(ids(items).indexOf('focus') > ids(items).indexOf('downloads'), true);
 });
 
@@ -54,11 +58,11 @@ test('a profile button moved in Customize toolbar stays where it was put, after 
   // In the middle as well.
   const middle = mod.moveToolbarItem(start, 'profile', 1);
   mod.setToolbarItems(middle, 'profile-work');
-  assert.deepEqual(ids((await readAfterRestart('profile-work')).items).slice(0, 2), ['extensions', 'profile']);
+  assert.deepEqual(earlier(ids((await readAfterRestart('profile-work')).items)).slice(0, 2), ['extensions', 'profile']);
   // Reset brings back the default list (profile first) and forgets the mark with it.
   mod.resetToolbarItems('profile-work');
   assert.equal(store.size, 0);
-  assert.equal(ids((await readAfterRestart('profile-work')).items)[0], 'profile');
+  assert.equal(earlier(ids((await readAfterRestart('profile-work')).items))[0], 'profile');
 });
 
 test('another profile keeps its own list and its own mark', async () => {

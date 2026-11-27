@@ -24,7 +24,7 @@ function clipboardPort({clipboard,ClipboardItem,platform=process.platform}){
 }
 
 /** Native pickers and confirmations. In an unpackaged run inside an isolated test profile only, ACIRA_PASSWORDS_TEST_FILES (JSON {open,save,confirm}) stands in for them. */
-function dialogs({dialog,appDialog,env,packaged}){
+function dialogs({dialog,appDialog,env,packaged,saves=null}){
  const stub=testSwitchesAllowed({env,packaged})&&env.ACIRA_PASSWORDS_TEST_FILES?(()=>{try{return JSON.parse(env.ACIRA_PASSWORDS_TEST_FILES);}catch{return null;}})():null;
  return {
   confirm:async(window,{message,detail,confirmLabel,destructive})=>{
@@ -39,7 +39,9 @@ function dialogs({dialog,appDialog,env,packaged}){
   },
   pickSave:async window=>{
    if(stub)return stub.save||null;
-   const result=await dialog.showSaveDialog(window,{title:tr('pw.dialog.exportDialogTitle','Export passwords'),defaultPath:'Acira Passwords.csv',filters:[{name:'CSV',extensions:['csv']}]});
+   const memory=saves?.(window),name='Acira Passwords.csv';/* it starts where the last Save dialog was answered */
+   const result=await dialog.showSaveDialog(window,{title:tr('pw.dialog.exportDialogTitle','Export passwords'),defaultPath:memory?memory.path(name):name,filters:[{name:'CSV',extensions:['csv']}]});
+   memory?.done(result);
    return result.canceled||!result.filePath?null:result.filePath;
   },
  };
@@ -58,7 +60,7 @@ function maskTestOrigins({env,packaged}){
  }catch{return {};}
 }
 /** `packaged` is Electron's app.isPackaged; leaving it out keeps every test switch off. */
-function sharedPasswords({dir,safeStorage,clipboard,ClipboardItem,dialog,appDialog,shell,systemPreferences,maskFetch=null,env=process.env,packaged}){
- return shared??=createPasswords({dir,keys:safeStorageKeys(safeStorage),gate:createGate({verify:platformVerifier({env,packaged,systemPreferences})}),clipboard:clipboardPort({clipboard,ClipboardItem}),trash:typeof shell?.trashItem==='function'?file=>shell.trashItem(file):null,maskFetch,maskOrigins:maskTestOrigins({env,packaged}),...dialogs({dialog,appDialog,env,packaged})});
+function sharedPasswords({dir,safeStorage,clipboard,ClipboardItem,dialog,appDialog,shell,systemPreferences,maskFetch=null,env=process.env,packaged,saves=null}){
+ return shared??=createPasswords({dir,keys:safeStorageKeys(safeStorage),gate:createGate({verify:platformVerifier({env,packaged,systemPreferences})}),clipboard:clipboardPort({clipboard,ClipboardItem}),trash:typeof shell?.trashItem==='function'?file=>shell.trashItem(file):null,maskFetch,maskOrigins:maskTestOrigins({env,packaged}),...dialogs({dialog,appDialog,env,packaged,saves})});
 }
 module.exports={sharedPasswords,dialogs,clipboardPort,maskTestOrigins,WINDOWS_PRIVATE_FORMATS};

@@ -6,7 +6,7 @@ import { forgetLevels } from '../../ui/mediaVolume';
 import { mainMediaTab, mediaTabsOf, orderCards } from '../../ui/nowPlaying';
 import { isSiteRow, sidePanelRequest, siteRowDispatch, sitesOf, useSidePanelState, useSiteMediaRows } from '../../ui/sidePanelSites';
 import { animateSpring, useListMotion } from '../../ui/sharedMotion';
-import { askPeek, isPreviewRow, previewRowDispatch, usePreviewMediaRows } from '../../ui/previewMedia';
+import { askPeek, goToPreview, isPreviewRow, previewRowDispatch, usePreviewMediaRows } from '../../ui/previewMedia';
 import { NowPlayingCard, useOpenCard } from './NowPlaying';
 import './sidebar-media.css';
 
@@ -64,9 +64,9 @@ export function SidebarMedia({ state, dispatch }: { state: BrowserSnapshot; disp
   }, [count]);
   if (!shown.length) return null;
   return <div ref={block} className="sb-media np-block" data-leaving={count === 0 || undefined} data-divider={touches || undefined} role="group" aria-label={t('sidebarmedia.region')}>
-    <div ref={list} className="np-list">{shown.map(tab => <NowPlayingCard key={tab.id} tab={tab} main={tab.id === main} full={count > 0 && open === tab.id} active={isSiteRow(tab) ? panelState.open === tab.id : isPreviewRow(tab) ? true : tab.id === state.activeTabId} dispatch={isSiteRow(tab) ? siteRowDispatch(dispatch) : isPreviewRow(tab) ? previewRowDispatch(dispatch, askPeek) : dispatch} reduced={state.settings.reducedMotion}
+    <div ref={list} className="np-list">{shown.map(tab => <NowPlayingCard key={tab.id} tab={tab} main={tab.id === main} full={count > 0 && open === tab.id} active={isSiteRow(tab) ? panelState.open === tab.id : isPreviewRow(tab) ? !tab.away : tab.id === state.activeTabId} dispatch={isSiteRow(tab) ? siteRowDispatch(dispatch) : isPreviewRow(tab) ? previewRowDispatch(dispatch, askPeek) : dispatch} reduced={state.settings.reducedMotion}
       onOpen={() => setOpen(tab.id)} onFold={() => setOpen(null)}
-      onGo={() => { keepOpen(2500); /* the press also hands the keyboard to the page (ui/pageFocus.ts), which blurs this window a moment later: that is not a fold */ if (isSiteRow(tab)) void sidePanelRequest({ type: 'sidepanel.open', id: tab.id }); else if (isPreviewRow(tab)) { /* the preview is already in front */ } else if (tab.id !== state.activeTabId) dispatch({ type: 'tab.select', id: tab.id }); }}/>)}</div>
+      onGo={() => { keepOpen(2500); /* the press also hands the keyboard to the page (ui/pageFocus.ts), which blurs this window a moment later: that is not a fold */ if (isSiteRow(tab)) void sidePanelRequest({ type: 'sidepanel.open', id: tab.id }); else if (isPreviewRow(tab)) { /* shown: it is already in front; hidden behind another tab: its own tab brings it back */ goToPreview(tab, dispatch); } else if (tab.id !== state.activeTabId) dispatch({ type: 'tab.select', id: tab.id }); }}/>)}</div>
     <EdgeThumb scroller={list}/>
   </div>;
 }

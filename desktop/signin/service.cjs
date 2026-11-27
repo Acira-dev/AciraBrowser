@@ -155,7 +155,34 @@ function createSignin({ file, now = Date.now, fsApi = fs }) {
     if (load().profiles[profileId]) { delete data.profiles[profileId]; save(); }
   }
 
-  return { plan, open, mark, dismiss, removeProfile };
+  // --- sync (desktop/sync/sections/signins.cjs) ---------------------------------------------------------------------------
+  // What the account keeps of the checklist: WHICH sites are on it, in order, and whether the person dismissed it. Never a cookie name, a sign-in cookie baseline, who or what marked a row done, or anything about a password:
+  // whether the person is signed in to a site is a fact about THIS computer's own cookies, so it is not carried. Items: {id: the row's id, position} and one {id: '~list', dismissed}.
+  const LIST = '~list', ROW_ID = /^(site:[a-z0-9.-]{3,253}|[a-z][a-z0-9-]{1,30})$/, MAX_SYNC_ROWS = 200;
+  function syncRead(profileId) {
+    const rec = load().profiles[profileId];
+    if (!rec || !Array.isArray(rec.order) || !rec.order.length) return [];
+    return [...rec.order.filter((id) => ROW_ID.test(id)).map((id, position) => ({ id, position })), { id: LIST, dismissed: rec.dismissed === true }];
+  }
+  /** plan: {add, change, remove (ids)} of items as syncRead makes them. Unknown ids, ids that are not a site and positions that are not numbers are ignored. */
+  function syncApply(profileId, plan) {
+    const rec = profileRecord(profileId);
+    const wanted = [...(plan.add || []), ...(plan.change || [])].filter((item) => item && typeof item === 'object' && typeof item.id === 'string');
+    const sites = wanted.filter((item) => ROW_ID.test(item.id)).sort((a, b) => (Number.isFinite(a.position) ? a.position : 1e9) - (Number.isFinite(b.position) ? b.position : 1e9));
+    const skipped = wanted.filter((item) => item.id !== LIST && !ROW_ID.test(item.id)).map((item) => item.id);
+    for (const item of sites) {
+      if (rec.order.length >= MAX_SYNC_ROWS) { skipped.push(item.id); continue; }
+      if (!rec.order.includes(item.id)) rec.order.splice(Math.min(Number.isFinite(item.position) ? Math.max(0, item.position) : rec.order.length, rec.order.length), 0, item.id);
+    }
+    for (const id of plan.remove || []) if (typeof id === 'string' && rec.order.includes(id)) { rec.order = rec.order.filter((entry) => entry !== id); delete rec.rows[id]; }
+    const list = wanted.find((item) => item.id === LIST);
+    if (list && typeof list.dismissed === 'boolean') rec.dismissed = list.dismissed;
+    if (rec.order.length && !rec.createdAt) rec.createdAt = now();
+    save();
+    return { skipped };
+  }
+
+  return { plan, open, mark, dismiss, removeProfile, syncRead, syncApply };
 }
 
 /** The cookie domains that show a row's sign-in: the provider's own, else the site's registrable domain. */

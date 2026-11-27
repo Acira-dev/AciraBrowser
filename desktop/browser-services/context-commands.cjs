@@ -87,7 +87,7 @@ function selectionAddress(classify,wc,selection,owner,link){
 // Rows that run a registry command show that command's live key (keyFor reads desktop/shortcut-registry.cjs); editing rows show the system keys.
 const KEYED={back:'back',forward:'forward',reload:'reload',print:'print','save-page':'save-page','save-pdf':'save-pdf'};
 const EDITING={'selection-copy':'C','select-all':'A'};
-function createContextCommands({getContext,clipboard,openTab,openWindow,peek,command,pinSidePanel=null,notify=()=>{},extensionItems=()=>[],resolveSelectionSearch,classifySelection=null,keyFor=()=>undefined,dark=null,platform=process.platform,arch=process.arch,inspectElement=null}){
+function createContextCommands({getContext,clipboard,openTab,openWindow,peek,command,pinSidePanel=null,notify=()=>{},extensionItems=()=>[],resolveSelectionSearch,classifySelection=null,keyFor=()=>undefined,dark=null,platform=process.platform,arch=process.arch,inspectElement=null,emojiPanel=null}){
  function build(wc,params){
   let owner,identity,childToken;try{owner=getContext(wc);if(!owner||wc.isDestroyed()||typeof owner.profileId!=='string'||!owner.profileId||typeof owner.tabId!=='string'||!owner.tabId)return [];identity=getNativeDocumentIdentity(wc);childToken=childLifetime(wc);}catch{return [];}
   const frame=params.frame||wc.mainFrame,pageURL=wc.getURL(),frameURL=frame?.url,profileId=owner.profileId,tabId=owner.tabId,privateMode=owner.private,session=wc.session;
@@ -114,6 +114,8 @@ function createContextCommands({getContext,clipboard,openTab,openWindow,peek,com
     if(added)for(const id of entry.replaces)replaced.add(id);
    }
   };
+  /* 14.6 (a member): in a text field the menu starts with Emoji…, the system's own picker, under its own divider, with the system's own keys. A Mac and Windows only (Linux has none). Not in a password or a number box: the picker cannot type there. */
+  if(params.isEditable&&emojiPanel&&(platform==='darwin'||platform==='win32')&&!['input-password','input-number'].includes(params.formControlType)&&emojiPanel.supported())items.push(item('emoji',tr('pagemenu.emoji'),()=>emojiPanel.show(wc),true,{shortcut:platform==='darwin'?'⌃⌘Space':'Win+.'}),sep);
   if(link){const cleaned=cleanLink(link);items.push(item('link-tab',tr('pagemenu.openLinkNewTab'),()=>tab(link)),item('link-foreground',tr('pagemenu.openLinkSwitch'),()=>tab(link,false)),typeof peek==='function'&&!owner.privateTab&&item('link-peek',tr('pagemenu.previewLink'),()=>peek({url:link,tabId,x:params.x,y:params.y}),true,{shortcut:'Alt+Click'}),item('link-window',tr('pagemenu.openLinkWindow'),()=>openWindow({url:link,profileId,private:!!owner.private,...(owner.tor?{tor:true}:{})})),!owner.private&&item('link-private-tab',tr('pagemenu.openLinkPrivateTab'),()=>openTab({url:link,background:false,profileId,tabId,privacy:'private'})),!owner.private&&bundledTorSupported(platform,arch)&&item('link-tor-tab',tr('pagemenu.openLinkTorTab'),()=>openTab({url:link,background:false,profileId,tabId,privacy:'tor'})),!owner.private&&item('link-private',tr('pagemenu.openLinkPrivateWindow'),()=>openWindow({url:link,private:true})),sep,item('link-save',tr('pagemenu.saveLinkAs'),()=>download(link)),item('link-copy',tr('pagemenu.copyLinkAddress'),()=>clipboard.writeText(link)),cleaned.changed&&item('link-copy-clean',tr('pagemenu.copyCleanLink'),()=>clipboard.writeText(cleaned.url)),sep);}
   contribute('link');
   if(params.mediaType==='image'||params.mediaType==='canvas'){

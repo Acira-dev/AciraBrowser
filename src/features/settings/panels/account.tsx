@@ -1,0 +1,66 @@
+import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
+import {accountAct,accountCall,peekAccountView,reloadAccount,useAccountView,type ComputerRow,type SecurityState} from '../../../runtime/account';
+import {t} from '../../../i18n';
+import {syncAct,useSyncView,type SyncBody} from '../../../runtime/sync';
+import {setTabViewerSwitch,useTabViewerSwitch} from '../../../runtime/otherTabs';
+import {AccountPage} from '../../account/AccountPage';
+import {AccountSheet} from '../../account/AccountSheet';
+import {FirstSyncSheet} from '../../account/FirstSyncSheet';
+import {IdentityChoiceSheet} from '../../account/IdentityChoiceSheet';
+import {isIdentityChoiceNeeded} from '../../account/identityChoiceFlow';
+import {isFirstChoicePending} from '../../account/firstSyncFlow';
+import {errorLine,noteAfter,shouldReopenCode,shouldReopenSecond,type NextSheet,type SheetData,type SheetKind} from '../../account/accountFlow';
+import type {SettingsPanel,SettingsPanelProps} from '../panels';
+
+/** Settings › Account (optional accounts, for Insiders first). The page and its sheets live in src/features/account; main's answers come through src/runtime/account.ts.
+ *  When the account is not offered (`view.available` false) this draws nothing, and the Account row is not in the Settings list (BrowserSettings) or in its search.
+ *  A create that waits for its mailed code (`view.pending` 'code') opens the code sheet again when this page is opened; closing it leaves a row on the page that opens it. A sign-in that waits for its authenticator code (`pending` 'second', round 4) does the same.
+ *  Round 4: while main offers them (`view.computers`, `view.security`), the page asks for the account's sessions and its security state when someone is signed in, and again after a sheet or an ended session changes them. */
+function AccountSettings({ state }: SettingsPanelProps) {
+  // The profile this page is opened for: the window's active one. Every call a sheet makes carries the id it was OPENED with, so a window that moves to another profile mid-flow is refused by main.
+  const profileId = state.activeBrowserProfileId;
+  const view = useAccountView('settings', profileId);
+  // Sync (the Sync group of this page): asked about only while someone is signed in; it ships off, and while the engine says `available: false` nothing of it is drawn. Each message carries the page's profile id.
+  const sync = useSyncView(view.available && view.signedIn, profileId);
+  const sendSync = (body: SyncBody) => { void syncAct({ ...body, profileId }); };
+  // Round 4 (S2): the tab viewer's own switch for the tabs on the person's other computers: this computer's choice, on by default, per profile.
+  const tabViewerOn = useTabViewerSwitch(profileId);
+  // The sheet on show, with the address it is about (not secret; never a password or a code).
+  const [sheet, setSheet] = useState<{ kind: SheetKind; email?: string; profileId: string; data?: SheetData } | null>(() => shouldReopenCode(peekAccountView(), false, false) ? { kind: 'code', profileId } : shouldReopenSecond(peekAccountView(), false, false) ? { kind: 'second-step', profileId } : null);
+  const [computers, setComputers] = useState<ComputerRow[] | null | 'error'>(null), [security, setSecurity] = useState<SecurityState | null>(null);
+  const asked = useRef(0);
+  const wants = view.available && view.signedIn;
+  /** The account's sessions and its security state, asked for again (a sheet changed them, a session ended). An answer for a profile the page has left is dropped. */
+  const reloadExtras = () => {
+    const round = ++asked.current;
+    if (view.computers) void accountCall({ type: 'account.computers', profileId }).then(result => { if (round === asked.current) setComputers(result.ok && result.computers ? result.computers : 'error'); }).catch(() => { if (round === asked.current) setComputers('error'); });
+    if (view.security) void accountCall({ type: 'account.security', profileId }).then(result => { if (round === asked.current && result.ok && result.security) setSecurity(result.security); }).catch(() => {});
+  };
+  useEffect(() => { if (wants) reloadExtras(); else { asked.current++; setComputers(null); setSecurity(null); } }, [wants, view.computers, view.security, view.email, profileId]);
+  const [note, setNote] = useState(''), dismissed = useRef(false);
+  useEffect(() => {
+    if (view.pending !== 'code') dismissed.current = false;
+    else if (shouldReopenCode(view, sheet !== null, dismissed.current)) setSheet({ kind: 'code', profileId });
+    else if (shouldReopenSecond(view, sheet !== null, dismissed.current)) setSheet({ kind: 'second-step', profileId });
+  }, [view.pending, view.available, view.signedIn]);
+  const openedFor = useRef(profileId);
+  useEffect(() => { if (openedFor.current === profileId) return; openedFor.current = profileId; setSheet(null); setNote(''); setComputers(null); setSecurity(null); }, [profileId]); // the window moved to another profile: a sheet that was open is closed, nothing typed in it is kept
+  if (!view.available) return null;
+  const close = () => { if (sheet?.kind === 'code' || sheet?.kind === 'second-step') dismissed.current = true; setSheet(null); };
+  const endComputer = (id: string) => { void accountAct({ type: 'account.computer-end', profileId, id }).then(result => { setNote(result.ok ? t('account.computers.endedNote') : errorLine('sign-out', result.error)); reloadExtras(); }).catch(() => {}); };
+  const next = (following: NextSheet) => setSheet({ kind: following.kind, email: following.email, profileId: sheet?.profileId ?? profileId, data: following.data });
+  return <>
+    <AccountPage view={view} note={note} sync={{ view: sync.view, busy: sync.busy, send: sendSync, tabViewer: { on: tabViewerOn, set: on => setTabViewerSwitch(profileId, on) } }} computers={computers} endComputer={endComputer} security={security} open={kind => { setNote(''); dismissed.current = false; setSheet({ kind, profileId }); }} />
+    {sheet && typeof document !== 'undefined' && createPortal(
+      <AccountSheet key={sheet.kind} kind={sheet.kind} profileId={sheet.profileId} email={sheet.email ?? (sheet.kind === 'code' || sheet.kind === 'second-step' ? view.email ?? '' : '')} data={sheet.data} busy={view.busy} onClose={close} onNext={next}
+        onDone={(kind, result) => { const line = noteAfter(kind, result); if (line) setNote(line); reloadAccount(); reloadExtras(); }} />,
+      document.body)}
+    {/* The first sync: while the switch is on but the first choice is not made, the sheet is shown (it ends with "Start syncing" or "Not now"; both change the view, which closes it). Nothing is sent before then. */}
+    {view.signedIn && isFirstChoicePending(sync.view) && typeof document !== 'undefined' && createPortal(<FirstSyncSheet view={sync.view} profileId={profileId} />, document.body)}
+    {/* Round 4: the one-time identity choice (points, rank and card): shown exactly while the engine says this computer and the account each have their own; there is no way out without choosing. Never drawn while sync is off. */}
+    {view.signedIn && isIdentityChoiceNeeded(sync.view) && typeof document !== 'undefined' && createPortal(<IdentityChoiceSheet view={sync.view} profileId={profileId} />, document.body)}
+  </>;
+}
+const panel: SettingsPanel = { section: 'Account', order: 10, Component: AccountSettings };
+export default panel;

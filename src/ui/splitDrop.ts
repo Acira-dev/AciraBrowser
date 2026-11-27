@@ -37,6 +37,8 @@ let drag: { tabId: string; armed: boolean; zone: SplitZone | null; lift: number;
 let picker: SplitPickerState | null = null, choice: { tabIds: string[]; layout: SplitLayout } | { action: BrowserAction } | null = null, started = '';
 /** Where the dragged tab was last seen, and where it was released on a zone (the morph flies the tab in from there, R3-26). */
 let lastPoint: { x: number; y: number } | null = null, dropped: { point: { x: number; y: number }; at: number } | null = null;
+/** D203: whether a drop on a zone just happened (its release point is still waiting for the morph). */
+export const hasDropPoint = (now = Date.now()) => Boolean(dropped && now - dropped.at < 4000);
 /** The release point of the split drop that just happened (viewport coordinates), once; null when there was none lately. */
 export function takeDropPoint(now = Date.now()) { const found = dropped && now - dropped.at < 4000 ? dropped.point : null; dropped = null; return found; }
 const listeners = new Set<() => void>();

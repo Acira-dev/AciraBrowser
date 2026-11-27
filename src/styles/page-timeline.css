@@ -1,0 +1,62 @@
+/* The page timeline (Beta 14.6, features/history-timeline): the tab's history on one line under Back or Forward. A list of menu rows with a rail on the left: the stretch behind the page on
+ * screen is lit, the stretch ahead is dim with hollow dots, the page on screen glows. Every selector ends in a class of the element it styles (the costly-selectors rule). */
+:root:root:root .browser-popup.popup-content-history-timeline > .popup-header { display: none; }
+
+/* While the popup measures itself the lift of its opening rows is held back (popup-sheet.css does that for the menu rows by their classes): without this a measure taken while the stops rose came out 3 px tall, and the list grew two frames after it showed. */
+.sheet-popup .popup-body-content[data-measuring] .timeline-stop { transform: none !important; }
+
+.page-timeline { margin: 0; padding: 0; list-style: none; }
+.timeline-item { margin: 0; padding: 0; }
+:root:root:root .browser-popup .timeline-stop {
+  display: grid;
+  grid-template-columns: 16px 16px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: default;
+}
+:root:root:root .browser-popup .timeline-stop:hover { background: var(--menu-hover); }
+:root:root:root .browser-popup .timeline-stop:focus-visible { outline: none; box-shadow: none; }
+:root:root:root .browser-popup .page-timeline[data-keys] .timeline-stop:focus-visible { background: var(--menu-hover); outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.timeline-rail { position: relative; align-self: stretch; width: 16px; }
+.timeline-line { position: absolute; left: 7px; width: 2px; background: color-mix(in srgb, var(--muted) 32%, transparent); }
+.timeline-line-above { top: 0; height: calc(50% - 7px); }
+.timeline-line-below { bottom: 0; height: calc(50% - 7px); }
+.timeline-line-lit { background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 55%, transparent); }
+.timeline-dot { position: absolute; top: calc(50% - 4px); left: 4px; width: 8px; height: 8px; box-sizing: border-box; border-radius: 50%; }
+.timeline-stop[data-where='behind'] .timeline-dot { background: var(--accent); }
+.timeline-stop[data-where='ahead'] .timeline-dot { border: 1.5px solid color-mix(in srgb, var(--muted) 70%, transparent); background: transparent; }
+.timeline-stop[data-where='current'] .timeline-dot {
+  top: calc(50% - 5px);
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 26%, transparent), 0 0 10px 3px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.timeline-icon { grid-column: 2; }
+.timeline-stop[data-where='ahead'] .timeline-icon { opacity: .6; }
+.timeline-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.timeline-title { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-site { overflow: hidden; color: var(--muted); font-size: 11px; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-stop[data-where='current'] .timeline-title { font-weight: 600; }
+.timeline-stop[data-where='ahead'] .timeline-title { color: var(--muted); }
+
+[dir='rtl'] .timeline-site { text-align: right; }
+
+@media (forced-colors: active) {
+  .timeline-line { background: GrayText; }
+  .timeline-line-lit, .timeline-stop[data-where='behind'] .timeline-dot, .timeline-stop[data-where='current'] .timeline-dot { background: Highlight; box-shadow: none; }
+}

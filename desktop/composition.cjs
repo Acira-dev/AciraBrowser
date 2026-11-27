@@ -221,7 +221,9 @@ class MaterialHost {
     // shadow margin then stops at its own top edge.
     const topLimit=belowAnchor?config.anchor.y+config.anchor.height:layout.captionHeight||40;
     const y=Math.min(p.y,Math.max(layout.captionHeight||40,topLimit,p.y-SHADOW.top));
-    const bottom=Math.min(size[1],aboveAnchor?config.anchor.y:size[1],p.y+p.height+SHADOW.bottom);
+    // At the bottom as at the top, the panel itself is never cropped: only its margin stops at the anchor's edge. 14.6: the workspace form takes the window's height and slides down over the + it opens from, and a host that
+    // stopped at the + cut the form's Cancel and Create off in a short window.
+    const bottom=Math.min(size[1],p.y+p.height+SHADOW.bottom,aboveAnchor?Math.max(p.y+p.height,config.anchor.y):size[1]);
     let destination=clampBounds({x,y,width:Math.min(size[0],p.x+p.width+SHADOW.side)-x,height:Math.max(0,bottom-y)},size);
     // A child form extends only the input/crop host. The primary panel and its
     // material retain their coordinates, including caption/toolbar exclusions.
@@ -230,7 +232,7 @@ class MaterialHost {
       const left=Math.max(0,Math.min(destination.x,child.x-SHADOW.side));
       const top=Math.min(destination.y,child.y,Math.max(layout.captionHeight||40,topLimit,Math.min(destination.y,child.y-SHADOW.top)));
       const right=Math.min(size[0],Math.max(destination.x+destination.width,child.x+child.width+SHADOW.side));
-      const end=Math.min(size[1],aboveAnchor?config.anchor.y:size[1],Math.max(destination.y+destination.height,child.y+child.height+SHADOW.bottom));
+      const end=Math.min(size[1],aboveAnchor?Math.max(p.y+p.height,child.y+child.height,config.anchor.y):size[1],Math.max(destination.y+destination.height,child.y+child.height+SHADOW.bottom));
       destination=clampBounds({x:left,y:top,width:right-left,height:Math.max(0,end-top)},size);
     }
     const glass=!layout.reducedTransparency,dark=layout.appearance==='dark',finishTint=materialTint(layout);

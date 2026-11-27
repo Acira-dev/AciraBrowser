@@ -60,7 +60,8 @@ const kindsFor = (subject) => (subject === 'app' ? APP_KINDS : SITE_KINDS);
 function endpoints(env = process.env) {
   const test = Boolean(env.ACIRA_BROWSER_TEST_DATA), config = test ? null : require('./site-reports-config.cjs');
   const pick = (value) => checkedEndpoint(value || '', { allowLocal: test });
-  return { report: pick(test ? env.ACIRA_SITE_REPORT_ENDPOINT : config.reportEndpoint), allowlist: pick(test ? env.ACIRA_SITE_ALLOWLIST_ENDPOINT : config.allowlistEndpoint) };
+  // asked again on every read (getters): the signed address list may move a service while the app runs
+  return { get report() { return pick(test ? env.ACIRA_SITE_REPORT_ENDPOINT : config.reportEndpoint); }, get allowlist() { return pick(test ? env.ACIRA_SITE_ALLOWLIST_ENDPOINT : config.allowlistEndpoint); } };
 }
 
 /** `send(url, body, session)` -> HTTP status. `tor` is checked again here, whatever the panel did. `input.subject` is 'app' for a report about
@@ -68,9 +69,11 @@ function endpoints(env = process.env) {
  * A report that wasn't taken resolves to {sent:false, failure}, so the form can say why: 'offline' when nothing answered (no network, a 15 s
  * timeout), 'later' when the server answered and refused it (429 its limits, 503 its storage, any other status) or this app's own hourly cap
  * was reached. The connection works in that case, so the form doesn't say to check it. */
-function createSiteReports({ endpoint = endpoints().report, send, appVersion, platform = process.platform, now = Date.now }) {
+function createSiteReports({ endpoint: endpointSource = () => endpoints().report, send, appVersion, platform = process.platform, now = Date.now }) {
   const sent = [];
-  const available = () => Boolean(endpoint);
+  // the address is a string or a function asked on every use (the signed address list may move the service)
+  const endpoint = () => (typeof endpointSource === 'function' ? endpointSource() : endpointSource);
+  const available = () => Boolean(endpoint());
   function preview(input) {
     if (input.tor) return { available: false, reason: 'tor' };
     if (!available()) return { available: false, reason: 'unavailable' };
@@ -86,7 +89,8 @@ function createSiteReports({ endpoint = endpoints().report, send, appVersion, pl
     while (sent.length && now() - sent[0] > HOUR) sent.shift();
     if (sent.length >= PER_HOUR) return { sent: false, failure: 'later' };
     let status = 0;
-    try { status = await send(endpoint, JSON.stringify(payload), session); } catch { status = 0; }
+    // a connection error, a 404 or a 410 asks the address list once and tries once more if the service moved (endpoints.cjs withRefresh)
+    try { status = await require('./endpoints.cjs').withRefresh('siteReport', (address) => send(address, JSON.stringify(payload), session), { address: endpoint }); } catch { status = 0; }
     if (!status) return { sent: false, failure: 'offline' };
     if (status !== 204 && status !== 200) return { sent: false, failure: 'later' };
     sent.push(now());

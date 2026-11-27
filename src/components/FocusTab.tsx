@@ -6,9 +6,10 @@ import { shownTab } from '../runtime/tabTitle';
 import { shownPrivacy } from '../ui/tabPrivacy';
 import { cardAnswers, useTabHoverCardMode } from '../ui/tabHoverCard';
 import { controlTitle } from '../ui/shortcutHints';
-import { tabSound } from '../ui/tabSound';
+import { soundToggle, tabSound } from '../ui/tabSound';
+import { SoundToggle } from './SoundToggle';
 import { LineIcon } from './LineIcon';
-import { VolumeX } from './AppIcons';
+import { Volume2, VolumeX } from './AppIcons';
 import { TabMutedBadge, TabSoundMeter } from './TabSound';
 import { TabPrivacyMark, isNewTabState, privacyNames } from './TabPrivacyMark';
 import { t as tr } from '../i18n';
@@ -43,8 +44,7 @@ function Face({ tab, reduced, renderIcon, onClose, onMute, ref }: { tab: TabSess
       </span>
       <span className="acira-compact-tab-label" dir="auto"><span className="tab-title-text">{shown.title}</span></span>
       {privacy && !isNewTabState(shown.url) && <TabPrivacyMark privacy={privacy} />}
-      {sound === 'muted' && !shown.pinned && <button type="button" className="acira-compact-tab-audio is-muted" title={tr('app.unmuteTab')} aria-label={tr('tabsound.unmuteName', { name: shown.title })} aria-pressed={true} tabIndex={-1} onClick={event => { event.stopPropagation(); onMute?.(shown.id, false); }}><VolumeX size={13} /></button>}
-      {sound === 'playing' && <TabSoundMeter reducedMotion={reduced} />}
+      {sound && !shown.pinned && <SoundToggle sound={sound} className="acira-compact-tab-audio" label={tr(sound === 'muted' ? 'tabsound.unmuteName' : 'tabsound.muteName', { name: shown.title })} title={tr(sound === 'muted' ? 'app.unmuteTab' : 'app.muteTab')} reducedMotion={reduced} onToggle={() => onMute?.(shown.id, soundToggle(sound)!.next)} />}
       {/* Pinned tabs never offer close (Chrome). The current tab's × is always there when the chip has room for it (FocusTab.css); in a tight row it is the icon's hover, as on a compact chip. */}
       {!shown.pinned && <button type="button" className="acira-compact-tab-close" tabIndex={0} title={controlTitle('Close tab')} aria-label={tr('app.closeTitle', { title: shown.title })} onClick={event => { event.stopPropagation(); onClose(shown.id); }}><LineIcon name="x" size={14} /></button>}
     </motion.div>

@@ -95,3 +95,10 @@
 /* THE HAND (SidebarCustomize.tsx grab()): at rest the open hand is on the blocks and chips (above); from the press to the release a shield over the window gives every element under the pointer the closed one; a block with nowhere to go has no hand */
 .sb-cz-shield{position:fixed;inset:0;z-index:2147483000;cursor:grabbing}
 .app.style-acira .acira-sidebar .sb-cz .sb-cz-block[data-still]{cursor:default}
+
+/* 14.7: the Icon row's icons, one small row each under the block (the same icon column, name and minus as a block; no grip: they are switches, not places) */
+.app.style-acira .acira-sidebar .sb-cz-sub{position:relative;flex:none;display:flex;align-items:center;gap:10px;height:30px;padding-block:0;padding-inline:38px 8px;border-radius:var(--sb-row-radius);color:var(--sb-muted);transition:background-color var(--sb-dur,.15s) var(--sb-ease)}
+.app.style-acira .acira-sidebar .sb-cz:not([data-dragging]) .sb-cz-sub:hover{background:var(--sb-hover)}
+.app.style-acira .acira-sidebar .sb-cz-sub .sb-cz-icon{color:var(--sb-muted)}
+.app.style-acira .acira-sidebar .sb-cz-sub .sb-cz-name{font-weight:450}
+.app.style-acira .acira-sidebar .sb-cz:not([data-dragging]) .sb-cz-sub:hover .sb-cz-off,.app.style-acira .acira-sidebar .sb-cz-sub:focus-within .sb-cz-off{opacity:1}

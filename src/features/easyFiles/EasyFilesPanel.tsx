@@ -1,19 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { Check, FolderOpen } from '../../components/AppIcons';
+import { EdgeThumb } from '../../components/EdgeThumb';
 import { currentLocale, t, useT } from '../../i18n';
 import type { EasyFileItem, EasyFilesOffer } from '../../runtime/types';
 import { FileGlyph } from '../Library';
 import { answerEasyFiles, forgetEasyFilesOffer, ownShown, useEasyFiles } from './store';
-import { downloadsOf, EF, picturesOf, TILE } from './layout';
+import { downloadsOf, EF, easyFilesFit, gridRows, gridStep, picturesHeight, picturesOf, rowsBlock, type EasyFilesFit } from './layout';
+import { nameLines } from './names';
 import './easy-files.css';
 
 /**
- * Easy Files (Beta 14, section AB): the pop-up a page's upload button opens.
- *   Pictures   one row of 112 x 70 tiles (the clipboard picture first, then the newest screenshots) that scrolls sideways only.
- *   Downloads  rows with a real preview, the name with an end ellipsis, size and age.
- *   Browse all files…  the system window.
+ * Easy Files (Beta 14, section AB; the grid of 14.6): the pop-up a page's upload button opens.
+ *   Pictures   a grid, three to a row: a 96 tall preview over the file name (the clipboard picture first, then the newest screenshots); at most two rows show, and the rest are reached by
+ *              scrolling a whole row at a time. Never a part of a row: the pop-up is only as tall as whole rows (layout.ts easyFilesFit).
+ *   Downloads  the same tiles (a file that is not a picture: a large file-type icon).
+ *   Browse all files…  the system window, always on screen.
+ * A name that needs more than two lines keeps its start and its end (the extension); hovering a tile gives the full name, size and age.
  * One click attaches (with several allowed: a click ticks, "Attach 3" attaches); Esc or a click away cancels, and the page's input hears it.
- * Keys: Left/Right between the tiles, Up/Down between the row and the list, Enter picks (or ticks), Ctrl/Cmd+Enter attaches the ticked, Esc cancels.
+ * Keys: the arrows move through the grid (Down from its last row to the rows below), Enter picks (or ticks), Ctrl/Cmd+Enter attaches the ticked, Esc cancels.
  */
 export function sizeText(bytes: number) {
   const number = (value: number, digits: number) => new Intl.NumberFormat(currentLocale(), { maximumFractionDigits: digits }).format(value);
@@ -30,83 +35,69 @@ export function ageText(at: number, now = Date.now()) {
   return new Date(at).toLocaleDateString(currentLocale(), { day: 'numeric', month: 'short' });
 }
 
-function Thumb({ item, src, kind, ticked }: { item: EasyFileItem; src?: string; kind: 'row' | 'tile'; ticked?: boolean }) {
+/** A tile's preview: the picture itself (cropped to fill), or a large file-type icon for a file that is not a picture. A picture still on its way is the quiet tint. */
+function Preview({ item, src, ticked }: { item: EasyFileItem; src?: string; ticked?: boolean }) {
   // A picture that was ready when the pop-up opened is simply there; one that arrives afterwards fades in over the quiet tint.
   const first = useRef(Boolean(src));
-  return <span className={`ef-thumb ef-thumb-${kind}`} data-picture={src ? '' : undefined} data-ticked={ticked || undefined} aria-hidden="true">
-    {src ? <img className="ef-img" src={src} alt="" draggable={false} data-late={first.current ? undefined : ''} /> : item.picture && kind === 'tile' ? null : <FileGlyph name={item.name} bare />}
+  return <span className="ef-thumb ef-thumb-tile" data-picture={src ? '' : undefined} data-ticked={ticked || undefined} aria-hidden="true">
+    {src ? <img className="ef-img" src={src} alt="" draggable={false} data-late={first.current ? undefined : ''} /> : item.picture ? null : <span className="ef-kind"><FileGlyph name={item.name} bare size={40} /></span>}
     {ticked !== undefined && <span className="ef-tick"><Check size={11} strokeWidth={2.4} /></span>}
   </span>;
 }
 
-/** The picture row: native sideways scrolling that rests on whole tiles, a mouse wheel notch = one tile, a drag that follows the pointer, a soft fade only on a side with more to show. */
-function PictureRow({ items, thumbs, ticked, multiple, choose }: { items: EasyFileItem[]; thumbs: Readonly<Record<string, string>>; ticked: ReadonlySet<string>; multiple: boolean; choose: (id: string) => void }) {
-  const strip = useRef<HTMLDivElement>(null), bar = useRef<HTMLDivElement>(null), dragged = useRef(0);
-  const [edges, setEdges] = useState({ start: false, end: false }), [near, setNear] = useState(false);
-  const step = TILE.w + EF.tileGap;
-  // A right-to-left interface lays the row out from the right and scrollLeft is then 0 down to negative: everything below works on how far the row has moved from its
-  // start (`moved`), and turns that back into a physical scroll position with `at`.
-  const rtl = (el: HTMLElement) => getComputedStyle(el).direction === 'rtl';
-  const measure = () => {
-    const el = strip.current; if (!el) return;
-    const max = el.scrollWidth - el.clientWidth, moved = Math.abs(el.scrollLeft), start = moved > 1, end = moved < max - 1;
-    setEdges(previous => previous.start === start && previous.end === end ? previous : { start, end });
-    if (bar.current && max > 0) { const share = el.clientWidth / el.scrollWidth; bar.current.style.width = `${share * 100}%`; bar.current.style.transform = `translateX(${(rtl(el) ? -1 : 1) * (moved / max) * (1 / share - 1) * 100}%)`; }
-  };
-  useLayoutEffect(measure, [items.length]);
-  useLayoutEffect(() => { measure(); });
-  useEffect(() => {
-    const el = strip.current; if (!el) return;
-    // A mouse wheel turns the row by exactly one tile per notch. A trackpad's sideways swipe is the native scroll (left alone); its slow vertical scroll over the row moves the
-    // row sideways with the fingers instead of nothing. The row never scrolls down: it has no vertical overflow.
-    let last = 0;
-    const wheel = (event: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth) return;
-      if (Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-      event.preventDefault();
-      const notch = event.deltaMode !== 0 || Math.abs(event.deltaY) >= 40;
-      const way = rtl(el) ? -1 : 1;                                       // down the wheel = on to the next tile, whichever side the row starts on
-      if (notch) { if (event.timeStamp - last < 60) return; last = event.timeStamp; el.scrollBy({ left: way * Math.sign(event.deltaY) * step, behavior: 'smooth' }); }
-      else el.scrollBy({ left: way * event.deltaY });
+/** The name under a tile (names.ts): measured with the caption's own type before the first frame is drawn, and once more when the interface's font has arrived. */
+function TileName({ name }: { name: string }) {
+  const host = useRef<HTMLSpanElement>(null), ruler = useRef<HTMLSpanElement>(null);
+  const [lines, setLines] = useState<{ name: string; lines: string[] } | null>(null);
+  useLayoutEffect(() => {
+    let live = true;
+    const fit = () => {
+      const width = (host.current?.clientWidth ?? 0) - 3, rule = ruler.current;   // the line's own 1px padding each side, and the whole-pixel rounding of the ruler
+      if (!live || !rule || width <= 0) return;
+      const made = nameLines(name, width, text => { rule.textContent = text; return rule.offsetWidth; });
+      setLines(old => old?.name === name && old.lines.join('\n') === made.join('\n') ? old : { name, lines: made });
     };
-    el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-  }, [step]);
-  // Dragging with the mouse follows the pointer one to one (snapping off while held), then settles on the nearest whole tile. A drag never picks a tile.
-  const down = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const el = strip.current; if (!el || event.pointerType !== 'mouse' || event.button !== 0 || el.scrollWidth <= el.clientWidth) return;
-    const x0 = event.clientX, s0 = el.scrollLeft, id = event.pointerId; let moved = false;
-    const move = (e: PointerEvent) => {
-      const dx = e.clientX - x0;
-      if (!moved && Math.abs(dx) > 4) { moved = true; el.dataset.dragging = ''; try { el.setPointerCapture(id); } catch { /* released */ } }
-      if (moved) el.scrollLeft = s0 - dx;
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-      if (!moved) return;
-      dragged.current = performance.now();
-      const way = rtl(el) ? -1 : 1, target = way * Math.max(0, Math.min(el.scrollWidth - el.clientWidth, Math.round(Math.abs(el.scrollLeft) / step) * step));
-      delete el.dataset.dragging;
-      el.scrollTo({ left: target, behavior: 'smooth' });
-    };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-  };
-  const pick = (id: string) => { if (performance.now() - dragged.current < 350) return; choose(id); };
-  return <div className="ef-row" data-near={near || undefined}
-    onPointerMove={event => { const box = event.currentTarget.getBoundingClientRect(); const closeToEdge = box.bottom - event.clientY < 18; if (closeToEdge !== near) setNear(closeToEdge); }}
-    onPointerLeave={() => setNear(false)}>
-    <div ref={strip} className="ef-strip" role="list" data-fade-start={edges.start || undefined} data-fade-end={edges.end || undefined} onScroll={measure} onPointerDown={down}>
-      {items.map(item => {
-        const clipboard = item.section === 'clipboard', age = clipboard ? item.detail ?? '' : ageText(item.at), on = ticked.has(item.id);
-        return <button key={item.id} type="button" role={multiple ? 'checkbox' : 'listitem'} aria-checked={multiple ? on : undefined} data-ef-tile data-ef-item className="ef-tile"
-          title={clipboard ? t('easyfiles.clipboard') : item.name} aria-label={clipboard ? t('easyfiles.clipboardAria', { size: age }) : t('easyfiles.tileAria', { name: item.name, age })} onClick={() => pick(item.id)}>
-          <Thumb item={item} src={thumbs[item.id]} kind="tile" ticked={multiple ? on : undefined} />
-          <span className="ef-tile-cap">{clipboard ? t('easyfiles.clipboard') : age}</span>
-        </button>;
-      })}
+    fit();
+    // A tile that gets its width later (a pop-up still being laid out) is fitted then, before it is drawn.
+    const observer = typeof ResizeObserver === 'function' && host.current ? new ResizeObserver(fit) : null;
+    if (observer && host.current) observer.observe(host.current);
+    void document.fonts?.ready.then(fit);
+    return () => { live = false; observer?.disconnect(); };
+  }, [name]);
+  return <span ref={host} className="ef-name">
+    {(lines?.name === name ? lines.lines : [name]).map((line, index) => <span key={index} className="ef-name-line" dir="auto">{line}</span>)}
+    <span ref={ruler} className="ef-ruler" aria-hidden="true" />
+  </span>;
+}
+
+function Tile({ item, src, multiple, ticked, choose }: { item: EasyFileItem; src?: string; multiple: boolean; ticked: boolean; choose: (id: string) => void }) {
+  const clipboard = item.section === 'clipboard', name = clipboard ? t('easyfiles.clipboard') : item.name;
+  const detail = clipboard ? item.detail ?? '' : `${sizeText(item.bytes)} · ${ageText(item.at)}`;
+  return <button type="button" role={multiple ? 'checkbox' : 'listitem'} aria-checked={multiple ? ticked : undefined} data-ef-tile data-ef-item className="ef-tile"
+    title={`${name}\n${detail}`} aria-label={clipboard ? t('easyfiles.clipboardAria', { size: item.detail ?? '' }) : t('easyfiles.tileAria', { name: item.name, age: ageText(item.at) })} onClick={() => choose(item.id)}>
+    <Preview item={item} src={src} ticked={multiple ? ticked : undefined} />
+    <TileName name={name} />
+  </button>;
+}
+
+/** The pictures: a grid of at most two rows; the others are reached by scrolling, which rests on whole rows (the app's thin overlay thumb shows while it scrolls). */
+function Pictures({ items, thumbs, multiple, ticked, choose, fit }: { items: EasyFileItem[]; thumbs: Readonly<Record<string, string>>; multiple: boolean; ticked: ReadonlySet<string>; choose: (id: string) => void; fit: EasyFilesFit | null }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const style = { '--ef-natural': `${picturesHeight(items.length)}px`, ...(fit ? { '--ef-fit': `${rowsBlock(fit.rows, fit.picture)}px`, '--ef-preview': `${fit.picture}px` } : {}) } as CSSProperties;
+  return <div className="ef-pictures-box" style={style}>
+    <div ref={scroller} className="ef-grid ef-pictures" role="list">
+      {items.map(item => <Tile key={item.id} item={item} src={thumbs[item.id]} multiple={multiple} ticked={ticked.has(item.id)} choose={choose} />)}
     </div>
-    {(edges.start || edges.end) && <div className="ef-bar" aria-hidden="true"><div ref={bar} className="ef-bar-thumb" /></div>}
+    <EdgeThumb scroller={scroller} />
   </div>;
+}
+
+/** Bring a focused tile's whole row into view (the pictures rest on whole rows). */
+function reveal(tile: HTMLElement) {
+  const scroller = tile.closest<HTMLElement>('.ef-pictures'); if (!scroller) return;
+  const top = tile.offsetTop - EF.gridTop, bottom = tile.offsetTop + tile.offsetHeight + EF.gridBottom;
+  if (top < scroller.scrollTop) scroller.scrollTo({ top, behavior: 'smooth' });
+  else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTo({ top: bottom - scroller.clientHeight, behavior: 'smooth' });
 }
 
 /** One panel per request: a request that arrives while the last pop-up is still leaving gets a panel of its own (its own answered state and ticks), never the old one. */
@@ -122,7 +113,17 @@ export function EasyFilesPanel({ close }: { close: () => void }) {
 }
 
 function EasyFilesBody({ offer, thumbs, close }: { offer: EasyFilesOffer; thumbs: Readonly<Record<string, string>>; close: () => void }) {
-  const answered = useRef(false), root = useRef<HTMLElement>(null), lastTile = useRef(0);
+  const answered = useRef(false), root = useRef<HTMLElement>(null), lastColumn = useRef(0);
+  // The height the pop-up was given (placed with the same rule, ui/popup.ts): its rows are laid out for it before the first frame is drawn, and again if it is ever given another.
+  const [placed, setPlaced] = useState(0);
+  useLayoutEffect(() => {
+    const host = root.current?.closest<HTMLElement>('.browser-popup'); if (!host) return;
+    const read = () => { if (host.clientHeight > 0) setPlaced(host.clientHeight); };
+    read();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => flushSync(read)) : null;
+    observer?.observe(host);
+    return () => observer?.disconnect();
+  }, []);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
   // Closing without an answer (Esc, a click elsewhere, the tab changing, the window) is a cancel: the page's input hears 'cancel', as from the system window.
   // A late answer to a pop-up that is no longer the pending one is refused by its token, so this can never act on a newer request.
@@ -139,6 +140,7 @@ function EasyFilesBody({ offer, thumbs, close }: { offer: EasyFilesOffer; thumbs
     return () => host.removeEventListener('keydown', on, true);
   }, []);
   const { multiple } = offer, pictures = picturesOf(offer.items), files = downloadsOf(offer.items).slice(0, EF.maxDownloads);
+  const fit = placed ? easyFilesFit(offer, placed) : null;
   const finish = (request: Parameters<typeof answerEasyFiles>[0]) => { if (answered.current) return; answered.current = true; void answerEasyFiles(request); close(); };
   const choose = (id: string) => {
     if (!multiple) return finish({ token: offer.token, type: 'pick', ids: [id] });
@@ -150,58 +152,48 @@ function EasyFilesBody({ offer, thumbs, close }: { offer: EasyFilesOffer; thumbs
     if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && multiple) { event.preventDefault(); event.stopPropagation(); attach(); return; }
     if (!/^(Arrow|Home$|End$)/.test(event.key)) return;
     root.current?.closest('[data-input-mode]')?.setAttribute('data-input-mode', 'keyboard');
-    const tiles = [...(root.current?.querySelectorAll<HTMLElement>('[data-ef-tile]') || [])], rows = [...(root.current?.querySelectorAll<HTMLElement>('[data-ef-row]') || [])];
+    const tiles = [...(root.current?.querySelectorAll<HTMLElement>('[data-ef-tile]') || [])], actions = [...(root.current?.querySelectorAll<HTMLButtonElement>('[data-ef-row]') || [])].filter(row => !row.disabled);
     const active = document.activeElement as HTMLElement | null, host = root.current?.closest('.browser-popup');
     if (active && active !== host && !root.current?.contains(active)) return;
-    const inRow = active ? tiles.indexOf(active) : -1, inList = active ? rows.indexOf(active) : -1, step = TILE.w + EF.tileGap;
+    const grid = gridRows([pictures.length, files.length]), at = active ? tiles.indexOf(active) : -1, inList = active ? actions.indexOf(active as HTMLButtonElement) : -1;
+    // Left and Right are what the person sees: in a right-to-left interface the next tile is on the left.
+    const rtl = Boolean(root.current) && getComputedStyle(root.current!).direction === 'rtl', forward = rtl ? 'ArrowLeft' : 'ArrowRight', back = rtl ? 'ArrowRight' : 'ArrowLeft';
     const focusTile = (index: number) => {
-      const tile = tiles[Math.max(0, Math.min(tiles.length - 1, index))]; if (!tile) return false;
-      const at = tiles.indexOf(tile); lastTile.current = at; tile.focus({ preventScroll: true });
-      // The focused tile always sits in the second slot (the first when it is the first tile, the last ones at the end): clear of both fades.
-      const strip = tile.parentElement as HTMLElement;
-      strip.scrollTo({ left: (getComputedStyle(strip).direction === 'rtl' ? -1 : 1) * Math.max(0, Math.min(strip.scrollWidth - strip.clientWidth, step * (at - 1))), behavior: 'smooth' });
-      return true;
+      const tile = tiles[index]; if (!tile) return false;
+      const row = grid.find(entry => entry.includes(index)); if (row) lastColumn.current = row.indexOf(index);
+      tile.focus({ preventScroll: true }); reveal(tile); return true;
     };
-    const focusRow = (index: number) => { const row = rows[Math.max(0, Math.min(rows.length - 1, index))]; if (!row) return false; row.focus(); return true; };
+    const focusRow = (index: number) => { const row = actions[Math.max(0, Math.min(actions.length - 1, index))]; if (!row) return false; row.focus(); return true; };
     let handled = false;
-    if (inRow >= 0) {
-      // Left and Right are what the person sees: in a right-to-left interface the next tile is on the left.
-      const next = (document.activeElement as HTMLElement | null)?.parentElement && getComputedStyle(document.activeElement!.parentElement!).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-      if (event.key === (next === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight')) handled = focusTile(inRow - 1);
-      else if (event.key === next) handled = focusTile(inRow + 1);
-      else if (event.key === 'Home') handled = focusTile(0);
-      else if (event.key === 'End') handled = focusTile(tiles.length - 1);
-      else if (event.key === 'ArrowDown') handled = focusRow(0);
-      else handled = event.key === 'ArrowUp';
+    if (at >= 0) {
+      const to = gridStep(grid, at, event.key === forward ? 'next' : event.key === back ? 'previous' : event.key === 'ArrowDown' ? 'down' : event.key === 'ArrowUp' ? 'up' : event.key === 'Home' ? 'home' : 'end');
+      handled = to === 'below' ? focusRow(0) : focusTile(to);
     } else if (inList >= 0) {
       if (event.key === 'ArrowDown') handled = focusRow(inList + 1);
-      else if (event.key === 'ArrowUp') handled = inList === 0 && tiles.length ? focusTile(lastTile.current) : focusRow(inList - 1);
+      else if (event.key === 'ArrowUp' && inList === 0 && grid.length) { const last = grid[grid.length - 1]; handled = focusTile(last[Math.min(lastColumn.current, last.length - 1)]); }
+      else if (event.key === 'ArrowUp') handled = focusRow(inList - 1);
       else handled = true;
     } else {
-      // The first key lands on the first item that is fully in view (clear of the left fade), so the row never jumps back to its start.
-      const strip = tiles[0]?.parentElement, firstClear = strip && Math.abs(strip.scrollLeft) > 0 ? Math.ceil((Math.abs(strip.scrollLeft) + 20) / step) : 0, forward = strip && getComputedStyle(strip).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
-      handled = event.key === forward || (event.key === 'ArrowDown' && tiles.length > 0) ? focusTile(firstClear) : focusRow(event.key === 'ArrowUp' || event.key === 'End' ? rows.length - 1 : 0);
+      // The first key lands on the first tile in view, so a grid scrolled by hand never jumps back to its start.
+      const view = root.current?.querySelector<HTMLElement>('.ef-pictures'), top = view && view.scrollTop > 0 ? view.getBoundingClientRect().top : null;
+      const first = top === null ? 0 : Math.max(0, tiles.findIndex(tile => tile.getBoundingClientRect().top >= top - 1));
+      handled = (event.key === forward || event.key === 'ArrowDown') && tiles.length ? focusTile(first) : focusRow(event.key === 'ArrowUp' || event.key === 'End' ? actions.length - 1 : 0);
     }
     if (handled) { event.preventDefault(); event.stopPropagation(); }
   };
   keysRef.current = keys;
   const count = ticked.size;
   return <section ref={root} className="easy-files" aria-label={t('easyfiles.title')}>
-    {pictures.length > 0 && <>
-      <div className="acira-menu-label ef-label">{t('easyfiles.pictures')}</div>
-      <PictureRow items={pictures} thumbs={thumbs} ticked={ticked} multiple={multiple} choose={choose} />
-    </>}
-    {files.length > 0 && <>
-      <div className="acira-menu-label ef-label">{t('easyfiles.downloads')}</div>
-      {files.map(item => {
-        const on = ticked.has(item.id);
-        return <button key={item.id} type="button" role={multiple ? 'checkbox' : undefined} aria-checked={multiple ? on : undefined} data-ef-row data-ef-item className="acira-menu-row acira-menu-row-identity ef-file" title={item.name} onClick={() => choose(item.id)}>
-          <Thumb item={item} src={thumbs[item.id]} kind="row" ticked={multiple ? on : undefined} />
-          <span className="ef-text"><span className="acira-menu-title" dir="auto">{item.name}</span><span className="acira-menu-sub">{sizeText(item.bytes)} · {ageText(item.at)}</span></span>
-          <span />
-        </button>;
-      })}
-    </>}
+    <div className="ef-body">
+      {pictures.length > 0 && <>
+        <div className="acira-menu-label ef-label">{t('easyfiles.pictures')}</div>
+        <Pictures items={pictures} thumbs={thumbs} multiple={multiple} ticked={ticked} choose={choose} fit={fit} />
+      </>}
+      {files.length > 0 && <>
+        <div className="acira-menu-label ef-label">{t('easyfiles.downloads')}</div>
+        <div className="ef-grid ef-downloads" role="list" style={fit ? { '--ef-preview': `${fit.download}px` } as CSSProperties : undefined}>{files.map(item => <Tile key={item.id} item={item} src={thumbs[item.id]} multiple={multiple} ticked={ticked.has(item.id)} choose={choose} />)}</div>
+      </>}
+    </div>
     {(pictures.length > 0 || files.length > 0) && <hr className="acira-menu-sep" />}
     {multiple && <button type="button" data-ef-row data-ef-item className="acira-menu-row ef-attach" disabled={count === 0} onClick={attach}><Check size={16} className="acira-menu-icon" /><span className="acira-menu-title">{count ? t('easyfiles.attachCount', { count }) : t('easyfiles.attach')}</span><span /></button>}
     <button type="button" data-ef-row data-ef-item className="acira-menu-row ef-browse" onClick={browse}><FolderOpen size={16} className="acira-menu-icon" /><span className="acira-menu-title">{t('easyfiles.browse')}</span><span /></button>

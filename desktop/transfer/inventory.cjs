@@ -14,7 +14,7 @@ const DEFAULT_ROWS = Object.freeze(['look', 'spaces', 'bookmarks', 'history', 's
 // ---------------------------------------------------------------- 9.1 Settings (src/runtime/types.ts `Settings`)
 
 /** Row "Look and layout": theme, colors, glass, site colour, scale. Run through the reducer's material normalization. */
-const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial']);
+const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'materialSplit', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial']);
 /** Row "Look and layout": window view, the sidebar (side, size, tabs layout), toolbar, menu. The Tabs layout is verticalTabs + addressInSidebar + the rail's `tabs` switch (9.1). */
 const LAYOUT_SETTINGS = Object.freeze(['windowView', 'toolbarLayout', 'seamlessEdges', 'sidebarPeek', 'verticalTabs', 'addressInSidebar', 'hideToolbar', 'sidebarWidth', 'sidebarSide', 'favoriteTabsInList', 'panelWidth', 'compactTabTitles', 'showHome', 'showTabOverview', 'showZoomIcon', 'showBookmarkStar', 'shelf', 'sidebarRail', 'bookmarksBar', 'bookmarksOnNewTabOnly', 'tabViewerDensity', 'tabSize', 'tabHoverCard', 'sidebarShortcut', 'spaces', 'sidebarReveal', 'sidebarHandleAt', 'sidebarClosed', 'screenshotButton']);
 /** Row "Look and layout": motion. */
@@ -58,7 +58,7 @@ const SAMPLE_SETTINGS = Object.freeze({
   stylePreferences: { acira: { appearance: 'dark', accentColor: '#3b82f6', browserTint: '#101827', colorPreset: 'ocean' } },
   accentColor: '#3b82f6', browserTint: '#101827', colorPreset: 'ocean', glassOpacity: 64, translucentOpacity: 64,
   surfaceColor: '#101827', sidebarColor: '#0b1220', tabColor: '#16213a', toolbarColor: '#0f172a',
-  reducedTransparency: false, systemTheme: false, interfaceScale: 100, siteColor: 'soft', websiteAppearance: 'dark', activeBorder: 'hairline', ambientMode: true, noelOn: true, noelSnow: 'window', noelHat: false, noelKeepSnowing: false,
+  reducedTransparency: false, materialSplit: true, systemTheme: false, interfaceScale: 100, siteColor: 'soft', websiteAppearance: 'dark', activeBorder: 'hairline', ambientMode: true, noelOn: true, noelSnow: 'window', noelHat: false, noelKeepSnowing: false,
   ownColours: ['#8b5cf6', '#14b8a6'], frameGradient: ['#14b8a6'], frameGlow: true, frameMaterial: 'glossy',
   windowView: 'full', toolbarLayout: 'expanded', seamlessEdges: { top: true, side: true }, sidebarPeek: { full: false, compact: true, focus: true },
   verticalTabs: true, addressInSidebar: false, hideToolbar: true, sidebarWidth: 240, sidebarSide: 'left', favoriteTabsInList: true, panelWidth: 360,
@@ -93,6 +93,7 @@ const UI_PREFS = Object.freeze([
  * A key with a per-profile suffix (`acira-live-prs-seen:<profile>`) is listed without the colon; the guard compares names without a trailing ':'.
  */
 const NEVER_UI_KEYS = Object.freeze({
+  'acira-other-tabs-viewer': 'round 4 (S2): whether the tab viewer shows the tabs open on the person\'s other computers: this computer\'s own choice, on unless switched off (Settings > Account)',
   'acira-noel-offer': 'the season the Noël offer was answered in (14.3): this computer\'s own answer; another computer may ask once itself',
   'acira-edit-favorite': 'not stored: the window event the Favorites menu sends to open the editor (E10)',
   'acira-own-turn': 'whose turn it is in the round of the person\'s own New Tab pictures (14.1): a counter of this computer; the next computer starts its own round',
@@ -136,9 +137,13 @@ const NEVER_STORES = Object.freeze({
   'current.json': 'filter cache', 'previous.json': 'filter cache', 'resources.json': 'filter cache', 'resources-cache.json': 'filter cache', 'query-filter.json': 'filter cache', 'debounce.json': 'filter cache', 'safe-browsing.json': 'protection data', 'threat-lists.json': 'protection data', 'site-allowlist.json': 'protection data', 'meta.json': 'protection data bookkeeping',
   'extension-compat.json': 'extension internals', 'rules.json': 'extension rules (DNR)', 'manifest.json': 'not a store (extension and web app manifests)', 'messages.json': 'not a store (extension locale files)', 'native-manifest.json': 'Tor engine files',
   'bridges.json': 'Tor bridges are private by design',
+  '.account.json': 'the account: its sign-in file (a refresh token and the data key, locked by this computer\'s own protection) never moves; the account itself is how a profile reaches another computer (desktop/account/account-store.cjs)',
+  'sync.json': 'sync: this computer\'s own state for the profile (its id, switches, versions seen) and its base-<section>.json copies; they belong to this computer and are rebuilt by the first sync (desktop/sync/sync-service.cjs)',
+  'endpoints.json': 'the saved copy of the signed address list (browser-services/endpoints.cjs): this install\'s own cache, fetched again by every computer',
   'video.json': '14.4 live wallpaper: the profile\'s own video (desktop/workspace-video.cjs) is up to 200 MB and stays on this computer; the receiving profile keeps its picture',
   'applied-places.json': 'the app icon: which shortcut or launcher picture of THIS computer was changed, and what it said before', 'setting.json': 'the app icon switch of this computer (the icon belongs to the app, not to a profile)', 'state.json': 'the app icon: the daily file, its tag and the picture applied on THIS computer',
   '.key.json': 'the contributor key file: it never moves as a file (the OS-protected copy cannot be read on another computer); the key moves as `payload.identity`, only by code or in a password-locked file, through the module that owns it (identity.cjs)', '.state.json': 'the contributor state file: never as a file; the rank and marks the person has earned and the welcome flag move as `payload.identity.recognition` and `.welcome` (identity.cjs)', 'billboard.json': 'billboard notices: the cache and read state of this installation', 'billboard-feed.json': 'billboard notices: the cache of this installation', 'billboard-state.json': 'billboard notices: read state of this installation', 'install.json': 'the install date of this installation', 'usage-mark.json': 'the usage count first-message mark of this installation (B9: one install is counted once)', '.insider.json': 'the Insider pass of this installation (tied to its contributor key) and the welcome state',
+  'upload-folders.json': 'paths on this computer: the folder last uploaded from, per website (desktop/upload-folders.cjs)',
   'data.json': 'the v1 export file name', 'acira-export.json': 'export file name', 'acira-web-app.json': 'web app marker', 'StorableSidebar.json': 'Arc import source file', 'favicons.sqlite': 'Firefox import source file', 'places.sqlite': 'Firefox import source file'
 });
 /**
