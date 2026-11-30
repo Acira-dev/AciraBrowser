@@ -9,12 +9,14 @@ import { t } from '../../i18n';
 
 /** The sidebar's width in the miniature, out of the 160px window it draws: Narrow, Standard and Wide in the same proportion as 168, 240 and 312 (stretched a little so the
  * three read apart at card size). */
-const MINI_WIDTH: Record<ShelfSize, number> = { rail: 14, narrow: 40, standard: 52, wide: 66 };
+const MINI_WIDTH: Record<ShelfSize, number> = { narrow: 40, standard: 52, wide: 66 };
+/** The Mini sidebar's column in the miniature (the "When the sidebar is closed" card). */
+const MINI_COLUMN = 14;
 
 /** A miniature in the drawing language of the Tabs cards (same wall, frame, sheet, page and ink classes, so it takes the live theme): the sidebar with two rows of
  * Favorites tiles, 2, 3 or 4 across, and a few tab bars under them. It is drawn as the sidebar layout, so it mirrors with the sidebar on the right (sidebar-right.css). */
 function SizeMini({ size }: { size: ShelfSize }) {
-  return size === 'rail' ? <RailMini /> : <OpenMini size={size} />;
+  return <OpenMini size={size} />;
 }
 function OpenMini({ size }: { size: SidebarSize }) {
   const id = useId().replace(/:/g, ''), sidebar = MINI_WIDTH[size], across = FAVORITES_ACROSS[size], left = 20, pad = 5, gap = 2.5;
@@ -45,10 +47,9 @@ function OpenMini({ size }: { size: SidebarSize }) {
   </svg>;
 }
 
-/** The rail (Beta 14, Top + sidebar's smallest size): a column of dots, one per section, and the page beside it. Beta 14 draws it again for "When the sidebar is closed"
- * (SidebarClosedRow.tsx): Mini is this rail, Hidden is the same window with no column (`column={false}`: the page takes the whole frame, with the margin it has on its other sides). */
+/** The Mini sidebar's card for "When the sidebar is closed" (SidebarClosedRow.tsx; Beta 14): a column of dots and the page beside it. (It was also Top + sidebar's "Rail" size until 14.7.) Mini is this column, Hidden is the same window with no column (`column={false}`: the page takes the whole frame, with the margin it has on its other sides). */
 export function RailMini({ column = true }: { column?: boolean }) {
-  const id = useId().replace(/:/g, ''), pageX = column ? 20 + MINI_WIDTH.rail : 24;
+  const id = useId().replace(/:/g, ''), pageX = column ? 20 + MINI_COLUMN : 24;
   return <svg className="cc-svg" data-mini-layout="sidebar" viewBox="0 0 200 125" focusable="false" preserveAspectRatio="xMidYMid slice">
     <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#000" stopOpacity=".08" /></linearGradient></defs>
     <rect width="200" height="125" className="cc-wall" />
@@ -73,12 +74,12 @@ export function RailMini({ column = true }: { column?: boolean }) {
 }
 
 /** Settings › Tabs › Sidebar › Sidebar size (item 32): Narrow, Standard or Wide as pictures, in the place the read-only Width row held. The same three sizes are one
- * right-click away on the sidebar's edge (components/sidebar/SizeMenu.tsx), and dragging the edge settles on the nearest one. In Top + sidebar there is a fourth, the rail. */
+ * right-click away on the sidebar's edge (components/sidebar/SizeMenu.tsx), and dragging the edge settles on the nearest one. The same three in every layout (14.7: Top + sidebar's fourth size, the rail, is gone; its narrow state is Mini, as everywhere). */
 export function SidebarSizeRow({ state, dispatch }: { state: BrowserSnapshot; dispatch: (action: BrowserAction) => void }) {
   const shelf = shelfOn(state.settings);
   return <SettingRow id="sidebar-size" title={t('sidebar.sizeTitle')} detail={t('sidebar.sizeDetail')} stacked>
     <ChoiceCards<ShelfSize> label={t('sidebar.sizeTitle')} value={shelf ? shelfSizeOf(state.settings) : sizeOf(state.settings.sidebarWidth)} columns={4}
-      onChange={(size) => dispatch({ type: 'settings.update', patch: size === 'rail' ? shelfSizePatch(size) : shelf ? shelfSizePatch(size) : { sidebarWidth: SIDEBAR_SIZES[size] } })}
-      options={(shelf ? SHELF_SIZE_ORDER : SIDEBAR_SIZE_ORDER).map((size) => ({ value: size, label: t(size === 'rail' ? 'sidebar.sizeRail' : SIZE_NAME_ID[size]), art: <SizeMini size={size} /> }))} />
+      onChange={(size) => dispatch({ type: 'settings.update', patch: shelf ? shelfSizePatch(size) : { sidebarWidth: SIDEBAR_SIZES[size] } })}
+      options={(shelf ? SHELF_SIZE_ORDER : SIDEBAR_SIZE_ORDER).map((size) => ({ value: size, label: t(SIZE_NAME_ID[size]), art: <SizeMini size={size} /> }))} />
   </SettingRow>;
 }

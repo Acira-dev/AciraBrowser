@@ -197,7 +197,7 @@ test('main wires it to every website page: tabs, link previews, the hint, and Ac
   assert.match(main, /if\(tab\.contentKind==='web'\)siteAppearance\.attach\(wc,tab\)/, 'tab pages');
   assert.match(main, /pageCreated:\(wc,source\)=>\{ensureLimits\(wc\);zoomGlide\.watch\(wc\);siteAppearance\.attach\(wc,source\);\}/, 'a link preview is told the same colours as a tab (and gets its zoom limits before it holds a session, and its navigations followed by the zoom glide)');
   assert.match(peek, /pageCreated\(wc,source\)/);
-  assert.match(main, /nativeTheme\.on\('updated',\(\)=>siteAppearance\.refreshAll\(\{force:true\}\)\)/, 'Dark while Acira turns dark needs no session any more, and the reverse; a page that holds one is told again (Chromium pushed its preferences)');
+  assert.match(main, /windowListeners\.on\(nativeTheme,'updated',\(\)=>siteAppearance\.refreshAll\(\{force:true\}\)\)/, 'Dark while Acira turns dark needs no session any more, and the reverse; a page that holds one is told again (Chromium pushed its preferences)');
   assert.match(main, /Object\.hasOwn\(action\.patch,'websiteAppearance'\)\)setTimeout\(\(\)=>siteAppearance\.refreshAll\(\),0\)/, 'the setting is applied to open tabs at once');
 });
 

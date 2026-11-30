@@ -14,6 +14,7 @@ import { MEDIA_REF, openBookmarkMenu } from '../../ui/bookmarkMenu';
 import { animateSpring, motionSpeed } from '../../ui/sharedMotion';
 import { shortcutFor, useShortcutKeys } from '../../ui/shortcutKeys';
 import { useAura } from '../../ui/useAura';
+import { stepTheLine } from '../../ui/nowPlayingLine';
 import { useMediaInfo } from '../../ui/useMediaInfo';
 import { noteUse } from '../../features/metrics/noteUse';
 import { SoundToggle } from '../SoundToggle';
@@ -83,11 +84,6 @@ function flightFor(card: HTMLElement, open: boolean, flight: Flight | null): Fli
 interface CardProps { tab: TabSession; main: boolean; full: boolean; onOpen: () => void; onFold: () => void; onGo: () => void; active: boolean; dispatch: (action: BrowserAction) => void; reduced: boolean }
 const sendMedia = (tabId: string, command: Record<string, unknown>) => runtime.browserCommand({ type: 'media', tabId, ...command } as Parameters<typeof runtime.browserCommand>[0]).catch(() => undefined);
 
-/** Beta 14.1 (battery): the cards whose light is on for the visible tab (open and playing, the active tab's card). While there is one the root wears
- * `data-np-light` and the sidebar's edge light never rests for want of input (ui/edgeBreath.ts): someone watching or listening is not idle. */
-const lightOn = new Set<string>();
-const publishLight = () => { if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-np-light', lightOn.size > 0); };
-
 export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, dispatch, reduced }: CardProps) {
   useShortcutKeys();
   const card = useRef<HTMLDivElement>(null), wrap = useRef<HTMLDivElement>(null), flight = useRef<Flight | null>(null), shown = useRef(full);
@@ -110,7 +106,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
     else last.current = { ...before, shown: nowShown };
   }, [key]);// eslint-disable-line react-hooks/exhaustive-deps
 
-  // A long title runs as a marquee while the card is open and playing; it fades over its last 18 px, never cut.
+  // A long title runs as a marquee (twice, then it rests at its start) while the card is open and playing; it fades over its last 18 px, never cut.
   useLayoutEffect(() => {
     const el = card.current?.querySelector<HTMLElement>('.np-text:not(.np-out) .np-title'), run = el?.firstElementChild as HTMLElement | null; if (!el || !run) return;
     // A long title's box starts 12px left of the text column (its blank fade padding, now-playing.css): the room is the column's.
@@ -127,7 +123,6 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   // 14.5 (battery): while the window is not the active one the glow holds its frame and the dots rest (nobody is looking at them; the title's marquee pauses in now-playing.css)
   const inactive = useWindowInactive(), calm = reduced || inactive;
   useAura(wrap, auraColors, full, playing, calm);
-  useLayoutEffect(() => { if (!(active && playing && full)) return undefined; lightOn.add(tab.id); publishLight(); return () => { lightOn.delete(tab.id); publishLight(); }; }, [active, playing, full, tab.id]);
 
   // ── Open and fold (the card's `data-full` is owned here, never by render, so a folding card keeps its layout until it lands) ──
   useLayoutEffect(() => { card.current?.toggleAttribute('data-full', full); }, []);// eslint-disable-line react-hooks/exhaustive-deps
@@ -213,6 +208,8 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   // The bar glides to where the position will be at the next answer, so a second's step is a line, not a tick.
   const ahead = scrub !== null || settled || !info ? position : positionNow(info, answeredAt, answeredAt + 1000);
   const barRatio = duration ? Math.min(1, Math.max(0, ahead / duration)) : 0;
+  // 14.7 (battery): the glide to it is drawn when it has moved a quarter of a device pixel, not at every refresh (ui/nowPlayingLine.ts).
+  useLayoutEffect(() => { if (full && seekRail.current) stepTheLine(seekRail.current, barRatio); }, [barRatio, full]);
   const seekFrom = (x: number) => { const r = seekRail.current?.getBoundingClientRect(); if (r && duration) setScrub(seekAt(x, r, duration)); };
   const seekEnd = () => {
     if (scrub === null) return;
@@ -247,7 +244,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   const go = () => onGo();
   const seekValue = t('nowplaying.seekValue', { elapsed: clock(position), total: clock(duration) });
 
-  return <div ref={wrap} className="np-wrap" data-open={full || undefined} data-main={main || undefined} style={style} data-playing={playing || undefined} data-live={live || undefined} data-noart={!art || undefined} data-media-tab={tab.id}>
+  return <div ref={wrap} className="np-wrap" data-glow-beat="" data-open={full || undefined} data-main={main || undefined} style={style} data-playing={playing || undefined} data-live={live || undefined} data-noart={!art || undefined} data-media-tab={tab.id}>
     <div ref={card} className="np-card" onContextMenu={event => { event.preventDefault(); event.stopPropagation(); openBookmarkMenu(MEDIA_REF, { x: event.clientX, y: event.clientY, width: 2, height: 2 }); }} data-current={active || undefined} data-vol={panel.open || undefined} data-hover={hover || undefined} data-long={long || undefined} data-swap={old ? '' : undefined}
       onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
       onPointerDown={event => { if (panel.open && !(event.target as Element).closest('.np-ctrl')) step({ type: 'leave' }); }}
@@ -274,7 +271,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
         <button type="button" className="np-text-wrap" data-sb-focus aria-expanded={full} aria-label={`${full ? t('nowplaying.fold') : t('nowplaying.open')}: ${text.title}`} onClick={() => (full ? onFold() : onOpen())}>
           {old && <span className="np-text np-out" aria-hidden="true"><span className="np-title"><span className="np-title-run">{old.title}</span></span><span className="np-artist"><span className="np-artist-name">{old.artist}</span></span></span>}
           <span key={key ?? 'first'} className="np-text np-in">
-            <span className="np-title" dir="auto"><span className="np-title-run">{text.title}</span>{long && <span className="np-title-run" aria-hidden="true">{text.title}</span>}</span>
+            <span className="np-title" dir="auto"><span key={`run ${text.title}`} className="np-title-run">{text.title}</span>{long && <span key={`echo ${text.title}`} className="np-title-run" aria-hidden="true">{text.title}</span>}</span>
             <span className="np-artist" dir="auto"><span className="np-artist-name">{text.artist}</span></span>
           </span>
         </button>

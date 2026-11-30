@@ -66,7 +66,7 @@ if(process.platform==='win32'||process.platform==='linux'||(process.argv||[]).in
    if(!sideways&&at-recent>300)return;
    if(sideways)recent=at;
    const zoom=zoomOf();
-   ipcRenderer.send('acira:swipe-wheel-ui',{t:performance.timeOrigin+event.timeStamp,dx:dx*zoom,dy:dy*zoom,x:event.clientX*zoom,y:event.clientY*zoom,mods:Boolean(event.shiftKey||event.ctrlKey||event.altKey||event.metaKey),mode:event.deltaMode});
+   ipcRenderer.send('acira:swipe-wheel-ui',{t:performance.timeOrigin+event.timeStamp,dx:dx*zoom,dy:dy*zoom,x:event.clientX*zoom,y:event.clientY*zoom,mods:Boolean(event.shiftKey||event.ctrlKey||event.altKey||event.metaKey),mode:event.deltaMode,wheelDeltaX:event.wheelDeltaX,zoom});
   }catch{}
  };
  // Attached only while main says the swipe is wanted (the setting is on, or a recording was asked for).

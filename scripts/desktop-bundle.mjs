@@ -12,6 +12,9 @@ export const EXTERNAL = ['electron', 'electron-chrome-extensions'];
 
 /** A worker-thread script the bundle starts by path: built as a second bundle beside main.cjs (bundleDesktop), so it is not in PATH_LOADED. */
 export const WORKER_ENTRY = 'desktop/browser-services/filter-engine-worker.cjs';
+/** 14.7: the profile database's whole-file work (the start-up check, the daily copy) runs on this worker thread (desktop/database-jobs.cjs); like the filter engine's
+ *  worker it is its own small bundle beside main.cjs, with database.cjs inlined. */
+export const DATABASE_WORKER_ENTRY = 'desktop/database-worker.cjs';
 
 /** R4-37: Acira no longer registers Ghostery's cosmetic preload (content-filter-preload.cjs feeds the engine), so the release does not ship
  *  @ghostery/adblocker-electron-preload. The blocker library still resolves that package's path when it loads (preload_path.js, used only by its
@@ -90,7 +93,9 @@ export const DATA_LOADED = [
   'desktop/browser-services/tor-engine/win-x64/pluggable_transports', // bridge clients: resources/tor/pluggable_transports in the app; development fallback
   'scripts/fetch-tor.mjs', // development builds only (tor-engine.cjs repairDevEngine); installed apps ship tor.exe instead
   'desktop/browser-services/filter-engine-worker.cjs', // built by bundleDesktop beside main.cjs (WORKER_ENTRY): the filter engine's compile thread
+  'desktop/database-worker.cjs', // built by bundleDesktop beside main.cjs (DATABASE_WORKER_ENTRY): the database's start-up check and daily copy, off the main thread
   'desktop/main.cjs', // the bundle itself; web-apps.cjs names it only in development launch arguments
+  'package.json', // the app's own, written by each release build (electron-builder: packed with its metadata); build-identity.cjs reads it beside the running app
 ];
 
 /**
@@ -137,14 +142,40 @@ export function workingTreeSource(root) {
 /** Memory: the catalogs of the twelve other languages are 5.9 MB of text in the bundle, kept by V8 for as long as the process lives although a person uses at most one
  *  (src/i18n/main.ts builds a catalog the first time its language is in use). Here each is stored brotli-compressed (about 1 MB together) and unpacked at that moment:
  *  the same object comes out (tests/release-desktop-bundle.test.mjs). English stays plain: it is built at start and is the fallback. */
+/** The expression that gives a JSON text back from its brotli-compressed form. */
+function unpack(json) {
+  const packed = zlib.brotliCompressSync(Buffer.from(json, 'utf8'), {params: {[zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: json.length}});
+  return `JSON.parse(require('node:zlib').brotliDecompressSync(Buffer.from(${JSON.stringify(packed.toString('base64'))}, 'base64')).toString('utf8'))`;
+}
 export const PACKED_CATALOG = /[\\/]src[\\/]i18n[\\/](?:es|fr|de|pt-BR|it|ja|zh-CN|ar|tr|ru|ko|hi)\.json$/;
 export function packedCatalogs() {
   return {name: 'packed-catalogs', setup(build) {
     build.onLoad({filter: PACKED_CATALOG}, async args => {
       const json = JSON.stringify(JSON.parse(await fs.readFile(args.path, 'utf8')));
-      const packed = zlib.brotliCompressSync(Buffer.from(json, 'utf8'), {params: {[zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_LGWIN]: 24, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: json.length}});
-      return {contents: `module.exports = JSON.parse(require('node:zlib').brotliDecompressSync(Buffer.from(${JSON.stringify(packed.toString('base64'))}, 'base64')).toString('utf8'));`, loader: 'js'};
+      return {contents: `module.exports = ${unpack(json)};`, loader: 'js'};
     });
+  }};
+}
+
+/** 14.7 (RAM): the cookie-banner rules (DuckDuckGo's compact-rules.json, about 480 KB) were an object written out in the bundle: that much text kept for the life of
+ *  main, and its parsed form kept as well. In the built app the module is a FUNCTION that unpacks a fresh copy from about 100 KB of brotli; autoconsent-rules.cjs keeps
+ *  the few rules every page needs, the others as bytes (autoconsent-prefilter.cjs packRules), and lets the copy go. The rules are the same, value for value. */
+export const PACKED_RULES = /[\\/]@duckduckgo[\\/]autoconsent[\\/]rules[\\/]compact-rules\.json$/;
+export function packedRules() {
+  return {name: 'packed-rules', setup(build) {
+    build.onLoad({filter: PACKED_RULES}, async args => {
+      const json = JSON.stringify(JSON.parse(await fs.readFile(args.path, 'utf8')));
+      return {contents: `module.exports = () => ${unpack(json)};`, loader: 'js'};
+    });
+  }};
+}
+
+/** 14.7 (RAM): ONE public-suffix library in main. Acira asks tldts; the blocker library asks tldts-experimental, a second copy of the suffix list in another form
+ *  (about 130 KB of text and its tables). In the bundle the blocker's import goes to tldts, the exact one (the same functions; asked about every host in the shipped
+ *  filter lists the two give the same answers). Acira's own code is unchanged: password and passkey origin checks keep the exact library. */
+export function oneSuffixList() {
+  return {name: 'one-suffix-list', setup(build) {
+    build.onResolve({filter: /^tldts-experimental$/}, args => build.resolve('tldts', {kind: args.kind, importer: args.importer, resolveDir: args.resolveDir}));
   }};
 }
 
@@ -185,27 +216,29 @@ export function checkBundledPackages(inputs, files) {
  *  into each module's definition). scripts/check-bundled-ext-api.mjs runs this on a packaged app. */
 export function checkBundledText(text, files) {
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const has = file => new RegExp(`^// .*${escape(EXT_API_DIR + '/' + file)}$`, 'm').test(text);
+  // The module's definition, which survives white-space minification (comments do not): var require_x=__commonJS({"<path>"(exports,module){...}});
+  const defined = file => new RegExp(`var\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*__commonJS\\s*\\(\\s*\\{\\s*"(?:[^"\\n]*[/:])?${escape(EXT_API_DIR + '/' + file)}"`).exec(text);
+  const has = file => !!defined(file);
   if (!files.length) throw new Error(`No extension API packages found in ${EXT_API_DIR}.`);
   const missing = files.filter(file => !has(file));
   if (!has('_packages.cjs')) missing.unshift('_packages.cjs');
   if (missing.length) throw new Error(`The packaged main.cjs is missing ${missing.length} of ${files.length + 1} extension API package files (${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ', ...' : ''}).`);
   // Bindings: inside the bundled _packages.cjs, "<file>": require_x() where require_x was bundled from ext-api/<file>.
-  const header = new RegExp(`^// .*${escape(EXT_API_DIR + '/_packages.cjs')}$`, 'm').exec(text), after = text.slice(header.index + header[0].length), next = after.search(/^\/\/ \S/m), region = next < 0 ? after : after.slice(0, next);
+  const header = defined('_packages.cjs'), after = text.slice(header.index + header[0].length), next = after.search(/__commonJS\s*\(|__esm\s*\(/), region = next < 0 ? after : after.slice(0, next);
   const wrong = [];
   for (const file of files) {
-    const call = new RegExp(`"${escape(file)}":\\s*([A-Za-z_$][\\w$]*)\\(\\)`).exec(region);
+    const call = new RegExp(`"${escape(file)}"\\s*:\\s*([A-Za-z_$][\\w$]*)\\s*\\(\\s*\\)`).exec(region);
     if (!call) { wrong.push(`${file} (the package map does not call a bundled module for it)`); continue; }
-    const definition = new RegExp(`var ${escape(call[1])} = __commonJS\\(\\{\\s*"([^"]+)"`).exec(text);
+    const definition = new RegExp(`var\\s+${escape(call[1])}\\s*=\\s*__commonJS\\s*\\(\\s*\\{\\s*"([^"]+)"`).exec(text);
     if (!definition || !(definition[1] === `${EXT_API_DIR}/${file}` || definition[1].endsWith(`/${EXT_API_DIR}/${file}`))) wrong.push(`${file} (bound to ${definition ? definition[1] : call[1]})`);
   }
   if (wrong.length) throw new Error(`${wrong.length} extension API package file(s) are bound to the wrong module in the packaged main.cjs: ${wrong.slice(0, 6).join('; ')}${wrong.length > 6 ? '; ...' : ''}.`);
 }
 
-/** True when this main.cjs is a bundle: esbuild's module helper, or the source-path comment it writes above every module, is in it. The Linux app ships desktop/main.cjs as written
+/** True when this main.cjs is a bundle: esbuild's module helper (minified or not), or the source-path comment it writes above every module, is in it. The Linux app ships desktop/main.cjs as written
  *  (an unbundled tree: its package files are files in the app.asar), and has neither. */
 export function isBundledMain(text) {
-  return /^var __commonJS = /m.test(text) || /^\/\/ .*desktop\/[^\s]*\.cjs$/m.test(text);
+  return /(?:^|;)\s*var\s+__commonJS\s*=/m.test(text) || /^\/\/ .*desktop\/[^\s]*\.cjs$/m.test(text);
 }
 
 /** The same guarantee for an UNBUNDLED app (Linux): throws unless every package file and the list that loads them are there as files. `paths` are the paths the app holds, written like the
@@ -220,11 +253,18 @@ export function checkUnbundledTree(paths, files) {
   if (missing.length) throw new Error(`The unbundled app is missing ${missing.length} of ${files.length + 1} extension API package files (${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ', ...' : ''}).`);
 }
 
+/** 14.7 (RAM): V8 keeps the bundle's whole text for as long as the main process lives, so the shipped main.cjs carries no white space or comments (about 2.2 MB less).
+ *  ONLY white space. Identifiers and syntax are NOT minified: main turns functions into text for pages and worker threads (`${fn.toString()}`), and some of those
+ *  texts call each other by name (threat-lists.cjs, page-risk.cjs), so a renamed function would break them, in built apps only. No lineLimit: esbuild keeps it by
+ *  splitting long strings over lines, and a check that searches main.cjs for a string could then miss it. A crash stack's line and column still name one place in
+ *  the source map (scripts/symbolicate-stack.mjs). tests/release-desktop-bundle.test.mjs proves the minified bundle is the same program. */
+export const MAIN_MINIFY = Object.freeze({minifyWhitespace: true});
+
 /** Builds output/desktop/main.cjs; the source map goes to output/sourcemaps/ (outside the product, kept with the release for crash stacks). */
-export async function bundleDesktop({root, output, plugins, packageFiles}) {
+export async function bundleDesktop({root, output, plugins, packageFiles, minify = MAIN_MINIFY}) {
   const result = await esbuild({
-    absWorkingDir: root, entryPoints: [path.join(root, 'desktop/main.cjs')], outfile: path.join(output, 'desktop/main.cjs'),
-    bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, sourcemap: 'external', sourcesContent: true, metafile: true, logLevel: 'silent', plugins: [ghosteryPreloadPathStub(), packedCatalogs(), ...(plugins || [])],
+    ...minify, absWorkingDir: root, entryPoints: [path.join(root, 'desktop/main.cjs')], outfile: path.join(output, 'desktop/main.cjs'),
+    bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, sourcemap: 'external', sourcesContent: true, metafile: true, logLevel: 'silent', plugins: [ghosteryPreloadPathStub(), packedCatalogs(), packedRules(), oneSuffixList(), ...(plugins || [])],
   });
   // The extension API packages must be in the bundle (the committed-source builds pass the files of the tree they build; otherwise the working tree's folder is read).
   checkBundledPackages(result.metafile.inputs, packageFiles ?? extApiPackageFiles((await fs.readdir(path.join(root, EXT_API_DIR)).catch(() => [])).map(name => `${EXT_API_DIR}/${name}`)));
@@ -232,9 +272,12 @@ export async function bundleDesktop({root, output, plugins, packageFiles}) {
   const mainFile = path.join(output, 'desktop/main.cjs');
   await fs.writeFile(mainFile, oneByteSource(await fs.readFile(mainFile, 'utf8')));
   // The filter engine is compiled on a worker thread (desktop/browser-services/filter-updates.cjs); the worker is its own small bundle so it finds the engine library without node_modules.
-  await esbuild({absWorkingDir: root, entryPoints: [path.join(root, WORKER_ENTRY)], outfile: path.join(output, WORKER_ENTRY), bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, logLevel: 'silent'});
-  const workerFile = path.join(output, WORKER_ENTRY);
-  await fs.writeFile(workerFile, oneByteSource(await fs.readFile(workerFile, 'utf8')));
+  // 14.7: the database worker (desktop/database-jobs.cjs) the same way.
+  for (const entry of [WORKER_ENTRY, DATABASE_WORKER_ENTRY]) {
+    await esbuild({absWorkingDir: root, entryPoints: [path.join(root, entry)], outfile: path.join(output, entry), bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, logLevel: 'silent', plugins: [oneSuffixList()]});
+    const workerFile = path.join(output, entry);
+    await fs.writeFile(workerFile, oneByteSource(await fs.readFile(workerFile, 'utf8')));
+  }
   await fs.mkdir(path.join(output, 'sourcemaps'), {recursive: true});
   await fs.rename(path.join(output, 'desktop/main.cjs.map'), path.join(output, 'sourcemaps/main.cjs.map'));
   return result;

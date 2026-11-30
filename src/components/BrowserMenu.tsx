@@ -9,7 +9,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import { Activity,ChevronLeft,Code2,FocusRow,Monitor,PanelLeft,SeamlessRow,Link2,MessageSquare,Printer,Trash2,MoreHorizontal,ChevronRight,Columns2,Command,Download,History,Layers3,LayoutGrid,PanelTop,Plus,PrivateWindow,Search,Settings2,Sparkles,SparklesOff,Star,Undo2,Zap } from './AppIcons';
 import { ExtensionsIcon } from './ToolbarIcon';
 import { TorCircuitGlyph, TorGlyph } from '../features/tor/TorChip';
-import { copyText } from '../ui/pageActions';
+import { copyPageLink } from '../ui/linkShare';
 import { screenshotMenuCommand } from '../ui/screenshotKinds';
 import { isWebsite } from '../runtime/newTabPage';
 import type { BrowserAction,BrowserSnapshot,TabSession } from '../runtime/types';
@@ -223,7 +223,7 @@ export function menuTools(tab:TabSession,close:()=>void,dispatch:(action:Browser
     screenshot:{label:t("shortcutCmd.screenshot"),Icon:Monitor,action:()=>{void runtime.browserCommand(screenshotMenuCommand(tab.id));close();},hint:'Ctrl Shift 7'},
     // Beta 14: Zap element starts picking a part of this page to remove for good; only a website has parts. The key is the registry's, so a changed one shows here.
     zap:{label:t('zap.menu'),Icon:Zap,action:()=>{void dispatch({type:'zap.start'});close();},hint:zapKey&&'Ctrl Alt Z',shown:zapKey,disabled:!isWebsite(tab)||!!tab.error},
-    copyAddress:{label:t("browsermenu.copyPageAddress"),Icon:Link2,hint:'Ctrl Shift C',disabled:!page,action:()=>{void copyText(tab.url).then(()=>dispatch({type:'toast',text:t("browsermenu.linkCopied")}),()=>dispatch({type:'toast',text:t("browsermenu.couldNotCopyTheLink"),tone:'error'}));close();}},
+    copyAddress:{label:t("browsermenu.copyPageAddress"),Icon:Link2,hint:'Ctrl Shift C',disabled:!page,action:()=>{void copyPageLink(tab).then(()=>dispatch({type:'toast',text:t("browsermenu.linkCopied")}),()=>dispatch({type:'toast',text:t("browsermenu.couldNotCopyTheLink"),tone:'error'}));close();}},
     devtools:{label:t("browsermenu.developerTools"),Icon:Code2,action:run('devtools'),hint:'F12',disabled:!page},
     clearData:{label:t("browsermenu.clearBrowsingData"),Icon:Trash2,action:run('clear-data'),hint:'Ctrl Shift Delete'},
   };

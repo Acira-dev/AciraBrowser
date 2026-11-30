@@ -1,0 +1,44 @@
+/* Linux's window buttons, drawn by Acira (components/WindowCaption.tsx). They take the place Windows' caption overlay takes: the window's top right, --caption-width wide (138 px: three
+   46 px buttons, which every row keeps on every platform but the Mac) and the caption's height (--caption-h, the row the interface tells main the caption sits in). No box of their own:
+   the row's colour shows through, the glyphs are the caption's ink (--caption-fg, ui/windowCaption.ts windowCaptionColors), the hover is that ink, faint, and Close's is Windows' red.
+   Above everything the interface draws, as the native overlay is (setup included); nothing while App.tsx says the caption is not in the row, nor in full screen. */
+.window-caption{position:fixed;top:0;right:0;z-index:2147483000;display:none;height:var(--caption-h,40px);color:var(--caption-fg,var(--frame-text,currentColor));-webkit-app-region:no-drag}
+:root[data-caption-shown] .window-caption,.window-caption[data-setup]{display:flex}
+:root[data-window-fullscreen] .window-caption{display:none}
+.window-caption[data-setup]{--caption-h:40px;color:#ededef}
+/* Over a light setup the glyphs take the ink Skip setup shows there: the light stage's --fr-text (onboarding.css `.fr-stage[data-tone="light"]`; Skip setup inherits it through
+   `.fr-stage button{color:inherit}`), read from the same mark Skip setup follows: the stage's data-tone, inside the setup dialog this caption is rendered after (App.tsx).
+   The dark setup keeps #ededef, the dark stage's --fr-text. */
+.setup-dialog:has(.fr-stage[data-tone="light"]) ~ .window-caption[data-setup]{color:#111113}
+.wc-button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:46px;height:100%;color:inherit;-webkit-app-region:no-drag;cursor:default}
+.wc-glyph{width:10px;height:10px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1px;shape-rendering:crispEdges;vector-effect:non-scaling-stroke}
+.wc-close .wc-glyph{shape-rendering:geometricPrecision}
+.wc-button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.wc-button:active{background:color-mix(in srgb,currentColor 18%,transparent)}
+.wc-close:hover,.wc-close:active{background:#c42b1c;color:#fff}
+.wc-close:active{background:color-mix(in srgb,#c42b1c 86%,#000)}
+.wc-button:focus-visible{outline:2px solid var(--accent,currentColor);outline-offset:-3px}
+/* An inactive window's glyphs are fainter, as Windows' own (ui/windowActive.ts). */
+:root[data-window-active=false] .window-caption:not(:hover) .wc-glyph{opacity:.5}
+/* Wayland (14.7): a bar that floats over the page never drags the window. Main knows the pointer there only from the views' own events, and over a drag row of this frameless window
+   the engine sends none and says the pointer left: Seamless's and Hide the toolbar's top bar, and a pulled-out sidebar, went away as soon as the pointer travelled along them (14.6's
+   rows did nothing, under the system's frame). Docked rows drag as everywhere. tests/linux-titlebar.test.ts fails if a drag rule appears that this does not reach. */
+:root[data-pointer-from-events] .browser-shell[data-seamless],
+:root[data-pointer-from-events] .browser-shell[data-seamless]::before,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .acira-persistent-toolbar,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .acira-tab-row,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .acira-focus-row,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .titlebar-drag,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .tab-strip-container,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .tab-strip-drag,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .tab-strip-viewport,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .tabs-strip,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .acira-compact-drag,
+:root[data-pointer-from-events] .browser-shell[data-seamless] .acira-persistent-toolbar::before,
+:root[data-pointer-from-events] .acira-sidebar.is-peek,
+:root[data-pointer-from-events] .acira-sidebar.is-peek::before,
+:root[data-pointer-from-events] .acira-sidebar.is-peek .ed-rail-brand,
+:root[data-pointer-from-events] .acira-sidebar.is-peek .sb-apps-region,
+:root[data-pointer-from-events] .acira-sidebar.is-peek .sb-caption,
+:root[data-pointer-from-events] .acira-sidebar.is-peek .sb-top-space,
+:root[data-pointer-from-events] .acira-sidebar.is-peek .sb-foot{-webkit-app-region:no-drag!important}

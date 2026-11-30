@@ -15,11 +15,11 @@
  *    - a quit or a window close lets go first (`release`), so the question the close guard asks is never behind a hidden interface. */
 const HOLD_MS=8000;   // Alt counts as held for this long after its key went down (a lost key-up must not flip every request for good)
 const WATCH_MS=1000,WATCH_MISSES=2;
-function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFloating,placeBounds,focus,screenSize,fillsWindow=()=>false,onFill=()=>{},now=Date.now,every=setInterval,stopEvery=clearInterval}){
+function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFloating,placeBounds,focus,screenSize,fillsWindow=()=>false,onFill=()=>{},changed=()=>{},now=Date.now,every=setInterval,stopEvery=clearInterval}){
  let owner=null,altAt=0,announced=null,watch=null,misses=0;
  const unwatch=()=>{if(watch){stopEvery(watch);watch=null;}misses=0;};
  /* The interface is told which tab fills its page view (Beta 14: the light round the frame takes the video's colours while one does), and again when none does. Only a change is sent. */
- const announce=()=>{const id=owner&&owner.fill?owner.id:null;if(id===announced)return;announced=id;try{onFill(id);}catch{/* a listener must not break fullscreen */}};
+ const announce=()=>{try{changed();}catch{/* 14.7: the edge poller is told (suspended); never in the way of fullscreen */}const id=owner&&owner.fill?owner.id:null;if(id===announced)return;announced=id;try{onFill(id);}catch{/* a listener must not break fullscreen */}};
  /* A destroyed view has no webContents at all: asking it throws out of the page's 'destroyed' listeners and strands the tab's close. */
  const live=entry=>Boolean(entry&&entry.view&&entry.view.webContents&&!entry.view.webContents.isDestroyed());
  const valid=record=>record&&pages.get(record.id)===record.entry&&live(record.entry)&&getState().activeTabId===record.id&&getState().tabs.some(tab=>tab.id===record.id&&tab.contentKind==='web');

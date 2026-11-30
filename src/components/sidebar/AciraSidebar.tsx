@@ -94,10 +94,9 @@ import { NoelTree } from '../../season/NoelTree';
 import { TabPrivacyMark,isNewTabState,privacyNames } from '../TabPrivacyMark';
 import { bookmarkControl } from '../../ui/bookmarkControl';
 import { hasSidebar,layoutOf,setSidebarPeek,useSidebarPeek } from '../../ui/layoutMode';
-import { RAIL_BREAK,RAIL_WIDTH,railOn,shelfOn,shelfSizeAt,shelfSizeOf,shelfSizePatch,steppedShelfSize,type RailSection,type ShelfSize } from '../../runtime/shelf';
+import { shelfOn } from '../../runtime/shelf';
 import { SWITCH_ARRIVE_SHARE,listSwitchPlan } from './listSwitchMotion';
-import { isRailSection,railColumnWidth,setRailPanel,toggleRailPanel,useRailPanel } from '../../ui/shelfRail';
-import { ShelfRail,type RailEntry } from './ShelfRail';
+
 import { adoptStamps,markSwitcherReleased,newestStamps,readCtrlTabMode,readCtrlTabShow,recordActivation,subscribeCtrlTabMode,writeSwitcherStart } from '../../ui/tabMru';
 import { cancelSplitDrag,endSplitDrag,moveSplitDrag,splitDropAction } from '../../ui/splitDrop';import { carryChip } from '../../ui/useTabDragSurface';import { createPressMemo,selectsOnPress } from '../../ui/pressSelect';import { RootMirror } from '../../ui/rootMirror';import { createEdgeScroller } from '../../ui/dragEdgeScroll';
 export { sidebarControl } from '../../ui/layoutMode';
@@ -364,7 +363,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  const current=state.tabs.find(tab=>tab.id===state.activeTabId)||state.tabs[0];
  // LAYOUT_MODES §5: tabs live in the sidebar only in the vertical layout (`vertical`); in the horizontal layout they are in the strip. Beta 14: the Shelf (Top + sidebar) is a sidebar beside the strip,
  // with no tab list in it. `exists` is the question "is there a sidebar to open, peek and size"; `vertical` stays "are the tabs in it" (runtime/shelf.ts).
- const vertical=layoutOf(state)==='vertical',exists=hasSidebar(state),shelf=shelfOn(state.settings),rail=railOn(state.settings),expanded=exists&&workspaceIsOpen(state.windowUi,current);
+ const vertical=layoutOf(state)==='vertical',exists=hasSidebar(state),shelf=shelfOn(state.settings),expanded=exists&&workspaceIsOpen(state.windowUi,current);
  const profile=state.browserProfiles.find(item=>item.id===current.browserProfileId),privateMode=!!profile?.private,profileId=current.browserProfileId;
  const navigate=(page:string)=>openWorkspacePage(page,state,dispatch);
  const prefs=useRailPrefs(profileId,privateMode),reduced=state.settings.reducedMotion;
@@ -382,10 +381,10 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  // reads --sidebar-rail); it hides again when the pointer leaves. The toolbar toggle and Ctrl+Shift+E open it for good.
  // B14 AJ Mini sidebar (ported from the approved sample): closed is a 56px rail of the real sidebar (ui/miniRail.ts) when the setting says Mini; the hover peek stays for Hidden.
  // Open (floating or docked) is the NORMAL sidebar; only the rail has its own geometry (6px in, the taller Favorites band), and opening/closing animates between the two (miniRail.css).
- /* A Mac window in fullscreen keeps its chrome and its docked sidebar, so it keeps the Mini rail too (it was switched off here: a fullscreen window had no rail and no edge reveal). A website's own fullscreen covers the window with the page, over the interface. */const miniMode=exists&&!rail&&miniRailFor(state.settings,state.windowUi),mini=miniMode&&!expanded,miniDocked=miniMode&&expanded,miniPhase=useMiniPhase(),asideRef=useRef<HTMLElement>(null),miniSide=sidebarSideOf(state.settings);
+ /* A Mac window in fullscreen keeps its chrome and its docked sidebar, so it keeps the Mini rail too (it was switched off here: a fullscreen window had no rail and no edge reveal). A website's own fullscreen covers the window with the page, over the interface. */const miniMode=exists&&miniRailFor(state.settings,state.windowUi),mini=miniMode&&!expanded,miniDocked=miniMode&&expanded,miniPhase=useMiniPhase(),asideRef=useRef<HTMLElement>(null),miniSide=sidebarSideOf(state.settings);
  const miniW=mini&&collapsedFrom!==null&&(miniPhase!=='open'||performance.now()-collapsedAt<900)?collapsedFrom:(collapsedFrom=null,width);
  const peeking=useSidebarPeek()&&exists&&!expanded&&!mini,setPeeking=setSidebarPeek,shown=expanded||peeking||mini;
- useLayoutEffect(()=>{const root=document.documentElement;if(peeking&&!expanded)root.style.setProperty('--sidebar-rail',rail?`${RAIL_WIDTH}px`:`var(--sidebar-width,${width}px)`);else if(mini)root.style.setProperty('--sidebar-rail',`${MINI_RAIL}px`);else root.style.removeProperty('--sidebar-rail');},[peeking,expanded,width,rail,mini]);
+ useLayoutEffect(()=>{const root=document.documentElement;if(peeking&&!expanded)root.style.setProperty('--sidebar-rail',`var(--sidebar-width,${width}px)`);else if(mini)root.style.setProperty('--sidebar-rail',`${MINI_RAIL}px`);else root.style.removeProperty('--sidebar-rail');},[peeking,expanded,width,mini]);
  const wasDocked=useRef(miniDocked);
  /* Docking or undocking is a movement: the docked sidebar keeps the rail's transitions off only until it has landed (miniRail.css data-mini-moving). An insertion effect: it runs after this commit's DOM changes and BEFORE every layout effect of the commit, so no forced style recalculation can see the new class without the attribute (a layout effect came too late: the footer's and the dark icons' fades did not start on a dock from the rail). */
  const dockSeen=useRef(miniDocked);
@@ -400,9 +399,6 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  useLayoutEffect(()=>{if(asideRef.current&&(mini||asideRef.current.dataset.railInert)){if(mini){placeMiniLine(asideRef.current);markDarkIcons(asideRef.current,state.settings.appearance);}setRailInert(asideRef.current,mini&&miniPhase==='rail');}});
  useLayoutEffect(()=>{if(!mini)return;const region=asideRef.current?.querySelector<HTMLElement>('.sb-apps-region');const rows=asideRef.current?.querySelectorAll('.sb-mini-favs .sb-mini-fav').length??0,col=miniColumn(rows),dy=region?Math.max(0,miniBand(rows)+(region.dataset.bottom!==undefined?MINI_BOTTOM_AIR:0)-region.offsetHeight):0;if(dy!==bandDy)setBandDy(dy);if(col!==favsH)setFavsH(col);if(!mini)return;const row=asideRef.current?.querySelector<HTMLElement>('.sb-new-tab'),box=asideRef.current?.getBoundingClientRect(),margin=region?parseFloat(getComputedStyle(region).marginBottom)||0:0;setKeepTop(row&&box?Math.round(row.getBoundingClientRect().top-box.top-margin):12);/* the Shelf has no New tab row: the button stands near the top of the open sidebar */});
  useEffect(()=>{if(expanded||!exists)setPeeking(false);},[expanded,exists]);
- // The rail's open panel belongs to the rail: it goes when the Shelf stops being the rail or the sidebar closes.
- const railPanel=useRailPanel();
- useEffect(()=>{if(!rail||!expanded)setRailPanel(null);},[rail,expanded]);
  useEffect(()=>{recordActivation(state.activeTabId,state.tabs.map(tab=>tab.id));},[state.activeTabId]);// eslint-disable-line react-hooks/exhaustive-deps
  // A removed favorite (Remove, Delete, an import's Undo, another window) hands its tab back to the tab list as an ordinary tab.
  useEffect(()=>{const ids=new Set(favorites.apps.map(app=>app.id));for(const tab of favoriteScope(state))if(tab.favoriteId&&tab.browserProfileId===profileId&&!ids.has(tab.favoriteId)){noteReleasedTab(tab.favoriteId,tab.id);dispatch({type:'tab.favorite',id:tab.id,favoriteId:null});}},[favorites.apps,state.tabs,state.otherWorkspaceTabs,profileId]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -411,7 +407,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  useEffect(()=>{if(state.windowUi.workspaceOpen!==state.windowUi.webWorkspaceOpen)dispatch({type:'ui.update',patch:sidebarPatch(workspaceIsOpen(state.windowUi,current))});},[state.windowUi.workspaceOpen,state.windowUi.webWorkspaceOpen]);// eslint-disable-line react-hooks/exhaustive-deps
  useEffect(()=>()=>{document.documentElement.style.removeProperty('--sidebar-rail');},[]);
  const peek=useActiveReveal(state.activeTabId,listedProfileTabs,(expanded||peeking||mini)&&listTabs&&!prefs.folded.tabs,reduced,state.activeWorkspaceId);
- const boxKey=rail?'rail:'+(railPanel??''):'open';
+ const boxKey='open';
  const bookmarksBelow=useBelowFold(peek.root,'[data-zone=bookmarks]',shown,boxKey,miniMode);
  useStuckHeaders(peek.root,shown,boxKey);
  // D191 part 5 (the team rule: a visible glitch found is fixed): when a split's members change (a pane closed, Unsplit, a drop) the rows go to the layout the commit gives them, at once. The FLIP played them across each other while the split card dissolved (two rows over each other by 5-12 px for about a second at his speed).
@@ -493,23 +489,6 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  bottomNodes.splice(workspaceAt,0,<WorkspaceRow key="workspaces" state={state} dispatch={dispatch} moveFocus={moveFocus}/>);
  /* 14.1: a click on empty sidebar space closes a side panel site that floats over the page (ui/sidebarClickAway.ts) */const clickAway=useSidebarClickAway();
  if(!shown)return <aside className="ed-rail acira-sidebar" aria-label={t("acirasidebar.sidebar")} aria-hidden="true" inert data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined}><RootMirror name="rail-collapsed"/>{extPlace==='sidebar'&&<SidebarExtensionsWarm tab={current} tabs={state.tabs} width={state.settings.sidebarWidth}/>}</aside>;
- // Beta 14: the Shelf folded to its rail (runtime/shelf.ts, ShelfRail.tsx). One icon per section; a click opens that section's panel beside the rail. The panels are the open sidebar's own section components.
- if(rail){
-  const icons:Record<RailSection,LucideIcon>={favorites:Star,bookmarks:Bookmark,reading:BookOpen,history:HistoryGlyph,downloads:Download};
-  const names:Record<RailSection,string>={favorites:t("acirasidebar.favorites"),bookmarks:t("browsermenu.bookmarks"),reading:t("acirasidebar.readingList"),history:t("browsermenu.history"),downloads:t("browsermenu.downloads")};
-  // Favorites are tiles in the rail (the brief's picture), not an icon: the icons are the library sections.
-  const ids=blocks.map(item=>item.id).filter(isRailSection);
-  const entries:RailEntry[]=ids.map(id=>({key:id,label:names[id],icon:<PreviewIcon icon={icons[id]} size={18} className="sb-rail-glyph"/>,open:railPanel===id,onClick:()=>toggleRailPanel(id)}));
-  if(windowWorkspaces(state).length>1||profilesAsSpaces(state))entries.splice(0,0,{key:'workspaces',label:t("workspaces.switcher"),icon:<PreviewIcon icon={PanelsTopLeft} size={18} className="sb-rail-glyph"/>,popup:true,onClick:target=>openWorkspacePopup(state,'workspace-menu',target)});
-  const panel=railPanel&&ids.includes(railPanel)?railPanel:null;
-  const content=panel?<div ref={peek.root} className="sb-scroll sb-rail-scroll">{block({id:panel,lead:false,open:true})}</div>:null;
-  const tiles=show('favorites')?<SidebarApps state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode} rail/>:null;
-  return <aside className={`ed-rail acira-sidebar is-expanded is-rail${peeking&&!expanded?' is-peek':' is-shelf'}`} aria-label={t("acirasidebar.sidebar")} data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined} data-rail-panel={panel||undefined} onPointerDown={clickAway.onPointerDown} onClick={clickAway.onClick}>
-   <span className="st-glow-rail" aria-hidden="true" ref={railGlowRef0}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef1}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef2}/>
-   <ShelfRail state={state} dispatch={dispatch} entries={entries} tiles={tiles} panelTitle={panel?names[panel]:undefined} panel={content} onClose={()=>setRailPanel(null)} onProfile={target=>popup(state,'profile',target)} profileName={profile?.private?'Private':profile?.name||'Personal'} privateMark={profile?.private?<span className="sb-foot-private" aria-hidden="true"><PrivateGlyph/></span>:undefined} moveFocus={moveFocus} sidePanelOff={arrangement.off.includes('sidepanel')}/>
-   <ResizeHandle width={railColumnWidth(panel)} onChange={setWidth} side={sidebarSideOf(state.settings)} shelf={{rail:true,onSize:size=>dispatch({type:'settings.update',patch:shelfSizePatch(size)})}}/>
-  <RootMirror name="rail" value={peeking&&!expanded?'expanded peek':'expanded shelf docked'}/></aside>;
- }
  return <><aside ref={asideRef} className={`ed-rail acira-sidebar is-expanded${peeking&&!expanded?' is-peek':shelf?' is-shelf':''}${miniMode?' is-mini':''}${miniDocked?' is-mini-docked':''}`} data-mini={miniDocked?'open':mini?miniPhase:undefined} style={miniMode?{'--mini-w':`${miniW}px`,'--mini-band-dy':`${bandDy}px`,'--mini-favs-h':`${favsH}px`} as CSSProperties:undefined} aria-label={t("acirasidebar.sidebar")} data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined} data-addr-side={addressSide.block||undefined} data-addr-open={addressSide.open||undefined} onDragStartCapture={mini?(event:DragEvent<HTMLElement>)=>event.preventDefault():undefined/* Beta 14.0: no native drag starts in the Mini rail either (a Favorite's or a bookmark's own, a favicon picture) */} onPointerDown={clickAway.onPointerDown} onClick={clickAway.onClick}>
   {/* the site glow's left wash lives here so it travels with the sidebar (siteGlowEngine.ts railGlowRef); the same three layers stand in the aside in EVERY state (the rail too: translated back to the rail's edge, miniRail.css), so a dock or an undock never unmounts them */}<span className="st-glow-rail" aria-hidden="true" ref={railGlowRef0}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef1}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef2}/>{/* Ambient mode (ui/ambient.ts): the page's edge colours as light, inside the sidebar so it opens, slides and leaves with it */}{!mini&&<AmbientSideLayer/>}{state.settings.noelOn===true&&<NoelSnow/>}
   {/* Favorites sit at the top (the default) or at the bottom, above the workspace row and the footer (Settings > Tabs > Sidebar > Favorites). */}
@@ -527,7 +506,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
   <SidebarMedia state={state} dispatch={dispatch}/>
   {bottomNodes}
   </>}
-  {<ResizeHandle width={width} onChange={setWidth} onCollapse={from=>{collapsedFrom=from;collapsedAt=performance.now();dispatch({type:'ui.update',patch:sidebarPatch(false)});}} side={sidebarSideOf(state.settings)} shelf={shelf?{rail:false,onSize:size=>dispatch({type:'settings.update',patch:shelfSizePatch(size)})}:undefined}/>}
+  {<ResizeHandle width={width} onChange={setWidth} onCollapse={from=>{collapsedFrom=from;collapsedAt=performance.now();dispatch({type:'ui.update',patch:sidebarPatch(false)});}} side={sidebarSideOf(state.settings)}/>}
  {mini&&<span className="sb-mini-line" aria-hidden="true"/>}
   {mini&&hideToolbarOn(state.settings,effectiveView(state.settings,state.windowUi))&&<button type="button" className="sb-mini-expand" tabIndex={miniPhase==='rail'?0:-1} aria-label={t("app.expandSidebar")} title={controlTitle(t("app.expandSidebar"))} onClick={()=>dispatch({type:'ui.update',patch:sidebarPatch(true)})}><svg className="sb-mini-expand-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2.25"/><path d="M6.25 2.75v10.5"/></svg></button>}
   {mini&&<button type="button" className="sb-mini-keep" style={{top:keepTop}} tabIndex={miniPhase==='open'?0:-1} aria-label={t("acirasidebar.keepOpen")} title={`${t("acirasidebar.keepOpen")} · ${formatShortcut('Ctrl Shift E')}`} onClick={()=>dispatch({type:'ui.update',patch:sidebarPatch(true)})}><svg className="sb-mini-keep-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.25" y="2.75" width="11.5" height="10.5" rx="2.25"/><path d="M6.25 2.75v10.5"/></svg></button>}
@@ -587,31 +566,24 @@ function SidebarFooter({state,dispatch,current,navigate,edge='bottom',hidden}:{/
  * draggedSidebarWidth, sidebarKeyWidth); the rubber band and the clamp do not care which side. */
 /** F4: the width the sidebar had when a drag below Narrow closed it. The Mini closing morph is laid out at `--mini-w`; it starts from this width instead of the saved one, so the hand-over from the drag to the close is not a jump (the saved width is not touched). Cleared as soon as the rail is not closing or resting any more. */
 let collapsedFrom:number|null=null,collapsedAt=0;
-function ResizeHandle({width,onChange,onCollapse,side,shelf}:{width:number;onChange:(width:number)=>void;/** F4: the edge was let go more than 40px below Narrow: close the sidebar */onCollapse?:(from:number)=>void;side:SidebarSide;/** Beta 14, the Shelf: it has a fourth, smaller size (the rail), so the edge can go below Narrow and lands on the rail past RAIL_BREAK. `rail`: it is the rail now. */shelf?:{rail:boolean;onSize:(size:ShelfSize)=>void}}){
+function ResizeHandle({width,onChange,onCollapse,side}:{width:number;onChange:(width:number)=>void;/** F4: the edge was let go more than 40px below Narrow: close the sidebar (to Mini or Hidden, in every layout: 14.7, the Shelf's rail size is gone) */onCollapse?:(from:number)=>void;side:SidebarSide}){
  const drag=useRef<{x:number;width:number;raw:number}|null>(null);
  // Release: ease from the rubber-banded edge to the size it is nearest, then hand back to the setting.
  const end=()=>{if(!drag.current)return;const raw=drag.current.raw;drag.current=null;
-  if(shelf){const size=shelfSizeAt(raw);previewSidebarWidth(size==='rail'?RAIL_WIDTH:snapSidebarWidth(raw),false);shelf.onSize(size);}
-  else if(onCollapse&&dragCollapses(raw)){/* the edge stays where the pointer left it (rubber-banded) and the sidebar closes from there: the preview is cleared once it has gone */const from=rubberBandWidth(raw,low);previewSidebarWidth(from,false);onCollapse(from);}
+  if(onCollapse&&dragCollapses(raw)){/* the edge stays where the pointer left it (rubber-banded) and the sidebar closes from there: the preview is cleared once it has gone */const from=rubberBandWidth(raw,low);previewSidebarWidth(from,false);onCollapse(from);}
   else{const target=snapSidebarWidth(raw);previewSidebarWidth(target,false);onChange(target);}
   window.setTimeout(()=>{if(!drag.current)previewSidebarWidth(null);},450);};
  const key=(event:KeyboardEvent<HTMLDivElement>)=>{
   if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();const box=event.currentTarget.getBoundingClientRect();openBookmarkMenu(SIZE_REF,{x:box.left+box.width/2,y:box.top+box.height/2,width:2,height:2});return;}
-  if(shelf){
-   // The same keys over four sizes: an arrow steps (mirrored on the right), Home is the rail, End is Wide, Enter is Standard.
-   const toward=event.key==='ArrowLeft'?-1:event.key==='ArrowRight'?1:0,now=shelf.rail?'rail' as const:sizeOf(width);
-   const next:ShelfSize|null=toward?steppedShelfSize(now,(side==='right'?-toward:toward) as -1|1):event.key==='Home'?'rail':event.key==='End'?'wide':event.key==='Enter'?'standard':null;
-   if(next===null)return;event.preventDefault();if(next!==now)shelf.onSize(next);return;
-  }
   const next=sidebarKeyWidth(side,event.key,width);
   if(next===null)return;event.preventDefault();onChange(next);
  };
- const low=shelf?RAIL_WIDTH:SIDEBAR_WIDTH.min,now=shelf?.rail?t("sidebar.sizeRail"):t(SIZE_NAME_ID[sizeOf(width)]);
+ const low=SIDEBAR_WIDTH.min,now=t(SIZE_NAME_ID[sizeOf(width)]);
  return <div className="sb-resize" role="separator" aria-orientation="vertical" aria-label={t("acirasidebar.resizeSidebar")} aria-valuemin={low} aria-valuemax={SIDEBAR_WIDTH.max} aria-valuenow={width} aria-valuetext={now} tabIndex={0} title={t("acirasidebar.dragToResizeDoubleClick")}
   onPointerDown={(event:PointerEvent<HTMLDivElement>)=>{if(event.button!==0)return;event.preventDefault();event.currentTarget.setPointerCapture(event.pointerId);drag.current={x:event.clientX,width,raw:width};previewSidebarWidth(width);}}
   onPointerMove={event=>{if(!drag.current)return;const raw=draggedSidebarWidth(side,drag.current.width,drag.current.x,event.clientX);drag.current.raw=raw;previewSidebarWidth(rubberBandWidth(raw,low));}}
   onContextMenu={event=>{event.preventDefault();event.stopPropagation();openBookmarkMenu(SIZE_REF,{x:event.clientX,y:event.clientY,width:2,height:2});}}
-  onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onDoubleClick={()=>shelf?shelf.onSize('standard'):onChange(SIDEBAR_WIDTH.initial)} onKeyDown={key}/>;
+  onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onDoubleClick={()=>onChange(SIDEBAR_WIDTH.initial)} onKeyDown={key}/>;
 }
 
 /** Pinned sites above everything else. Click returns to the app's tab, or opens it. */

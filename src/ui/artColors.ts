@@ -1,49 +1,28 @@
 import { useEffect, useState } from 'react';
+import { sampleColors } from './artColorSample';
+import builtIn from './artColorTable.json';
 
 const cache = new Map<string, string[]>();
-
-/** Up to `count` distinct, lively colors from a painting: bucketed on a small canvas, weighted by saturation, skipping near black and near white. */
-function sample(image: HTMLImageElement, count: number): string[] {
-  const canvas = document.createElement('canvas');
-  canvas.width = 32;
-  canvas.height = 18;
-  const context = canvas.getContext('2d', { willReadFrequently: true });
-  if (!context) return [];
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-  const buckets = new Map<number, { r: number; g: number; b: number; n: number; score: number }>();
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    if (max < 36 || min > 225) continue;
-    const saturation = max ? (max - min) / max : 0;
-    const key = ((r >> 5) << 6) | ((g >> 5) << 3) | (b >> 5);
-    const bucket = buckets.get(key) ?? { r: 0, g: 0, b: 0, n: 0, score: 0 };
-    bucket.r += r; bucket.g += g; bucket.b += b; bucket.n += 1; bucket.score += 1 + saturation * 3;
-    buckets.set(key, bucket);
-  }
-  const ranked = [...buckets.values()].sort((a, b) => b.score - a.score).map((bucket) => [bucket.r / bucket.n, bucket.g / bucket.n, bucket.b / bucket.n]);
-  const picked: number[][] = [];
-  for (const color of ranked) {
-    if (picked.every((other) => Math.hypot(other[0] - color[0], other[1] - color[1], other[2] - color[2]) > 72)) picked.push(color);
-    if (picked.length >= count) break;
-  }
-  return picked.map(([r, g, b]) => `rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)})`);
-}
+/** 14.7 (RAM): the built-in pictures' colours are read once, when the app is built (scripts/generate-art-colors.cjs, with the same code). Reading them here decoded
+ *  the 2,560-pixel original, beside the smaller picture the frame shows, and the interface then held about 26 MB of it with or without a New Tab open. A picture that
+ *  is not in the table (the person's own, a collection's) is read here as before. */
+const known = new Map<string, string[]>(Object.entries(builtIn.pictures).map(([src, entry]) => [src, entry.colors]));
 
 /** Dominant colors of a same-origin image for the new-tab glow. Falls back to the catalog's average color; never throws. */
 export function useArtColors(src: string, fallback?: string, enabled = true): string[] {
   const [colors, setColors] = useState<string[]>(() => cache.get(src) ?? (fallback ? [fallback] : []));
   useEffect(() => {
     if (!enabled) return;
-    const known = cache.get(src);
-    if (known) { setColors(known); return; }
+    const read = cache.get(src);
+    if (read) { setColors(read); return; }
+    const listed = known.get(src);
+    if (listed?.length) { cache.set(src, listed); setColors(listed); return; }
     let live = true;
     const image = new Image();
     image.decoding = 'async';
     image.onload = () => {
       try {
-        const found = sample(image, 3);
+        const found = sampleColors(image, 3);
         if (found.length) cache.set(src, found);
         if (live) setColors(found.length ? found : fallback ? [fallback] : []);
       } catch {

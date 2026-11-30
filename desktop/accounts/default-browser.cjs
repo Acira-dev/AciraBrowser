@@ -140,9 +140,10 @@ async function findWindowsRegistrationAsync({
 async function windowsOpensWebLinksHere({ app, env = process.env }) {
   try {
     const executable = normalizedExecutable(app.getPath("exe"), env);
-    const handlers = await Promise.all(
-      ["http", "https"].map((protocol) => app.getApplicationInfoForProtocol(protocol + "://example.com/")),
-    );
+    // One scheme after the other (14.7): each call's shell lookup (AssocQueryString) runs on the main thread before it returns, so asking for both at once
+    // put both lookups in one stretch; now a window's input is handled between them. The icon each answer carries is read off this thread by Electron.
+    const handlers = [];
+    for (const protocol of ["http", "https"]) handlers.push(await app.getApplicationInfoForProtocol(protocol + "://example.com/"));
     if (handlers.some((handler) => typeof handler?.path !== "string" || !handler.path)) return null;
     return handlers.every((handler) => normalizedExecutable(handler.path, env) === executable);
   } catch {
@@ -164,6 +165,10 @@ function createDefaultBrowserService({
   // Windows: true / false / null (no answer). May be a promise, like getRegistration.
   getWindowsDefault = () => windowsOpensWebLinksHere({ app }),
   now = Date.now,
+  // 14.7: for this long after the service is made (at start-up), status() answers from what it knows and never asks Windows' shell by itself: that question
+  // runs on the main thread (Electron's getApplicationInfoForProtocol) and starts a process to read the handler's icon, and it was asked at every start.
+  // An explicit refreshDefault() (setup's default step, Settings > About, Make default) still asks at once.
+  quietMs = 20000,
   browserIconLookup,
   windowsBuild = require("../windows-version.cjs").currentBuild({ platform }),
 }) {
@@ -173,6 +178,7 @@ function createDefaultBrowserService({
   let windowsDefault = null,
     windowsDefaultAt = -Infinity,
     windowsDefaultLookup = null;
+  const quietUntil = now() + quietMs;
   const iconLookup = browserIconLookup || createBrowserIcons({ app, platform });
   const accept = (found) => {
     registration =
@@ -216,15 +222,15 @@ function createDefaultBrowserService({
     if (force || now() - checkedAt >= 5000) void refresh();
     return registration;
   }
-  // Prefetch the registration a little after startup; status() and registered() refresh it on demand anyway.
+  // Prefetch the registration a little after startup (reg.exe, asynchronous); status() and registered() refresh it on demand anyway. Windows' own answer
+  // (refreshDefault) is not prefetched: it is asked when something needs it (14.7).
   setTimeout(() => {
     void refresh();
-    void refreshDefault();
   }, 4000).unref?.();
   function status() {
     let isDefault = false,
       statusKnown = true;
-    if (platform === "win32" && now() - windowsDefaultAt >= 5000) void refreshDefault();
+    if (platform === "win32" && now() >= quietUntil && now() - windowsDefaultAt >= 5000) void refreshDefault();
     if (platform === "win32" && app.isPackaged && windowsDefault !== null) isDefault = windowsDefault;
     else if (app.isPackaged)
       try {

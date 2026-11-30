@@ -18,7 +18,7 @@ const scriptFiles = new Set(['build-filter-engine.cjs', 'build-installer-helper.
   'fetch-baseline-filters.mjs', 'install-runtime.mjs', 'installer-art-main.cjs',
   'installer-frames-main.cjs', 'uninstall-art-main.cjs', 'mirror-spellcheck-dictionaries.mjs',
   'publish-spellcheck-dictionaries.mjs', 'preview.mjs', 'preview-snapshot.mjs',
-  'export-public-source.mjs', 'i18n-scan.mjs']);
+  'export-public-source.mjs', 'i18n-scan.mjs', 'generate-art-colors.cjs']);
 const documentFiles = new Set(['docs/launch/PUBLIC_SOURCE_BUILD.md',
   'docs/launch/CODE_SIGNING.md', 'docs/launch/RELEASE_NOTES.md',
   'docs/launch/concepts/installer-creation.html',

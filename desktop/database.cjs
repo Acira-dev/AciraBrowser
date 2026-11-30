@@ -34,9 +34,11 @@ function inspect(filename,latest){
  }finally{try{db?.close();}catch{}if(!fine)for(const suffix of ['-wal','-shm'])if(!had.has(suffix))try{fs.rmSync(filename+suffix,{force:true});}catch{}}
 }
 class BrowserDatabase{
- constructor(filename,{migrations=MIGRATIONS}={}){
+ /** checked: database-jobs.cjs has just run inspect() on this very file on a worker thread and it passed, so the main thread does not read the whole file again
+  *  (14.7: quick_check reads every page; under a busy virus scanner on a cold start that held the main thread for seconds). Anything else inspects here as before. */
+ constructor(filename,{migrations=MIGRATIONS,checked=false}={}){
   fs.mkdirSync(path.dirname(filename),{recursive:true});this.filename=filename;
-  inspect(filename,1+migrations.length);
+  if(checked!==true)inspect(filename,1+migrations.length);
   this.db=new DatabaseSync(filename);
   try {
   this.db.exec('PRAGMA busy_timeout=3000;');
@@ -71,6 +73,8 @@ class BrowserDatabase{
   }
  }
  transaction(fn){if(this.inTransaction)return fn();this.db.exec('BEGIN IMMEDIATE');this.inTransaction=true;try{const result=fn();this.db.exec('COMMIT');return result;}catch(error){try{this.db.exec('ROLLBACK');}catch{/* SQLite already ended it (a full disk does); the caller needs the real error */}throw error;}finally{this.inTransaction=false;}}
+ /** Has this profile ever saved a window? Beta 14.7 (new-install.cjs): only a profile that never has starts with a new install's layout. */
+ hasWindows(){return Boolean(this.db.prepare('SELECT 1 FROM windows LIMIT 1').get());}
  readWindow(id){const row=this.db.prepare('SELECT payload FROM windows WHERE id=?').get(id);return row?parse(row.payload):null;}
  /** A window record nothing can open again (profiles as spaces: a profile window joined into another): it goes, with the copy of history and bookmarks it carried. */
  deleteWindow(id){this.db.prepare('DELETE FROM windows WHERE id=?').run(id);}
@@ -107,4 +111,4 @@ class BrowserDatabase{
  backup(target=this.filename+'.bak'){this.db.exec('PRAGMA wal_checkpoint(FULL)');fs.rmSync(target+'.next',{force:true});this.db.exec(`VACUUM INTO '${target.replaceAll("'","''")}.next'`);fs.renameSync(target+'.next',target);}
  close(){this.db.close();}
 }
-module.exports={BrowserDatabase,SCHEMA,MIGRATIONS,kindOf,NEWER,DAMAGED,UPGRADE_FAILED};
+module.exports={BrowserDatabase,SCHEMA,MIGRATIONS,kindOf,inspect,NEWER,DAMAGED,UPGRADE_FAILED};

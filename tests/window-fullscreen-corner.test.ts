@@ -34,10 +34,10 @@ test('Fullscreen corner: the Mac rows keep the traffic lights\' 86px in fullscre
 
 test('Fullscreen corner: main says so with the window\'s new size (the start of macOS\'s animation), fills in on enter and leave, and says it again when the interface loads in a fullscreen window; the listener is in place before then', () => {
   const main = read('desktop/main.cjs');
-  assert.match(main, /let sentFullscreen=mainWindow\.isFullScreen\(\);const sendFullscreen=\(\)=>\{if\(!mainWindow\|\|mainWindow\.isDestroyed\(\)\)return;const fullscreen=mainWindow\.isFullScreen\(\);if\(fullscreen===sentFullscreen\)return;sentFullscreen=fullscreen;emitBrowser\(\{type:'window-state',fullscreen\}\);\};/, 'said once per change');
+  assert.match(main, /let sentFullscreen=mainWindow\.isFullScreen\(\),sentMaximized;const sendFullscreen=\(\)=>\{if\(!mainWindow\|\|mainWindow\.isDestroyed\(\)\)return;const event=windowStateEvent\(mainWindow,process\.platform,process\.env,pointerSource\.eventsMode\(\)\);.*?if\(event\.fullscreen===sentFullscreen&&event\.maximized===sentMaximized\)return;sentFullscreen=event\.fullscreen;sentMaximized=event\.maximized;emitBrowser\(event\);\};/, 'said once per change (14.7: with Linux\'s maximised state, desktop/platform.cjs windowStateEvent)');
   assert.match(main, /mainWindow\.on\('resize',\(\)=>\{sendFullscreen\(\);resize\(\);queueWindowSave\(\);\}\);/, 'on the first resize of the transition (measured: ~60ms in, the end event ~0.75s later)');
   assert.match(main, /for\(const name of \['enter-full-screen','leave-full-screen'\]\)mainWindow\.on\(name,sendFullscreen\);/, 'the end of the animation only fills in');
-  assert.match(main, /chromeView\.webContents\.on\('dom-ready',\(\)=>\{if\(mainWindow&&!mainWindow\.isDestroyed\(\)&&mainWindow\.isFullScreen\(\)\)\{sentFullscreen=true;emitBrowser\(\{type:'window-state',fullscreen:true\}\);\}\}\)/);
+  assert.match(main, /chromeView\.webContents\.on\('dom-ready',\(\)=>\{if\(mainWindow&&!mainWindow\.isDestroyed\(\)&&\(mainWindow\.isFullScreen\(\)\|\|captionHost\(\)==='interface'\)\)\{const event=windowStateEvent\(mainWindow,process\.platform,process\.env,pointerSource\.eventsMode\(\)\);sentFullscreen=event\.fullscreen;sentMaximized=event\.maximized;emitBrowser\(event\);\}\}\)/);
   const entry = read('src/main.tsx');
   const installed = entry.indexOf('installWindowFullscreen();'), app = entry.indexOf("import('./App')");
   assert.ok(installed > 0 && installed < app, 'installed by the entry script itself, not by the lazily loaded App (dom-ready can come first)');

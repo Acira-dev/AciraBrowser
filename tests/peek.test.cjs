@@ -473,7 +473,7 @@ test('14.6: main brings a hidden preview back after the layout\'s pages are plac
  assert.match(main,/shows:id=>layout\.visible!==false&&Boolean\(layout\.views\?\.some\(view=>view\.tabId===id\)\),focusPage:wc=>focusContents\(wc\),mediaSeen:id=>mediaControls\.seen\(id\)/);
  assert.match(main,/pageFullscreen\.any\(\)\|\|peekOpen\|\|peek\.active\|\|peek\.holds\(state\.activeTabId\),/,'no early presentation of a page whose preview is about to come back');
  assert.match(main,/peek\.closeAll\(\);extensionPanel\.destroy\(\)/,'the window closing');
- assert.match(main,/function setFrozen\(id,frozen\)\{const entry=pages\.get\(id\)\|\|peek\.sleepEntry\(id\),/);
+ assert.match(main,/function setFrozen\(id,frozen\)\{return \(pageFreezer\|\|=createFreezer\(\{entryOf:key=>pages\.get\(key\)\|\|peek\.sleepEntry\(key\),/);
  assert.match(main,/t\.contentKind==='web'&&pages\.has\(t\.id\)&&!t\.error\),\.\.\.peek\.sleepTabs\(\)\]/);
  assert.match(main,/async protectedReason\(tab,choice,context\)\{const entry=pages\.get\(tab\.id\)\|\|peek\.sleepEntry\(tab\.id\),/,'the same keep-awake rules as a tab');
  assert.match(main,/async sleep\(id\)\{if\(peek\.sleepEntry\(id\)\)return peek\.discard\(id\);/);

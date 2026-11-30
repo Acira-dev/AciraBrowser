@@ -21,7 +21,7 @@ const clipName=text=>{const chars=Array.from(String(text));return chars.length>5
 const read=(item,method,fallback)=>{try{return item[method]();}catch{return fallback;}};
 
 /** Native-selected paths and engine validators stay in main; private recovery is memory-only. */
-function createDownloads({onStart=()=>{},dialog,shell,app,getOwner,askSite,preferences,rescue=require('./navigation-rescue.cjs').shared,torWarning=()=>false,journalPath=path.join(app.getPath('userData'),'download-recovery.json'),now=Date.now,platform=process.platform,interruptedAfter=10000}){
+function createDownloads({onStart=()=>{},onPageDownload=()=>{},dialog,shell,app,getOwner,askSite,preferences,rescue=require('./navigation-rescue.cjs').shared,torWarning=()=>false,journalPath=path.join(app.getPath('userData'),'download-recovery.json'),now=Date.now,platform=process.platform,interruptedAfter=10000}){
  const active=new Map(),attached=new WeakSet(),recoveries=new Map(),pending=new WeakMap(),bursts=new Map(),observers=new Set(),expected=new WeakMap(),dropped=new Set(),seen=new Set(),bornAt=Date.now();let lastPersist=0,quitting=false;
  /* While the Save dialog (or the several-files question) is open, a transfer is parked here, paused, under a short name of its own (its real name is kept beside it: a long name inside this folder can be too long for the file system). */
  const stagingRoot=path.join(path.dirname(journalPath),'download-staging'),stagedIn=file=>typeof file==='string'&&path.dirname(path.dirname(file))===stagingRoot?path.dirname(file):null;
@@ -58,6 +58,8 @@ function createDownloads({onStart=()=>{},dialog,shell,app,getOwner,askSite,prefe
   if(recovering)pending.set(session,(pending.get(session)||[]).filter(e=>e!==recovering));
   else try{onStart();}catch{}/* Beta 14: one download started (usage schema 4 counts that it happened, never what) */
   const claimed=!recovering&&!wc?takeExpected(session,item):null,owner=recovering?.owner||claimed?.owner||getOwner(wc);if(!owner){event.preventDefault();return;}
+  /* 14.7: a page's download has been taken (main closes a pop-up window that was opened only to hand it over, as Chrome does). */
+  if(wc&&!recovering)try{onPageDownload(wc);}catch{}
   const id=recovering?.id||'download-'+randomUUID(),profileId=owner.profileId,startedAt=recovering?.startedAt||now();if(claimed)claimed.begin(id);let announced=!!recovering,ended,ext=claimed?.request.extension;let selectedPath=recovering?.path,finalPath=recovering?.finalPath,settle=()=>{},answered=recovering?null:new Promise(resolve=>{settle=resolve;}),saveFailed=false,rescued=null,last=0,lastStatus='',terminal=false,startedToast=false,endedToast=false;seen.add(id);
   const testDir=process.env.ACIRA_BROWSER_TEST_DOWNLOAD_DIR,testRoot=process.env.ACIRA_BROWSER_TEST_DATA,validTest=!!(testDir&&testRoot&&path.resolve(testDir).startsWith(path.resolve(testRoot)+path.sep));
   /* A download starting says so with Show (opens the panel), finishing with Open, failing with Retry. A private transfer never offers Retry: it would run in the ordinary session. */

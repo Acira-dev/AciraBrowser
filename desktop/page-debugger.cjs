@@ -67,6 +67,7 @@ function held(wc) { const state = registry.get(wc); return state ? state.leases.
 const PASSIVE = ['appearance', /* Easy Files (Beta 14): its file-chooser watch is held for as long as the page is in use */ 'easy-files'];
 
 /**
+ * A lease marked `quiet` is the one that holds a page frozen (14.7, tab sleep's freezer, set once the freeze has landed): it must not count as somebody else, or every look at a frozen page would wake it.
  * Is somebody ELSE using this page's debugger (13.5, tab sleep)? True when a debugger is attached that is not our session (Tor, a hidden cookie page, any other client),
  * when a lease of a different kind is open (a camera check, a zoom glide, a secured page, tab sleep's own freeze: all brief), and when it cannot be told. False when no debugger is
  * attached, or when the session is ours and every lease on it is one of `passive`. Fails towards true: a page that might be inspected is never put to sleep. DevTools is a separate
@@ -77,7 +78,7 @@ function inUseByOthers(wc, passive = PASSIVE) {
     if (!wc.debugger.isAttached()) return false;
     const state = registry.get(wc);
     if (!state || !state.ours || !state.leases.size) return true;
-    for (const lease of state.leases) if (lease.over || !passive.includes(lease.owner)) return true;
+    for (const lease of state.leases) if (lease.over || !passive.includes(lease.owner) && lease.quiet !== true) return true;
     return false;
   } catch { return true; }
 }

@@ -1,5 +1,5 @@
 import { hideToolbarOn,effectiveView,type WindowView } from '../runtime/windowView';
-import { railOn,sidebarOn } from '../runtime/shelf';
+import { sidebarOn } from '../runtime/shelf';
 import { sidebarModeOn } from './sidebarMode';
 import type { Settings,WindowUi } from '../runtime/types';
 
@@ -13,7 +13,7 @@ export type PinnedExtensionPlace = 'toolbar' | 'sidebar' | 'none';
 export function pinnedExtensionPlace(settings: Pick<Settings, 'verticalTabs' | 'shelf' | 'sidebarRail' | 'addressInSidebar' | 'hideToolbar' | 'windowView' | 'toolbarLayout'> | null | undefined, windowUi: Pick<WindowUi, 'view'> & { app?: boolean } | null | undefined): PinnedExtensionPlace {
   const view: WindowView = effectiveView(settings, windowUi);
   // the open sidebar draws the row; the Top + sidebar rail and an installed web app's window have none
-  const rowCanExist = sidebarOn(settings) && !railOn(settings) && windowUi?.app !== true;
+  const rowCanExist = sidebarOn(settings) && windowUi?.app !== true;
   const toolbarAtRest = !!settings && !sidebarModeOn(settings as never) && view !== 'focus' && view !== 'seamless' && !hideToolbarOn(settings, view);
   if (toolbarAtRest) return 'toolbar';
   if (rowCanExist) return 'sidebar';

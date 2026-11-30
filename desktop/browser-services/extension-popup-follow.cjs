@@ -53,7 +53,7 @@ const FOLLOW = Object.freeze({
   HOLD_MS: 1000,         // the first hold after a window grew back (doubles with each one): a page that is still moving (an animation) has settled by then
   HOLD_MAX_MS: 30000,    // the hold never gets longer than this, and never becomes "for good": a popup that stopped following left a window taller than its page for the rest of the session
   REGROW_FORGET_MS: 10000, // a follow step that held this long is not counted against the page
-  NODES: 3000,           // the probe visits at most this many nodes (extension-action-sizing.cjs bounds its own walk at 2000); more is "not sure"
+  NODES: 50000,          // a safety bound for the probe's walk that no real popup reaches; past it the page is "not sure" and the popup is left as it is. (Built apps had no limit until 14.7, below, so a popup of any real size keeps following)
   RULES_MS: 10000,       // the style rules found by the probe are used this long before the page's sheets are read again
   RETRIES: 8,            // quick second looks after a look that could not be used; and failed starts of the watch before it is given up on
   RESTART_MS: 250,       // a watch that failed to start is started again this soon
@@ -266,7 +266,9 @@ async function followWatch(probe, known, since, opts) {
 
 // The text sent to the page. The marker lets anything that fakes or counts a page's scripts tell these (isFollowScript, isWatchScript).
 const FOLLOW_MARK = '/*acira:popup-follow*/';
-const followSource = followProbe.toString().replace("'__NODES__'", String(FOLLOW.NODES));
+// (Either quote: a bundled build reprints the placeholder with double quotes. Until 14.7 only the source's own single quotes were looked for, so in built apps the
+// replace found nothing, `++visited > "__NODES__"` was never true and the walk had no limit, while source runs stopped at 3,000. One bound for both now.)
+const followSource = followProbe.toString().replace(/(['"`])__NODES__\1/, String(FOLLOW.NODES));
 const followScript = known => `${FOLLOW_MARK}(${followSource})(${known ? JSON.stringify(known) : 'null'})`;
 const FOLLOW_SCRIPT = followScript(null);
 const isFollowScript = text => typeof text === 'string' && text.startsWith(FOLLOW_MARK);

@@ -151,5 +151,6 @@ test('main offers the restore with the real buttons, and takes the daily copy of
  assert.match(main,/openBrowserDatabase\(\{[^\n]*backups:databaseBackups,supported:require\('\.\/database\.cjs'\)\.SCHEMA,/);
  assert.match(main,/const offered=\[\['restore',restore\],\['fresh',fresh\],\['quit',quit\]\]\.filter\(\(\[,label\]\)=>label\);/);
  assert.match(main,/dialog\.showMessageBoxSync\(\{type:'warning',title,message:title,detail:text,buttons:offered\.map\(\(\[,label\]\)=>label\),defaultId:Math\.max\(0,offered\.findIndex\(\(\[id\]\)=>id===preferred\)\),cancelId:offered\.length-1,noLink:true\}\);return offered\[picked\]\?\.\[0\]\|\|'quit';/);
- assert.match(main,/if\(!database\.restoredFrom&&!database\.startedFresh\)setTimeout\(\(\)=>\{try\{databaseBackups\.take\(database\);\}/);
+ assert.match(main,/if\(!database\.restoredFrom&&!database\.startedFresh\)setTimeout\(\(\)=>\{[^\n]*?databaseBackups\.takeLater\(database\)\.catch\(/,'14.7: the copy is written on a worker thread');
+ assert.doesNotMatch(main,/databaseBackups\.take\(database\)/,'never the synchronous copy on the main thread');
 });

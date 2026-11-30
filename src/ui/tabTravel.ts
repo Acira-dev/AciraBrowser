@@ -19,6 +19,7 @@
  * land in the head row itself), or where one of the morph's own travelling pieces would still come within the gap of an icon (ui/tabTravelPlan.ts). */
 import type { Box, Direction } from './sidebarMorphPlan';
 import { READ_AGAIN, arrivalAt, cameAt, clearAfter, cutUnderPage, drawnOrFirst, planTabTravel, shownAt, stillToPass, sweep, travelBox, type TravelPlan, type TravelTab } from './tabTravelPlan';
+import { captionWidthPx } from './windowCaption';
 
 type Kind = 'strip' | 'list';
 const SHELL = '.app > .browser-root > .browser-shell', RAIL = '.app > .ed-rail';
@@ -112,7 +113,9 @@ function headRoom(y: number): { from: number; to: number } | null {
   // finds). Windows: the caption buttons take the last 138 DIP of the first row (sidebarMorph.ts keeps its travellers clear of the same rectangle).
   const platform = document.documentElement.dataset.platform || 'darwin';
   if (platform === 'darwin' && r.left < LIGHTS_TO) taken.push([0, LIGHTS_TO]);
-  if (platform === 'win32') { const f = Number.parseFloat(getComputedStyle(app).getPropertyValue('--interface-scale')) || 1; taken.push([innerWidth - 138 / f, innerWidth]); }
+  // Linux (14.7): Acira's own buttons take the same corner, in interface px (ui/windowCaption.ts captionWidthPx).
+  const captionW = captionWidthPx(platform, Number.parseFloat(getComputedStyle(app).getPropertyValue('--interface-scale')) || 1);
+  if (captionW !== null) taken.push([innerWidth - captionW, innerWidth]);
   taken.sort((a, b) => a[0] - b[0]);
   // the longest stretch between what is taken, inside the sidebar
   let best: [number, number] = [0, 0], at = r.left + 4;

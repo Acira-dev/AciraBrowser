@@ -17,7 +17,7 @@ export interface AuraAnchor {
 
 const TOOLBAR_AVATAR = '.browser-shell .profile-button.toolbar-optional-profile .profile-avatar';
 /* the open sidebar's foot, or the Shelf rail's profile button (Beta 14): only one of them is drawn at a time */
-const SIDEBAR_AVATAR = '.sb-foot-profile .profile-avatar, .sb-rail-profile .profile-avatar';
+const SIDEBAR_AVATAR = '.sb-foot-profile .profile-avatar';
 const TOOLBAR = '.browser-shell';
 /** What was last measured, in css px, with the window's width then and which side of the window the picture was on: when the window is resized while the toolbar is away, the place it will come back to
  * moves with the side it is attached to (the toolbar's controls are packed against the right edge, mirrored against the left in a right-to-left window). */

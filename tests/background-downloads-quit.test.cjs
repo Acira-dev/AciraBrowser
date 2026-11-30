@@ -102,13 +102,13 @@ const answer = (req, status, body = '', headers = {}) => {
   response.emit('end');
 };
 
-test('downloader: a download in flight when the quit begins is aborted at once and rejects as "closing" (before: it stayed a tracked request until its own 30 s limit)', async () => {
+test('downloader: a download in flight when the quit begins is given up on at once and rejects as "closing"; the request is not cancelled (14.7: cancelling crashes the network service)', async () => {
   const w = work.createBackgroundWork({lifecycle: null}), net = fakeNet();
   const promise = downloadListIfChanged('https://lists.example/a.txt', {name: 'session'}, {work: w, net, timeoutMs: 60_000});
   assert.equal(net.requests.length, 1);
   w.interrupt();
   await assert.rejects(promise, error => error.closing === true && /closing/.test(error.message));
-  assert.equal(net.requests[0].aborted, 1, 'the request itself is aborted, so the pipeline sees it end');
+  assert.equal(net.requests[0].aborted, 0, 'not cancelled');
 });
 
 test('downloader: nothing starts once the quit has begun (no request is made at all)', async () => {
@@ -177,44 +177,35 @@ test('filter lists: a stopped download is not tried on the mirror, and the sched
   fs.rmSync(folder, {recursive: true, force: true});
 });
 
-test('the allow-list: the fetch in flight carries the switch\'s signal and ends with the quit, nothing starts after it, and neither is recorded as a failure', async () => {
+test('the allow-list: nothing waits for the fetch once the quit begins, it is not cancelled, nothing starts after it, and neither is recorded as a failure', async () => {
   const w = work.createBackgroundWork({lifecycle: null});
   work.setShared(w);
   try {
     const io = {readFileSync() { throw Object.assign(new Error('ENOENT'), {code: 'ENOENT'}); }, writeFileSync() {}, renameSync() {}, mkdirSync() {}};
     const make = () => siteAllowlist.createSiteAllowlist({cachePath: '/c', endpoint: 'https://reports.example/allowlist.json', io});
-    let signal = null, calls = 0;
-    const session = {fetch: (url, init) => new Promise((_, reject) => { calls++; signal = init.signal; init.signal.addEventListener('abort', () => reject(init.signal.reason), {once: true}); })};
+    let given = null, calls = 0;
+    const session = {fetch: (url, init) => new Promise(() => { calls++; given = init; })};   // an answer that never comes
     const first = make();
     const pending = first.refresh(session);
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(calls, 1);
-    assert.equal(signal.aborted, false);
+    assert.equal(given.signal, undefined, 'no signal: nothing can cancel the request');
     w.interrupt();
-    assert.equal(signal.aborted, true, 'the request in flight is aborted with the quit (before: only its own 30 s timeout)');
-    assert.equal((await pending).lastError, null, 'the abort is the stop, not a failure');
+    assert.equal((await pending).lastError, null, 'giving up for the quit is the stop, not a failure');
     const second = make();
     assert.equal((await second.refresh(session)).lastError, null);
     assert.equal(calls, 1, 'no request is made after the quit began');
   } finally { work.setShared(null); }
 });
 
-// ---- the pipeline sees the download end when it is aborted
+// ---- no profile's pipeline ever counts one of these downloads, so none has to be cancelled for the exit cleanup
 
-test('a download aborted at the quit leaves the profile\'s pipeline idle at once (a request that is still counted is what the exit cleanup waits on)', async () => {
-  const handlers = {};
-  const session = {isPersistent: () => true, webRequest: new Proxy({}, {get: (_, name) => (_filter, listener) => { handlers[name] = listener === undefined ? _filter : listener; }})};
-  const pipeline = new RequestPipeline(session);
-  const w = work.createBackgroundWork({lifecycle: null}), net = fakeNet();
-  const url = 'https://lists.example/a.txt';
-  const promise = downloadListIfChanged(url, session, {work: w, net, timeoutMs: 60_000});
-  handlers.onBeforeRequest({id: 41, url}, () => {});   // what Electron says as the request leaves
-  assert.equal(pipeline.hasActiveRequests(), true, 'in flight: counted, as it should be');
-  w.interrupt();
-  await assert.rejects(promise, error => error.closing === true);
-  assert.equal(net.requests[0].aborted, 1);
-  handlers.onErrorOccurred({id: 41, url, error: 'net::ERR_ABORTED'});   // the abort ends the request
-  assert.equal(pipeline.hasActiveRequests(), false);
+test('main.cjs hands content blocking the background network\'s three downloaders: no list goes out on a profile\'s session (which the exit cleanup waits on)', () => {
+  assert.match(read('desktop/main.cjs'), /backgroundNetwork:\{download:\(\.\.\.args\)=>backgroundNetwork\(\)\.download\(\.\.\.args\),downloadText:\(\.\.\.args\)=>backgroundNetwork\(\)\.downloadText\(\.\.\.args\),fetchText:\(\.\.\.args\)=>backgroundNetwork\(\)\.fetchText\(\.\.\.args\)\}/);
+  const blocking = read('desktop/content-blocking.cjs');
+  assert.match(blocking, /\.\.\.\(backgroundNetwork\?\{download:backgroundNetwork\.download\}:\{\}\)/);
+  assert.match(blocking, /\.\.\.\(backgroundNetwork\?\{fetchText:backgroundNetwork\.fetchText\}:\{\}\)/);
+  assert.match(blocking, /\.\.\.\(backgroundNetwork\?\{download:backgroundNetwork\.downloadText\}:\{\}\)/);
 });
 
 // ---- wiring
@@ -225,7 +216,7 @@ test('wiring: the schedule asks for the switch before anything is scheduled, eve
   const downloader = read('desktop/browser-services/public-list-download.cjs');
   assert.match(downloader, /work\.allowed\(\)\)return Promise\.reject/);
   assert.match(downloader, /signal\.addEventListener\('abort',stop,\{once:true\}\)/);
-  assert.match(read('desktop/browser-services/site-allowlist.cjs'), /AbortSignal\.any\(\[AbortSignal\.timeout\(30000\), work\.signal\(\)\]\)/);
+  assert.match(read('desktop/browser-services/site-allowlist.cjs'), /signal\.addEventListener\('abort', onStop, \{ once: true \}\)/);
   assert.match(read('desktop/browser-services/filter-updates.cjs'), /else if\(!work\.allowed\(\)\)delay=retry/);
   const source = read('desktop/browser-services/background-work.cjs');
   assert.match(source, /\[app, 'before-quit'\], \[app, 'will-quit'\]/, 'before-quit comes first: before any window closes and before will-quit starts the profile cleanup');

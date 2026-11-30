@@ -10,8 +10,8 @@ function harness(overrides={}){
  const adapter={tabs:()=>[...tabs.values()],isVisible:id=>visible.has(id),protectedReason:(tab,_choice,context)=>{contexts.push([tab.id,context]);return overrides.protect?.[tab.id]||null;},
   sleep:async id=>{calls.push(['sleep',id]);if(overrides.refuse?.has(id))return {slept:false,reason:'unsaved-form'};tabs.delete(id);return {slept:true};},
   freeze:async id=>{calls.push(['freeze',id]);return true;},unfreeze:async id=>{calls.push(['unfreeze',id]);}};
- let choice=overrides.choice||{enabled:true,idleMinutes:15,neverSleep:[]};
- const sleeper=createTabSleep({adapter,settings:()=>choice,now:()=>time,freezeAfterMs:5*MIN,memory:overrides.memory||(()=>({free:4*1024**3,total:8*1024**3}))});
+ /* 15 minutes the person chose: the timing with no time chosen is tab-sleep-timing.test.cjs */ let choice=overrides.choice||{enabled:true,idleMinutes:15,neverSleep:[]};
+ const sleeper=createTabSleep({adapter,settings:()=>choice,timePicked:()=>true,now:()=>time,freezeAfterMs:5*MIN,memory:overrides.memory||(()=>({free:4*1024**3,total:8*1024**3}))});
  return {sleeper,calls,contexts,tabs,visible,advance:ms=>{time+=ms;},set:value=>{choice=value;}};
 }
 

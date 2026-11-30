@@ -83,19 +83,51 @@ function createSiteAllowlist({ cachePath, endpoint = '', fileUrl = '', fetchText
   return { load, covers, allows, refresh, maybeRefresh, status };
 }
 
-/** The real fetch: the profile's session (its proxy), GET, no cookies, no Referer, no cache, no redirects, 30 seconds, 512 KB at most. */
-async function electronFetchText(url, session, work = require('./background-work.cjs').shared()) {
-  // 13.8 (background-work.cjs): nothing starts once the quit has begun, and the request in flight is aborted with it.
-  const stopped = () => require('./background-work.cjs').closing();
-  if (!work.allowed()) throw stopped();
-  try {
-    const response = await session.fetch(url, { method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.any([AbortSignal.timeout(30000), work.signal()]) });
-    if (response.status !== 200) throw Object.assign(new Error('The allow-list answered HTTP ' + response.status + '.'), { status: response.status });
-    if (Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('The allow-list is too large.');
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length > MAX_BYTES) throw new Error('The allow-list is too large.');
-    return bytes.toString('utf8');
-  } catch (error) { if (!work.allowed()) throw stopped(); throw error; }   // an abort of the request is the stop, not a failure
+/** A fetched body, read to its end and never cancelled, holding at most `limit` bytes: past the limit, or once `wanted()` says no, what was kept is let go
+ *  and the rest is thrown away as it comes. Read to the end on purpose: cancelling the stream could reach the request, and one left unread stays held half way.
+ *  `held(bytes)` is told what is being kept after each piece. -> {bytes, tooLarge} */
+async function readWithin(body, limit, wanted = () => true, held = () => {}) {
+  let kept = [], size = 0, total = 0;
+  if (body) {
+    const reader = body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total <= limit && wanted()) { kept.push(value); size += value.byteLength; } else if (size) { kept = []; size = 0; }
+      held(size);
+    }
+  }
+  return { bytes: Buffer.concat(kept), tooLarge: total > limit };
 }
 
-module.exports = { createSiteAllowlist, parseAllowlist, between, allowlistFileURL, electronFetchText, FILE_NAME, MAX_HOSTS, MAX_BYTES };
+/** The real fetch: the profile's session (its proxy), GET, no cookies, no Referer, no cache, no redirects, 30 seconds, 512 KB at most.
+ *  14.7: given up on, never cancelled (no signal): cancelling a main-process request can crash Chromium's network service here (public-list-download.cjs
+ *  says why). After the 30 seconds, or once the quit begins, nothing waits for it; what still comes is read and thrown away. */
+async function electronFetchText(url, session, work = require('./background-work.cjs').shared(), { timeoutMs = 30000, held } = {}) {
+  // 13.8 (background-work.cjs): nothing starts once the quit has begun, and the request under way is no longer waited for.
+  const stopped = () => require('./background-work.cjs').closing();
+  if (!work.allowed()) throw stopped();
+  const signal = work.signal();
+  let timer = null, onStop = null, wanted = true;
+  const gaveUp = new Promise((_, reject) => {
+    const give = error => { wanted = false; reject(error); };   // from here nothing of what still comes is kept
+    timer = setTimeout(() => give(new Error('The allow-list did not answer in time.')), timeoutMs); timer.unref?.();
+    onStop = () => give(stopped()); signal.addEventListener('abort', onStop, { once: true });
+  });
+  const answer = (async () => {
+    const response = await session.fetch(url, { method: 'GET', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+    const refused = response.status !== 200, declared = Number(response.headers.get('content-length') || 0) > MAX_BYTES;
+    // read to the end even when it is refused; of a refused answer, and past the limit, nothing is kept
+    const body = await readWithin(response.body, MAX_BYTES, () => wanted && !refused && !declared, held);
+    if (refused) throw Object.assign(new Error('The allow-list answered HTTP ' + response.status + '.'), { status: response.status });
+    if (declared || body.tooLarge) throw new Error('The allow-list is too large.');
+    return body.bytes.toString('utf8');
+  })();
+  answer.catch(() => {});
+  try { return await Promise.race([answer, gaveUp]); }
+  catch (error) { if (!work.allowed()) throw stopped(); throw error; }   // given up for the quit is the stop, not a failure
+  finally { clearTimeout(timer); signal.removeEventListener('abort', onStop); }
+}
+
+module.exports = { createSiteAllowlist, parseAllowlist, between, allowlistFileURL, electronFetchText, readWithin, FILE_NAME, MAX_HOSTS, MAX_BYTES };

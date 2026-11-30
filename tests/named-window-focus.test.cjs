@@ -15,5 +15,7 @@ test('a navigation started from the active tab after a click selects the tab it 
 
 test('the pop-up window takes the size the page asked for instead of a fixed 640×760',()=>{
  assert.ok(!main.includes('autoHideMenuBar:true,width:640,height:760'));
- assert.ok(main.includes("...require('./window-open-policy.cjs').popupBounds(details.features,(()=>{try{return screen.getDisplayMatching(mainWindow.getBounds()).workArea;}catch{return null;}})())"));
+ assert.ok(main.includes("...require('./window-open-policy.cjs').popupBounds(features,(()=>{try{return screen.getDisplayMatching(mainWindow.getBounds()).workArea;}catch{return null;}})())"));
+ // 14.7: one set of pop-up window options (popupWindowOptions) for a tab's pop-ups and for a pop-up's own empty or blob: window, each with the asked size
+ assert.ok(main.includes("overrideBrowserWindowOptions:popupWindowOptions(wc,details.features)")&&main.includes("overrideBrowserWindowOptions:popupWindowOptions(popup.webContents,details.features)"));
 });

@@ -65,11 +65,33 @@ function take(database,{now=Date.now(),keep=KEEP}={}){
  return {day,file:target};
 }
 
+/** Today's copy like take(), with the copying itself on a worker thread (database-jobs.cjs): the main thread only lists the folder and renames. 14.7: take() ran
+ *  VACUUM INTO on the main thread 10 s after every first start of the day; on Windows, cold and under a virus scanner, that held every window for seconds.
+ *  It is written as browser-<day>.sqlite.copying (its own name: refresh() uses .next). A refresh() or forget() while the copy is being written wins: this copy is then thrown away, never put in place (what was cleared must not come back).
+ *  Resolves with the new copy, or null when none was due or it was dropped; rejects when it could not be written (the next start tries again). */
+async function takeLater(database,{now=Date.now(),keep=KEEP,copy=require('./database-jobs.cjs').copy}={}){
+ const file=database.filename,day=dayOf(now),target=path.join(folderOf(file),'browser-'+day+'.sqlite'),next=target+'.copying',started=generation;
+ if(list(file).some(entry=>entry.day===day))return null;
+ await fs.promises.mkdir(folderOf(file),{recursive:true,mode:0o700});
+ let written=null;
+ try{written=await copy(file,next);}
+ catch(error){try{fs.rmSync(next,{force:true});}catch{}throw error;}
+ // checked and renamed in one step on this thread, so nothing that clears copies can run in between
+ if(generation!==started||list(file).some(entry=>entry.day===day)){try{fs.rmSync(written,{force:true});}catch{}return null;}
+ try{fs.renameSync(written,target);}catch(error){try{fs.rmSync(written,{force:true});}catch{}throw error;}
+ try{fs.chmodSync(target,0o600);}catch{}
+ for(const old of list(file).slice(keep))try{fs.rmSync(old.file,{force:true});}catch{}
+ return {day,file:target};
+}
+/** Bumped by refresh() and forget(): a copy started before one of them is out of date when it is done. */
+let generation=0;
+
 /** Deletes every copy: the daily ones (but `except`), the one before a layout update, and half copies an interrupted copy left. Never the damaged or newer
  *  files set aside beside the database. */
 function forget(file,{except=null}={}){
+ generation++;
  const inFolder=(dir,match)=>{try{return fs.readdirSync(dir).filter(match).map(name=>path.join(dir,name));}catch{return [];}};
- const copies=[...list(file).map(entry=>entry.file),...inFolder(folderOf(file),name=>/^browser-before-v\d+\.sqlite$/.test(name)||/\.sqlite\.next$/.test(name)),file+'.restoring'];
+ const copies=[...list(file).map(entry=>entry.file),...inFolder(folderOf(file),name=>/^browser-before-v\d+\.sqlite$/.test(name)||/\.sqlite\.(?:next|copying)$/.test(name)),file+'.restoring'];
  for(const name of copies)if(name!==except)try{fs.rmSync(name,{force:true});}catch{}
 }
 
@@ -78,6 +100,7 @@ function forget(file,{except=null}={}){
  *  was cleared must not come back from them, and it is tried once more in the room they free (that one may throw). Call it after every window has
  *  saved, so no window's saved state still carries what was cleared. Returns the new copy. */
 function refresh(database,{now=Date.now()}={}){
+ generation++;
  const file=database.filename,day=dayOf(now),target=path.join(folderOf(file),'browser-'+day+'.sqlite');
  try{fs.mkdirSync(folderOf(file),{recursive:true,mode:0o700});database.backup(target);try{fs.chmodSync(target,0o600);}catch{}}
  catch{try{fs.rmSync(target+'.next',{force:true});}catch{}forget(file);return take(database,{now});}
@@ -128,4 +151,4 @@ function restore(file,entry,{now=Date.now()}={}){
 /** The day as the interface language writes it ("2 November 2026", "2. November 2026", "2026年11月2日"), for the restore message and button. */
 function dayLabel(day,locale='en'){const [year,month,date]=String(day).split('-').map(Number);const value=new Date(year,month-1,date);if(!Number.isFinite(value.getTime()))return String(day);try{return value.toLocaleDateString(locale==='en'?'en-GB':locale,{day:'numeric',month:'long',year:'numeric'});}catch{return value.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});}}
 
-module.exports={list,fileVersion,usable,newestUsable,take,forget,refresh,restore,setAside,putBack,asideName,dayOf,dayLabel,folderOf,KEEP};
+module.exports={list,fileVersion,usable,newestUsable,take,takeLater,forget,refresh,restore,setAside,putBack,asideName,dayOf,dayLabel,folderOf,KEEP};

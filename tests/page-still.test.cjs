@@ -145,7 +145,9 @@ test('a navigation holds the picture until the new page has painted, and never l
   await wait(SHOWN_SETTLE_MS + 30);
   const layer = h.made[0], faded = () => [...layer.webContents.css.values()].some(text => text.includes('opacity:0') && text.includes(`${FADE_MS}ms`));
   assert.equal(faded(), false, 'a page that has not drawn yet stays under the picture (no white or dark frame)');
-  painted(); await wait(5);
+  painted();
+  // The dissolve follows the paint on the next turns of the loop: looked for up to 200 ms (a fixed 5 ms missed it twice on a busy Mac, 28 and 29 Nov; the bound it must beat is NAV_HOLD_MS).
+  for (let i = 0; i < 40 && !faded(); i++) await wait(5);
   assert.equal(faded(), true, 'it dissolves once the page has painted (Fast = 130 ms)');
   const g = ntp(); await g.still.prime(g.ui.webContents, g.rect, 'k');
   g.still.cover({ key: 'k', until: new Promise(() => {}) }); g.still.flip({ id: 'web' }, () => {}, true);

@@ -74,6 +74,8 @@ export const SIDEBAR_RESET = {
 };
 
 export interface SidebarLayoutNow {
+  /** Beta 14.7: the install started with the tabs in a sidebar (Settings.tabsDefault); that is then what Reset puts back. */
+  tabsDefault?: 'sidebar';
   /** Beta 14: the Shelf is folded to its rail. */
   rail?: boolean;
   width: number;
@@ -94,6 +96,9 @@ export interface SidebarLayoutNow {
   open: boolean;
 }
 
+/** Where Reset sidebar layout puts the tabs: where this install started (beta 14.7: in the sidebar on a new install; along the top, as before, on every profile from before). */
+export const sidebarResetTabs = (tabsDefault: 'sidebar' | undefined): boolean => (tabsDefault === 'sidebar' ? true : SIDEBAR_RESET.settings.verticalTabs);
+
 /** True when anything Reset sidebar layout puts back differs from its default; the button is enabled then. */
 export function sidebarLayoutChanged(now: SidebarLayoutNow): boolean {
   const d = SIDEBAR_RESET;
@@ -106,7 +111,7 @@ export function sidebarLayoutChanged(now: SidebarLayoutNow): boolean {
     || now.appsPlace !== d.appsPlace
     || (now.appsLimit ?? d.appsLimit) !== d.appsLimit
     || (now.favoriteTabsInList ?? d.settings.favoriteTabsInList) !== d.settings.favoriteTabsInList
-    || now.tabsInSidebar !== d.settings.verticalTabs
+    || now.tabsInSidebar !== sidebarResetTabs(now.tabsDefault)
     || (now.newTabsTop ?? d.rail.newTabsTop) !== d.rail.newTabsTop
     || (now.folders ?? d.rail.folders) !== d.rail.folders
     || now.open !== d.shown;

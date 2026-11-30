@@ -6,7 +6,7 @@ import type { BrowserSnapshot,Rectangle,Settings,SidebarSide,TabSession } from '
 import { clampSidebarWidth } from './sidebarLayout';
 import { r4Layout } from './pictureSwitcher';
 import { readCtrlTabShow } from './tabMru';
-import { RAIL_WIDTH,railOn,sidebarOn } from '../runtime/shelf';
+import { sidebarOn } from '../runtime/shelf';
 import { groupForTab } from '../runtime/tabGroups';
 import { menuHeight,menuRowHeight,readMenuLayout,platformMenuLayout } from './menuPrefs';
 import { sidebarRowOf } from './sidebarClosedChoice';
@@ -61,7 +61,7 @@ const leftAlignedKinds=['tabs','page-context','tab-context','group-context','spl
  * the kinds that hang from the anchor's left edge hang from its right edge instead (popupGeometry). Decided from the settings, the anchor and the window's
  * width alone, so the chrome's layout, the measured pass in the overlay and a test all place the same popup in the same place. A left sidebar is never "from the right". */
 export function popupFromRightSidebar(settings:Partial<Pick<Settings,'sidebarSide'|'verticalTabs'|'shelf'|'sidebarRail'|'sidebarWidth'>>|null|undefined,anchor:Rectangle,viewportWidth:number):boolean{
-  return settings?.sidebarSide==='right'&&sidebarOn(settings)&&anchor.x+anchor.width/2>=viewportWidth-(railOn(settings)?RAIL_WIDTH:clampSidebarWidth(settings.sidebarWidth as number));
+  return settings?.sidebarSide==='right'&&sidebarOn(settings)&&anchor.x+anchor.width/2>=viewportWidth-clampSidebarWidth(settings.sidebarWidth as number);
 }
 export interface PopupGeometry {bounds:Rectangle;anchor:Rectangle;origin:{x:number;y:number};contentHeight:number}
 const compactKinds=new Set(['zoom','page-context','tab-context','group-context','split-context','strip-context','noel-context','live-folder','bookmark-context','favorite-context','toolbar-context','find','toolbar-overflow','workspace-context','extension-more']);

@@ -60,6 +60,44 @@ function decideWindowOpen(details, {link = false, openInFront = false} = {}) {
 /** A website's own blob: address (blob:https://…): what URL.createObjectURL gives a page. Chromium decides which page may open it. */
 const isPageBlob = url => /^blob:https?:\/\//i.test(String(url ?? ''));
 
+/** The site a website's blob: address belongs to (blob:https://a.example/1d2… -> https://a.example), or '' for anything else. */
+function blobOrigin(url) {
+  if (!isPageBlob(url)) return '';
+  try { const origin = new URL(String(url).slice(5)).origin; return origin === 'null' ? '' : origin; } catch { return ''; }
+}
+
+/**
+ * 14.7: a page sends its own tab to a PDF it fetched (location.href = its blob: address, or a link to it without target): Chrome shows the file in that
+ * tab. Acira lets the tab go there only when the file belongs to the site the tab shows AND that site asked (not a frame of another site inside it). A tab
+ * keeps web addresses only, so the address bar goes on naming the page of that same site; a file of another site can never appear under it.
+ */
+function tabMayOpenBlob(url, pageUrl, initiatorOrigin) {
+  const origin = blobOrigin(url);
+  if (!origin) return false;
+  let page = '';
+  try { page = new URL(String(pageUrl ?? '')).origin; } catch { return false; }
+  return page === origin && (initiatorOrigin === undefined || initiatorOrigin === null || initiatorOrigin === origin);
+}
+
+/**
+ * 14.7: a window that a page's pop-up window opens. A web address opens a tab, as before; an empty window or the site's own blob: address (a PDF it
+ * fetched, a card it writes) opens one more pop-up window, as it does from a tab: a tab cannot keep either. Anything else is refused.
+ */
+function routeFromPopup(url) {
+  const value = String(url ?? '');
+  if (value === 'about:blank' || isPageBlob(value)) return 'popup';
+  return /^https?:\/\//i.test(value) ? 'tab' : 'deny';
+}
+
+/**
+ * 14.7: a pop-up window that only handed over a download shows nothing: nothing ever committed in it (no address), or its first empty page is still
+ * empty (no frame, no content written into it). Chrome closes such a window once the download has started; one that shows anything stays.
+ */
+function popupShowsNothing({url = '', frames = 1, hasContent = false} = {}) {
+  if (!url) return true;
+  return url === 'about:blank' && frames <= 1 && !hasContent;
+}
+
 /**
  * What the browser does with one window-open request, as one answer for main.cjs to carry out.
  * ctx: link (the pointer is on this link), privateTab (a private, Tor or secured tab), tor, sameSession (the tab's own page session is the
@@ -135,4 +173,4 @@ function createOpenedViews() {
   };
 }
 
-module.exports = {tokenizeFeatures, readFeatures, decideWindowOpen, routeWindowOpen, createOpenedViews, popupBounds, isPageBlob};
+module.exports = {tokenizeFeatures, readFeatures, decideWindowOpen, routeWindowOpen, createOpenedViews, popupBounds, isPageBlob, blobOrigin, tabMayOpenBlob, routeFromPopup, popupShowsNothing};

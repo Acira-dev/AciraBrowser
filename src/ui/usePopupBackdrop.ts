@@ -11,6 +11,8 @@ type BackdropState={status:'pending'|'live'|'native';videos:BackdropVideo[];opaq
 type CaptureRequest={id:number;key:string;source:PopupBackdropSource;cancelled:boolean;videos:BackdropVideo[];controller:AbortController;staged:BackdropVideo[];lifetime:ReturnType<typeof createPopupCaptureLifetime>;ready?:Promise<void>};
 declare global {interface Window {__aciraPopupCapture?:(id:number,key:string)=>Promise<void>}}
 const stop=(videos:BackdropVideo[])=>{for(const item of videos){if(item.stream)stopPopupCapture(item.stream);if(item.video){item.video.srcObject=null;item.video.remove();}item.frame?.remove();}};
+/** Pictures that newer ones are replacing. Their captures end here, but they stay on the sheet: it takes them out in the same commit that puts the new ones in (SheetPopupSurface BackdropSources). 14.6: taking them out here left the sheet with none until React drew again, and a frame painted in between showed the bare tint, a dark flash. */
+const retire=(videos:BackdropVideo[])=>{for(const item of videos){if(item.stream)stopPopupCapture(item.stream);if(item.video){item.video.srcObject=null;item.video.remove();}}};
 const cancel=(request:CaptureRequest)=>{request.cancelled=true;request.lifetime.close();request.controller.abort();stop(request.videos);};
 
 /** Streams never leave this trusted renderer and exist only for an open popup.
@@ -65,7 +67,7 @@ export function usePopupBackdrop({id,enabled,closing,context,geometryKey=''}:{id
       const snapshot=await runtime.popupBackdropSnapshot!(id);if(cancelled||snapshot.id!==id||!snapshot.sources.length)return;
       const decoded=await Promise.all(snapshot.sources.map(async source=>({source:{key:source.key,bounds:source.bounds,radius:source.radius,sourceBounds:source.sourceBounds},frame:await decodePopupSnapshot(source,controller.signal)})));
       if(cancelled){stop(decoded);return;}
-      const retired=published.current;published.current=decoded;publishedKey.current=key;setState({status:'live',videos:decoded,opaque:false});stop(retired);
+      const retired=published.current;published.current=decoded;publishedKey.current=key;setState({status:'live',videos:decoded,opaque:false});retire(retired);
     }catch{/* the frame already shown stays */}})();
     return()=>{cancelled=true;controller.abort();};
   },[geometryKey,id,enabled,closing,laidOutAgain]);
@@ -108,7 +110,7 @@ export function usePopupBackdrop({id,enabled,closing,context,geometryKey=''}:{id
               const decoded=await Promise.all(snapshot.sources.map(async source=>({source:{key:source.key,bounds:source.bounds,radius:source.radius,sourceBounds:source.sourceBounds},frame:await decodePopupSnapshot(source,snapshotController.signal)})));
               if(cancelled){stop(decoded);return;}
               if(!deadline.accept()){stop(decoded);return;}
-              const retired=published.current;published.current=decoded;publishedKey.current=asked;setState({status:'live',videos:decoded,opaque:false});stop(retired);if(latestKey.current!==asked)setLaidOutAgain(count=>count+1);return;
+              const retired=published.current;published.current=decoded;publishedKey.current=asked;setState({status:'live',videos:decoded,opaque:false});retire(retired);if(latestKey.current!==asked)setLaidOutAgain(count=>count+1);return;
             }
           }catch(error){snapshotController.abort();if(cancelled)return;if(import.meta.env.DEV)console.warn('Popup snapshot unavailable; trying one-shot media',error);}
           deadline.cancel();if(cancelled)return;deadline=createPopupMaterialDeadline(fallback);
@@ -141,7 +143,7 @@ export function usePopupBackdrop({id,enabled,closing,context,geometryKey=''}:{id
         for(const item of created){if(!item.video)throw new Error('Popup video unavailable');item.frame=freezePopupVideo(item.video);}
         for(const item of created){if(item.stream)lifetime.release(item.stream);if(item.video){item.video.srcObject=null;item.video.remove();}}
         if(!deadline.accept()){stop(created);return;}
-        const retired=published.current;published.current=created;setState({status:'live',videos:created,opaque:false});stop(retired);
+        const retired=published.current;published.current=created;setState({status:'live',videos:created,opaque:false});retire(retired);
       }catch(error){
         lifetime.close();
         if(import.meta.env.DEV)console.warn('Live popup material unavailable',error);

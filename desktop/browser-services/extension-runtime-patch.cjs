@@ -131,7 +131,7 @@ function installPatchedPreload(session,userData,options={}){
   listen();
   let swapped=false;
   for(const script of session.getPreloadScripts()){
-   if(!/chrome-extension-api\.preload(\.[0-9a-f]{12})?(\.frame)?\.js$/.test(script.filePath||''))continue;
+   if(!isEnginePreload(script))continue;
    const target=script.type==='frame'&&channel?loader:file;
    if(script.filePath!==target){session.unregisterPreloadScript(script.id);session.registerPreloadScript({id:script.id,type:script.type,filePath:target});}swapped=true;
   }
@@ -139,4 +139,36 @@ function installPatchedPreload(session,userData,options={}){
  }catch{return false;}
 }
 
-module.exports={patchPreload,installPatchedPreload,frameLoader,LOADER_CHANNEL,EDITS,PDF_VIEWER};
+/** The extension engine's own preload registrations (the library's, or this file's patched ones). */
+const isEnginePreload=script=>/chrome-extension-api\.preload(\.[0-9a-f]{12})?(\.frame)?\.js$/.test(script?.filePath||'');
+
+/** 14.7 (RAM): runs `install` (installPatchedPreload) when the session first loads an extension, not when the session is set up. The patched preload is only ever run
+ * by an extension's own pages and service worker, and making it left about 1.4 MB in main for good (its text, Chromium's API table and the schema text made from it),
+ * whether or not the person has a single extension. Until the first load the session has NO engine preload: the library's registrations are held back, so a web page
+ * runs one preload script fewer (it ran the loader only to find that it is not an extension page). They are put back, and patched, before the load reaches the engine.
+ * Every load goes through session.extensions.loadExtension (the manager's restore, install, enable, reload and private copies) or the older session.loadExtension.
+ * Where that cannot be arranged (no such call, extensions already loaded, or a call that cannot be wrapped) it installs at once, as before.
+ * Returns true when it was put off. */
+function installOnFirstExtension(session,install){
+ let held=[],api=null,own=false;
+ try{
+  api=session?.extensions;
+  if(!api||typeof api.loadExtension!=='function'||typeof session.getPreloadScripts!=='function'||typeof session.registerPreloadScript!=='function'||typeof session.unregisterPreloadScript!=='function'||(api.getAllExtensions?.()||[]).length){install();return false;}
+  held=session.getPreloadScripts().filter(isEnginePreload).map(({id,type,filePath})=>({id,type,filePath}));
+  if(!held.length){install();return false;}
+  let made=false;
+  const make=()=>{if(made)return;made=true;for(const script of held)try{session.registerPreloadScript(script);}catch{}install();};
+  const before=api.loadExtension,loading=function(...args){make();return before.apply(this,args);};
+  api.loadExtension=loading;
+  own=session.extensions?.loadExtension===loading;   // the same object each time it is asked for, and the call replaced
+  if(!own){install();return false;}
+  if(typeof session.loadExtension==='function'){const older=session.loadExtension;session.loadExtension=function(...args){make();return older.apply(this,args);};}
+  for(const script of held)session.unregisterPreloadScript(script.id);
+  return true;
+ }catch{
+  try{const present=new Set(session.getPreloadScripts().map(script=>script.id));for(const script of held)if(!present.has(script.id))session.registerPreloadScript(script);install();}catch{}
+  return false;
+ }
+}
+
+module.exports={patchPreload,installPatchedPreload,installOnFirstExtension,frameLoader,LOADER_CHANNEL,EDITS,PDF_VIEWER};

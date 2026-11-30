@@ -4,8 +4,11 @@
 // URL ProgID, default install folder, data folder, taskbar id), so a QA install, update or uninstall can never touch the real Acira on the
 // same PC, and a QA app started by Explorer never opens the real profile. The packaged package.json carries `aciraIdentity: "qa"`
 // (packaging/signing-config.cjs); a development run reads the repository's package.json, which has none.
+// 14.7: the file is READ, beside the app that is running, never require()d: the release bundle (scripts/desktop-bundle.mjs) writes whatever is require()d into main.cjs, so a bundled
+// app carried the REPOSITORY's package.json and a copy marked "test" or "qa" was the real Acira, on the real profile, Keychain and update feed. (Inside app.asar the file is covered by
+// the same integrity check as main.cjs.)
 let pkg = {};
-try { pkg = require('../package.json'); } catch {}
+try { pkg = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'package.json'), 'utf8')) || {}; } catch {}
 const qa = pkg.aciraIdentity === 'qa';
 const real = {
   qa,
@@ -20,4 +23,4 @@ const named = typeof pkg.productName === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._-
 const test = pkg.aciraIdentity === 'test' && named;
 module.exports = Object.freeze(test
   ? { ...real, qa: false, test: true, appName: pkg.productName, dataFolder: pkg.productName, appUserModelId: 'computer.acira.browser.test', registeredApplication: pkg.productName, progId: pkg.productName.replace(/[^A-Za-z0-9]/g, '') + '.Url' }
-  : { ...real, test: false, appName: 'Acira Browser' });
+  : { ...real, test: false, appName: qa && process.platform === 'linux' ? 'Acira Browser QA' : 'Acira Browser' });   // Linux names its keyring entry after the app: a QA build must not share the real Acira's (a Mac QA build gets the mock keychain in main.cjs)

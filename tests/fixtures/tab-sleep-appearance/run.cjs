@@ -16,7 +16,7 @@ const root = path.resolve(__dirname, '..', '..', '..');
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-tab-sleep-appearance-')); app.setPath('userData', data); app.setName('Acira tab sleep appearance qualification');
 const pageDebugger = require(path.join(root, 'desktop', 'page-debugger.cjs'));
 const {createSiteAppearance} = require(path.join(root, 'desktop', 'site-appearance.cjs'));
-const {createTabSleep, inspectPage} = require(path.join(root, 'desktop', 'tab-sleep.cjs'));
+const {createTabSleep, createFreezer, inspectPage} = require(path.join(root, 'desktop', 'tab-sleep.cjs'));
 const inspectLive = wc => wc.executeJavaScript(`(${inspectPage.toString()})()`); // the page check of main.cjs protectedReason (sleepProbe), without the picture-in-picture and PDF lines
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), MIN = 60 * 1000, CYCLES = Number(process.env.SLEEPAPP_CYCLES || 10);
 const out = {mode, acira: nativeTheme.themeSource, steps: [], gone: [], errors: []};
@@ -46,7 +46,7 @@ app.whenReady().then(async () => {
   const meanLuminance = async wc => { try { const image = await Promise.race([wc.capturePage(), sleep(4000).then(() => null)]); if (!image || image.isEmpty()) return null; const {width, height} = image.getSize(), bitmap = image.toBitmap(); let sum = 0, count = 0; for (let y = 0; y < height; y += 7) for (let x = 0; x < width; x += 7) { const at = (y * width + x) * 4; sum += (bitmap[at] + bitmap[at + 1] + bitmap[at + 2]) / 3; count++; } return Math.round(sum / count); } catch { return null; } };
   async function open(id, {foreign = false} = {}) {
     const window = new BrowserWindow({show: false, width: 640, height: 400, webPreferences: {partition: 'tab-sleep-appearance-' + id + '-' + pages.size, backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true, nodeIntegrationInSubFrames: true, preload: path.join(root, 'desktop', 'page-input-preload.cjs')}});
-    const wc = window.webContents, entry = {window, wc, id}; pages.set(id, entry);
+    const wc = window.webContents, entry = {window, wc, view: {webContents: wc}, id}; pages.set(id, entry);
     wc.on('render-process-gone', (_event, details) => out.gone.push(id + ': ' + details.reason));
     wc.once('destroyed', () => destroyedIds.add(entry.wcId)); entry.wcId = wc.id;
     if (foreign) wc.debugger.attach('1.3');                         // somebody else (Tor, a hidden cookie page, any other client) holds the page before the appearance module can
@@ -55,15 +55,17 @@ app.whenReady().then(async () => {
   }
   const wantsSession = () => mode === 'always-dark' || mode === 'dark' && !nativeTheme.shouldUseDarkColors || mode === 'light' && nativeTheme.shouldUseDarkColors;
   const settle = async entry => { for (let i = 0; i < 100 && wantsSession() && !appearance.stateOf(entry.wc)?.session; i++) await sleep(100); await appearance.whenIdle(entry.wc); await sleep(150); };
-  // the same two functions as desktop/main.cjs setFrozen, in short
-  async function freeze(id) { const entry = pages.get(id); if (!entry || entry.frozen) return false; const lease = counting(entry.wc, 'sleep'); if (!lease) return false; try { await lease.sendCommand('Page.setWebLifecycleState', {state: 'frozen'}); entry.frozen = true; entry.freezeLease = lease; lease.onDetach(() => { if (entry.freezeLease === lease) { entry.frozen = false; entry.freezeLease = null; } }); return true; } catch { lease.release(); return false; } }
-  async function unfreeze(id) { const entry = pages.get(id); if (!entry || !entry.frozen) return true; entry.frozen = false; const lease = entry.freezeLease; entry.freezeLease = null; try { await lease?.sendCommand('Page.setWebLifecycleState', {state: 'active'}); } catch { /* gone */ } lease?.release(); return true; }
+  // 14.7: the real freezer, as desktop/main.cjs setFrozen makes it (it marks the lease that holds a page stopped as quiet, so it is not read as "inspecting")
+  const freezer = createFreezer({entryOf: id => pages.get(id), acquire: (wc, owner) => counting(wc, owner), shown: id => id === active});
+  const freeze = id => freezer.set(id, true), unfreeze = id => freezer.set(id, false);
   const slept = [];
   const sleeper = createTabSleep({now: () => time, freezeAfterMs: 5 * MIN, discardAfterMs: 15 * MIN, retryMs: 10 * MIN, settings: () => ({enabled: true, idleMinutes: 15, neverSleep: []}), memory: () => ({free: 8 * 1024 ** 3, total: 16 * 1024 ** 3}), adapter: {
-    tabs: () => [...pages.keys()].map(id => ({id})), isVisible: id => id === active, freeze, unfreeze,
-    async protectedReason(tab) {
+    tabs: () => [...pages.keys()].map(id => ({id})), isVisible: id => id === active, freeze, unfreeze, isFrozen: id => freezer.isFrozen(id),
+    async protectedReason(tab, choice, context) {
       const entry = pages.get(tab.id), wc = entry.wc; if (wc.isDestroyed()) return 'gone';
+      if (OLD && context?.frozen) return null;                                  // 13.4 asked nothing of a stopped page before its time
       if (OLD ? wc.isDevToolsOpened() || wc.debugger.isAttached() : wc.isDevToolsOpened() || pageDebugger.inUseByOthers(wc)) return 'inspecting';    // the line in desktop/main.cjs protectedReason (13.4: any attached debugger)
+      if (context?.frozen) return null;                                         // and main's: a stopped page is not asked
       try { const found = await inspectLive(wc); return found?.safe ? null : (found?.reason || 'unsafe'); } catch { return 'inspection-failed'; }
     },
     async sleep(id) { const entry = pages.get(id); if (!entry || entry.wc.isDestroyed()) return {slept: false, reason: 'gone'}; const wc = entry.wc; await new Promise(resolve => { wc.once('destroyed', resolve); wc.close(); }); try { entry.window.destroy(); } catch { /* gone */ } pages.delete(id); slept.push(id); return {slept: true}; },

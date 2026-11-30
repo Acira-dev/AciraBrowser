@@ -77,7 +77,7 @@ test('the window opens a new group\'s menu only once the group is on screen, and
   assert.match(app, /rect = node \? groupAnchorBox\(node\)/, 'at the box the group settles into, cut to what is in view');
   assert.match(app, /const box = node\.matches\('\.tab-group-badge,\.sb-group-header'\) \? settledBox\(node\)/, 'groupAnchorBox starts from the settled box');
   const controls = fs.readFileSync(new URL('../src/components/TabGroupControls.tsx', import.meta.url), 'utf8');
-  assert.match(controls, /item\(t\('tabgroupcontrols\.newTabGroup'\),\(\)=>\{const created=createInlineGroup\(state,tab\.id\);close\(\);void created;\},<Plus size=\{15\}\/>,'dialog'\)/, 'the create is sent before the tab menu closes, without the 80ms pick blink');
+  assert.match(controls, /item\(t\('tabgroupcontrols\.newTabGroup'\),\(\)=>\{announceHandover\(\);void createInlineGroup\(state,tab\.id\)\.catch\(close\);\},<Plus size=\{15\}\/>,'dialog'\)/, 'the create is sent from the click, without the 80ms pick blink; the tab menu is left standing for the editor to take over (14.6 follow-up, ui/popupHandover.ts)');
   assert.match(app, /runtime\.getSnapshot\(\)[^;]*member = next\?\.tabs\.find/, 'it reads the new group from a fresh snapshot, not the listener\'s older state');
   assert.match(app, /sidebarGroupHeader\(group\?\.id\) \|\| Array\.from\(document\.querySelectorAll<HTMLElement>\('\.browser-tab\[data-tab-id\]/, 'without a chip or header it opens at the member tab, not the toolbar');
 });

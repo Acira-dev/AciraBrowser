@@ -316,19 +316,44 @@ function edgeDistance(point, b, enabled, side) {
   return d;
 }
 
+/** 14.7 (battery): the focused window's own slow look. It used to be looked at every 16 ms wherever the pointer was (58 looks a second while reading, typing or watching a
+ * video). Now, while its pointer has not moved for `still` ms AND is more than `near` DIPs from where any enabled edge starts to react AND nothing is shown, pending, held,
+ * pressed, carried or asked for, the next look waits d / CORNER_REACH ms (the unfocused window's bound), `cap` ms at most. Anything else: `fast`, as ever.
+ * What the page says is under the pointer (`engaged`: text, a link, a control) does not keep a far pointer on the fast look: the controller reads it only for a pointer inside an
+ * edge's zone (the branch after `!trigger[zone]` in sample), where the looks are 16 ms and it is read as ever (tests/edge-calm-look.test.cjs holds the controller to that).
+ * The arithmetic (the numbers are judged by tests/edge-calm-look.test.cjs):
+ *  - d / 10 ms, rounded down: a hand slower than 10 DIPs a millisecond cannot reach a zone before the next look.
+ *  - near = 240: past every reach of the controller's rules from an edge (OUTSIDE 200; EXIT 160, EXIT_FROM 120, BOUNCE 96). Starting from d > 240, a hand of up to 6 DIPs/ms
+ *    (the pass battery's fastest is 3, the app rig's 3.5) is also seen moving, and looked at once more 16 ms later, before it reaches the zone: wait + 16 < d / 6. So the
+ *    samples at the zone are 16 ms apart as before, which is what the speed of arrival, the dwell and the push out across the edge are judged on.
+ *  - cap = 80: under the controller's 100 ms limit for a speed between two samples, with 20 ms of room for a late timer. So even a pointer that jumps to the edge
+ *    between two looks still counts as arriving fast (it covered more than 240 DIPs in under 100 ms).
+ *  - still = 2000: longer than every window in which the controller still follows a pointer that moved a moment ago (BOUNCE_WINDOW 1200, EXIT_WINDOW 700). */
+const CALM = { fast: 16, near: 240, cap: 80, still: 2000 };
+/** The wait before the next look at a focused window whose inputs are all quiet, from its pointer's distance to the nearest zone; 0 when it must be the fast look. With a handle the
+ * zone can sit further in from the edge than the edge's own strip (handleBox), so the distance is shortened by that much. */
+function calmWait(point, bounds, enabled, input) {
+  let d = edgeDistance(point, bounds, enabled, input.sidebarSide);
+  if (input.reveal === 'handle' && enabled.side) { const hit = handleBox(input.handle, bounds.height); d -= hit.inset + hit.w; }
+  return d > CALM.near ? Math.min(CALM.cap, Math.floor(d / CORNER_REACH)) : 0;   // rounded down: never later than d / 10
+}
+
 /** The poller: one timer for the whole app, however many windows. 16ms while an Acira window that can use the edges is
- * focused (or an edge is showing); a slow look-around otherwise, so an idle browser does no per-frame work.
+ * focused with its pointer moving or near an edge (or an edge is showing); a slow look-around otherwise (CALM above for the focused window), so an idle browser does no
+ * per-frame work.
  * `windows()` returns [{ window, state, emit(event), size(), holds(), suspended(), controller }] for every window. Optional: `pointerEvents()` (the window's own
  * pointer source, { point() } in content coordinates, when the system's answer cannot be trusted: Wayland, pointer-point.cjs; null otherwise) and `cursorRead(point)`
  * (every screen answer, so a constant (0, 0) is learned). */
 function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
-  let timer = null, stopped = false, asleep = false;
+  // `eased`: the armed timer waits longer than 16 ms only because a focused window is calm (CALM): wake() brings that look forward. `looking` / `again`: a wake from inside a look.
+  let timer = null, stopped = false, asleep = false, eased = false, looking = false, again = false, lookedAt = -Infinity;
   const seen = new Map();
   const entryOf = item => { let entry = seen.get(item); if (!entry) { entry = { edge: createEdgeController({ now }), last: { top: false, side: false, pinned: { top: false, side: false } }, prime: { top: false, side: false }, listening: false }; seen.set(item, entry); } return entry; };
   // ACIRA_EDGE_TRACE (D144): the timer's real delay for a 16 ms look (the Windows timer), median and longest of 60.
   let lookAt = 0, looks = [];
   const step = () => {
-    timer = null;
+    timer = null; eased = false; again = false; lookedAt = now();
+    let eases = false;
     if (lookAt && looks.push(Date.now() - lookAt) > 59) { console.log('[edge-cadence]', looks.sort((x, y) => x - y)[30], looks[59]); looks = []; }
     let fast = false, soon = 250; const needy = new Set();   // 14.5: the windows that still need a look after this one
     for (const item of windows()) {
@@ -337,7 +362,7 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       const entry = entryOf(item);
       // Windows: main's caption fallback (caption-watch.cjs) looks at the pointer on this tick whoever holds the keyboard; it can never break the poller.
       try { item.captionTick?.(); } catch {}
-      if (!entry.listening) { entry.listening = true; const change = () => entry.edge.geometryChanged(); for (const name of ['resize', 'move']) win.on?.(name, change); }
+      if (!entry.listening) { entry.listening = true; const change = () => { entry.edge.geometryChanged(); wake(); }; for (const name of ['resize', 'move']) win.on?.(name, change); }
       // A fullscreen window is the only thing its display shows: another app holding the keyboard (the other monitor, Spotlight, a notification) must not stop
       // its edges, or the sidebar "would not reveal" until a click gave the window the keyboard back. `live()` is main's word for that (the window's Space is showing).
       const state = item.state, effective = view(state), focused = !!win.isFocused?.() || !!item.live?.(), peek = item.peek?.() || null;
@@ -429,15 +454,14 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         if (!edgesOn && !notchInput && !entry.notchShown && !cornerInput && !entry.cornerShown && !item.needsLook?.()) needy.delete(item);
         continue;
       }
-      fast = true;
       if (TRACE) { const line = JSON.stringify({ pressed: !!item.pressed?.(), engaged: !!item.engaged?.(), ...item.why?.() }); if (line !== entry.intent) { entry.intent = line; console.log('[edge-intent]', Date.now(), line); } }
       // Wayland (pointer-point.cjs): the system never says where the pointer is (Electron answers {0,0}), so the window's own pointer events do. They are in the
       // window's content coordinates, so the box is the content's size at the origin: only the width and height of getContentBounds() are used, never its x and y (on Wayland
       // those are a made-up constant, and an event's globalX / globalY are its x and y plus that same made-up origin). Everywhere else: as it always was.
-      const looking = usable || entry.edge.active();
-      if (!point && looking) { point = events ? events.point() : screen.getCursorScreenPoint(); if (!events) item.cursorRead?.(point); }
+      const wanted = usable || entry.edge.active();
+      if (!point && wanted) { point = events ? events.point() : screen.getCursorScreenPoint(); if (!events) item.cursorRead?.(point); }
       if (TRACE) { const line = JSON.stringify({ mode: events ? 'events' : 'screen', point, bounds }); if (line !== entry.pointerLine && Date.now() - (entry.pointerAt || 0) >= 250) { entry.pointerLine = line; entry.pointerAt = Date.now(); console.log('[edge-point]', Date.now(), line); } }
-      const result = entry.edge.sample({
+      const told = {
         point,
         bounds,
         band: !events && win.isFullScreen?.() ? Math.max(0, bounds.y - (screen.getDisplayMatching?.(bounds)?.bounds.y ?? bounds.y)) : 0,
@@ -450,7 +474,8 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         caption: item.caption?.() || null,
         pressed: !!item.pressed?.(),
         engaged: !!item.engaged?.(),
-      });
+      };
+      const result = entry.edge.sample(told);
       tellHandle(!!result.handle?.near, !!result.handle?.over, !!result.handle?.sideShown || entry.edge.pinned('side'));
       const pinned = { top: entry.edge.pinned('top'), side: entry.edge.pinned('side') };
       if (TRACE && (result.top !== entry.last.top || result.side !== entry.last.side)) console.log('[edge]', Date.now(), JSON.stringify({ top: result.top, side: result.side, why: result.why, focused, usable, view: effective }));
@@ -471,27 +496,52 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         item.emit({ type: 'chrome-edge', top: result.top, side: result.side, pinned });
       }
       reportCorner();
+      // 14.7 (battery): may this window's next look wait (CALM)? Only for the window that holds the keyboard, on a system that says where the pointer is (never from the window's
+      // own events: Wayland; and an answer of exactly 0, 0 counts as no answer, which also keeps a Linux session that only ever says so on the fast looks it is recognised by),
+      // with no caption watch riding the look (all of Windows: needsLook, the notch, the corner). Everything else is the fast look, as before.
+      const where = point ? `${point.x},${point.y},${bounds.x},${bounds.y},${bounds.width},${bounds.height}` : '', seenAt = now();
+      if (where !== entry.where) { entry.where = where; entry.movedAt = seenAt; }
+      let wait = 0;
+      if (!!win.isFocused?.() && !events && point && !(point.x === 0 && point.y === 0) && seenAt - entry.movedAt >= CALM.still
+        && !notchInput && !entry.notchShown && !cornerInput && !entry.cornerShown && !item.needsLook?.()
+        && !entry.edge.active() && !result.top && !result.side && !prime.top && !prime.side && !entry.waking
+        && !told.keys.top && !told.keys.side && !told.holds.top && !told.holds.side && !told.pressed && !told.carrying) wait = calmWait(point, bounds, enabled, input);
+      if (wait > CALM.fast) { soon = Math.min(soon, wait); eases = true; } else fast = true;
     }
     lookAt = TRACE && fast ? Date.now() : 0;
     asleep = !fast && needy.size === 0;
-    if (!stopped && !asleep) timer = schedule(tick, fast ? 16 : soon);
+    if (!stopped && !asleep) { eased = !fast && eases; timer = schedule(tick, fast ? 16 : soon); }
     timer?.unref?.();
   };
   // One window's trouble (a getter that throws mid-close, a bad cursor read) must never stop the poller for every window: it would end every edge reveal and the Windows
   // caption's fallback with it, with no sign. The next look comes 250 ms later; the first line of each distinct trouble is written down.
   let lastTrouble = '';
   const tick = () => {
+    looking = true;
     try { step(); } catch (error) {
       const text = String(error?.message || error).slice(0, 200);
       if (text !== lastTrouble) { lastTrouble = text; try { console.warn('The edge poller skipped a look:', text); } catch {} }
       if (!stopped && !timer) { timer = schedule(tick, 250); timer?.unref?.(); }
-    }
+    } finally { looking = false; }
+    // Something changed while this look was being taken (it may have been read already): the next one is not left to a slow timer, or to none. Never at once from here (a look
+    // that made its own change would then run again without a pause): a fast look from now.
+    if (again && !stopped) { again = false; if (timer) wake(); else { asleep = false; timer = schedule(tick, CALM.fast); timer?.unref?.(); } }
   };
   app.whenReady().then(() => { if (!stopped && !timer) { timer = schedule(tick, 250); timer?.unref?.(); } });
   app.on('will-quit', () => { stopped = true; if (timer) cancel(timer); });
-  /** Battery: a window may need looks again (shown, restored, focused, seen again, a new one): the next look comes at once. Nothing happens while the poller is awake. */
-  const wake = () => { if (stopped || timer) return; asleep = false; timer = schedule(tick, 0); timer?.unref?.(); };
-  return { tick, wake, sleeping: () => asleep && !timer, pin: (item, zone, on) => { entryOf(item).edge.pin(zone, on); }, dismiss: (item, zone) => { entryOf(item).edge.dismiss(zone); }, pinned: (item, zone) => !!seen.get(item)?.edge.pinned(zone), entryFor: item => seen.get(item) };
+  /** Battery (b144): a window may need looks again (shown, restored, focused, seen again, a new one), and 14.7: something the look reads changed (a key, a pin, a press, a popup,
+   * the layout, the window's box: main calls this where it changes). A sleeping poller looks at once; a calm window's slow look is dropped and the look comes at once, never closer
+   * than 16 ms after the one before it (so no burst of changes can make more looks than before). While the looks are 16 ms apart, or the slow one belongs to an unfocused window,
+   * nothing happens, as before. */
+  const wake = () => {
+    if (stopped) return;
+    if (looking) { again = true; return; }
+    if (timer && !eased) return;
+    const soonest = timer ? Math.max(0, CALM.fast - (now() - lookedAt)) : 0;
+    if (timer) cancel(timer);
+    eased = false; asleep = false; timer = schedule(tick, soonest); timer?.unref?.();
+  };
+  return { tick, wake, sleeping: () => asleep && !timer, pin: (item, zone, on) => { entryOf(item).edge.pin(zone, on); wake(); }, dismiss: (item, zone) => { entryOf(item).edge.dismiss(zone); wake(); }, pinned: (item, zone) => !!seen.get(item)?.edge.pinned(zone), entryFor: item => seen.get(item) };
 }
 
-module.exports = { createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };
+module.exports = { CALM, calmWait, createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };

@@ -20,7 +20,7 @@ const LAYOUT_SETTINGS = Object.freeze(['windowView', 'toolbarLayout', 'seamlessE
 /** Row "Look and layout": motion. */
 const MOTION_SETTINGS = Object.freeze(['animationSpeed', 'reducedMotion']);
 /** Row "Settings, search and shortcuts": behaviour. */
-const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'fullscreenFillsWindow', 'touchpadSwipe', 'closeTabLanding']);
+const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'memorySaverChosen', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'fullscreenFillsWindow', 'touchpadSwipe', 'closeTabLanding']);
 /** Row "Settings, search and shortcuts": search. */
 const SEARCH_SETTINGS = Object.freeze(['searchEngine', 'searchProviders', 'engineSuggestions', 'engineSuggestionsFrom', 'engineSuggestionsService', 'engineSuggestionsAddress', 'imageSearch', 'imageSearchCustom', 'imageSearchCustomPost']);
 /** Never applied silently: the Done screen offers "Switch to <language>". */
@@ -40,6 +40,8 @@ const NEVER_SETTINGS = Object.freeze({
   defaultProfileId: 'which local profile starts; ids differ per install',
   sidebarPeekDefault: 'one-time migration marker',
   homeButtonDefault: 'one-time migration marker',
+  touchpadSwipeDefault: 'one-time migration marker',
+  tabsDefault: 'what this install started with (beta 14.7: where Reset sidebar layout puts the tabs back to)',
   ambientOwnSwitch: 'one-time migration marker',
   systemAccent: 'runtime only: the Linux desktop accent, never saved',
   siteNotifications: 'a setting to try in 14.3 (As system notifications by default): a transfer never turns the panel on in another install',
@@ -66,7 +68,7 @@ const SAMPLE_SETTINGS = Object.freeze({
   tabViewerDensity: 'comfortable', tabSize: 'large', tabHoverCard: 'preview', sidebarShortcut: true, spaces: 'workspaces',
   animationSpeed: 'premium', reducedMotion: false,
   askBeforeClosing: true, linkPreview: true, openTabsInFront: false, commandSearchNewTab: false, addressSuggestions: true,
-  memorySaver: { enabled: true, idleMinutes: 30, neverSleep: [] }, securedLockMinutes: 5, onStartup: 'continue',
+  memorySaver: { enabled: true, idleMinutes: 30, neverSleep: [] }, memorySaverChosen: true, securedLockMinutes: 5, onStartup: 'continue',
   sidebarReveal: 'handle', sidebarHandleAt: 0.5, sidebarClosed: 'hidden', screenshotButton: 'top', loadAhead: 'pinned', autoPictureInPicture: true, sidePanelKeepMinutes: 15, sidePanelCloseOnSwitch: false, fullscreenFillsWindow: true, touchpadSwipe: true, closeTabLanding: 'empty',
   engineSuggestions: true, engineSuggestionsFrom: 'service', engineSuggestionsService: 'duckduckgo', engineSuggestionsAddress: 'https://suggest.example.com/complete?q=%s',
   imageSearch: 'tineye', imageSearchCustom: 'https://images.example.com/search?url=%s', imageSearchCustomPost: 'source=acira',
@@ -144,7 +146,7 @@ const NEVER_STORES = Object.freeze({
   'applied-places.json': 'the app icon: which shortcut or launcher picture of THIS computer was changed, and what it said before', 'setting.json': 'the app icon switch of this computer (the icon belongs to the app, not to a profile)', 'state.json': 'the app icon: the daily file, its tag and the picture applied on THIS computer',
   '.key.json': 'the contributor key file: it never moves as a file (the OS-protected copy cannot be read on another computer); the key moves as `payload.identity`, only by code or in a password-locked file, through the module that owns it (identity.cjs)', '.state.json': 'the contributor state file: never as a file; the rank and marks the person has earned and the welcome flag move as `payload.identity.recognition` and `.welcome` (identity.cjs)', 'billboard.json': 'billboard notices: the cache and read state of this installation', 'billboard-feed.json': 'billboard notices: the cache of this installation', 'billboard-state.json': 'billboard notices: read state of this installation', 'install.json': 'the install date of this installation', 'usage-mark.json': 'the usage count first-message mark of this installation (B9: one install is counted once)', '.insider.json': 'the Insider pass of this installation (tied to its contributor key) and the welcome state',
   'upload-folders.json': 'paths on this computer: the folder last uploaded from, per website (desktop/upload-folders.cjs)',
-  'data.json': 'the v1 export file name', 'acira-export.json': 'export file name', 'acira-web-app.json': 'web app marker', 'StorableSidebar.json': 'Arc import source file', 'favicons.sqlite': 'Firefox import source file', 'places.sqlite': 'Firefox import source file'
+  'data.json': 'the v1 export file name', 'acira-export.json': 'export file name', 'acira-web-app.json': 'web app marker', 'package.json': 'not a store (the running app\'s own package.json, which build-identity.cjs reads for its identity)', 'StorableSidebar.json': 'Arc import source file', 'favicons.sqlite': 'Firefox import source file', 'places.sqlite': 'Firefox import source file'
 });
 /**
  * Beta 14, the guard one level down: what is INSIDE a record that moves only in part. A key added to one of these records has to be classified here, or the build fails

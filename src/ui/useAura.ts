@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { AURA_CELLX, AURA_ROWS, createAuraKernel, mixPalettes, PALETTE_EASE_MS, paletteCurve, pauseEase, stepPause, toLab, toRgb, type AuraKernel } from './nowPlayingAura';
 import { motionSpeed } from './sharedMotion';
+import { beat } from './beat';
 
 /** Hooks for rigs, read only when a rig sets it: `t` freezes the wave clock at that second, `cost` collects the script time of every
  * painted frame (the glow's per-frame budget is in tests/now-playing-aura.test.ts and the report). Nothing here runs in normal use. */
@@ -23,6 +24,8 @@ interface State { T: number; u: number; last: number; raf: number; running: bool
  * bottom border (`canvas.np-aura-edge`). One rAF loop while the card is open and the sound plays; it also runs through the 1 s pause
  * ease and a 0.9 s colour ease, then stops. Folded, nothing is painted or scheduled; with motion off it paints once. The loop writes
  * two tiny canvases (56 x 36 and 56 x 1 on a standard card) that the compositor scales: no layout, no style, no window repaint.
+ * 14.7 (battery): the Now Playing card's glow is a new picture 30 times a second, on the shared beat (ui/beat.ts), not at every refresh; its clock
+ * and its eases run by the time that has passed, so it moves as fast as before. The new tab's tip draws at every refresh as before.
  * No 2D context or any error while painting: `data-aura="css"` on the wrap and a still CSS band takes over. */
 export function useAura(wrap: RefObject<HTMLDivElement | null>, colors: string[], live: boolean, playing: boolean, still: boolean) {
   const st = useRef<State>({ T: 0, u: playing ? 0 : 1, last: 0, raf: 0, running: false, from: null, to: null, c0: 0, key: '', rgb: null, rgbOf: null });
@@ -76,7 +79,10 @@ export function useAura(wrap: RefObject<HTMLDivElement | null>, colors: string[]
     const app = el.closest('.app');
     if (app) { const theme = new MutationObserver(repaint); theme.observe(app, { attributes: true, attributeFilter: ['data-appearance'] }); cleanups.push(() => theme.disconnect()); }
     if (off) return () => cleanups.forEach(c => c());
+    const onBeat = el.dataset.glowBeat !== undefined;   // the Now Playing card says so in its markup
+    let drawn = -1;
     const tick = (now: number) => {
+      if (onBeat) { const n = beat.at(now); if (n === drawn) { s.raf = requestAnimationFrame(tick); return; } drawn = n; }
       const cost = window.__npAura?.cost, t0 = cost ? performance.now() : 0;
       const dt = s.last ? Math.min(.1, Math.max(0, (now - s.last) / 1000)) : 0; s.last = now;
       if (s.c0 === -1) s.c0 = now;   // the colour ease starts on the first frame

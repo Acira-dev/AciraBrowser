@@ -273,7 +273,8 @@ test('the preload is registered with context isolation, so the record lives in w
 // ---------------------------------------------------------------- wiring
 test('main.cjs asks inspectLive for the page check and no longer builds its own probe', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
-  assert.match(main, /const found=await inspectLive\(wc,1500,entry\.restoredDoc===true\);return found\?\.safe\?null:\(found\?\.reason\|\|'unsafe'\);\}catch\{return 'inspection-failed';\}/);
+  // 14.7: for a tab that keeps working the automatic sleep also hears what keeps such a page running (sweepReason); every other caller answers with the first reason found, as before
+  assert.match(main, /const found=await inspectLive\(wc,1500,entry\.restoredDoc===true\);return context\?\.sweep\?sweepReason\(found\):found\?\.safe\?null:\(found\?\.reason\|\|'unsafe'\);\}catch\{return 'inspection-failed';\}/);
   // the page Acira restores itself when it wakes a sleeping tab is marked from the moment its navigation starts, and only by loadPage's two restore calls
   assert.ok(main.includes("wc.on('did-start-navigation',details=>{if(details.isMainFrame&&!details.isSameDocument){entry.restoredDoc=entry.restoring===true;entry.restoring=false;}});"));
   assert.equal((main.match(/entry\.restoring=true;void wc\.navigationHistory\.restore\(/g) || []).length, 2, 'both restores in loadPage (the closed page\'s kept entries, the saved history)');

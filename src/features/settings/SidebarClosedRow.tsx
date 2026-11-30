@@ -11,12 +11,11 @@ import { t, type MessageId } from '../../i18n';
  * comes back from the window's edge, Beta 14 T's "Show the hidden sidebar when the mouse touches"). Two pictures drawn like the Sidebar size cards (SidebarSizeRow.tsx: the rail with its column, the same
  * window with none), so they take the live theme and mirror with the sidebar on the right. The line under the row says what the chosen card does.
  * The row is always there. Where a choice cannot work in this setup (settings/layoutAvailability.ts, the rules the window itself uses) its card is dimmed and cannot be chosen, and a line under the cards
- * says why and opens the setting that changes it: Mini in Seamless, in Sidebar + address (14.0 re-release: no Mini there) or with the Shelf folded to its rail; both cards where the sidebar does not exist (Along the top).
+ * says why and opens the setting that changes it: Mini in Seamless, or in Sidebar + address (14.0 re-release: no Mini there); both cards where the sidebar does not exist (Along the top).
  * A choice already made stays chosen (dimmed): it comes back when the setup allows it. */
 const REASON: Record<Exclude<ClosedBlock, 'none'>, { text: MessageId; to: string; section: string; title: MessageId }> = {
   seamless: { text: 'settings.reasonMiniView', to: 'window-view', section: 'Layout', title: 'windowview.title' },
   address: { text: 'settings.reasonMiniAddress', to: 'sidebar-only-tabs', section: 'Layout', title: 'settings.whereTabsGo' },
-  rail: { text: 'settings.reasonMiniRail', to: 'sidebar-size', section: 'Sidebar', title: 'sidebar.sizeTitle' },
   'no-sidebar': { text: 'settings.reasonNoSidebar', to: 'sidebar-only-tabs', section: 'Layout', title: 'settings.whereTabsGo' },
 };
 export function SidebarClosedRow({ state, dispatch }: { state: BrowserSnapshot; dispatch: (action: BrowserAction) => void }) {

@@ -14,7 +14,7 @@ export type SidebarChoice = 'open' | 'mini' | 'hidden';
 
 /** The row's state for this window, or null where it is not offered (no sidebar in the layout, or an installed web app's window). `reasons` has a message id for each choice that cannot be picked now. */
 export interface SidebarRow { value: SidebarChoice | undefined; reasons: Partial<Record<SidebarChoice, ReasonId>> }
-type ReasonId = 'settings.reasonMiniView' | 'settings.reasonMiniRail' | 'settings.reasonMiniAddress' | 'sidebar.closedSeamlessNote';
+type ReasonId = 'settings.reasonMiniView' | 'settings.reasonNoSidebar' | 'settings.reasonMiniAddress' | 'sidebar.closedSeamlessNote';
 export function sidebarRowOf(state: Pick<BrowserSnapshot, 'settings' | 'windowUi' | 'tabs' | 'activeTabId'>): SidebarRow | null {
   if (!state.windowUi || !sidebarOn(state.settings)) return null;
   const block: ClosedBlock = closedBlock(state.settings, state.windowUi);
@@ -28,7 +28,7 @@ export function sidebarRowOf(state: Pick<BrowserSnapshot, 'settings' | 'windowUi
   }
   const open = !!tab && workspaceIsOpen(state.windowUi, tab);
   const reasons: SidebarRow['reasons'] = {};
-  if (!closedChoiceAvailable(block, 'mini')) reasons.mini = address ? 'settings.reasonMiniAddress' : 'settings.reasonMiniRail';
+  if (!closedChoiceAvailable(block, 'mini')) reasons.mini = address ? 'settings.reasonMiniAddress' : 'settings.reasonNoSidebar';
   return { value: open ? 'open' : address ? 'hidden' : sidebarClosedOf(state.settings), reasons };
 }
 
@@ -45,7 +45,7 @@ export function chooseSidebarState(state: BrowserSnapshot, dispatch: Dispatch, c
   if (isOpen(state)) dispatch({ type: 'ui.update', patch: sidebarPatch(false) });
 }
 
-/** Settings › Tabs › When the sidebar is closed: records the choice; Mini also closes an open sidebar to the rail at once, where Mini applies (not in Seamless or with the Shelf's rail, where the card is off the table anyway). */
+/** Settings › Tabs › When the sidebar is closed: records the choice; Mini also closes an open sidebar to the rail at once, where Mini applies (not in Seamless, where the card is off the table anyway). */
 export function chooseSidebarClosed(state: BrowserSnapshot, dispatch: Dispatch, choice: SidebarClosed): void {
   if (sidebarClosedOf(state.settings) !== choice) dispatch({ type: 'settings.update', patch: { sidebarClosed: choice } });
   if (choice === 'mini' && closedBlock(state.settings, state.windowUi) === 'none' && isOpen(state)) dispatch({ type: 'ui.update', patch: sidebarPatch(false) });

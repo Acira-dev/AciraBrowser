@@ -147,6 +147,16 @@ function expectLateRaise(): void {
 let stepClock = 0, steps: Record<string, number | string> = {};
 const stepNote = (name: string, extra?: string): void => { if (document.documentElement.dataset.edgeTrace !== 'on') return; if (name === 'edge' && stepClock && performance.now() - stepClock > 3000) stepClock = 0; /* a line nobody flushed (a prime, an edge that played nothing) is not the next reveal's */ if (!stepClock) { stepClock = performance.now(); steps = {}; } if (name in steps) return; steps[name] = Math.round(performance.now() - stepClock) + (extra ? ' ' + extra : ''); };
 const stepFlush = (): void => { if (!stepClock) return; try { console.warn('[edge-step]', JSON.stringify(steps)); } catch { /* console */ } stepClock = 0; steps = {}; };
+/** 14.7 (reported 29 Nov: a delay between the pointer reaching the edge and the motion starting): an animation the engine makes in one frame only gets its start time when a later frame
+ * reports it started, so the slide's clock began two frames (16-25 ms at 120 Hz) after the transition was ready and the slide let go, with the layers standing at their first value meanwhile.
+ * At the moment the slide is let go (the transition's ready, or the end of the raise hold when that comes later) every animation still waiting for its start gets that moment as its start,
+ * the same one for all, so the next frame already shows the curve that far in. The curve, its length and every value are untouched; only where its clock starts moves. */
+function startSlideNow(): void {
+  if (document.documentElement.dataset.edgeHold !== undefined || typeof document.getAnimations !== 'function') return;   // held: the hold's release starts it
+  // (Asking for them brings style up to date first, so a play state the hold's release has just changed is applied before the start is set.)
+  const waiting = document.getAnimations(), now = performance.now();
+  for (const animation of waiting) if (animation.pending && animation.playState === 'running') animation.startTime = now;
+}
 function holdSlide(): () => void {
   const waiting = raising; raising = null;
   const root = document.documentElement;
@@ -154,7 +164,7 @@ function holdSlide(): () => void {
   root.dataset.edgeHold = '';
   let timer = 0;
   stepNote('hold-set');
-  const release = () => { window.clearTimeout(timer); if (root.dataset.edgeHold !== undefined) stepNote('hold-released'); delete root.dataset.edgeHold; };
+  const release = () => { window.clearTimeout(timer); if (root.dataset.edgeHold === undefined) return; stepNote('hold-released'); delete root.dataset.edgeHold; startSlideNow(); };
   timer = window.setTimeout(release, RAISE_WAIT_MAX);
   void waiting.then(ok => { if (!ok && floating) { nativeFloatRaised = true; send({ float: true }); } release(); }, release);
   return release;
@@ -188,7 +198,7 @@ export function startEdgeTransition(kind: 'reveal' | 'hide', update: () => void,
   delete root.dataset.edgeSnapshot;
   const release = holdSlide();
   edgeTransition = startModeTransition(() => { root.dataset.edgeSnapshot = ''; update(); }, 'edge');
-  if (!edgeTransition) { delete root.dataset.edgeSnapshot; release(); } else void edgeTransition.finished.then(release, release);
+  if (!edgeTransition) { delete root.dataset.edgeSnapshot; release(); } else { void edgeTransition.ready.then(startSlideNow, () => {}); void edgeTransition.finished.then(release, release); }
   return duration;
 }
 

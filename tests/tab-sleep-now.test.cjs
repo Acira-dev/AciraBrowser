@@ -6,13 +6,13 @@ const {createTabSleep,stayAwakeKind}=require('../desktop/tab-sleep.cjs');
 const {validateAction}=require('../desktop/validation.cjs');
 
 const MIN=60*1000;
-function harness({visible=['a'],protect={},refuse=new Set(),ids=['a','b','c','d','e'],settings={enabled:true,idleMinutes:15,neverSleep:[]}}={}){
+function harness({visible=['a'],protect={},refuse=new Set(),ids=['a','b','c','d','e'],/* 15 minutes the person chose: with no time chosen see tab-sleep-timing.test.cjs */settings={enabled:true,idleMinutes:15,neverSleep:[]}}={}){
  let time=1_000_000;const calls=[],on=new Set(visible),tabs=new Map(ids.map(id=>[id,{id}])),seen=[],contexts=[];
  const adapter={tabs:()=>[...tabs.values()],isVisible:id=>on.has(id),
   protectedReason:async(tab,choice,context)=>{calls.push(['check',tab.id]);seen.push(choice);contexts.push(context);if(protect[tab.id]==='throw')throw new Error('page is gone');return protect[tab.id]||null;},
   sleep:async id=>{calls.push(['sleep',id]);if(refuse.has(id))return {slept:false,reason:'page-asked-to-stay'};tabs.delete(id);return {slept:true};},
   freeze:async id=>{calls.push(['freeze',id]);return true;},unfreeze:async id=>{calls.push(['unfreeze',id]);}};
- const sleeper=createTabSleep({adapter,settings:()=>settings,now:()=>time,freezeAfterMs:5*MIN,memory:()=>({free:4*1024**3,total:8*1024**3})});
+ const sleeper=createTabSleep({adapter,settings:()=>settings,timePicked:()=>true,now:()=>time,freezeAfterMs:5*MIN,memory:()=>({free:4*1024**3,total:8*1024**3})});
  return {sleeper,calls,tabs,seen,contexts,advance:ms=>{time+=ms;}};
 }
 

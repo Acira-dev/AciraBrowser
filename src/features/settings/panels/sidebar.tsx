@@ -17,7 +17,7 @@ import { readCtrlTabMode, readCtrlTabShow, setCtrlTabMode, setCtrlTabShow, subsc
 import { SidebarPeekRow, SidebarRevealRow, SidebarSideRow } from '../SidebarRows';
 import { SidebarClosedRow } from '../SidebarClosedRow';
 import { SidebarSizeRow } from '../SidebarSizeRow';
-import { SIDEBAR_RESET, sidebarLayoutChanged } from '../changed';
+import { SIDEBAR_RESET, sidebarLayoutChanged, sidebarResetTabs } from '../changed';
 import { sidebarClosedOf } from '../../../runtime/miniSidebar';
 
 import { t, translateText, type MessageId } from '../../../i18n';
@@ -49,16 +49,18 @@ export function SidebarGroups({ state, dispatch }: SettingsPanelProps) {
   const noSidebar = !sidebarOn(state.settings), heldOpen = !noSidebar && sidebarHeldOpenIn(state.settings, state.windowUi);
   const side = sidebarSideOf(state.settings);
   const shelf = shelfOn(state.settings);
-  const changed = sidebarLayoutChanged({ rail: state.settings.sidebarRail === true, width, side, reveal: state.settings.sidebarReveal, closed: sidebarClosedOf(state.settings), appsHidden: apps.hidden, appsPlace: apps.place === 'bottom' ? 'bottom' : 'top', appsLimit: stackLimitOf(apps.limit), favoriteTabsInList: state.settings.favoriteTabsInList, tabsInSidebar: Boolean(state.settings.verticalTabs) || rail.tabs, newTabsTop: rail.newTabsTop, folders: rail.folders, open });
+  const changed = sidebarLayoutChanged({ rail: state.settings.sidebarRail === true, width, side, reveal: state.settings.sidebarReveal, closed: sidebarClosedOf(state.settings), appsHidden: apps.hidden, appsPlace: apps.place === 'bottom' ? 'bottom' : 'top', appsLimit: stackLimitOf(apps.limit), favoriteTabsInList: state.settings.favoriteTabsInList, tabsInSidebar: Boolean(state.settings.verticalTabs) || rail.tabs, tabsDefault: state.settings.tabsDefault, newTabsTop: rail.newTabsTop, folders: rail.folders, open });
   const reset = () => {
-    const to = SIDEBAR_RESET;
+    // Beta 14.7: the tabs go back to where this install started (a new install: in the sidebar).
+    const tabsBack = sidebarResetTabs(state.settings.tabsDefault);
+    const to = { ...SIDEBAR_RESET, rail: { ...SIDEBAR_RESET.rail, tabs: tabsBack } };
     dispatch({ type: 'settings.update', patch: { sidebarWidth: to.settings.sidebarWidth, sidebarRail: false, sidebarSide: to.settings.sidebarSide, sidebarReveal: to.settings.sidebarReveal, sidebarClosed: to.settings.sidebarClosed, favoriteTabsInList: to.settings.favoriteTabsInList } });
     if (!open) dispatch({ type: 'ui.update', patch: sidebarPatch(to.shown) });
     setSidebarAppsHidden(tab.browserProfileId, privateMode, to.appsHidden);
     setSidebarAppsPlace(tab.browserProfileId, privateMode, to.appsPlace);
     setSidebarAppsLimit(tab.browserProfileId, privateMode, to.appsLimit as StackLimitChoice);
     setRailPrefs(to.rail, tab.browserProfileId, privateMode);
-    dispatch({ type: 'settings.update', patch: { verticalTabs: to.settings.verticalTabs } });
+    dispatch({ type: 'settings.update', patch: { verticalTabs: tabsBack } });
   };
   // Beta 14: the Shelf (Top + sidebar) has no tab list: its sections are Favorites and the library ones, with a hidden list of their own, and the tab rows below are not offered.
   // The pinned extensions' row and the side panel sites' icons are blocks of Customize sidebar (top edge, list or off); the list here is the sections.
@@ -88,7 +90,7 @@ export function SidebarGroups({ state, dispatch }: SettingsPanelProps) {
         <Select<SidebarFolders> disabled={shelf} label={t("sidebar.tabGroups")} value={rail.folders ?? 'mixed'} onChange={(next) => setRailPrefs({ folders: next }, tab.browserProfileId, privateMode)}
           options={[{ value: 'mixed', label: t("sidebar.groupsWithTabs") }, { value: 'above', label: t("sidebar.groupsAbove") }, { value: 'below', label: t("sidebar.groupsBelow") }]} />
       </SettingRow>
-      <SettingRow id="sidebar-reset" title={t("sidebar.resetSidebarLayout")} detail={t("sidebar.resetLayoutDetail")}>
+      <SettingRow id="sidebar-reset" title={t("sidebar.resetSidebarLayout")} detail={state.settings.tabsDefault === "sidebar" ? t("sidebar.resetLayoutDetailSidebar") : t("sidebar.resetLayoutDetail")}>
         <button type="button" className="st-button" disabled={!changed} onClick={reset}>{t("browsersettings.reset")}</button>
       </SettingRow>
     </SettingGroup>

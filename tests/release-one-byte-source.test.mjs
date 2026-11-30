@@ -139,6 +139,8 @@ test('the release bundle is plain ASCII and smaller for it', async () => {
     // 14.6 (26 Nov 2026): the day's main-process work (the Share card, the page timeline, Easy Files' last folder per site, the popup glass hand-shake (D199),
     // the mute rework, the side panel content) takes the line fd90dcb38 in this worktree to 10,693,056 bytes, 10,688 over 10.1875 MiB. Raised one 64 KiB step to
     // 10.25 MiB (10,747,904): 54,848 bytes left. Still catches 12.4 MB.
-    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 10.25 * 1024 * 1024, 'the catalogs of the other languages are packed (the bundle was 12.4 MB)');
+    // 14.7 (29 Nov 2026): the edge light's hold (desktop/light-hold.cjs and its hooks in main.cjs, about 5 KB bundled) took the line in this worktree to
+    // 10,748,584 bytes, 680 over 10.25 MiB. Raised to 10.26 MiB (10,758,389): about 9.6 KB left. Still catches 12.4 MB.
+    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 10.26 * 1024 * 1024, 'the catalogs of the other languages are packed (the bundle was 12.4 MB)');
   } finally { await fs.rm(output, {recursive: true, force: true}); }
 });

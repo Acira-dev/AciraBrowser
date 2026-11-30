@@ -57,6 +57,12 @@ g.removeEventListener = () => {};
 g.matchMedia = () => ({ matches: false });
 g.requestAnimationFrame = (fn: () => void) => { queueMicrotask(fn); return 0; };
 g.getComputedStyle = () => ({ getPropertyValue: () => '', backgroundImage: 'none', backgroundSize: 'auto', backgroundPosition: '0 0', backgroundRepeat: 'repeat', backgroundColor: 'rgb(0,0,0)' });
+type FakeAnimation = { pending: boolean; playState: string; startTime: number | null };
+let animations: FakeAnimation[] = [];
+// b147: the slide's animations as the engine hands them over at the transition's ready (waiting for their start: `pending`), one already started, one paused. Only these two tests give the
+// stand-in document a getAnimations (other modules read it when it is there).
+const docWith = (on: boolean) => { const d = g.document as Record<string, unknown>; if (on) d.getAnimations = () => animations; else delete d.getAnimations; };
+const slideAnimations = (): FakeAnimation[] => (docWith(true), animations = [{ pending: true, playState: 'running', startTime: null }, { pending: true, playState: 'running', startTime: null }, { pending: true, playState: 'running', startTime: null }, { pending: false, playState: 'running', startTime: 5 }, { pending: true, playState: 'paused', startTime: null }]);
 const documentListeners = new Map<string, Set<(event: unknown) => void>>();
 g.document = {
   addEventListener(type: string, fn: (event: unknown) => void) { (documentListeners.get(type) ?? documentListeners.set(type, new Set()).get(type)!).add(fn); },
@@ -354,9 +360,9 @@ test('a slide that never finishes does not keep the lights away for ever (1.8 s)
   finish?.(); await paint(); top(false); await paint(); await wait(40); finish?.(); await wait(80);
 });
 
-test('the layout carries it: captionHidden stays on while the top bar lands, on macOS windowed Seamless only, and the hook is read by App', () => {
+test('the layout carries it: captionHidden stays on while the top bar lands, on macOS (and Linux) windowed Seamless only, and the hook is read by App', () => {
   const fs = require('node:fs') as typeof import('node:fs'), app = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /const lightsLate = useTopLanding\(\) && topSeam && !topBarHidden && !windowFullscreen && \(document\.documentElement\.dataset\.platform \|\| 'darwin'\) === 'darwin';/);
+  assert.match(app, /const lightsLate = useTopLanding\(\) && topSeam && !topBarHidden && !windowFullscreen && captionHost\(document\.documentElement\.dataset\.platform \|\| 'darwin'\) !== 'overlay';/, 'the Mac\'s lights and (14.7) Linux\'s own buttons wait for the bar to land; Windows\' overlay does not');
   assert.match(app, /\.\.\.\(topBarHidden && !captionNotch \? \{ captionHidden: true, captionFloat: true \} : \{\}\), \.\.\.\(\(lightsLate \|\| addrLightsGone\) && !captionNotch \? \{ captionHidden: true \} : \{\}\)/, 'the same flag, without the float, while the bar lands');
   assert.match(app, /windowFullscreen,captionNotch,lightsLate,addrLightsGone,/, 'the layout is sent again when the lights are let in');
 });
@@ -544,4 +550,38 @@ test('D143: the source: the park answers are within the deadline, the busy perio
   assert.match(src, /const BUSY_MAX = 1500;/);
   assert.match(src, /const pictured = guardedBusy\('picture'/); assert.match(src, /const settledOnce = guardedBusy\('transition', settled\);/);
   assert.match(src, /\[edge-busy-watchdog\]/);
+});
+
+// 14.7 (reported 29 Nov: a delay between the pointer reaching the edge and the motion starting): the engine gives an animation made in one frame its start time a frame or two later, so the slide's clock
+// began two frames after it was let go. Now every animation still waiting for its start gets the moment the slide is let go as its start, the same one for all: at the transition's ready, or when
+// main answers the raise if that comes later. Already started ones and paused ones are left as they are.
+test('b147: the slide\'s clock starts when it is let go: every waiting animation gets the same start, at ready when nothing holds it', async () => {
+  await ready();
+  slideAnimations();
+  const before = performance.now();
+  await say(true);
+  const [a, b, c, started, paused] = animations;
+  assert.ok(a.startTime !== null && a.startTime >= before && a.startTime <= performance.now(), 'the start is the moment it was let go: ' + a.startTime);
+  assert.equal(b.startTime, a.startTime); assert.equal(c.startTime, a.startTime, 'one start for every layer: none a frame ahead');
+  assert.equal(started.startTime, 5, 'an animation that had already started keeps its own');
+  assert.equal(paused.startTime, null, 'a paused one is left alone');
+  animations = []; docWith(false); finish?.(); await paint(); await say(false); finish?.(); await wait(80);
+});
+
+test('b147: while the raise holds the slide, nothing is started; main\'s answer starts every layer at that moment', async () => {
+  await ready();
+  await prime(true);
+  deferFloat = true; answerFloat = null;
+  slideAnimations();
+  await say(true);
+  assert.equal(root.dataset.edgeHold !== undefined, true, 'held');
+  assert.ok(animations.slice(0, 3).every(item => item.startTime === null), 'no start while held (the slide would skip ahead when let go)');
+  const before = performance.now();
+  (answerFloat as (() => void) | null)?.(); await paint(); await wait(10);
+  assert.equal(root.dataset.edgeHold, undefined);
+  const [a, b, c] = animations;
+  assert.ok(a.startTime !== null && a.startTime >= before, 'started when main answered: ' + a.startTime);
+  assert.equal(b.startTime, a.startTime); assert.equal(c.startTime, a.startTime);
+  deferFloat = false; animations = []; docWith(false);
+  finish?.(); await paint(); await say(false); finish?.(); await wait(80);
 });

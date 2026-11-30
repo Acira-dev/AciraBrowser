@@ -1,8 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path');
 // Unmodified pinned sources and full licenses are retained under vendor/.
-const readability=fs.readFileSync(path.join(__dirname,'vendor/readability/Readability.js'),'utf8');
-const purify=fs.readFileSync(path.join(__dirname,'vendor/dompurify/purify.min.js'),'utf8');
+// 14.7 (RAM): the two libraries (about 0.2 MB of text) are read at the first article Reader prepares, not at start, and kept from then on.
+let vendorSources=null;
+const libraries=()=>vendorSources||(vendorSources={readability:fs.readFileSync(path.join(__dirname,'vendor/readability/Readability.js'),'utf8'),purify:fs.readFileSync(path.join(__dirname,'vendor/dompurify/purify.min.js'),'utf8')});
 const WORLD=998;
 function pageURL(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}}
 function createReader({getContext}){
@@ -12,6 +13,7 @@ function createReader({getContext}){
  async function read(wc){
   const c=current(wc);track(wc);if(pending.has(wc))throw new Error('An article is already being prepared for this tab.');pending.add(wc);const generation=generations.get(wc);
   try{
+   const {readability,purify}=libraries();
    const result=await wc.executeJavaScriptInIsolatedWorld(WORLD,[{code:`(function(){${readability}\n${purify}\nreturn (${extractArticle.toString()})();})()`}],false);
    const now=current(wc);if(now.profileId!==c.profileId||now.tabId!==c.tabId||now.url!==c.url||now.session!==c.session||generations.get(wc)!==generation)throw new Error('The website changed before Reader finished. Try again on the article.');
    if(!result?.available)return {available:false,reason:result?.reason||'An article could not be extracted from this page.'};

@@ -52,7 +52,7 @@ export const opensOrClosesSidebar = (action: BrowserAction) => action.type === '
 export function sidebarLayoutChanged(previous: Pick<BrowserSnapshot, 'windowUi' | 'settings'> | null, next: Pick<BrowserSnapshot, 'windowUi' | 'settings'>) {
   if (!previous) return false;
   const a = previous.windowUi, b = next.windowUi;
-  return a.workspaceOpen !== b.workspaceOpen || a.webWorkspaceOpen !== b.webWorkspaceOpen || a.focusMode !== b.focusMode || a.view !== b.view || windowViewOf(previous.settings) !== windowViewOf(next.settings) || previous.settings.verticalTabs !== next.settings.verticalTabs || previous.settings.shelf !== next.settings.shelf || previous.settings.sidebarRail !== next.settings.sidebarRail;
+  return a.workspaceOpen !== b.workspaceOpen || a.webWorkspaceOpen !== b.webWorkspaceOpen || a.focusMode !== b.focusMode || a.view !== b.view || windowViewOf(previous.settings) !== windowViewOf(next.settings) || previous.settings.verticalTabs !== next.settings.verticalTabs || previous.settings.shelf !== next.settings.shelf;
 }
 /** The layout change takes the sidebar away: it is open for the active tab now and closed for the tab that will be active. Asked before a layout switch starts, so a Sidebar-mode window
  * can fold the address block into the sidebar's own slide out (sharedMotion.ts, address-in-sidebar.css): the picture of the old state is taken when the switch starts. */

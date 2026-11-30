@@ -82,6 +82,11 @@ function createSetupService({
     store.load();
     const exact = (required = []) => shape(request, ["type", ...required]);
     switch (request.type) {
+      case "progress":
+        // 14.7: the interface's own question at every start, "is setup to be shown?". It needs no fresh answer from Windows about the default browser
+        // (that is asked on the main thread and starts a process for the handler's icon), so it never waits for one; "status" below still does.
+        exact();
+        return {};
       case "status":
         exact();
         // Windows: the person may have chosen the default in Settings a second ago ("Make default", "Check again"), so this answer waits for a fresh one.

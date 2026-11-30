@@ -44,6 +44,38 @@ test('the probe is one expression, replaces its node limit, and touches nothing:
   assert.ok(typeof new Function('return ' + FOLLOW_SCRIPT) === 'function', 'valid JavaScript');
 });
 
+// 14.7: the same text out of the BUILT file. The release bundles main with esbuild, which reprints the placeholder as "__NODES__"; looking for the source's single
+// quotes filled in nothing there, so a built app's walk had no limit although every test of the source tree passed.
+test('the built file fills in the node limit too, and the built probe stops at it', async () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), vm = require('node:vm'), {pathToFileURL} = require('node:url');
+  const root = path.resolve(__dirname, '..');
+  const {MAIN_MINIFY} = await import(pathToFileURL(path.join(root, 'scripts/desktop-bundle.mjs')).href);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-follow-built-'));
+  try {
+    const outfile = path.join(folder, 'follow.cjs');
+    await require('esbuild').build({absWorkingDir: root, entryPoints: ['desktop/browser-services/extension-popup-follow.cjs'], outfile, bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'], logLevel: 'silent', ...MAIN_MINIFY});
+    assert.match(fs.readFileSync(outfile, 'utf8'), /"__NODES__"/, 'the built file holds the placeholder in double quotes (if not, this test no longer covers what a release does)');
+    const built = require(outfile);
+    for (const script of [built.FOLLOW_SCRIPT, built.watchScript(null, null)]) {
+      assert.ok(!script.includes('__NODES__'), 'the limit is filled in');
+      assert.match(script, new RegExp(`const NODES=${built.FOLLOW.NODES}[;,]`));
+    }
+    // a page of `count` boxes in a body, run through the built text itself
+    const read = count => {
+      const style = {display: 'block', position: 'static', overflowY: 'visible', marginBottom: '0px', paddingBottom: '0px', borderBottomWidth: '0px'};
+      const element = children => ({nodeType: 1, childNodes: children, shadowRoot: null, scrollHeight: 100, clientHeight: 600, getBoundingClientRect: () => ({height: 100, bottom: 100}), computedStyleMap: () => ({get: () => 'auto'})});
+      const body = element(Array.from({length: count}, () => element([]))), documentElement = element([body]);
+      const document = {documentElement, body, styleSheets: [], adoptedStyleSheets: [], querySelectorAll: () => [], createRange: () => ({}), getAnimations: () => []};
+      return vm.runInNewContext(built.FOLLOW_SCRIPT, {document, innerWidth: 360, innerHeight: 600, getComputedStyle: () => style});
+    };
+    assert.equal(built.FOLLOW.NODES, 50000, 'a safety bound no real popup reaches: built apps had no limit, so a popup of any real size keeps following');
+    assert.equal(read(100).eh, 100, 'a small page is read');
+    assert.equal(read(5000).eh, 100, 'a large popup (5,000 boxes) is still followed, as in the apps shipped until now');
+    assert.equal(read(built.FOLLOW.NODES - 1).eh, 100, 'the body and one box fewer than the bound are the bound itself');
+    assert.equal(read(built.FOLLOW.NODES).eh, null, 'one node more is "not sure": the popup is left as it is');
+  } finally { fs.rmSync(folder, {recursive: true, force: true}); }
+});
+
 let loadDelay = 0;   // how long the next popup's page takes to load
 class FakeContents extends EventEmitter {
   constructor() { super(); this.closed = false; this.executed = {fit: 0, follow: 0}; this.delay = loadDelay; }

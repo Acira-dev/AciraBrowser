@@ -3,7 +3,7 @@ import { workspaceIsOpen } from '../runtime/browserChrome';
 import { effectiveView, hideToolbarOn, windowViews, type WindowView } from '../runtime/windowView';
 import type { Direction } from './sidebarMorphPlan';
 import { setRailPrefs } from './railPrefs';
-import { railOn, sidebarOn } from '../runtime/shelf';
+import { sidebarOn } from '../runtime/shelf';
 
 /** Seamless has nothing on screen to show the switch working: the window hears this and lets the edge the mode lives at show for a moment. */
 export const sidebarModePeekEvent = 'acira-sidebar-mode-peek';
@@ -64,7 +64,7 @@ export function setTabsLayout(state: BrowserSnapshot, dispatch: (action: Browser
 type MorphSnapshot = { settings: LayoutSettings & { hideToolbar?: boolean; sidebarRail?: boolean; windowView?: string }; windowUi?: BrowserSnapshot['windowUi']; tabs?: BrowserSnapshot['tabs']; activeTabId?: string };
 /** A docked sidebar stands open in this window (not the Shelf's rail, not a closed one). */
 function sidebarStands(snapshot: MorphSnapshot): boolean {
-  if (!snapshot.windowUi || !sidebarOn(snapshot.settings) || railOn(snapshot.settings)) return false;
+  if (!snapshot.windowUi || !sidebarOn(snapshot.settings)) return false;
   const tab = snapshot.tabs?.find((item) => item.id === snapshot.activeTabId) ?? snapshot.tabs?.[0];
   return tab ? workspaceIsOpen(snapshot.windowUi, tab) : snapshot.windowUi.workspaceOpen === true;
 }
@@ -91,7 +91,7 @@ export function topTurn(previous: MorphSnapshot, next: MorphSnapshot): Direction
   const was = sidebarOn(previous.settings), now = sidebarOn(next.settings);
   if (was === now || !previous.windowUi || !next.windowUi) return null;
   const on = now ? next : previous;
-  if (!sidebarStands(on) || railOn(on.settings)) return null;
+  if (!sidebarStands(on)) return null;
   for (const side of [previous, next]) { const view = effectiveView(side.settings as BrowserSnapshot['settings'], side.windowUi!); if (view !== 'full' || hideToolbarOn(side.settings, view)) return null; }
   return now ? 'in' : 'out';
 }

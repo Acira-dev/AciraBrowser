@@ -4,6 +4,7 @@ import { arriving, ARRIVE_MS, bowCrossings, hopOpacity, fieldFirstColumnLag, ink
 import type { BrowserLayout } from '../runtime/types';
 import { rootSidebarSide } from './sidebarSide';
 import { tabTravelEnd, tabTravelFirst, tabTravelFrame, tabTravelStart } from './tabTravel';
+import { captionWidthPx } from './windowCaption';
 
 /** Sidebar mode's morph (the choreography, and why it is timed as it is, is in ui/sidebarMorphPlan.ts).
  *
@@ -383,7 +384,8 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
     bowCrossings(movers, Math.max(lastLayout.hdr, firstLayout.hdr, 2)); if (!interrupted && !bare) delayRowChange(movers, sch); sch.total = totalMs(sch, movers);
   }
   // Windows: nothing passes under the caption buttons (captionKeepClear, sidebarMorphPlan.ts): the rectangle is 138 DIP wide (the three buttons) and one toolbar row (36 px) tall, in CSS px: the plate is not drawn in the layouts that morph.
-  if ((document.documentElement.dataset.platform || 'darwin') === 'win32') { const f = parseFloat(getComputedStyle(document.querySelector('.app') ?? document.documentElement).getPropertyValue('--interface-scale')) || 1; captionKeepClear(movers, sch, { left: innerWidth - 138 / f, height: 36 }); sch.total = totalMs(sch, movers); }
+  // Linux (14.7): Acira's own buttons are in the same corner (ui/windowCaption.ts captionWidthPx: interface px there, as they scale with the interface).
+  { const captionW = captionWidthPx(document.documentElement.dataset.platform || 'darwin', parseFloat(getComputedStyle(document.querySelector('.app') ?? document.documentElement).getPropertyValue('--interface-scale')) || 1); if (captionW !== null) { captionKeepClear(movers, sch, { left: innerWidth - captionW, height: 36 }); sch.total = totalMs(sch, movers); } }
   // The sidebar blocks that were not there before arrive (the others only move down); the rail itself slides.
   // A control that arrives is brought in by its opacity, set on the element: that replaced the half strength a Back or Forward with nowhere to go is drawn at, so it came in at full strength and dropped
   // to half when the morph ended (probe of the stepped frames, 19 Nov). Its own strength is read here, before anything is set on it, and the arrival multiplies it.

@@ -6,4 +6,7 @@ function cleanLink(value){if(typeof value!=='string'||value.length>16384)return 
  const keys=[...url.searchParams.keys()];if(keys.some(key=>sensitive.has(key.toLowerCase())||/(?:^|[_-])(?:sig|signature)(?:$|[_-])/i.test(key))||/\/(?:oauth|authorize|authorization|callback)(?:\/|$)/i.test(url.pathname))return {url:value,changed:false,removed:[],reason:'authentication-or-signed-link'};
  const removed=[];for(const key of keys)if(tracking.has(key.toLowerCase())){url.searchParams.delete(key);if(!removed.includes(key))removed.push(key);}return removed.length?{url:url.href,changed:true,removed}:{url:value,changed:false,removed};
 }
-module.exports={cleanLink,TRACKING:tracking};
+/** The "Copy page address" command (Ctrl+Shift+C, Cmd+Shift+C on a Mac; beta 14.7): the page's CLEAN address, the same cleaner as the right-click "Copy clean page link" and the Share card.
+ * True when something was copied (the caller then says "Link copied"). The New Tab page has no address to copy. The clipboard is the caller's. */
+function copyPageAddress(value,clipboard){if(typeof value!=='string'||!value||value.startsWith('acira://new'))return false;Promise.resolve(clipboard.writeText(cleanLink(value).url)).catch(()=>{});return true;}
+module.exports={cleanLink,copyPageAddress,TRACKING:tracking};

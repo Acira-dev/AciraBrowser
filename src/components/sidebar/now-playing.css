@@ -55,7 +55,8 @@
 .np-card:not([data-long]) .np-title-run{overflow:hidden;max-width:100%}
 .np-card[data-long] .np-title{margin-left:-12px;padding-left:12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}
 .np-card[data-long] .np-title-run{padding-right:32px}
-.np-card[data-full][data-long] .np-title-run{animation:np-marquee 16s linear 1.4s infinite}
+/* 14.7 (battery): a long title scrolls twice, then rests at its start; a new title (its runs are new elements, NowPlaying.tsx) or the card opened again scrolls it again */
+.np-card[data-full][data-long] .np-title-run{animation:np-marquee 16s linear 1.4s 2}
 /* 14.5 (battery): a long title holds where it is while the window is not the active one (main tells the root: ui/windowActive.ts) and runs on from there when it is */
 :root[data-window-active="false"] .np-card .np-title-run{animation-play-state:paused}
 .np-wrap:not([data-playing]) .np-title-run{animation-play-state:paused}

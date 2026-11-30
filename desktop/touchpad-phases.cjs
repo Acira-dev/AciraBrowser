@@ -20,6 +20,19 @@
 //      sends lift markers.
 //   4. One step: after a commit or a cancel everything is ignored until the wheel has been quiet for a moment (the coast), so there is no step from
 //      inertia and no double step.
+//
+// REAL TOUCHPADS ONLY (beta 14.7, when the setting went on by default). The shape of a stream cannot tell a touchpad from a mouse with a high-resolution horizontal wheel (a thumb wheel), which
+// scrolls in small, uneven steps. Electron drops Chromium's "precise" flag (its input-event for a wheel is {type, modifiers}), so each system gets a test that follows from how Chromium
+// 156.0.8078.75 builds the events, and each fails CLOSED (no swipe):
+//   Windows (`signature`): a precision touchpad arrives through Direct Manipulation as a ui::ScrollEvent in whole DIP, whose wheel ticks are delta / 120 (ui/events/blink/web_input_event.cc), so the
+//     page sees wheelDeltaX == deltaX, cut to a whole number (blink wheel_event.cc: ticks * 120), and deltaX * page zoom a whole number. Every mouse wheel, tilt wheel, thumb wheel and non-precision
+//     touchpad arrives as WM_MOUSEHWHEEL (web_input_event_builders_win.cc): ticks = delta / 120 but deltaX = ticks * characters-per-notch * 100 / 3, so wheelDeltaX is 3.6 / characters times deltaX
+//     (1.2 times at Windows' default of 3), never equal. That test refuses an ordinary wheel at once. What PROVES a touchpad is arithmetic: a wheel's step is raw * characters * 5 / 18 DIP, so whenever it
+//     is a whole number it is a multiple of 5 (18 shares no factor with 5), whatever the raw step, the setting or the zoom. A swipe completes only if one of its steps was a whole number of DIP that is
+//     NOT a multiple of 5: no mouse wheel can make one. tests/touchpad-real-only.test.cjs runs every raw wheel step Chromium can build, at every setting, zoom and scale, through this.
+//   Linux (`flingOnly`, `touchpadSeen`): only a touchpad-class device makes gestureFlingStart (X11: only an XInput touchpad's scroll becomes kScroll, whose zero-offset end is the fling start,
+//     ui/events/x; Wayland: wl_pointer.axis_stop, which libinput compositors send for finger and continuous sources, never a wheel). A mouse wheel only ever ends with the gestureScrollEnd Chromium
+//     makes up itself (MouseWheelPhaseHandler), so that is NOT a lift on Linux, and nothing is drawn at all until this window has heard a fling start: with only a mouse, never.
 // Pure: time is injected, nothing here touches Electron.
 
 /** A smooth stream: this many plain wheel events, each at most GAP_MS after the one before, within SPAN_MS of the first. */
@@ -36,16 +49,32 @@ const LIFT_DELAY_MS = 30;
 const HOLD_CAP_MS = 8000;
 /** A `gestureScrollEnd` this soon after a wheel event of a recognised swipe counts as the machine's lift marker. */
 const LEARN_MS = 400;
+/** Windows signature: the float noise allowed (it is well under 1/18, the closest a mouse wheel's step that is not whole can come to a whole DIP), and the quantum every whole mouse step is a multiple of. */
+const SIGNATURE_SLACK = .02, MOUSE_QUANTUM = 5;
 /** Windows coast: this many wheel events in a row that only shrink, the last at most this fraction of the strongest. */
 const COAST_EVENTS = 5, COAST_RATIO = .6, COAST_MIN_PEAK = 8;
 
 const num = value => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
+/** Windows: could this wheel event be a precision touchpad's (above)? `dx` is the page's deltaX in DIP, `zoom` the page's zoom factor, `wheelDeltaX` the DOM's own. A sideways event only. */
+function touchpadSignature({dx, wheelDeltaX, zoom}) {
+  const dip = num(dx), wd = num(wheelDeltaX), z = num(zoom);
+  if (dip === null || wd === null || z === null || !(z > 0)) return false;
+  if (Math.abs(dip - Math.round(dip)) > SIGNATURE_SLACK) return false;          // Direct Manipulation scrolls by whole DIP
+  if (wd !== 0 && Math.sign(wd) === Math.sign(dip)) return false;               // the DOM's wheelDelta runs the other way from its delta
+  const css = Math.abs(dip) / z, ticks = Math.abs(wd);
+  return ticks <= css + SIGNATURE_SLACK && ticks >= css - 1 - SIGNATURE_SLACK;
+}
+/** A step (already past touchpadSignature, so a whole number of DIP) that no mouse wheel can make. */
+const signatureProof = ({dx}) => Math.round(Math.abs(dx)) % MOUSE_QUANTUM !== 0;
+
 /**
  * `opts`: now(), after(fn, ms), clear(timer) (time), emit(sample) (a tracker sample: {phase, momentum, dx, dy, x, y, natural, velocity?}),
  * snapshot() (the tracker's {armed, progress}, to know whether a swipe is worth completing), alive() (is the tracker still following this swipe),
- * coastDetect (Windows only). Wheel events: wheel({t, dx, dy, x, y, mods, mode}) with the DOM deltas in DIP (positive dx = scroll right), `t` the
- * event's time in ms, `mods` true when Shift/Ctrl/Alt/Meta is down, `mode` the deltaMode. Markers: marker(type) with an `input-event` type.
+ * coastDetect (Windows only), signature (Windows: only a precision touchpad's events, above), flingOnly (Linux: only a fling start is a lift), touchpadSeen() (Linux: has this window heard a
+ * fling start; false = nothing starts). Wheel events: wheel({t, dx, dy, x, y, mods, mode, wheelDeltaX, zoom}) with the DOM deltas in DIP (positive dx = scroll right), `t` the
+ * event's time in ms, `mods` true when Shift/Ctrl/Alt/Meta is down, `mode` the deltaMode; `wheelDeltaX` (the DOM's own, CSS px) and `zoom` are read only with `signature`.
+ * Markers: marker(type) with an `input-event` type.
  */
 function createTouchpadPhases(opts = {}) {
   const now = opts.now || Date.now, after = opts.after || ((fn, ms) => setTimeout(fn, ms)), clear = opts.clear || (timer => clearTimeout(timer));
@@ -55,7 +84,8 @@ function createTouchpadPhases(opts = {}) {
 
   let state = 'idle';           // idle | probing | active | coast | refused
   let probe = [], history = [], lastAt = null, lastX = 0, lastY = 0, peak = 0;
-  let quiet = null, lift = null, cap = null, learned = false, holding = false;
+  let quiet = null, lift = null, cap = null, learned = false, holding = false, proven = false;   // proven (Windows): one step of this swipe was one no mouse wheel can make
+  const touchpadKnown = () => { try { return opts.touchpadSeen ? Boolean(opts.touchpadSeen()) : true; } catch { return false; } };
 
   const timers = () => { clear(quiet); clear(lift); clear(cap); quiet = lift = cap = null; };
   const toState = next => { state = next; if (next !== 'active') { timers(); holding = false; } if (next === 'idle' || next === 'coast' || next === 'refused') { probe = []; history = []; peak = 0; } };
@@ -105,6 +135,7 @@ function createTouchpadPhases(opts = {}) {
   function liftNow() {
     lift = null;
     if (state !== 'active') return;
+    if (opts.signature && !proven) { liftSpeed = null; cancelNow(); return; }    // not enough to say touchpad: never a navigation
     emit(sampleOf('ended', null, {velocity: speedAlong() * flip}));
     liftSpeed = null;
     toState('coast');
@@ -117,10 +148,10 @@ function createTouchpadPhases(opts = {}) {
   function startActive(events) {
     flip = (() => { try { return opts.rtl?.() ? -1 : 1; } catch { return 1; } })();
     toState('active');
-    history = []; peak = 0; liftSpeed = null;
+    history = []; peak = 0; liftSpeed = null; proven = false;
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
-      history.push(e); peak = Math.max(peak, Math.abs(e.dx));
+      history.push(e); peak = Math.max(peak, Math.abs(e.dx)); if (e.proof) proven = true;
       emit(sampleOf(i === 0 ? 'began' : 'changed', e));
       if (!alive()) { toState('coast'); return; }
     }
@@ -157,9 +188,15 @@ function createTouchpadPhases(opts = {}) {
     if (state === 'coast' || state === 'refused') { if (gap < COAST_QUIET_MS) return; toState('idle'); }
     if (dx === 0 && dy === 0) return;
     const e = {t, dx, dy, x: lastX, y: lastY};
+    // Windows: every sideways step has to be one only a precision touchpad makes; one that is not ends the swipe, and the stream is not looked at again until it is quiet.
+    if (opts.signature && dominant(e)) {
+      const facts = {dx, wheelDeltaX: w.wheelDeltaX, zoom: w.zoom};
+      if (!touchpadSignature(facts)) { if (state === 'active') cancelNow(); else if (state !== 'coast') toState('refused'); return; }
+      e.proof = signatureProof(facts);
+    }
 
     if (state === 'idle') {
-      if (!dominant(e)) return;
+      if (!dominant(e) || !touchpadKnown()) return;
       probe = [e]; state = 'probing';
       return;
     }
@@ -176,6 +213,7 @@ function createTouchpadPhases(opts = {}) {
       return;
     }
     if (state === 'active') {
+      if (e.proof) proven = true;
       history.push(e); if (history.length > 12) history.shift();
       peak = Math.max(peak, Math.abs(e.dx));
       holding = false; clear(cap); cap = null;
@@ -197,6 +235,7 @@ function createTouchpadPhases(opts = {}) {
     }
     if (type === 'gestureFlingCancel') { if (state === 'coast' || state === 'refused') toState('idle'); return; }   // fingers down: the coast is over
     if (type === 'gestureScrollEnd') {
+      if (opts.flingOnly) return;                               // Linux: Chromium makes this one up for a mouse wheel too (a timer, or the pointer moving): it says nothing about fingers
       if (state === 'active') { if (lastAt !== null && at - lastAt <= LEARN_MS) learned = true; scheduleLift(); }
       else if (state === 'probing') { probe = []; state = 'idle'; }
     }
@@ -211,4 +250,4 @@ function createTouchpadPhases(opts = {}) {
   };
 }
 
-module.exports = {createTouchpadPhases, PROBE_EVENTS, GAP_MS, SPAN_MS, NOTCH, SAME_SIZE, QUIET_MS, COAST_QUIET_MS, LIFT_DELAY_MS, HOLD_CAP_MS, LEARN_MS, COAST_EVENTS, COAST_RATIO, COAST_MIN_PEAK};
+module.exports = {createTouchpadPhases, touchpadSignature, signatureProof, SIGNATURE_SLACK, MOUSE_QUANTUM, PROBE_EVENTS, GAP_MS, SPAN_MS, NOTCH, SAME_SIZE, QUIET_MS, COAST_QUIET_MS, LIFT_DELAY_MS, HOLD_CAP_MS, LEARN_MS, COAST_EVENTS, COAST_RATIO, COAST_MIN_PEAK};

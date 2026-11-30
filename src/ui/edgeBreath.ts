@@ -5,8 +5,11 @@
  *   - motion is not Off (Settings > Appearance > Animation speed, or the system's reduced motion);
  *   - the battery is not low (not charging and at or under 20%, the level the systems' own battery savers switch on at: `navigator.getBattery`);
  *   - the page is visible, and a site glow is showing at all;
- *   - (Beta 14.1) the person touched the browser in the last REST_AFTER_MS (desktop/input-rest.cjs: main says `input-idle`), unless media plays in the
- *     visible tab with the sidebar's Now Playing light on (`data-np-light`, NowPlaying.tsx) or a sidebar / layout motion runs: then it never rests.
+ *   - (Beta 14.1) the person touched the browser in the last REST_AFTER_MS (desktop/input-rest.cjs: main says `input-idle`), unless a sidebar or layout motion
+ *     runs: then it never rests. (Until 14.7 media playing with the Now Playing card open kept it breathing for ever. Since 14.7, by choice, sound
+ *     does not: it rests after the quiet time like at any other moment. A video on screen holds it in any case, see below.)
+ *   - (Beta 14.7) the page under it is still: while it scrolls, is typed in or shows a playing video the light holds where it is (desktop/light-hold.cjs: main
+ *     says `light-hold`), and goes on from the same step after.
  * The answer is one attribute on the root, `<html data-edge-breathe="on|rest|still|off">`:
  *   on     the light breathes;
  *   rest   (the active window: no input for the quiet time, or a low battery) the light PAUSES WHERE IT IS: the same animation, paused, keeping its layer, so resting
@@ -22,7 +25,7 @@
  * window), so the layer goes only once the window has stayed away (the rail's own cut waits for the same mark, site-glow.css). */
 export interface BreathInputs { windowActive: boolean; reducedMotion: boolean; batterySaver: boolean; visible: boolean; glowing: boolean;
   /** No input for the quiet time (main's `input-idle`). */ idle?: boolean;
-  /** Media plays in the visible tab with the sidebar's Now Playing light on. */ nowPlaying?: boolean;
+  /** The page under the light scrolls, is typed in or shows a playing video (main's `light-hold`). */ pageMoving?: boolean;
   /** A sidebar or layout motion is running (a mode switch, the Sidebar morph, the Mini rail docking, a page rising or dropping). */ moving?: boolean;
   /** The window has not been the active one (or the page has been hidden) for SETTLE_MS (`data-window-settled`). */ settled?: boolean }
 export type BreathState = 'on' | 'rest' | 'still' | 'off';
@@ -32,12 +35,13 @@ export const LOW_BATTERY = .2;
 export const SETTLE_MS = 30 * 1000;
 export const batterySaverOn = (battery: { charging: boolean; level: number } | null | undefined): boolean => !!battery && !battery.charging && battery.level <= LOW_BATTERY;
 /** What the light does for these inputs. Motion Off and no glow: the plain look. A window that is not the active one (or a hidden page): held where it is, no layer.
- *  The active window rests it in place for a low battery, or for no input in the quiet time unless media plays with the light on or something moves. */
+ *  The active window rests it in place for a low battery, or for no input in the quiet time unless something moves. */
 export function breathState(i: BreathInputs): BreathState {
   if (!i.glowing || i.reducedMotion) return 'off';
   if (!i.windowActive || !i.visible) return i.settled ? 'still' : 'rest';
   if (i.batterySaver) return 'rest';
-  if (i.idle && !i.nowPlaying && !i.moving) return 'rest';
+  if (i.pageMoving) return 'rest';   // held where it is while the page moves, whatever else would keep it breathing: paused on its layer, no frame asked for
+  if (i.idle && !i.moving) return 'rest';
   return 'on';
 }
 /** Where the breath is, kept on the root while it is held: `--ab-breath-at` (how far into its breath, the CSS animation's delay when it starts again), and the
@@ -65,16 +69,17 @@ export const breathing = (i: BreathInputs): boolean => breathState(i) === 'on';
 export const MOTION_FLAGS = ['data-mode-switch', 'data-sm-morph', 'data-mini-dock', 'data-mini-dock-el', 'data-rail-slide', 'data-page-rise', 'data-page-drop', 'data-block-slide'] as const;
 const moving = (root: Element): boolean => MOTION_FLAGS.some(name => root.hasAttribute(name) && !(name === 'data-mode-switch' && root.getAttribute(name) === 'appearance'));
 
-/** Main's `input-idle` on the root (`data-input-idle`), from the first script on. Pure for the test: `root` is anything with attributes. */
-export function applyInputIdle(root: { setAttribute(name: string, value: string): void; removeAttribute(name: string): void }, event: { type: string; idle?: boolean }): void {
-  if (event.type !== 'input-idle') return;
-  if (event.idle) root.setAttribute('data-input-idle', ''); else root.removeAttribute('data-input-idle');
+/** Main's `input-idle` and `light-hold` on the root (`data-input-idle`, `data-page-moving`), from the first script on. Pure for the test: `root` is anything with attributes. */
+export function applyInputIdle(root: { setAttribute(name: string, value: string): void; removeAttribute(name: string): void }, event: { type: string; idle?: boolean; held?: boolean }): void {
+  const mark = event.type === 'input-idle' ? { name: 'data-input-idle', on: event.idle } : event.type === 'light-hold' ? { name: 'data-page-moving', on: event.held } : null;
+  if (!mark) return;
+  if (mark.on) root.setAttribute(mark.name, ''); else root.removeAttribute(mark.name);
 }
 
 /** Listens from the first script on (src/main.tsx), like windowActive.ts: main also says the current state when the interface loads. */
 export function installInputIdle(): () => void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return () => {};
-  const subscribe = (window as unknown as { acira?: { subscribeBrowser?: (fn: (event: { type: string; idle?: boolean }) => void) => (() => void) | undefined } }).acira?.subscribeBrowser;
+  const subscribe = (window as unknown as { acira?: { subscribeBrowser?: (fn: (event: { type: string; idle?: boolean; held?: boolean }) => void) => (() => void) | undefined } }).acira?.subscribeBrowser;
   return subscribe?.(event => applyInputIdle(document.documentElement, event)) ?? (() => {});
 }
 
@@ -91,7 +96,7 @@ export function installEdgeBreath(): void {
       reducedMotion: app?.getAttribute('data-reduced-motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches,
       batterySaver: saver, visible: document.visibilityState !== 'hidden', glowing: root.hasAttribute('data-site-glow') && !root.hasAttribute('data-noel'),   // Noël: the light is one still icy light, it does not breathe
 
-      idle: root.hasAttribute('data-input-idle'), nowPlaying: root.hasAttribute('data-np-light'), moving: moving(root), settled: root.hasAttribute('data-window-settled'),
+      idle: root.hasAttribute('data-input-idle'), pageMoving: root.hasAttribute('data-page-moving'), moving: moving(root), settled: root.hasAttribute('data-window-settled'),
     };
   };
   let settling: ReturnType<typeof setTimeout> | null = null;
@@ -110,7 +115,8 @@ export function installEdgeBreath(): void {
     const app = document.querySelector('.app.style-acira:not(.native-layer)');
     if (app && app !== watched) { watched = app; new MutationObserver(apply).observe(app, { attributes: true, attributeFilter: ['data-reduced-motion'] }); }
   };
-  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-window-active', 'data-window-settled', 'data-site-glow', 'data-input-idle', 'data-np-light', ...MOTION_FLAGS] });
+  // `data-noel` too: with the Christmas theme the light does not breathe, so switching the theme must be heard (before 14.7 it was not: the light went on breathing, or stayed still, until something else here changed).
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-window-active', 'data-window-settled', 'data-site-glow', 'data-noel', 'data-input-idle', 'data-page-moving', ...MOTION_FLAGS] });
   document.addEventListener('visibilitychange', apply);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', apply);
   try {

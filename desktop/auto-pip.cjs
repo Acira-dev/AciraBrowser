@@ -92,6 +92,8 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
   const step = (tabId, fn) => { const run = (chain.get(tabId) || Promise.resolve()).then(fn, fn); const tail = run.catch(() => {}); chain.set(tabId, tail); tail.then(() => { if (chain.get(tabId) === tail) chain.delete(tabId); }); return run; };
   const ask = (frame, script, ms = askMs) => within(new Promise(resolve => resolve(frame.executeJavaScript(script, true))), ms);
   const pageOf = id => pages.get(id) || 0;
+  /** The path from a window going away to the tab coming forward, step by step with times, for tests and diagnosis (only with `explain`): every way out of it writes why. */
+  const trace = (tabId, at, more) => { if (explain) note({ k: 'trace', tab: tabId, step: at, ...(more || {}) }); };
   /** The tabs on screen: the front one, and the other pane of a split view with it. */
   const onScreenIds = () => { const front = activeTabId(); return front ? [front, ...tabs().map(t => t.id).filter(id => id !== front && together(front, id))] : []; };
   const onScreen = id => onScreenIds().includes(id);
@@ -122,7 +124,7 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
     for (const other of displaced) { popped.delete(other); later(() => expected.delete(other)); }
     try { onPopped(tabId); } catch { /* the small window stays where Chromium put it */ }
     if (onScreen(tabId)) { expected.add(tabId); await ask(found.frame, EXIT_SCRIPT); expected.delete(tabId); return 'came-back'; }
-    popped.set(tabId, { frame: found.frame }); watch();
+    popped.set(tabId, { frame: found.frame }); watch(); trace(tabId, 'popped:watched');
     return 'popped';
   }
   /** D205: the request is made at once from the frame that qualified while the person was on the tab (no round trip to look for the video first, so it lands before the page is hidden); when that finds
@@ -186,18 +188,21 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
   const pressedLately = () => { try { return userActive() === true; } catch { return false; } };
   async function windowClosed(tabId, mine, seen, page = pageOf(tabId), touched = pressedLately()) {
     const { frame } = mine;
+    trace(tabId, 'closed:start', { seen: seen || null, touched });
     const gone = () => pageOf(tabId) !== page;      // the tab loaded a new page meanwhile: the window went with the old one
     const stoppedAlready = !!seen && (seen.paused || seen.ended);
     if (!stoppedAlready) await new Promise(resolve => { const t = setTimer(resolve, LEAVE_LOOK_MS); t?.unref?.(); });
     let video = stoppedAlready ? { paused: true, ended: !!seen.ended, pip: false } : await ask(frame, VIDEO_STATE_SCRIPT);
     // no answer is not an answer (a busy page): asked once more with longer to give it; still nothing = nothing is known, so nothing is held against the video (it is not an X) and nobody is moved
     if (video === undefined && !gone()) video = await ask(frame, VIDEO_STATE_SCRIPT, ENTER_MS);
-    if (gone()) return 'navigated';
+    trace(tabId, 'closed:video', { video: video === undefined ? 'no-answer' : video });
+    if (gone()) { trace(tabId, 'closed:out', { why: 'navigated' }); return 'navigated'; }
     if (video === undefined) { note({ k: 'returned', tab: tabId, how: 'no-answer' }); return 'returned'; }
-    if (video && video.pip) { if (!popped.has(tabId)) { popped.set(tabId, mine); watch(); } return 'again'; }   // still, or again, in the small window: watched as before
+    if (video && video.pip) { trace(tabId, 'closed:out', { why: 'still-in-the-window' }); if (!popped.has(tabId)) { popped.set(tabId, mine); watch(); } return 'again'; }   // still, or again, in the small window: watched as before
     // Another page has the small window now: this one was closed to make room (Chromium has one for the whole app), whatever its video does now. Nobody pressed anything here.
     const elsewhere = await within(Promise.resolve().then(() => otherPip(tabId)), ELSEWHERE_MS * 2);
-    if (gone()) return 'navigated';
+    trace(tabId, 'closed:elsewhere', { elsewhere: elsewhere === undefined ? 'no-answer' : elsewhere });
+    if (gone()) { trace(tabId, 'closed:out', { why: 'navigated' }); return 'navigated'; }
     if (elsewhere === true) { note({ k: 'returned', tab: tabId, how: 'displaced' }); return 'displaced'; }
     // The player swapped its video while the window was open: the window's own element says what happened. Paused or ended = the X. Anything else (the page ended the window, an ad's teardown, Back to tab) is a plain return:
     // never a tab selected or a window raised by this path, whatever the active app is (a window that goes away after a swap is not a press we can tell), and nothing is held against the new video.
@@ -217,14 +222,16 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
     // (Close) were settled above and never reach this point.
     note({ k: 'back-to-tab', tab: tabId, appActive: active() });
     // a pop-out by hand can go back from the very tab that is in front (the person went to another app): the window still comes forward
-    if (mine.manual || activeTabId() !== tabId) { try { back(tabId); } catch { /* the window is closing */ } note({ k: 'selected', tab: tabId }); }
+    if (mine.manual || activeTabId() !== tabId) { trace(tabId, 'back:call', { front: activeTabId() === tabId }); try { back(tabId); trace(tabId, 'back:done', { front: activeTabId() === tabId }); } catch (error) { trace(tabId, 'back:threw', { error: String(error && error.stack || error).slice(0, 400) }); } note({ k: 'selected', tab: tabId }); }
+    else trace(tabId, 'closed:out', { why: 'already-front' });
     return 'back';
   }
   /** The page said the small window is gone (`leavepictureinpicture`): the fast path. `seen` is { paused, ended } at that moment. Returns false when the exit is not one to look at. */
   function left(tabId, seen) {
-    const mine = popped.get(tabId); if (!mine) return false;
+    const mine = popped.get(tabId); if (!mine) { trace(tabId, 'signal:ignored', { why: 'nothing-watched', expected: expected.has(tabId) }); return false; }
     popped.delete(tabId); pausedSince.delete(tabId);
-    if (expected.has(tabId)) return false;               // Acira's own exit or displacement: a return
+    if (expected.has(tabId)) { trace(tabId, 'signal:ignored', { why: 'own-exit' }); return false; }               // Acira's own exit or displacement: a return
+    trace(tabId, 'signal');
     const page = pageOf(tabId), touched = pressedLately();
     void step(tabId, () => windowClosed(tabId, mine, seen && typeof seen === 'object' ? { paused: seen.paused === true, ended: seen.ended === true } : undefined, page, touched));
     return true;
@@ -239,7 +246,7 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
         const states = await Promise.all(frames(tabId).map(frame => ask(frame, STATE_SCRIPT)));
         if (popped.get(tabId) !== mine || expected.has(tabId)) continue;
         // a frame that did not answer says nothing: the window is gone only when every frame says so
-        if (!states.some(Boolean) && !states.includes(undefined)) { popped.delete(tabId); pausedSince.delete(tabId); const page = pageOf(tabId), touched = pressedLately(); void step(tabId, () => windowClosed(tabId, mine, undefined, page, touched)); }
+        if (!states.some(Boolean) && !states.includes(undefined)) { trace(tabId, 'poll:gone', { states }); popped.delete(tabId); pausedSince.delete(tabId); const page = pageOf(tabId), touched = pressedLately(); void step(tabId, () => windowClosed(tabId, mine, undefined, page, touched)); }
       }
       watch();
     }, WATCH_POLL_MS);

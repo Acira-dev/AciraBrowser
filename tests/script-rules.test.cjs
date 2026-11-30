@@ -318,7 +318,7 @@ test('wiring: the header hook, the service requests, the private source and the 
  assert.match(main,/torMode\|\|tab\.privacy==='tor'\)return \{scripts:\{supported:false/,'Tor tabs answer "not supported" and nothing is saved');
  assert.match(main,/if\(privateMode\|\|torMode\|\|!profile\|\|profile\.private\)throw new Error\('Open a regular profile to change script choices'\)/);
  assert.match(main,/languageOptions\.inheritProfileId&&!String\(languageOptions\.inheritProfileId\)\.startsWith\('private-'\)/,'a private tab follows the profile it was opened from');
- assert.match(main,/contentBlocking\.attach\(ses,profileId,profileId\.startsWith\('private-'\)\);contentBlocking\.scripts\.follow\(ses,scriptSource\);/);
+ assert.match(main,/contentBlocking\.attach\(ses,profileId,profileId\.startsWith\('private-'\)\);(?:requestWatch\.watch\(ses\);)?contentBlocking\.scripts\.follow\(ses,scriptSource\);/);   // 14.7: the tab freeze's request watch is attached between the two (tests/tab-freeze.test.cjs)
  assert.match(main,/c\.emitBrowser\(\{type:'filters-changed',profileId:profile\.id\}\);return \{scriptRules:scripts\}/,'open Settings pages refresh');
 });
 

@@ -32,6 +32,18 @@ function validateArchive(bytes){
 async function hashFile(file,onBytes,signal){const handle=await fs.open(file,'r');const hash=crypto.createHash('sha256'),buffer=Buffer.allocUnsafe(1024*1024);try{while(true){cancelled(signal);const {bytesRead}=await handle.read(buffer,0,buffer.length,null);if(!bytesRead)break;hash.update(buffer.subarray(0,bytesRead));onBytes?.(bytesRead);}}finally{await handle.close();}return hash.digest('hex');}
 async function walk(root,base=root){let entries=[];for(const name of (await fs.readdir(base)).sort()){const file=path.join(base,name),stat=await fs.lstat(file),key=path.relative(root,file).split(path.sep).join('/');if(stat.isSymbolicLink())entries.push({path:key,type:'symlink',target:await fs.readlink(file)});else if(stat.isDirectory()){entries.push({path:key,type:'directory'});entries.push(...await walk(root,file));}else if(stat.isFile())entries.push({path:key,type:'file',size:stat.size,sha256:await hashFile(file)});else throw Error('Unsupported payload file.');}return entries;}
 async function extract(archive,stage,signal){cancelled(signal);return new Promise((resolve,reject)=>{const child=spawn('/usr/bin/ditto',['-x','-k',archive,stage],{stdio:['ignore','ignore','pipe']});let error='';child.stderr.on('data',b=>{if(error.length<2048)error+=b;});const abort=()=>child.kill('SIGTERM');signal?.addEventListener('abort',abort,{once:true});child.once('error',reject);child.once('exit',code=>{signal?.removeEventListener('abort',abort);try{cancelled(signal);if(code!==0)throw Error('The application could not be copied. '+error);resolve();}catch(e){reject(e);}});});}
+// An install over an existing app moves it aside under this name, so that a failed swap can put it back. Once the new app is in place nothing
+// reads that copy again (about 450 MB): it is removed, with any that earlier installs left behind. Only a real folder with exactly this name,
+// beside the app, that nothing is running from. None of this may fail a finished install: what has to stay is returned, and the next install
+// tries it again.
+const PREVIOUS=/^\.Acira-previous-[0-9a-f-]{36}\.app$/;
+async function removePreviousApps(parent,ensureNotRunning){
+ const kept=[],note=(file,e)=>kept.push({path:file,reason:e.code||e.message});let names=[];
+ try{names=await fs.readdir(parent);}catch(e){note(parent,e);}
+ for(const name of names){if(!PREVIOUS.test(name))continue;const old=path.join(parent,name);
+  try{if(!(await fs.lstat(old)).isDirectory())continue;await ensureNotRunning(old);await fs.rm(old,{recursive:true,force:true});}catch(e){if(e.code!=='ENOENT')note(old,e);}}
+ return kept;
+}
 async function installApplication({archive,manifest,destination,onProgress=()=>{},signal,extractArchive=extract,verifySignature=async()=>{},ensureNotRunning=async()=>{}}){
  const spec=validateManifest(manifest);if(path.basename(destination)!==APP)throw Error('Invalid application destination.');
  await ensureNotRunning(destination);cancelled(signal);
@@ -50,7 +62,8 @@ async function installApplication({archive,manifest,destination,onProgress=()=>{
   publish('committing',.99,'Finishing installation…');
   try{await fs.lstat(destination);backup=path.join(parent,'.Acira-previous-'+crypto.randomUUID()+'.app');await fs.rename(destination,backup);movedOld=true;}catch(e){if(e.code!=='ENOENT')throw e;}
   try{await fs.rename(application,destination);committed=true;}catch(e){if(movedOld)await fs.rename(backup,destination);throw e;}
-  publish('done',1,'Acira is ready.');return {appPath:destination,backupPath:backup,files:actual.size,bytes:spec.totalBytes};
+  const leftover=await removePreviousApps(parent,ensureNotRunning);
+  publish('done',1,'Acira is ready.');return {appPath:destination,replaced:movedOld,leftover,files:actual.size,bytes:spec.totalBytes};
  }finally{clearInterval(timer);if(!committed&&movedOld){try{await fs.access(destination);}catch{await fs.rename(backup,destination);}}await fs.rm(stage,{recursive:true,force:true});}
 }
 module.exports={APP,validateManifest,validateArchive,hashFile,walk,installApplication,digest};

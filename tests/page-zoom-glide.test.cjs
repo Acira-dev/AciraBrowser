@@ -238,7 +238,7 @@ test('13.5: main wires it: no direct visual zoom limits call is left, the instan
   assert.match(main, /clearMagnification\(wc,\{afterToggle:\(\)=>siteAppearance\.reassert\(wc\)\}\);wc\.setZoomFactor\(zoom\)/);
   assert.equal((main.match(/ensureLimits\(wc\)/g) || []).length, 3, 'ensurePage, the link preview, and the side panel sites\' hand-over (side-panel-sites-main.cjs calls it for each page it makes: tests/side-panel-sites-wiring.test.cjs)');
   assert.match(main, /pageCreated:\(wc,source\)=>\{ensureLimits\(wc\);zoomGlide\.watch\(wc\);siteAppearance\.attach\(wc,source\);\}/);
-  assert.match(main, /nativeTheme\.on\('updated',\(\)=>siteAppearance\.refreshAll\(\{force:true\}\)\)/);
+  assert.match(main, /windowListeners\.on\(nativeTheme,'updated',\(\)=>siteAppearance\.refreshAll\(\{force:true\}\)\)/);
 });
 
 // ---- 13.5: no glide while the main frame navigates (a rare renderer crash: page scale commands racing a navigation's commit) ----------------------------------------------------------------

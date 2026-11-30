@@ -1,4 +1,4 @@
-import { railOn, sidebarOn, type ShelfSettings } from './shelf';
+import { sidebarOn, type ShelfSettings } from './shelf';
 import { effectiveView, sidebarHeldOpenIn, type WindowView } from './windowView';
 import { workspaceIsOpen } from './browserChrome';
 import type { Settings, TabSession, WindowUi } from './types';
@@ -28,9 +28,7 @@ type MiniSettings = ShelfSettings & Partial<Pick<Settings, 'addressInSidebar' | 
 export function miniRailOn(settings: MiniSettings | null | undefined, windowUi: Pick<WindowUi, 'view' | 'app'> | null | undefined): boolean {
   if (!settings || sidebarClosedOf(settings) !== 'mini' || !sidebarOn(settings)) return false;
   if (windowUi?.app === true) return false;
-  // The Shelf folded to its own 52 px rail (Beta 14) keeps that rail: it is a docked size of the Shelf, not a closed sidebar (the old rail is not migrated or removed).
-  if (railOn(settings)) return false;
-  // Beta 14.0 re-release (reported 18 Nov): Sidebar + address has no Mini. Its closed sidebar is Hidden (the window buttons go with the sidebar and the edge brings both back).
+  // Beta 14.0 re-release (18 Nov): Sidebar + address has no Mini. Its closed sidebar is Hidden (the window buttons go with the sidebar and the edge brings both back).
   if (addressSidebarOn(settings)) return false;
   const view: WindowView = effectiveView(settings, windowUi);
   return view !== 'seamless' && !sidebarHeldOpenIn(settings, { view, app: windowUi?.app });

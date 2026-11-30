@@ -194,11 +194,11 @@ test('main: the side buttons and the swipe share one zone check and one workspac
 test('Beta 14 Shelf (tabs on top, a sidebar with the workspace row): its sidebar and its rail are the same sidebar body, so the rule follows it there', () => {
   const sidebar = fs.readFileSync(path.join(__dirname, '..', 'src', 'components', 'sidebar', 'AciraSidebar.tsx'), 'utf8');
   const asides = [...sidebar.matchAll(/<aside[^>]*?className=\{?["`]([^"`]*)["`]/g)].map(m => m[1]);
-  assert.ok(asides.length >= 3, 'the closed sidebar, the rail and the open sidebar (the Shelf or tabs in the sidebar)');
+  assert.ok(asides.length >= 2, 'the closed sidebar and the open sidebar (the Shelf or tabs in the sidebar; 14.7: no rail aside)');
   for (const name of asides) assert.match(name, /(^| )acira-sidebar( |$)/, `every sidebar root is .acira-sidebar: ${name}`);
   assert.match(sidebar, /<aside className="ed-rail acira-sidebar"[^>]*aria-hidden="true" inert/, 'the closed sidebar is hidden and inert: never the sidebar zone');
   assert.ok(sidebar.includes('<WorkspaceRow key="workspaces" state={state}'), 'the open sidebar (the Shelf too) shows the workspace row');
-  assert.ok(sidebar.includes("windowWorkspaces(state).length>1||profilesAsSpaces(state))entries.splice(0,0,{key:'workspaces'"), 'the rail shows the workspaces icon where there is more than one');
+  assert.equal(sidebar.includes("entries.splice(0,0,{key:'workspaces'"), false, '14.7: the Shelf\'s rail (and its workspaces icon) is gone; in Top + sidebar the tab strip carries the workspace chip');
 });
 
 test('the test is registered with npm test', () => {

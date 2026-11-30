@@ -1,7 +1,7 @@
 import {motion,usePresence} from 'motion/react';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type CSSProperties} from 'react';
 import type {PopupSurfaceProps} from './PopupSurface';
-import {handoverWaitMs,keepsMenu} from '../ui/popupHandover';
+import {handoverPickedEvent,handoverWaitMs,keepsMenu,pickedWaitMs} from '../ui/popupHandover';
 import {runtime} from '../runtime/client';
 import {designTokens} from '../ui/designSystem';
 import {popupMorphMilliseconds} from '../ui/popupTransition';
@@ -188,15 +188,23 @@ const passiveScene=(key:string)=>/:(?:toast|zoom|group-preview)$/.test(key);
 export function SheetPopupSurface(props:PopupSurfaceProps){
   const kept=useRef<{props:PopupSurfaceProps;slot:number;waitingFor?:string}>({props,slot:0});
   const [lateFor,setLateFor]=useState<string>();
+  // The scene whose row has asked for such a form (ui/popupHandover.ts announceHandover), until the next popup is here or the wait is over.
+  const picked=useRef<string>(undefined),busy=useRef(false),[,redraw]=useState(0);
+  useEffect(()=>{let timer:ReturnType<typeof setTimeout>|undefined;const mark=()=>{if(kept.current.props.closing)return;picked.current=kept.current.props.sceneKey;redraw(n=>n+1);clearTimeout(timer);timer=setTimeout(()=>{picked.current=undefined;redraw(n=>n+1);},pickedWaitMs);};window.addEventListener(handoverPickedEvent,mark);return()=>{clearTimeout(timer);window.removeEventListener(handoverPickedEvent,mark);};},[]);
   const last=kept.current,waiting=last.waitingFor===props.sceneKey;
+  if(picked.current!==props.sceneKey)picked.current=undefined;
+  const asPicked=picked.current!==undefined&&last.props.sceneKey===props.sceneKey&&!last.props.closing;
   // A menu that is itself leaving is never kept. A popup that closes while the menu is kept closes as the menu, for good: neither a late measure nor the bound hands a closing sheet to the form.
   const guess=keepsMenu(last.props.sceneKey,props.sceneKey,!!props.sizePending);
   const holding=!last.props.closing&&(props.closing?waiting||guess:guess&&lateFor!==props.sceneKey);
   if(holding)kept.current={...last,waitingFor:props.sceneKey};
-  else kept.current={props,slot:waiting?last.slot+1:last.slot};
+  else if(!asPicked)kept.current={props,slot:waiting&&props.sceneKey!==last.props.sceneKey?last.slot+1:last.slot};
+  busy.current=holding||asPicked;
   useEffect(()=>{if(!holding)return;const timer=setTimeout(()=>setLateFor(props.sceneKey),handoverWaitMs);return()=>clearTimeout(timer);},[holding,props.sceneKey]);
-  const shown=holding?{...last.props,closing:props.closing}:props,slot=kept.current.slot;
-  return <PopupSheet {...shown}>{[<div key={slot} className="popup-slot">{shown.children}</div>,
+  const shown=holding||asPicked?{...last.props,closing:props.closing}:props,slot=kept.current.slot;
+  // A menu on its way to a form takes no second pick. Nothing about its look changes, so the row under the pointer stays lit.
+  const onePick=(event:{preventDefault():void;stopPropagation():void})=>{if(busy.current||picked.current!==undefined){event.preventDefault();event.stopPropagation();}};
+  return <PopupSheet {...shown}>{[<div key={slot} className="popup-slot" onClickCapture={onePick}>{shown.children}</div>,
     holding?<div key={slot+1} className="popup-slot" data-next="" aria-hidden="true" style={{width:props.geometry.bounds.width,height:props.geometry.bounds.height}}>{props.children}</div>:null]}</PopupSheet>;
 }
 function PopupSheet({geometry,state,sceneKey,native=false,closing=false,overlayId,appearance,sizePending=false,keyboard=false,vaporOrigin,from,children}:PopupSurfaceProps) {

@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {audioBars} from '../src/ui/matrixShapes';
 import {tabSound,closeSlotShows,soundPlacement,SLOT_MIN_TAB_WIDTH} from '../src/ui/tabSound';
 import {crispSpec} from '../src/components/DotMatrix';
+import {createBeat} from '../src/ui/beat';
+import {createSoundLoop,SOUND_BEATS} from '../src/ui/soundLoop';
 
 const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const R=4,C=5;
@@ -167,4 +169,64 @@ test('Muted: no room, no button. Below 105px, icon-only and pinned tabs the spea
 
 test('Muted: the new string is in every catalog',()=>{
   for(const code of ['en','ar','de','es','fr','hi','it','ja','ko','pt-BR','ru','tr','zh-CN'])assert.ok(JSON.parse(read(`src/i18n/${code}.json`))['tabsound.muted'],code);
+});
+
+// ── 14.7 (battery): the sound bars take 10 steps a second (src/ui/soundLoop.ts) ────────────────────────────────────
+
+/** A window with a screen at `hz` and timers that fire up to 4 ms late: runs the loop in virtual time. */
+function screen(hz:number){
+  let seed=11,clock=1000.4,nextFrame=clock,id=0,hidden=false;
+  const noise=()=>{seed=(seed*48271)%2147483647;return seed/2147483647;};
+  const frames=new Map<number,(now:number)=>void>(),timers=new Map<number,{at:number;run:()=>void}>(),beat=createBeat();
+  let framesWithWork=0;
+  const host={frame:(cb:(now:number)=>void)=>{frames.set(++id,cb);return id;},cancelFrame:(n:number)=>{frames.delete(n);},later:(run:()=>void,ms:number)=>{timers.set(++id,{at:clock+ms+noise()*4,run});return id;},cancelLater:(n:number)=>{timers.delete(n);},now:()=>clock,hidden:()=>hidden,beat};
+  return {host,beat,frames,timers,asked:()=>framesWithWork,setHidden:(v:boolean)=>{hidden=v;},
+    /** Runs `seconds`; `each` is called at every frame of the screen with its time, after the loop's own work in it. */
+    run(seconds:number,each?:(now:number)=>void){const end=clock+seconds*1000;
+      while(clock<end){const due=[...timers].filter(([,t])=>t.at<=nextFrame).sort((a,b)=>a[1].at-b[1].at)[0];
+        if(due){clock=Math.max(clock,due[1].at);timers.delete(due[0]);due[1].run();continue;}
+        clock=nextFrame;const stamp=clock+(noise()-.5)*.6,mine=[...frames];frames.clear();if(mine.length)framesWithWork++;for(const [,cb] of mine)cb(stamp);each?.(stamp);nextFrame+=1000/hz;}}};
+}
+const gaps=(at:number[])=>at.slice(1).map((t,i)=>(t-at[i])*1000);
+
+test('the sound bars take 10 even steps a second on a 60 and a 120 Hz screen, all of them in the same frames, and ask for few frames between',()=>{
+  for(const hz of [60,120]){
+    const s=screen(hz),loop=createSoundLoop(s.host),a:number[]=[],b:number[]=[];
+    loop.join(t=>{a.push(t);return false;});loop.join(t=>{b.push(t);return false;});
+    s.run(20);
+    assert.ok(Math.abs(a.length-200)<=2,`${hz} Hz: ${a.length} steps in 20 s`);
+    assert.deepEqual(a,b,'every pair of bars steps in the same frame');
+    const out=gaps(a).slice(2);assert.ok(Math.min(...out)>91&&Math.max(...out)<109,`${hz} Hz: steps ${Math.min(...out).toFixed(1)} to ${Math.max(...out).toFixed(1)} ms apart`);
+    assert.ok(s.asked()<=a.length*2.2,`${hz} Hz: ${s.asked()} frames asked for ${a.length} steps (the old loop asked for every frame it was awake in)`);
+  }
+});
+
+test('a step falls on a frame the card\'s glow is drawn in: every third beat of the one beat',()=>{
+  const s=screen(120),loop=createSoundLoop(s.host),bars:number[]=[],glow=new Set<number>();let drawn=-1;
+  loop.join(t=>{bars.push(Math.round(t*1e6));return false;});
+  s.run(10,now=>{const n=s.beat.at(now);if(n!==drawn){drawn=n;glow.add(Math.round(now*1e3));}});
+  const together=bars.filter(t=>glow.has(t)).length;
+  assert.ok(together>=bars.length-2,`${together} of ${bars.length} steps share the glow's frame`);
+  assert.equal(SOUND_BEATS,3);
+});
+
+test('bars that cross-fade are painted on every beat until they land; a hidden window paints nothing; with no bars left nothing waits',()=>{
+  const s=screen(120),loop=createSoundLoop(s.host),at:number[]=[];let fadeUntil=0;
+  const leave=loop.join(t=>{at.push(t);if(!fadeUntil)fadeUntil=t+.45;return t<fadeUntil;},true);
+  s.run(2);
+  const during=at.filter(t=>t<=fadeUntil+.04),after=at.filter(t=>t>fadeUntil+.15);
+  assert.ok(during.length>=13&&during.length<=16,`about 30 a second through the 0.45 s fade (${during.length})`);
+  assert.ok(gaps(after).every(g=>g>91&&g<109),'then 10 a second again');
+  // a second pair joins mid-sleep with a fade: it is painted by the next beat, not the next step
+  const late:number[]=[];const joined=s.host.now();const leaveLate=loop.join(t=>{late.push(t);return false;},true);
+  s.run(.2);assert.ok(late.length&&late[0]*1000-joined<=42,`painted ${(late[0]*1000-joined).toFixed(1)} ms after joining`);
+  const count=at.length;s.setHidden(true);s.run(2);assert.equal(at.length,count,'hidden: nothing painted');
+  s.setHidden(false);s.run(1);assert.ok(at.length-count>=9&&at.length-count<=11,'shown again: 10 a second');
+  leaveLate();leave();assert.equal(s.frames.size+s.timers.size,0,'nothing left waiting');
+});
+
+test('only the sound bars use that loop; every other light keeps the shared one',()=>{
+  const dot=read('src/components/DotMatrix.tsx');
+  assert.match(dot,/const enter = preset === 'audio' \? \(\) => soundLoop\.join\(t => \{ paint\(t\); return !settled; \}, !settled\) : \(\) => join\(paint\);/);
+  assert.equal((dot.match(/join\(paint\)/g)??[]).length,1,'every way in goes through that choice');
 });

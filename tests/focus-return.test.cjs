@@ -261,6 +261,15 @@ test('Beta 14: restoreVisibleFocus and page focus\'s page() treat a page whose v
   assert.deepEqual(pageOf({webContents: page, getVisible: () => true}), {id: 'a', contents: page, visible: true}, 'a live page as before');
 });
 
+test('main: the window keeps room for its \'focus\' listeners (Node warns from the eleventh)', () => {
+  // Counted in the built app on 29 Nov: eleven on a Mac, twelve on Windows. Three more are not main.cjs's: composition.cjs (the active-window mark),
+  // the extensions' windows API and the extension library's. So main.cjs may register seven, one of them only on Windows (the caption): Mac 9, Windows 10.
+  const own = main.match(/mainWindow\.(?:on|once|addListener|prependListener)\(\s*['"]focus['"]|for\s*\(const \w+ of \[[^\]]*['"]focus['"][^\]]*\]\)\s*mainWindow\.on/g) || [];
+  assert.ok(own.length <= 7, `main.cjs puts ${own.length} 'focus' listeners on the window: share one of the neighbouring listeners instead of adding another`);
+  const composition = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'composition.cjs'), 'utf8');
+  assert.equal((composition.match(/window\.on\('focus'/g) || []).length, 1, 'composition.cjs: one per window');
+});
+
 test('the test is registered with npm test', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
   assert.ok(pkg.testSuites.node.includes('tests/focus-return.test.cjs'));

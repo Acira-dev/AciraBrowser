@@ -15,6 +15,8 @@ export type SetupRequest =
   | {
       type:
         | "status"
+        /** 14.7: setup's progress only (whether to show setup at start), with no fresh default-browser question to Windows. */
+        | "progress"
         | "skip"
         | "finish"
         | "restart"

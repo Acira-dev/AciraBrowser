@@ -1,9 +1,45 @@
-// Both platforms integrate their own native controls into the browser header.
+// Every platform puts its window buttons into the browser's own top row: no system title bar above it.
+// Linux (14.7, reported by members: the system's bar stacked above the tab strip and the toolbar) is frameless and
+// Acira draws minimise, maximise and close itself, in the room the interface keeps for Windows' buttons (src/ui/windowCaption.ts
+// `captionHost`, src/components/WindowCaption.tsx). Not Electron's caption overlay there: in Electron 45 on Linux setMinimizable and
+// setMaximizable do nothing (native_window_views.cc), so a hidden overlay's buttons stay live over the page, the overlay's colour is
+// forced opaque behind its glyphs (electron_frame_view_linux.cc UpdateButtonColors), and the desktop may put the buttons on the left
+// (the leading container) where the interface keeps no room. Frameless keeps what the overlay would have had: the shadow and the
+// resize edges (ElectronFrameViewLinux serves both), and the row's -webkit-app-region drags and double-click maximises. Square corners:
+// Electron rounds only a BrowserWindow's own page view to the frame's radius (ElectronFrameViewLinux::Layout), never a BaseWindow's child
+// views, so Acira's views would stand square inside a rounded frame.
 function windowChrome(platform = process.platform) {
   return platform === 'win32'
     ? {titleBarStyle:'hidden', titleBarOverlay:{color:'#eef0f2',symbolColor:'#26282b',height:40}, autoHideMenuBar:true}
     : platform === 'darwin' ? {titleBarStyle:'hidden',trafficLightPosition:{x:12,y:12},autoHideMenuBar:false}
-    : {titleBarStyle:'default', autoHideMenuBar:true};
+    : {frame:false, roundedCorners:false, autoHideMenuBar:true};
+}
+
+/** Who draws the window buttons: Windows' caption overlay, the Mac's traffic lights, or (Linux) Acira's interface. */
+const captionHost = (platform = process.platform) => platform === 'win32' ? 'overlay' : platform === 'darwin' ? 'lights' : 'interface';
+
+/** Can the desktop minimise a window? Not sway, Hyprland, niri or river (tiling Wayland desktops, known by the marks they set). Measured on sway with
+ * Electron 45.2.1 (14.7, 29 Nov), in a bare window too: sway ignores the request, but the engine takes the window for minimised all the same, so it
+ * stays on screen and takes no more clicks, Close included, until another window has had the focus. GNOME's compositor minimises and restores. */
+function desktopHasMinimise(platform = process.platform, env = process.env) {
+  if (platform !== 'linux') return true;
+  if (env.SWAYSOCK || env.HYPRLAND_INSTANCE_SIGNATURE || env.NIRI_SOCKET) return false;
+  return !String(env.XDG_CURRENT_DESKTOP || '').split(':').some(desktop => /^(sway|hyprland|niri|river)$/i.test(desktop));
+}
+
+/** The `window-state` event main sends the interface: fullscreen everywhere, and where the interface draws the buttons (Linux) whether the
+ * window is maximised, so the middle button shows Restore, and, only where the desktop has no minimise, that there is none to offer.
+ * `pointerFromEvents` (Wayland, pointer-point.cjs eventsMode): the views' own pointer events are all main knows of the pointer there, and over a
+ * drag row of a frameless window the engine sends none and says the pointer left. The interface then lets no floating bar drag (window-caption.css),
+ * or the bar went away as soon as the pointer travelled along it (found on real Linux, 14.7; with 14.6's system frame the rows did nothing). */
+function windowStateEvent(window, platform = process.platform, env = process.env, pointerFromEvents = false) {
+  const event = {type:'window-state', fullscreen:window.isFullScreen()};
+  if (captionHost(platform) === 'interface') {
+    event.maximized = window.isMaximized();
+    if (!desktopHasMinimise(platform, env)) event.minimizable = false;
+    if (pointerFromEvents) event.pointerFromEvents = true;
+  }
+  return event;
 }
 
 function updateCaption(window, caption, platform = process.platform) {
@@ -63,4 +99,4 @@ function createMacMenuRouter({getControllers,getFallback,quit}) {
 }
 // Mac builds ship a verified, natively signed Tor executable and its library.
 const bundledTorSupported=(platform=process.platform,arch=process.arch)=>platform==='win32'||platform==='darwin'&&['arm64','x64'].includes(arch)||platform==='linux'&&arch==='x64';
-module.exports={windowChrome,updateCaption,macMenuTemplate,createMacMenuRouter,windowMaterial,materialOptions,bundledTorSupported};
+module.exports={windowChrome,captionHost,desktopHasMinimise,windowStateEvent,updateCaption,macMenuTemplate,createMacMenuRouter,windowMaterial,materialOptions,bundledTorSupported};

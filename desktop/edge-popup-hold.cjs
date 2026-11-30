@@ -53,8 +53,9 @@ const destroyed = popup => { try { return typeof popup.isDestroyed === 'function
  * One per browser window. `window()` is the window, `shown()` what its edge controller shows now, `geometry()` the numbers `zonesFor` reads. `holds()` is what the popups of this
  * window keep open; `merge(base)` adds it to the holds the interface sent (the controller's `holds` input), returning `base` itself when no popup is open.
  */
-function createPopupHold({ window, shown, geometry, now = Date.now }) {
+function createPopupHold({ window, shown, geometry, now = Date.now, changed = () => {} }) {
   const entries = new Set();
+  const tell = () => { try { changed(); } catch { /* the poller's slow look still comes */ } };
   const hold = {
     window,
     /** A popup was made: hold the edges it came from until it is gone. Returns the entry, or null when nothing was showing. */
@@ -65,7 +66,8 @@ function createPopupHold({ window, shown, geometry, now = Date.now }) {
       if (!zones.top && !zones.side) return null;
       const entry = { popup, zones, at: now() };
       entries.add(entry);
-      popup.once('gone', () => { entries.delete(entry); });
+      popup.once('gone', () => { entries.delete(entry); tell(); });
+      tell();
       return entry;
     },
     holds() {

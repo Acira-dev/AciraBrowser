@@ -85,7 +85,7 @@ test('main.cjs: the requests are served, a window is a listener and tells the fo
   const main = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8');
   assert.match(main, /case 'live-prs\.status':case 'live-prs\.add':case 'live-prs\.remove':case 'live-prs\.filters':case 'live-prs\.rename':case 'live-prs\.hide':case 'live-prs\.refresh':\{shape\(\['patch','name','id'\]\)/);
   assert.match(main, /function record\(event\)\{livePrsPageLoaded\(event\);/);
-  assert.match(main, /for\(const name of \['show','restore','focus'\]\)mainWindow\.on\(name,livePrsVisible\);/);
+  assert.match(main, /for\(const name of \['show','restore','focus'\]\)mainWindow\.on\(name,\(\)=>\{scheduleActivePageCheck\('window '\+name\);livePrsVisible\(\);\}\);/);
   assert.match(main, /const livePrsListener=\(\)=>livePrsWindowListener\?\?=\{emit:emitBrowser,/);
   assert.ok(require('../desktop/test-hooks.cjs').HOOK_ENV.includes('ACIRA_TEST_LIVE_PRS'), 'dropped in a real run on the person\'s own profile');
   assert.match(fs.readFileSync(path.join(__dirname, '../docs/launch/TEST_HOOKS.md'), 'utf8'), /ACIRA_TEST_LIVE_PRS/);

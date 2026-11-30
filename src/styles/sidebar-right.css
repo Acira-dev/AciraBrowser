@@ -62,16 +62,16 @@ html[data-sidebar-side=right]:is([data-material=acrylic], [data-material=vibranc
 /* ── The sidebar button shows the panel on the right ── */
 :root[data-sidebar-side=right] .sidebar-toggle-control svg { transform: scaleX(-1); }
 
-/* ── Windows: the caption buttons are at the window's top right, now over the sidebar ──
+/* ── Windows (and Linux, whose buttons Acira draws in the same place, 14.7): the caption buttons are at the window's top right, now over the sidebar ──
    The sidebar leaves their room at its top (as on a Mac the left sidebar leaves the window buttons theirs), and the toolbar, which now ends at the sidebar, keeps none. */
-html[data-platform=win32][data-sidebar-side=right] .app.style-acira:not(.native-layer):has(> .ed-rail.is-expanded) { --caption-width: 0px; }
-html[data-platform=win32][data-sidebar-side=right] .app.style-acira > .ed-rail.acira-sidebar.is-expanded::before { content: ''; flex: 0 0 calc((36px + 6px / var(--interface-scale, 1))); align-self: stretch; -webkit-app-region: drag; }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right] .app.style-acira:not(.native-layer):has(> .ed-rail.is-expanded) { --caption-width: 0px; }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right] .app.style-acira > .ed-rail.acira-sidebar.is-expanded::before { content: ''; flex: 0 0 calc((36px + 6px / var(--interface-scale, 1))); align-self: stretch; -webkit-app-region: drag; }
 
 /* ── The address bar in the sidebar, the sidebar on the right ──
    The block is laid over the sidebar's top; on Windows the caption buttons are over that top, so the block starts below their strip and the sidebar's content goes down with it. */
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app .browser-root.addr-side .browser-shell > .acira-persistent-toolbar { top: calc((36px + 6px / var(--interface-scale, 1))); }
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app.style-acira .ed-rail.acira-sidebar[data-addr-side] { padding-top: calc(80px + (36px + 6px / var(--interface-scale, 1))); }
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app.style-acira .ed-rail.acira-sidebar[data-addr-side][data-addr-open] { padding-top: calc(108px + (36px + 6px / var(--interface-scale, 1))); }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app .browser-root.addr-side .browser-shell > .acira-persistent-toolbar { top: calc((36px + 6px / var(--interface-scale, 1))); }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app.style-acira .ed-rail.acira-sidebar[data-addr-side] { padding-top: calc(80px + (36px + 6px / var(--interface-scale, 1))); }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app.style-acira .ed-rail.acira-sidebar[data-addr-side][data-addr-open] { padding-top: calc(108px + (36px + 6px / var(--interface-scale, 1))); }
 
 /* ── Sidebar mode (tabs and the address block in the sidebar), the sidebar on the right ──
    The block is part of the sidebar for every slide (address-in-sidebar.css): ONE picture, the toolbar's own, slid with the sidebar over the same distance (--sb-slide-from, set on the root
@@ -85,12 +85,12 @@ html[data-platform=win32][data-sidebar-side=right]:root:root:root .app.style-aci
 :root:root[data-sidebar-side=right][data-page-follow][data-mode-switch='layout'][data-block-slide='out']::view-transition-old(acira-toolbar) { animation-name: acira-sidebar-leave-follow-right; }
 /* Windows: the sidebar arrives already holding the room for the block and the caption buttons' strip (the fallback in address-in-sidebar.css gives 80px; data-addr-side is published a
    commit after the sidebar mounts, and the 40px strip it hides is shown until then, so neither may change at that point; the root's addr-side holds it in Seamless as well, guard c3). :where() keeps the open row's 108px (+40px) winning. */
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app.style-acira:where(:has(> .browser-root > .browser-shell[data-sbmode='block']), :has(> .browser-root.addr-side)) > .ed-rail.acira-sidebar { padding-top: calc(80px + (36px + 6px / var(--interface-scale, 1))); }
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app.style-acira:where(:has(> .browser-root > .browser-shell[data-sbmode='block']), :has(> .browser-root.addr-side)) > .ed-rail.acira-sidebar.is-expanded::before { display: none; }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app.style-acira:where(:has(> .browser-root > .browser-shell[data-sbmode='block']), :has(> .browser-root.addr-side)) > .ed-rail.acira-sidebar { padding-top: calc(80px + (36px + 6px / var(--interface-scale, 1))); }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app.style-acira:where(:has(> .browser-root > .browser-shell[data-sbmode='block']), :has(> .browser-root.addr-side)) > .ed-rail.acira-sidebar.is-expanded::before { display: none; }
 /* D153 (14.3, a member on Windows: "the window cannot be moved" in Sidebar + address with the sidebar on the right): the sidebar's own drag strip above is gone here (its room is the padding above the block),
    so the caption buttons' strip over the sidebar dragged nothing and the page column kept only its 6 px edge, which Windows takes for its resize border. The block carries the strip's drag
    region itself: a transparent band the strip's height right above it, the sidebar's width (it travels and hides with the block: in the bare state the header clips it). Nothing is drawn. */
-html[data-platform=win32][data-sidebar-side=right]:root:root:root .app .browser-root.addr-side .browser-shell > .acira-persistent-toolbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc((36px + 6px / var(--interface-scale, 1))); -webkit-app-region: drag; }
+html:is([data-platform=win32],[data-platform=linux])[data-sidebar-side=right]:root:root:root .app .browser-root.addr-side .browser-shell > .acira-persistent-toolbar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc((36px + 6px / var(--interface-scale, 1))); -webkit-app-region: drag; }
 
 /* ── The frame's veils, side by side: the sidebar's tone in its column on the right, the chrome's tone in the rest ── */
 html[data-sidebar-side=right]:is([data-material=acrylic], [data-material=vibrancy]) .app.style-acira:not(.native-layer) { background:

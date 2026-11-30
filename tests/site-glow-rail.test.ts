@@ -125,7 +125,7 @@ test('the left light is drawn by the sidebar, not by the frame layer, on both si
   assert.match(css, /html\[data-sidebar-side=right\] \.st-glow-rail \{[^}]*clip-path: inset\(0 0 0 16px\); --ab-ex: 0%/s, 'and mirrors for a sidebar on the right');
   assert.match(css, /forced-colors: active[^{]*\{[^}]*\.st-glow-rail \{ display: none/s);
   const sidebar = fs.readFileSync(new URL('../src/components/sidebar/AciraSidebar.tsx', import.meta.url), 'utf8');
-  assert.ok((sidebar.match(/className="st-glow-rail"/g) || []).length === 6 && /ref=\{railGlowRef0\}/.test(sidebar) && /ref=\{railGlowRef1\}/.test(sidebar) && /ref=\{railGlowRef2\}/.test(sidebar), 'the open sidebar and the rail each render the three layers');
+  assert.ok((sidebar.match(/className="st-glow-rail"/g) || []).length === 3 && /ref=\{railGlowRef0\}/.test(sidebar) && /ref=\{railGlowRef1\}/.test(sidebar) && /ref=\{railGlowRef2\}/.test(sidebar), 'the sidebar renders the three layers (14.7: the Shelf\'s rail aside is gone)');
 });
 
 // Beta 14 fullpass3 (guard c2): the edge light's two pseudo-elements per layer exist only on a LIT rail (`data-lit`), because every style recalculation walks every element and the Sidebar mode morph recalculates the whole tree each frame.

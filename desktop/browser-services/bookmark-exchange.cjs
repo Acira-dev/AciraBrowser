@@ -1,5 +1,5 @@
 'use strict';
-const {Parser}=require('htmlparser2');
+// 14.7 (RAM): the HTML parser and its character tables (about 0.3 MB in main) load at the first bookmark file read, not at start: only an import needs them.
 const url=value=>{try{const parsed=new URL(value);return ['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password?parsed.href:null;}catch{return null;}};
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
@@ -8,6 +8,7 @@ function parseBookmarkHTML(text){
  if(typeof text!=='string'||Buffer.byteLength(text)>16*1024*1024)throw new Error('Bookmark HTML exceeds the 16MB import limit.');
  const root={children:[]},stack=[root],toolbar=[];let capture=null,pending=null,count=0,skipped=0;
  const append=node=>{if(++count>50000)throw new Error('Bookmark file contains more than 50000 entries.');stack.at(-1).children.push(node);};
+ const {Parser}=require('htmlparser2');
  const parser=new Parser({onopentag(name,attrs){if(name==='h3'||name==='a'){capture={tag:name,text:'',attrs};}else if(name==='dl'){if(stack.length>=64)throw new Error('Bookmark folders are nested too deeply.');stack.push(pending||stack.at(-1));pending=null;}},ontext(value){if(capture)capture.text+=value;},onclosetag(name){if(capture?.tag===name){const {text:label,attrs}=capture;capture=null;if(name==='h3'){pending={type:'folder',name:label.trim().slice(0,2048)||'Bookmarks',children:[]};/* the browser's toolbar folder (Chrome, Edge and Firefox exports mark it so), at the file's top level */if(String(attrs.personal_toolbar_folder||'').toLowerCase()==='true'&&stack.at(-1)===root)toolbar.push(pending);append(pending);}else{const target=url(attrs.href);if(target)append({type:'url',name:label.trim().slice(0,2048)||new URL(target).hostname,url:target});else skipped++;}}else if(name==='dl'&&stack.length>1){stack.pop();pending=null;}}},{decodeEntities:true,lowerCaseTags:true,lowerCaseAttributeNames:true});
  parser.end(text);
  // 13.8: the toolbar folder lands on Acira's bookmarks bar (the importer's bookmark_bar root), the rest in "Imported bookmarks" as before.

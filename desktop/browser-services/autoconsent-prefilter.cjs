@@ -150,6 +150,16 @@ function candidates(table, url) {
   return [...hit].sort((a, b) => a - b);
 }
 
+/** A list of rules kept as their JSON text, all in one buffer, and parsed when asked for (14.7, RAM: of the ~860 site and frame rules an address picks a handful,
+ *  so main does not hold them as ~860 trees of objects for as long as it lives). The rules are plain JSON, so a parsed one is the rule as it was. */
+function packRules(rules) {
+  const texts = rules.map(rule => Buffer.from(JSON.stringify(rule), 'utf8'));
+  const ends = new Uint32Array(texts.length + 1);
+  texts.forEach((text, at) => { ends[at + 1] = ends[at] + text.length; });
+  const bytes = Buffer.concat(texts, ends[texts.length]);
+  return {length: texts.length, byteLength: bytes.length, at: index => JSON.parse(bytes.toString('utf8', ends[index], ends[index + 1]))};
+}
+
 /**
  * The library's filterCompactRules for one address, with the pattern runs spared. `tables` ({specific, frame}) is for tests (a wrong table must be caught);
  * null when the compact rules are not in the format read here, then the caller uses the library's function as it is.
@@ -159,25 +169,31 @@ function createPrefilter(compact, library, tables = null) {
   if (!index || !Array.isArray(compact.r) || typeof library?.filterCompactRules !== 'function') return null;
   const ranges = ['genericRuleRange', 'specificRuleRange', 'frameRuleRange'];
   if (!ranges.every(name => Array.isArray(index[name]) && index[name].length === 2)) return null;
-  const {v, s, r} = compact;
-  const generic = r.slice(...index.genericRuleRange), specific = r.slice(...index.specificRuleRange), framed = r.slice(...index.frameRuleRange);
-  const specificTable = tables?.specific || buildTable(specific), frameTable = tables?.frame || buildTable(framed);
+  const {v, s} = compact, generic = compact.r.slice(...index.genericRuleRange);
+  const {specificTable, frameTable, specific, framed} = prepare(compact.r, index, tables);
   // A new library whose patterns this reader cannot use would make the prefilter a cost, not a saving: then the library's own function is used.
   if (!tables && (specificTable.keyed < 0.95 * specificTable.rules || (frameTable.rules && frameTable.keyed < 0.5 * frameTable.rules))) return null;
+  compact = null;   // nothing below may hold the whole parsed rules: the caller lets them go
   const mainOf = list => ({v, s, r: [...generic, ...list], index: {...index, genericRuleRange: [0, generic.length], specificRuleRange: [generic.length, generic.length + list.length]}});
   const frameOf = list => ({v, s, r: list, index: {...index, frameRuleRange: [0, list.length]}});
   const none = mainOf([]);
   return {
-    specificTable, frameTable,
-    filter(url, mainFrame) {
-      if (typeof url !== 'string') return library.filterCompactRules(compact, {url, mainFrame});
+    specificTable, frameTable, packedBytes: specific.byteLength + framed.byteLength,
+    filter(address, mainFrame) {
+      const url = String(address);
       if (mainFrame) {
         const picked = candidates(specificTable, url);
-        return library.filterCompactRules(picked.length ? mainOf(picked.map(at => specific[at])) : none, {url, mainFrame: true});
+        return library.filterCompactRules(picked.length ? mainOf(picked.map(at => specific.at(at))) : none, {url, mainFrame: true});
       }
-      return library.filterCompactRules(frameOf(candidates(frameTable, url).map(at => framed[at])), {url, mainFrame: false});
+      return library.filterCompactRules(frameOf(candidates(frameTable, url).map(at => framed.at(at))), {url, mainFrame: false});
     }
   };
 }
 
-module.exports = {createPrefilter, buildTable, candidates, patternKeys, requiredText, topLevelAlternatives, MIN_KEY};
+/** The two tables, and the site and frame rules packed. A function of its own, so the parsed site and frame rules are held by nothing once it returns. */
+function prepare(rules, index, tables) {
+  const specific = rules.slice(...index.specificRuleRange), framed = rules.slice(...index.frameRuleRange);
+  return {specificTable: tables?.specific || buildTable(specific), frameTable: tables?.frame || buildTable(framed), specific: packRules(specific), framed: packRules(framed)};
+}
+
+module.exports = {createPrefilter, packRules, buildTable, candidates, patternKeys, requiredText, topLevelAlternatives, MIN_KEY};

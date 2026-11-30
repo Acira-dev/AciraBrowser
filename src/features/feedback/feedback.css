@@ -17,8 +17,7 @@
 .app[data-reduced-motion='true'] .nt-feedback{transition:none}
 .app .nt-workspace-profile,.app .profile-button,.app .sb-foot-profile{position:relative}
 .app .sb-foot-profile .fb-dot{inset-block-start:4px;inset-inline-start:21px;inset-inline-end:auto}
-/* the Shelf rail's 36 px profile button (24 px picture): the dot sits on the picture's corner, as on the foot (earlier work's measure) */
-.app .sb-rail-profile .fb-dot{inset-block-start:5px;inset-inline-end:3px}
+/* the Shelf rail's 36 px profile button (24 px picture): the dot sits on the picture's corner, as on the foot (measured with the layout) */
 .app .profile-button .fb-dot{inset-block-start:3px;inset-inline-end:3px}
 .app .nt-workspace-profile .fb-dot{inset-block-start:3px;inset-inline-end:3px}
 

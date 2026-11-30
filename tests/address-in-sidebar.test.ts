@@ -46,10 +46,13 @@ test('App draws it: the chrome is the standard one in every view, nothing tucks 
   assert.match(css, /\[data-sbmode='bare'\]\) \.browser-root \.browser-body > \.page-area \{ margin: 0 6px 6px;/, 'the page is Seamless\'s card');
 });
 
-test('the strip above the page is the page card\'s own 6 px margin on every platform (Windows: the caption buttons sit in a notch, not in an empty strip)', () => {
+test('the strip above the page is the page card\'s own 6 px margin (Windows: the caption buttons sit in a notch, not in an empty strip); Linux keeps the toolbar\'s height for its own buttons', () => {
   assert.equal(addressStripHeight('darwin', 36), 6);
   assert.equal(addressStripHeight('win32', 36), 6, 'Windows: the page goes to the top, the caption buttons sit in the notch');
-  assert.equal(addressStripHeight('linux', 36), 6, 'Linux keeps its system title bar above the window');
+  // 14.7: Linux has no system title bar any more; Acira draws the buttons in the interface, which lies under the page and cannot draw a notch over it: the strip is the row they stand in.
+  assert.equal(addressStripHeight('linux', 36), 36, 'Linux, the sidebar on the left or away: an empty strip of the toolbar\'s height, the buttons at its right');
+  assert.equal(addressStripHeight('linux', 36, 'right'), 6, 'Linux, the sidebar docked on the right: the buttons are over the sidebar (sidebar-right.css), as Windows\'');
+  assert.equal(addressStripHeight('darwin', 36, 'right'), 36, 'the Mac on the right is unchanged');
 });
 
 test('Ctrl/Cmd+L: focus where the field is, open a closed sidebar, or ask Seamless for its edge', () => {

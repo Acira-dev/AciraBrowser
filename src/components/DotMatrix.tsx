@@ -1,6 +1,8 @@
 import { useEffect,useRef } from 'react';
 import { blend,switchedOff,torConnecting,torConnected,torStopped,privateSweep,audioBars,checkLights,downloadFill,progressHeld } from '../ui/matrixShapes';
 import { toneColors,type MatrixTone } from '../ui/matrixTone';
+import { beat } from '../ui/beat';
+import { createSoundLoop } from '../ui/soundLoop';
 
 /** The acirabrowser.com status lights, ported from its site.js: a small dot grid showing what an agent is actually doing.
  * Working = loader, Reading = scan, Needs you = heartbeat, Paused = still, Seen = switched off. Round 2: the classic
@@ -128,6 +130,12 @@ const wake = () => { frame = window.setTimeout(() => { frame = requestAnimationF
 /** Joins the window's one animation loop (about 30 paints a second, none while the window is hidden); returns the way out. The update's line under the sidebar's address field uses it too. */
 export const join = (paint: (t: number) => boolean | void) => { painters.add(paint); if (!running) { running = true; frame = requestAnimationFrame(loop); } return () => { painters.delete(paint); }; };
 
+/** The sound bars are not in that loop: they take 10 steps a second in their own (ui/soundLoop.ts). One component, one look: every surface that shows them. */
+const soundLoop = createSoundLoop({
+  frame: callback => requestAnimationFrame(callback), cancelFrame: id => cancelAnimationFrame(id), later: (callback, ms) => window.setTimeout(callback, ms), cancelLater: id => window.clearTimeout(id),
+  now: () => performance.now(), hidden: () => document.hidden, beat,
+});
+
 /** Crisp mode (R4-30/R4-38): square dots of whole device pixels on whole-pixel cells, no unlit grid behind them, so a tiny matrix
  * (the sound equaliser) is sharp at 100%, 150% and 200% instead of soft round dots: [dot, gap] in device pixels per scale. */
 export const crispSpec = (dpr: number) => dpr < 1.25 ? [2, 1] : dpr < 1.75 ? [3, 2] : [4, 2];
@@ -187,11 +195,12 @@ export function DotMatrix({ preset = 'loader', size = 16, width, height, snap = 
     read = -Infinity; paint(reducedMotion ? restingTime[preset] ?? .6 : start);
     // Still lights repaint when the appearance changes; moving lights pick it up in their loop.
     let leave = () => {}, visible = false;
+    const enter = preset === 'audio' ? () => soundLoop.join(t => { paint(t); return !settled; }, !settled) : () => join(paint);
     // A steady shape that left the loop rejoins it for an appearance change, to repaint in the new colours.
-    const themed = new MutationObserver(() => { read = -Infinity; settled = false; if (reducedMotion) paint(restingTime[preset] ?? .6); else if (visible) { leave(); leave = join(paint); } });
+    const themed = new MutationObserver(() => { read = -Infinity; settled = false; if (reducedMotion) paint(restingTime[preset] ?? .6); else if (visible) { leave(); leave = enter(); } });
     const app = node.closest('.app'); if (app) themed.observe(app, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-finish'] });
     if (reducedMotion) return () => themed.disconnect();
-    const observer = new IntersectionObserver(([entry]) => { leave(); visible = Boolean(entry?.isIntersecting); leave = visible ? join(paint) : () => {}; });
+    const observer = new IntersectionObserver(([entry]) => { leave(); visible = Boolean(entry?.isIntersecting); leave = visible ? enter() : () => {}; });
     observer.observe(node);
     return () => { observer.disconnect(); themed.disconnect(); leave(); };
   }, [preset, size, width, height, snap, dotPx, gapPx, R, C, tone, reducedMotion, step, bare, dot]);

@@ -83,13 +83,13 @@ test('the look-alike check skips an allow-listed name and its subdomains (conten
 });
 
 test('the real fetch carries no identifier: GET, no cookies, no Referer, no cache, no redirects, size-capped',async()=>{
- const seen=[];const session={fetch:async(url,init)=>{seen.push({url,init});return {status:200,headers:new Headers({'content-length':'30'}),arrayBuffer:async()=>new TextEncoder().encode(answer(['amazon.ie'])).buffer};}};
+ const seen=[];const session={fetch:async(url,init)=>{seen.push({url,init});return new Response(answer(['amazon.ie']),{headers:{'content-length':'30'}});}};
  const list=createSiteAllowlist({cachePath:'/f',endpoint:'https://x.supabase.co/functions/v1/allowlist',io:memoryIo()});
  assert.equal((await list.refresh(session)).entries,1);
  assert.equal(seen[0].url,'https://x.supabase.co/functions/v1/allowlist');const {init}=seen[0];
  assert.deepEqual({method:init.method,credentials:init.credentials,cache:init.cache,redirect:init.redirect,referrerPolicy:init.referrerPolicy,headers:init.headers,body:init.body},{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',headers:undefined,body:undefined});
- const big={fetch:async()=>({status:200,headers:new Headers({'content-length':String(10*1024*1024)}),arrayBuffer:async()=>new ArrayBuffer(0)})};
+ const big={fetch:async()=>new Response('',{headers:{'content-length':String(10*1024*1024)}})};
  assert.match((await createSiteAllowlist({cachePath:'/g',endpoint:'https://x.supabase.co/functions/v1/allowlist',io:memoryIo()}).refresh(big)).lastError,/too large/);
- const missing={fetch:async()=>({status:404,headers:new Headers(),arrayBuffer:async()=>new ArrayBuffer(0)})};
+ const missing={fetch:async()=>new Response('',{status:404})};
  assert.match((await createSiteAllowlist({cachePath:'/h',endpoint:'https://x.supabase.co/functions/v1/allowlist',io:memoryIo()}).refresh(missing)).lastError,/404/);
 });

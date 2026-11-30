@@ -6,14 +6,17 @@
 const MAX_MS = 120_000;
 const DIALOGS = ['showMessageBox', 'showOpenDialog', 'showSaveDialog', 'showCertificateTrustDialog'];
 const open = new Map();   // token -> started at
-let installed = false, nextToken = 1;
+let installed = false, nextToken = 1, changed = null;
 
-const begin = () => { const token = nextToken++; open.set(token, Date.now()); return token; };
-const end = token => { open.delete(token); };
+// 14.7: the edge poller is told when a menu or dialog opens or closes (it may be between two slow looks).
+const tell = () => { try { changed?.(); } catch { /* never in the way of a menu or a dialog */ } };
+const begin = () => { const token = nextToken++; open.set(token, Date.now()); tell(); return token; };
+const end = token => { if (open.delete(token)) tell(); };
 
-function install({ dialog, Menu } = {}) {
+function install({ dialog, Menu, changed: onChange } = {}) {
   if (installed) return;
   installed = true;
+  changed = onChange || null;
   for (const name of DIALOGS) {
     const original = dialog?.[name];
     if (typeof original !== 'function') continue;

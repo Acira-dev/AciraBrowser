@@ -51,7 +51,7 @@ function swipeEnabled(platform, prefs) {
   try { return prefs?.isSwipeTrackingFromScrollEventsEnabled?.() === true; } catch { return false; }
 }
 
-/** Windows and Linux have no system switch for "swipe between pages": Acira's own setting (Settings › Tabs, off until turned on while the gesture is new) decides,
+/** Windows and Linux have no system switch for "swipe between pages": Acira's own setting (Settings › Tabs, on by default since 14.7) decides,
  * and ACIRA_NO_TOUCHPAD_SWIPE=1 in the environment turns it off whatever the setting says. `on` is the setting. */
 function webSwipeEnabled(platform, env, on = true) {
   if (platform !== 'win32' && platform !== 'linux') return false;
@@ -427,6 +427,7 @@ function createSwipeNav(deps) {
   // Windows and Linux: the wheel events of a page (or of the sidebar's interface view) and the lift markers go through one rebuilt-phases module each
   // (touchpad-phases.cjs) and feed the same trackers. Nothing here runs on a Mac, whose samples come from the native monitor.
   const adapters = new Map();
+  let flingSeen = false;   // Linux: a fling start has been heard in this window, so there is a touchpad (only one makes it: touchpad-phases.cjs). Until then nothing is drawn.
   const adapterFor = (source, key) => {
     const id = source + ':' + key;
     let adapter = adapters.get(id);
@@ -435,6 +436,8 @@ function createSwipeNav(deps) {
     if (!target) return null;
     adapter = createTouchpadPhases({
       now, after, clear, coastDetect: deps.platform === 'win32', flingVelocity: TOUCHPAD_FLING,
+      // Real touchpads only (touchpad-phases.cjs): Windows reads Chromium's precision-touchpad signature in each wheel event; Linux takes only a fling start as a lift, and waits for the first one.
+      signature: deps.platform === 'win32', flingOnly: deps.platform === 'linux', touchpadSeen: deps.platform === 'linux' ? () => flingSeen : undefined,
       rtl: () => Boolean(deps.rtl?.()),
       emit: sample => {
         const out = source === 'page' ? {...sample, tabId: key} : {...sample};
@@ -448,7 +451,7 @@ function createSwipeNav(deps) {
     return adapter;
   };
   const webReady = () => Boolean(deps.enabled?.()) && !deps.blocked?.();
-  const logWheel = (source, wheel) => { try { deps.log?.({k: 'w', s: source === 'page' ? 'p' : 'i', dx: wheel?.dx, dy: wheel?.dy, m: wheel?.mods ? 1 : 0, d: wheel?.mode}); } catch { /* a log never breaks the swipe */ } };
+  const logWheel = (source, wheel) => { try { deps.log?.({k: 'w', s: source === 'page' ? 'p' : 'i', dx: wheel?.dx, dy: wheel?.dy, m: wheel?.mods ? 1 : 0, d: wheel?.mode, wd: wheel?.wheelDeltaX ?? undefined, z: wheel?.zoom ?? undefined}); } catch { /* a log never breaks the swipe */ } };
   /** One wheel event of a page ('page', key = the tab's id) or of the interface ('interface'): {t, dx, dy, x, y, mods, mode}. */
   const webWheel = (source, key, wheel) => {
     try {
@@ -464,6 +467,7 @@ function createSwipeNav(deps) {
     if (type !== 'gestureFlingStart' && type !== 'gestureFlingCancel' && type !== 'gestureScrollEnd') return;   // the only types that matter; every mouse move passes through here
     try { deps.log?.({k: 'm', s: source === 'page' ? 'p' : 'i', type}); } catch { /* ignored */ }
     if (!webReady()) return;                                                            // the setting is off: nothing is learned or acted on
+    if (type === 'gestureFlingStart') flingSeen = true;
     try { adapterFor(source, String(key))?.marker(type); } catch { /* ignored */ }   // made on the first marker too: an ordinary touchpad scroll teaches the machine that it sends lift markers
   };
 

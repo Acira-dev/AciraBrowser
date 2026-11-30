@@ -3,7 +3,7 @@
 // tests/touchpad-phases.test.cjs come from these). OFF unless ACIRA_TOUCHPAD_LOG=1 is in the environment; never in a private window. It writes one JSON
 // line per event to touchpad-log.jsonl in the user data folder, and nothing leaves the computer. Numbers only, no page data:
 //   {k:'h', ...}              once: the system (platform, architecture, Electron and Chromium versions, display size and scale, whether the setting is on)
-//   {k:'w', t, s, dx, dy, m, d}  a wheel event: time (ms since the first line), s 'p' page or 'i' sidebar, deltas in DIP, m 1 when Shift/Ctrl/Alt/Meta is held, d deltaMode
+//   {k:'w', t, s, dx, dy, m, d, wd, z}  a wheel event: time (ms since the first line), s 'p' page or 'i' sidebar, deltas in DIP, m 1 when Shift/Ctrl/Alt/Meta is held, d deltaMode, wd the DOM's wheelDeltaX and z the page zoom (Windows' touchpad signature)
 //   {k:'m', t, s, type}       a lift or scroll marker Chromium reported: gestureFlingStart, gestureFlingCancel or gestureScrollEnd (nothing else)
 //   {k:'e', t, e, ...}        what the swipe did: start, armed, list, select, commit (direction, steps), cancel
 // Capped at 3 MB (a final {k:'cap'} line). Pure: the file system and the clock are injected.
@@ -47,7 +47,7 @@ function createTouchpadLog({file, fs, now = () => Date.now(), header = () => ({}
   function note(entry) {
     if (!entry || typeof entry !== 'object') return;
     const t = stamp();
-    if (entry.k === 'w') push(clean({k: 'w', t, s: entry.s === 'i' ? 'i' : 'p', dx: number(entry.dx), dy: number(entry.dy), m: entry.m ? 1 : 0, d: number(entry.d)}));
+    if (entry.k === 'w') push(clean({k: 'w', t, s: entry.s === 'i' ? 'i' : 'p', dx: number(entry.dx), dy: number(entry.dy), m: entry.m ? 1 : 0, d: number(entry.d), wd: number(entry.wd), z: Number.isFinite(entry.z) ? Math.round(entry.z * 1000) / 1000 : undefined}));
     else if (entry.k === 'm') { const type = text(entry.type, MARKERS); if (type) push({k: 'm', t, s: entry.s === 'i' ? 'i' : 'p', type}); }
     else if (entry.k === 'e') { const e = text(entry.e, EFFECTS); if (e) push(clean({k: 'e', t, e, direction: entry.direction === 'back' || entry.direction === 'forward' ? entry.direction : undefined, steps: number(entry.steps), index: number(entry.index), count: number(entry.count), on: typeof entry.on === 'boolean' ? entry.on : undefined})); }
   }

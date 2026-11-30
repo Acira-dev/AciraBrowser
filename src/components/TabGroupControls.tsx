@@ -9,6 +9,7 @@ import { WorkspaceGlyph,workspaceIcon } from './WorkspaceGlyph';
 import { MAX_WORKSPACES, profilesAsSpaces, windowWorkspaces } from '../runtime/workspaces';
 import { shownName } from '../features/workspaces/WorkspaceSwitcher';
 import { openWorkspacePopupFromPopup } from '../ui/workspaceTarget';
+import { announceHandover } from '../ui/popupHandover';
 import './TabGroups.css';
 import { MenuFormFlyout } from './MenuFormFlyout';
 import { newTabInGroupActions } from './sidebar/sidebarActions';
@@ -21,8 +22,8 @@ type Runtime=typeof import('../runtime/client')['runtime'];
 let runtimeNow:Runtime|undefined;
 const loadRuntime=()=>import('../runtime/client').then(module=>runtimeNow=module.runtime);
 /** New groups open a shared name/color editor from both the menu and sidebar. R6: the create and the editor's open are sent
- * at once, in order, from the click (before the tab menu starts closing, which kept this page busy about 85 ms), so the
- * editor shows on the next frame of the window. */
+ * at once, in order, from the click, so the editor shows on the next frame of the window. 14.6: the tab menu's row no longer
+ * closes the menu; the sheet keeps it as picked and morphs it into the editor once that has its measured box. */
 export async function createInlineGroup(state:BrowserSnapshot,tabId?:string){
  const runtime=runtimeNow??await loadRuntime();
  let tab=state.tabs.find(tab=>tab.id===tabId);
@@ -58,7 +59,7 @@ export function TabGroupControls({state,tab,dispatch,scope='tab',close=()=>{}}:{
  const back=()=>item(scope==='group'?t('app.groupActions'):t('app.tabActions'),()=>setSection(null),<ChevronLeft size={14}/>);
  if(scope==='group'&&!group)return null;
  return <section ref={menu} className="tab-group-controls" role="menu" aria-label={section==='groups'?t("tabgroupcontrols.moveToTabGroup"):section==='workspaces'?t('workspaces.moveTo'):t("tabgroupcontrols.tabGroupActions")} onKeyDown={event=>{if(section&&['ArrowLeft','Escape'].includes(event.key)){event.preventDefault();event.stopPropagation();setSection(null);}}}>
-  {section==='groups'?<>{back()}<hr/>{available.map(target=>item(target.name,()=>run({type:'tab.group.assign',tabIds:[tab.id],groupId:target.id}),<Copy size={15} style={{color:tabGroupColor(target.color)}}/>))}{available.length>0&&<hr/>}{/* R6: it opens the new group's editor (a dialog), so no 80ms pick blink before it (popupPick PICK_SKIP). */item(t('tabgroupcontrols.newTabGroup'),()=>{const created=createInlineGroup(state,tab.id);close();void created;},<Plus size={15}/>,'dialog')}</>:
+  {section==='groups'?<>{back()}<hr/>{available.map(target=>item(target.name,()=>run({type:'tab.group.assign',tabIds:[tab.id],groupId:target.id}),<Copy size={15} style={{color:tabGroupColor(target.color)}}/>))}{available.length>0&&<hr/>}{/* R6: it opens the new group's editor (a dialog), so no 80ms pick blink before it (popupPick PICK_SKIP). */item(t('tabgroupcontrols.newTabGroup'),()=>{announceHandover();void createInlineGroup(state,tab.id).catch(close);},<Plus size={15}/>,'dialog')}</>:
   section==='workspaces'?<>{back()}<hr/>{spaces.map(target=>item(shownName(target),()=>run(scope==='group'&&group?{type:'workspace.move-group',groupId:group.id,workspaceId:target.id}:{type:'workspace.move-tabs',tabIds:[tab.id],workspaceId:target.id}),<WorkspaceGlyph icon={workspaceIcon(target)}/>))}{/* New workspace… takes one tab along (and its split); a whole group has no such start yet, so its list ends with the workspaces. The row stays until the profile is full (Beta 14.6, VAZZ: it was still cut off at the old limit of eight). */spaces.length>0&&own.length<MAX_WORKSPACES&&scope==='tab'&&<hr/>}{own.length<MAX_WORKSPACES&&scope==='tab'&&item(t('workspaces.new'),()=>/* the form takes over the menu's own sheet (ui/popupHandover.ts): closing the menu first left frames with no popup at all */openWorkspacePopupFromPopup(state,'workspace-edit',{mode:'new',start:'current',tabId:tab.id}),<Plus size={15}/>)}</>:
   section==='nest'&&group?<>{back()}<hr/>{nestTargets.map(target=>item(target.name,()=>run({type:'tab.group.move',id:group.id,parentId:target.id}),<Folder size={15} style={{color:tabGroupColor(target.color)}}/>))}</>:
   section==='close'?<>{item(t('tabgroupcontrols.closeTabsN',{count:members.length}),()=>{{const soon=members.map(member=>member.id);members.forEach(member=>dispatch({type:'tab.close',id:member.id,soon}));}close();},undefined,false,true)}{item(t('dialog.cancel'),()=>setSection(null))}</>:

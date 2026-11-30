@@ -135,7 +135,7 @@ test('closing every profile window leaves no tracked request on the profile\'s p
   assert.deepEqual(pipeline.trackedRequests(), []);
 });
 
-test('the stop at the quit still reaches a download on the background session (background-work.cjs): in flight it is aborted, afterwards nothing starts', async () => {
+test('the stop at the quit still reaches a download on the background session (background-work.cjs): in flight it is given up on (not cancelled), afterwards nothing starts', async () => {
   const w = work.createBackgroundWork({lifecycle: null});
   work.setShared(w);
   try {
@@ -148,7 +148,7 @@ test('the stop at the quit still reaches a download on the background session (b
     assert.equal(netRequests[0].options.session.name, 'background');
     w.interrupt();
     await assert.rejects(pending, error => error.closing === true);
-    assert.equal(netRequests[0].aborted, 1);
+    assert.equal(netRequests[0].aborted, 0);
     await assert.rejects(network.download('https://lists.example/b.txt', fakeSession('profile-A')), error => error.closing === true);
     assert.equal(netRequests.length, 1, 'no second request');
   } finally { work.setShared(null); }

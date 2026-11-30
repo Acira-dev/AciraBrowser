@@ -33,7 +33,8 @@ test('the appearance module and tab sleep share one lease owner name, so "passiv
   const {PASSIVE} = require('../desktop/page-debugger.cjs'); assert.deepEqual(PASSIVE, ['appearance', 'easy-files']);   // the second is the file-chooser watch: tests/tab-sleep-easy-files.test.cjs proves it never keeps a tab awake
   for (const file of ['page-zoom-glide.cjs', 'secured-pages.cjs', 'capture-state.cjs']) assert.ok(!/acquire\([^)]*'appearance'\)/.test(fs.readFileSync(path.join(__dirname, '..', 'desktop', file), 'utf8')), file + ' does not borrow the passive name');
   const main = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
-  assert.ok(main.includes("pageDebugger.acquire(wc,'sleep')"), 'the freeze lease is not passive: it is released before the check');
+  // 14.7: the freeze is made by tab-sleep.cjs's freezer over main's debugger; its lease keeps the name 'sleep' (not passive), and is passed over only once the page is stopped (lease.quiet, tests/tab-freeze.test.cjs)
+  assert.ok(main.includes('acquire:(wc,owner)=>pageDebugger.acquire(wc,owner)') && fs.readFileSync(path.join(__dirname, '..', 'desktop', 'tab-sleep.cjs'), 'utf8').includes("const lease=acquire(wc,'sleep')"), 'the freeze lease is not passive');
 });
 
 test('13.4 worker-crash fix still intact next to the sleep change: workers never attached, never detached, frames only', () => {

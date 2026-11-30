@@ -229,3 +229,44 @@ test('open in front: main.cjs passes the setting to both window-open handlers (t
   assert.ok(main.includes("openInFront:state.settings.openTabsInFront===true"), 'the page handler passes the setting to routeWindowOpen');
   assert.ok(main.includes("background:details.disposition==='background-tab'&&state.settings.openTabsInFront!==true"), 'a pop-up\'s links follow it too');
 });
+
+// 14.7: the ways a portal's PDF still did nothing in 14.6.
+const {blobOrigin, tabMayOpenBlob, routeFromPopup, popupShowsNothing} = require('../desktop/window-open-policy.cjs');
+
+test('a blob: address names the site it belongs to; nothing else has one', () => {
+  assert.equal(blobOrigin('blob:https://portal.example.edu/6a1d2c3e-0000-4000-8000-000000000001'), 'https://portal.example.edu');
+  assert.equal(blobOrigin('blob:http://127.0.0.1:8080/6a1d'), 'http://127.0.0.1:8080');
+  for (const url of ['https://portal.example.edu/card.pdf', 'blob:null/6a1d', 'blob:chrome-extension://abc/6a1d', 'blob:acira-browser-ui://ui/6a1d', 'data:application/pdf;base64,JVBERi0=', '', null, undefined])
+    assert.equal(blobOrigin(url), '', String(url));
+});
+
+test('a tab goes to a blob: PDF only of the site it shows, asked by that site', () => {
+  const blob = 'blob:https://portal.example.edu/6a1d2c3e-0000-4000-8000-000000000001';
+  assert.equal(tabMayOpenBlob(blob, 'https://portal.example.edu/student/admit-card', 'https://portal.example.edu'), true);
+  assert.equal(tabMayOpenBlob(blob, 'https://portal.example.edu/student/admit-card', undefined), true, 'no initiator given: the page itself');
+  // another site's file must never appear under this site's address, nor this site's under another's
+  assert.equal(tabMayOpenBlob(blob, 'https://other.example.com/', 'https://other.example.com'), false);
+  assert.equal(tabMayOpenBlob(blob, 'https://portal.example.edu/', 'https://ads.example.net'), false, 'a frame of another site inside the page');
+  assert.equal(tabMayOpenBlob(blob, 'http://portal.example.edu/', 'http://portal.example.edu'), false, 'http and https are two sites');
+  assert.equal(tabMayOpenBlob('https://portal.example.edu/card.pdf', 'https://portal.example.edu/', 'https://portal.example.edu'), false, 'web addresses take the ordinary path');
+  assert.equal(tabMayOpenBlob('data:application/pdf;base64,JVBERi0=', 'https://portal.example.edu/', 'https://portal.example.edu'), false, 'a data: PDF stays refused at the top, as in Chrome');
+  assert.equal(tabMayOpenBlob(blob, '', undefined), false, 'a tab with no page yet');
+  assert.equal(tabMayOpenBlob(blob, 'acira://newtab', undefined), false);
+});
+
+test('a window a pop-up opens: web addresses a tab (as before), its empty window or blob: PDF one more pop-up, anything else nothing', () => {
+  assert.equal(routeFromPopup('https://portal.example.edu/help'), 'tab');
+  assert.equal(routeFromPopup('about:blank'), 'popup');
+  assert.equal(routeFromPopup('blob:https://portal.example.edu/6a1d'), 'popup');
+  for (const url of ['data:application/pdf;base64,JVBERi0=', 'file:///etc/hosts', 'javascript:alert(1)', 'mailto:a@b.c', 'chrome://settings', 'blob:null/6a1d', '', undefined])
+    assert.equal(routeFromPopup(url), 'deny', String(url));
+});
+
+test('a pop-up that only handed over a download shows nothing; one that shows anything stays', () => {
+  assert.equal(popupShowsNothing({url: '', frames: 1}), true, 'window.open of an attachment: nothing ever committed');
+  assert.equal(popupShowsNothing({url: 'about:blank', frames: 1, hasContent: false}), true, 'window.open("", name) and a form posted into it');
+  assert.equal(popupShowsNothing({url: 'about:blank', frames: 1, hasContent: true}), false, 'a card written into the window');
+  assert.equal(popupShowsNothing({url: 'about:blank', frames: 2, hasContent: false}), false, 'a frame written into it');
+  assert.equal(popupShowsNothing({url: 'https://portal.example.edu/receipt', frames: 1}), false, 'a page of the portal that also downloads');
+  assert.equal(popupShowsNothing({url: 'blob:https://portal.example.edu/6a1d', frames: 3}), false);
+});
