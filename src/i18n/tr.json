@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Tam ekran videolar pencereyi doldursun",
   "fullscreenfill.detail": "Bir sitenin tam ekran düğmesi, tüm ekranı kaplamak yerine Acira’nın sayfa alanını doldurur ve düzeni korur. Diğer seçenek için düğmeye basarken Alt tuşunu basılı tutun.",
   "tabsinfront.title": "Yeni sekmeleri öne aç",
-  "tabsinfront.detail": "Yeni sekmede açılan bir bağlantı, bu sekmenin arkasında açılmak yerine o sekmeye geçer.",
+  "tabsinfront.detail": "Yeni sekmede açılan bir bağlantı, bu sekmenin arkasında açılmak yerine o sekmeye geçer. Bir bağlantıya {key}+tıklamak onu her zaman öne açar.",
   "commandsearchnewtab.title": "Komut araması sonuçları yeni sekmede açar",
   "commandsearchnewtab.detail": "Enter, seçtiğiniz sayfayı, geçmiş öğesini veya aramayı yeni sekmede, {key} ise bulunduğunuz sekmede açar. Açık sekmelere yine geçilir, komutlar yine çalışır. Kapalıyken: Enter bu sekmede, {key} yeni sekmede açar.",
   "touchpadswipe.title": "İki parmakla sayfalar arasında kaydır",

@@ -52,22 +52,53 @@ test('the sidebar button is the class the toolbar draws, the switch is the sideb
   assert.match(read('../src/ui/sharedMotion.ts'), /root\.dataset\.modeSwitch = kind;/, 'the attribute the rule reads is the one startModeTransition sets');
 });
 
-import { INTENT_MS, openBeforePress } from '../src/ui/swallowedPress';
+import { INTENT_MS, intentAfterPress, intentRendered, openBeforePress, type SidebarIntent } from '../src/ui/swallowedPress';
 test('quick presses alternate from what the last press meant, not from the frame that is still showing the old state', () => {
   // render says open (base true); press 1 at t=0 means hidden; the screen has not caught up at t=40: press 2 turns it back on
-  const one = { open: false, base: true, at: 0 };
+  const one = { open: false, base: true, at: 0, ahead: 1 };
   assert.equal(openBeforePress(null, true, 0), true, 'no earlier press: the rendered state');
   assert.equal(openBeforePress(one, true, 40), false, 'press 2 sees "hidden" (the intent) while the render still says open');
-  const two = { open: true, base: true, at: 40 };
+  const two = { open: true, base: true, at: 40, ahead: 1 };
   assert.equal(openBeforePress(two, true, 80), true, 'press 3 sees "shown": it hides again');
   // the render caught up (closed): the intent made from "open" no longer applies, the rendered state is the truth
   assert.equal(openBeforePress(one, false, 300), false);
-  assert.equal(openBeforePress({ open: true, base: false, at: 300 }, false, 500), true, 'a queued second press: the render is still closed (base false), the intent says shown');
+  assert.equal(openBeforePress({ open: true, base: false, at: 300, ahead: 1 }, false, 500), true, 'a queued second press: the render is still closed (base false), the intent says shown');
   // any other change retires it: the key shows the sidebar while an old intent says hidden
-  assert.equal(openBeforePress({ open: false, base: true, at: 0 }, false, 600), false, 'rendered closed, intent from open: ignored');
-  assert.equal(openBeforePress({ open: false, base: false, at: 0 }, false, 600), false);
+  assert.equal(openBeforePress({ open: false, base: true, at: 0, ahead: 1 }, false, 600), false, 'rendered closed, intent from open: ignored');
+  assert.equal(openBeforePress({ open: false, base: false, at: 0, ahead: 1 }, false, 600), false);
   assert.equal(openBeforePress(one, true, INTENT_MS + 1), true, 'old: the rendered state');
   assert.equal(openBeforePress(one, true, -5), true, 'a clock that went back: the rendered state');
+});
+
+test('14.8: a queued press coming on screen does not make the next one forget what was meant: every press of a fast run turns the sidebar once', () => {
+  // The app's own timing (13 ms a step): a press asks for a state; its switch is drawn `lag` after it may begin, and each switch begins once the one before has landed (`play`).
+  const run = (gap: number, presses: number, lag: number, play: number) => {
+    let intent: SidebarIntent | null = null, rendered = true, freeAt = 0; const queue: { at: number; open: boolean }[] = [], asked: boolean[] = [];
+    let wanted = true;
+    for (let i = 0; i < presses; i++) {
+      const t = 1 + i * gap;
+      while (queue.length && queue[0].at <= t) { rendered = queue.shift()!.open; intent = intentRendered(intent, rendered); }
+      intent = intentAfterPress(intent, rendered, t); asked.push(intent.open);
+      if (intent.open !== wanted) { wanted = intent.open; const at = Math.max(t, freeAt) + lag; queue.push({ at, open: wanted }); freeAt = at + play; }
+    }
+    while (queue.length) { rendered = queue.shift()!.open; intent = intentRendered(intent, rendered); }
+    return { asked, rendered, intent };
+  };
+  for (const lag of [25, 60, 100]) for (let gap = 40; gap <= 900; gap += 7) for (const presses of [2, 3, 4, 5, 6, 7]) {
+    const r = run(gap, presses, lag, 515);
+    assert.deepEqual(r.asked, Array.from({ length: presses }, (_, i) => i % 2 === 1), `${presses} presses ${gap} ms apart, lag ${lag}: each turns it once`);
+    assert.equal(r.rendered, presses % 2 === 0);
+    assert.equal(r.intent, null, 'nothing is remembered once the last switch is on screen');
+  }
+  // the case that was lost: open, closed on screen, "open" and "closed" queued; "open" comes on screen; the fourth press means open
+  let intent: SidebarIntent | null = intentAfterPress(null, true, 0);
+  intent = intentRendered(intent, false); assert.equal(intent, null);
+  intent = intentAfterPress(intent, false, 210); intent = intentAfterPress(intent, false, 420);
+  intent = intentRendered(intent, true); assert.deepEqual(intent, { open: false, base: true, at: 420, ahead: 1 });
+  assert.equal(intentAfterPress(intent, true, 630).open, true, 'it asks for open, not for the "closed" that is already waiting');
+  const app = read('../src/App.tsx');
+  assert.match(app, /useLayoutEffect\(\(\) => \{ sidebarIntent\.current = intentRendered\(sidebarIntent\.current, workspaceOpen\); \}, \[workspaceOpen\]\);/);
+  assert.match(app, /const next = sidebarIntent\.current = intentAfterPress\(sidebarIntent\.current, workspaceOpen, performance\.now\(\)\), was = !next\.open;/);
 });
 
 test('a press on where the button is DRAWN goes to it too: the slide moves its picture across while its box is already at the new place', () => {

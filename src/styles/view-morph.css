@@ -46,6 +46,9 @@
 :root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .toolbar-actions>.toolbar-aifree{view-transition-name:acira-tb-aifree}
 :root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-persistent-toolbar .toolbar-actions>[data-toolbar-item=screenshot]{view-transition-name:acira-tb-screenshot}
 
+/* A view change into Compact or Focus: the header stands at its new height from the transition's first frame, and the page glides there with the toolbar's pictures (ui/sharedMotion useViewChange). Its own ease
+   started with the commit, before the pictures could, and the page that followed it ran over the address bar (14.8). */
+:root[data-view-switch] .app .browser-root>.browser-shell:not([data-seamless]){height:var(--sm-final-hdr)!important}
 /* Controls that stay: the box glides and resizes on the house spring, in step with the toolbar row (sidebar.css). */
 :root[data-mode-switch=layout]::view-transition-group(*.acira-control){animation-duration:calc(280ms * var(--motion-scale, 1));animation-timing-function:linear(0,.03361,.112,.21091,.31536,.41656,.50969,.59255,.66451,.72589,.77752,.82045,.85584,.88478,.9083,.9273,.94258,.95483,.9646,.97237,.97853,.9834,.98725,.99027,.99265,.99452,.99598,.99712,.99801,.99871,.99925,.99967,1)}
 /* The address field changes width (the sidebar opening in Full, a view switch): a crossfade showed the old and the new field
@@ -146,6 +149,10 @@
      Like them it goes out under a line 4 px below the window's top (their own boxes begin there): the strip is one picture as wide as the bar, so its cut travels down it exactly as fast as it rides
      up (acira-strip-rise, the two on one clock), and nothing of it ever crosses the window's top rows (real frames, 19 Nov: riding out through the top, the selected tab's plate read 225 levels there). */
 :root[data-mode-switch=layout]::view-transition-new(acira-tab-row):only-child{animation:calc(220ms * var(--motion-scale, 1)) cubic-bezier(.16,1,.3,1) calc(90ms * var(--motion-scale, 1)) both acira-control-fade-in}
+/* ...and a tab row that leaves with no page rising over it (a view change to Compact or Focus) goes as the row's controls do, on their time and exit curve (14.8). */
+:root[data-mode-switch=layout]::view-transition-old(acira-tab-row):only-child{animation:calc(150ms * var(--motion-scale, 1)) cubic-bezier(.3,0,.8,.15) both acira-control-fade-out}
+/* ...and where that view change raises the page into its place, it rides up with the page (sharedMotion markViewRise): the address bar comes into the row's place from below on the same spring and never crosses it. */
+:root[data-mode-switch=layout][data-view-rise]::view-transition-old(acira-tab-row):only-child{animation:calc(150ms * var(--motion-scale, 1)) cubic-bezier(.3,0,.8,.15) both acira-control-fade-out,var(--page-rise-ms, 289ms) var(--page-rise-ease, linear) both acira-strip-rise}
 :root[data-mode-switch=layout][data-page-rise]::view-transition-old(acira-tab-row):only-child{animation:calc(150ms * var(--motion-scale, 1)) cubic-bezier(.3,0,.8,.15) both acira-control-fade-out,var(--page-rise-ms, 289ms) var(--page-rise-ease, linear) both acira-strip-rise}
 @keyframes acira-strip-rise{from{clip-path:inset(4px 0 0 0)}to{translate:0 calc(var(--page-rise, 0px) * -1);clip-path:inset(calc(var(--page-rise, 0px) + 4px) 0 0 0)}}
 /* THE BAR'S GLASS ARRIVING OR LEAVING WITH THE WHOLE TOOLBAR (19 Nov, D92: Hide the toolbar turned off or on, alone and with Tabs on top + sidebar). In a layout switch the bar's light

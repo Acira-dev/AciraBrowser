@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "全屏视频填满窗口",
   "fullscreenfill.detail": "网站的全屏按钮会填满 Acira 的页面区域并保持布局不变，而不是占满整个屏幕。按下该按钮时按住 Alt 可使用另一种方式。",
   "tabsinfront.title": "在前台打开新标签页",
-  "tabsinfront.detail": "在新标签页中打开的链接会直接切换到该标签页，而不是在当前标签页后面打开。",
+  "tabsinfront.detail": "在新标签页中打开的链接会直接切换到该标签页，而不是在当前标签页后面打开。按住 {key} 点击链接，始终在前台打开。",
   "commandsearchnewtab.title": "命令搜索在新标签页中打开结果",
   "commandsearchnewtab.detail": "按 Enter 会在新标签页中打开你选的页面、历史记录或搜索，按 {key}则在当前标签页中打开。已打开的标签页仍会切换，命令仍会运行。关闭时：Enter 在当前标签页打开，{key} 在新标签页打开。",
   "touchpadswipe.title": "用双指在页面之间滑动",

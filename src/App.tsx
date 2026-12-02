@@ -7,9 +7,9 @@ import { AddressMore } from './components/AddressMore';
 import { glideMotion } from './ui/addressGlide';
 import { clampSidebarWidth } from './ui/sidebarLayout';
 import { placeAddressBlock } from './ui/addressBlockPlace';
-import { pageSlidesWithSidebar, sidebarEdgeId, sidebarSideOf } from './ui/sidebarSide';
+import { pageSlidesWithSidebar, rootSidebarSide, sidebarEdgeId, sidebarSideOf } from './ui/sidebarSide';
 import { sizeOf } from './runtime/sidebarSizes';
-import { browserPressHost, forwardSwallowedPress, openBeforePress, type SidebarIntent } from './ui/swallowedPress';
+import { browserPressHost, forwardSwallowedPress, intentAfterPress, intentRendered, type SidebarIntent } from './ui/swallowedPress';
 import { effectiveReducedMotion } from './runtime/motion';
 import { useSoftwareDrawing } from './ui/softwareDrawing';
 import { NOTCH_HEIGHT, addressBlockShown, addressFocusPlan, addressInSidebarWanted, addressStripHeight, captionNotchWanted, revealedFieldBox, sidebarModeChrome, sidebarModeHeader } from './ui/addressInSidebar';
@@ -254,7 +254,7 @@ import { keyboardInput } from './ui/inputModality';
 import { LocalMenuToggle, MenuToggle } from './components/MenuToggle';
 import { TorGlyph } from './features/tor/TorChip';
 import { createPopupTransition,popupExitMilliseconds } from './ui/popupTransition';
-import { animationSpeedOf,classScale,motionPaceOf,motionScaleOf,publishMotionSpeed,useExitHold,useListMotion,frequentSpeed,sendWhenLayoutSwitchReady,pageFollowSize,PAGE_FOLLOW_END } from './ui/sharedMotion';
+import { animationSpeedOf,classScale,motionPaceOf,motionScaleOf,publishMotionSpeed,useExitHold,useListMotion,frequentSpeed,sendWhenLayoutSwitchReady,pageFollowSize,PAGE_FOLLOW_END,useViewChange,viewPageGlides } from './ui/sharedMotion';
 import { installDotClick } from './ui/dotClick';
 import { useRailPrefs } from './ui/railPrefs';
 import { controlTitle } from './ui/shortcutHints';
@@ -279,7 +279,7 @@ import { withoutEmptyPage } from './runtime/emptyPage';
 import { useNewTabReveal } from './ui/useNewTabReveal';import { useCompactChrome } from './ui/useCompactChrome';import { publishOpenPopup } from './ui/openPopup';import { tuckSidebarStep } from './ui/viewSidebar';
 const noEngage = (): void => undefined;
 import { chromeMode, chromeRow, compactRowHeight } from './ui/chromeRow';
-import { layoutMeasure, toolbarEaseBetween, toolbarEaseEnd, viewportKey, type LayoutMeasure } from './ui/toolbarEase';
+import { followOwnsPanes, layoutMeasure, toolbarEaseBetween, toolbarEaseEnd, toolbarEaseLanding, viewportKey, type LayoutMeasure } from './ui/toolbarEase';
 type PageRect = { x: number; y: number; width: number; height: number };
 const samePageRef = (a?: PageRect | null, b?: PageRect | null): boolean => !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 /** How long after the view leaves Seamless the layouts the interface sends a frame at a time carry the size the page ends at (the header's 280 ms ease, with room for its late start). */
@@ -614,7 +614,8 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
             return;
         }
         // G: Escape lets go of a peeking sidebar; the pinned sidebar is the tab list and only its toggle closes it.
-        if (sidebarPeeking) {
+        // 14.8: with the address field focused (Sidebar + address floats the sidebar for it) Escape is the field's: undo the text, let go of the field, and the sidebar leaves as it does when focus goes elsewhere.
+        if (sidebarPeeking && !addressFocused) {
             setSidebarPeek(false);
             return;
         }
@@ -789,6 +790,7 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
     const compact = compactView && compactEligible && !compactChrome.expanded;
     const mode = chromeMode({ focus: focusMode, toolbar: compact ? 'compact' : 'visible', engaged: compact, reveal: false });
     const effectiveMode = sbChrome || (reveal && !compactView) ? 'standard' : mode;
+    const viewChange = useViewChange(effectiveMode, topSeam);
     // R3-65: what the row holds in this mode (chromeRow.ts; tests/chrome-row.test.ts pins every combination).
     const parts = chromeRow(effectiveMode, railPrefs.tabs, designTokens.geometry.toolbar, tabRowHeight(state.settings));
     // Address bar in the sidebar (ui/addressInSidebar.ts): with the setting on and tabs in the sidebar, the toolbar's address field,
@@ -877,7 +879,7 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
     // D91: on Windows the caption buttons (138 DIP of them, the plate 6 more) stand over the page's top-right corner in every mode where the top bar can be away (Sidebar + address's notch, Seamless, Hide the toolbar). The page's own top-right controls (the New Tab page's profile button and art controls) stay clear of that width: --caption-clear-w, in CSS px (DIPs over the interface zoom, 8 of air), 0 everywhere else (the Mac, a docked sidebar on the right: the caption is over the sidebar there), so the Mac does not move. A mode, not the bar's slide: the page does not shift when the bar comes and goes.
     useLayoutEffect(() => { const root = document.documentElement, win = (root.dataset.platform || 'darwin') === 'win32'; root.style.setProperty('--caption-clear-w', win && (captionNotch || topSeam) && !windowFullscreen && !(workspaceOpen && sidebarSideOf(s) === 'right') ? `${(138 + 6 + 8) / ((s.interfaceScale || 100) / 100)}px` : '0px'); }, [captionNotch, topSeam, windowFullscreen, workspaceOpen, s.sidebarSide, s.interfaceScale]);
     useLayoutEffect(() => { const root = document.documentElement; if (addrLightsGone) { root.dataset.lightsAway = ''; return; } const timer = window.setTimeout(() => { delete root.dataset.lightsAway; }, LIGHTS_SWAP_MS); return () => window.clearTimeout(timer); }, [addrLightsGone]);
-    const lightsLate = useTopLanding() && topSeam && !topBarHidden && !windowFullscreen && captionHost(document.documentElement.dataset.platform || 'darwin') !== 'overlay'; /* Linux's buttons, drawn by the interface in a fixed corner, wait for the bar to land as the Mac's do */
+    const lightsLate = useTopLanding() && topSeam && !topBarHidden && !windowFullscreen && captionHost(document.documentElement.dataset.platform || 'darwin') === 'lights'; /* only the Mac's lights wait for the bar to land: Linux's buttons are the interface's own and ride the bar (styles/linux-top-reveal.css) */
     // Linux (14.7): whether Acira's own window buttons are drawn (components/WindowCaption.tsx): the same answer as the layout's captionHidden for Windows' caption (below), as its own effect so a reveal of the top bar shows them in that frame.
     const interfaceCaption = interfaceCaptionShown({ platform: document.documentElement.dataset.platform || 'darwin', fullscreen: windowFullscreen, hidden: topBarHidden && !captionNotch || lightsLate || addrLightsGone || captionNotch });
     useLayoutEffect(() => { const root = document.documentElement; if (interfaceCaption) root.dataset.captionShown = ''; else delete root.dataset.captionShown; }, [interfaceCaption]);
@@ -1427,11 +1429,21 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
         // D123 (src/ui/toolbarEase.ts): a toolbar ease starts from the layout measured before it (`from`, taken at the ease's first measure), never from one frame in the middle of the change. While the
         // header comes back, a measured follow that has a pane above or taller than where it stood is the DOM between two layouts (the header not yet on its first eased height, the rectangle the
         // commit-time send further down already skips): it is not sent, and the follow measures again on the next frame.
+        if (followOwnsPanes(document.documentElement.dataset.pageLive !== undefined, views, pageFollowSize)) toolbarEasingUntil.current = 0;   // a split's follow owns its panes: no toolbar ease beside it (src/ui/toolbarEase.ts)
         if (easingHolds.current.until !== toolbarEasingUntil.current) easingHolds.current = { until: toolbarEasingUntil.current, sizes: new Map(), from: measuredBefore.current };
         const shellHeight = document.querySelector<HTMLElement>('.browser-root .browser-shell')?.getBoundingClientRect().height;
         // (`globalThis.__d123Undo`: rig only, the negative control of D123's check: the ease taken from the frame as before.)
         const easeFrom = (globalThis as { __d123Undo?: unknown }).__d123Undo !== true && performance.now() < toolbarEasingUntil.current && easingHolds.current.from && easingHolds.current.from.viewport === viewportKey(target.viewport) ? easingHolds.current.from : null;
-        if (measuredFollow && easeFrom && toolbarEaseBetween(easeFrom, headerHeight, views)) { betweenLayouts.current = true; return target; }
+        // 14.8: a page that slides beside the sidebar and ends with its top where it stands (Sidebar + address, leaving Seamless) has nothing between layouts but the strip still growing above it: its place is sent at once,
+        // so the website sets off with its card; the frames after it are the page where it already goes, and are dropped. The height the header goes to is read from its ref here: this runs from the page ResizeObserver's
+        // flush too, made in an earlier render (its effect depends on the visible tabs only), whose `headerHeight` is the one the window had when the last tab changed (another layout's toolbar, or 0 in Seamless).
+        const headerTo = toolbarWasHeight.current, switchPlays = document.documentElement.hasAttribute('data-mode-switch');
+        const landing = measuredFollow && easeFrom && !split && switchPlays && toolbarEaseBetween(easeFrom, headerTo, views) ? toolbarEaseLanding(easeFrom, shellHeight, headerTo, views, page, lastPageBounds.current) : null;
+        if (landing) {
+            if (!pageSlidesWithSidebar(rootSidebarSide(), lastPageBounds.current, landing.page, !!s.reducedMotion)) { betweenLayouts.current = true; return target; }
+            views = landing.views; page = landing.page;
+        }
+        else if (measuredFollow && easeFrom && toolbarEaseBetween(easeFrom, headerHeight, views)) { betweenLayouts.current = true; return target; }
         // R4-24 Seamless: an edge the pointer (or a key) reveals moves the page aside but never resizes it, so the page does not
         // reflow or repaint blank mid-reveal (measured at 150%: 400ms of blank page after the old resize). Its right (or bottom)
         // part slides past the window edge while the sidebar (or toolbar) shows; a pinned sidebar resizes it as before.
@@ -1441,7 +1453,9 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
         else if (edgeRestRef.current) {
             const rest = edgeRestRef.current, keep = (r: { width: number; height: number }, now: typeof page) => ({ ...now, width: float.side ? Math.max(now.width, r.width) : now.width, height: float.top ? Math.max(now.height, r.height) : now.height });
             // Floating (Tier A): the page stays exactly where it was, the sidebar draws over it.
-            const floatSide = sideFloating() || (topSeam && float.top && !edge.pinned.top);
+            // 14.8: `float.top` from the ref already says Seamless or Hide the toolbar, shown and not pinned. Asked of this closure's own `topSeam`, the ResizeObserver's flush made before
+            // Hide the toolbar was switched on counted a bar shown by a key as no float, and the website jumped down under it (Cmd+L).
+            const floatSide = sideFloating() || float.top;
             page = floatSide ? { ...rest.page } : keep(rest.page, page);
             // A page first shown while floating takes the whole page's rest place only when it is the whole page: a split with one
             // website (beside a new tab) has one view too, and that pane must keep its own place (its picture stood stretched otherwise).
@@ -1456,13 +1470,17 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
         // The sidebar opening or closing moves the card's near edge (its left one beside a sidebar on the left, its right one beside a sidebar on the right) and keeps the far one (or, floating, the card's size).
         // The page glides only with an interface transition that is playing (a layout, edge or workspace view transition, a morph): a setting that moves the page's edge with no transition of its own (the sidebar's side, Mini <-> Hidden, a width preset) is cut by the interface, so the page is placed at once with it (it used to glide 340-410 ms past a rail that had already popped in).
         const switching = document.documentElement.hasAttribute('data-mode-switch') || document.documentElement.hasAttribute('data-fr-switch');
-        const slide = switching && pageSlidesWithSidebar(sidebarSideOf(s), was, page, !!s.reducedMotion);
+        // The side is read from the root (`data-sidebar-side`, written with the setting), not from `s`: this runs from the page ResizeObserver's flush too, made in an earlier render (its effect depends on the visible tabs only), whose `s` still
+        // holds the side the window had when the last tab changed. With the sidebar on the right that read 'left': the glide went unseen and main placed the website at its final width in one step (14.8).
+        const slide = switching && pageSlidesWithSidebar(rootSidebarSide(), was, page, !!s.reducedMotion);
         // The toolbar showing or hiding moves the page's top edge and keeps its bottom (or its size): the same glide, on the edge reveal's own spring.
         // Entering Seamless is that glide too, on the hide spring (a sidebar leaving with it keeps the sidebar's own curve).
         const spring = edgePageSpring(), entering = spring ? null : seamlessEntrySpring(), drop = !!was && !!(spring || entering) && !s.reducedMotion && Math.abs(page.y - was.y) >= 2 && (Math.abs(page.y + page.height - was.y - was.height) <= 8 || sameHeight) && Math.abs(page.x - was.x) <= 8;
         // A layout the switch's gate has not sent yet (sendWhenLayoutSwitchReady keeps the latest only) is superseded by the next one for the same page rectangle (a popup closing under the
         // switch re-renders it): that one finds the page already at its new place and would say "immediate", and the page jumped there instead of gliding. It carries the slide on.
-        const moving = (slide || drop) && document.documentElement.dataset.pageLive === undefined;
+        // A view change (Full, Compact, Focus) under its transition: the header is at its new height already, so the page's whole move is one glide of its top edge, on the sidebar's curve, from the transition's first frame.
+        const viewMove = switching && document.documentElement.dataset.viewSwitch !== undefined && !s.reducedMotion && viewPageGlides(was, page);
+        const moving = (slide || drop || viewMove) && document.documentElement.dataset.pageLive === undefined;
         // D134 (22 Nov 2026): a glide that belongs to a switch the person made (a view change, Hide the toolbar, a layout change: the `layout` mode switch) says so, and main resizes a light page on every step of
         // it, as it does the docked sidebar's own slide (desktop/page-motion.cjs). Held, the page was laid out at its final size at once under a view that grew over it: Full -> Seamless beside a sidebar on the
         // left cut the page's right end (234 pt at 240, the Log In pill gone for 80 ms) and Hide the toolbar its bottom. An edge reveal ('edge') or Sidebar mode's morph says nothing and keeps main's held glide.
@@ -1632,6 +1650,7 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
     const navGlyph = (name: 'back' | 'forward' | 'reload' | 'home' | 'tune' | 'star' | 'starFilled' | 'menu' | 'close') => <ToolbarIcon name={name}/>;
     // Bible §5.2: the one sidebar toggle lives at the toolbar's top-left in every mode, open or closed.
     const sidebarIntent = useRef<SidebarIntent | null>(null);
+    useLayoutEffect(() => { sidebarIntent.current = intentRendered(sidebarIntent.current, workspaceOpen); }, [workspaceOpen]);   // 14.8: one of the presses' switches is on screen
     const sidebarToggle = sidebarControl(state).visible && <IconButton label={workspaceOpen ? tr("app.collapseSidebar") : tr("app.expandSidebar")} className="sidebar-toggle-control" onClick={event => {
       // (Seamless shows no button: its sidebar is the left edge's, and Ctrl+Shift+E pins or lets go of it, see sidebarControl.)
       // A mouse click leaves no focus on the button (upstream 1169300d): the next key anyone pressed (a screenshot's, Shift) lit its ring. The keyboard keeps its place.
@@ -1639,7 +1658,7 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
       // D163: with only the hover sidebar out, the press DOCKS it (as the shortcut does, LAYOUT_MODES.md "Toggle/shortcut = docked"); it never closes it into a dead end. The warm-up lets go first (D135).
       pressOnSidebarButton(workspaceOpen);
       // 13.5: from where the last press meant the sidebar to be, while the screen has not caught up with it (ui/swallowedPress.ts openBeforePress).
-      const now = performance.now(), was = openBeforePress(sidebarIntent.current, workspaceOpen, now); sidebarIntent.current = { open: !was, base: workspaceOpen, at: now };
+      const next = sidebarIntent.current = intentAfterPress(sidebarIntent.current, workspaceOpen, performance.now()), was = !next.open;
       if (byKeyboard) focusSidebarControl(!was); setWorkspaceOpen(!was); }}><ToolbarIcon name={workspaceOpen ? 'sidebar' : 'sidebarClosed'}/></IconButton>;
     const layoutToggle = <IconButton label={focusMode ? tr("app.exitFocusMode") : tr("app.enterFocusMode")} active={focusMode} className="compact-view-toggle" toolbarItem="focus" onClick={() => compactToggleRef.current()}><ToolbarIcon name={focusMode ? 'unfocus' : 'focus'}/></IconButton>;
     // 14.4 (a member's ask): the Seamless button, beside Focus, neither replacing the other. One click enters Seamless, a click while in Seamless goes back to the view the window came from (toggleView: its own choice cleared, or Full when Seamless is the default), the very rule Focus follows.
@@ -1723,7 +1742,7 @@ function Browser({ state, dispatch, dark,setupVisible=false }: {
  <motion.header onContextMenu={e => { if (!(e.target as HTMLElement).closest('input,textarea,button,[role=tab]')) {
         e.preventDefault();
         open('toolbar-context', undefined, { x: e.clientX, y: e.clientY, width: 2, height: 2 });
-    } }} className={`browser-shell ${style}-shell`} data-layout={addrBlock ? 'standard' : effectiveMode} data-seamless={topSeam ? (topBarHidden ? 'hidden' : 'shown') : undefined} data-sbmode={sbHeader} data-privacy={topSeam ? seamlessLine : undefined} onFocus={event => { if (topSeam && event.target instanceof Element && event.target.matches(':focus-visible')) setShellFocus(true); }} onBlur={event => { if (topSeam && !(event.relatedTarget instanceof Element && event.currentTarget.contains(event.relatedTarget))) { setShellFocus(false); setKeyTop(false); } }} style={{ '--tab-strip-top-inset': `${tabStripTopInset}px`, '--sm-final-hdr': `${headerHeight}px` } as CSSProperties} initial={false} animate={{ height: headerHeight }} transition={topSeam ? { duration: 0 } : browserTransition(s.reducedMotion)}>
+    } }} className={`browser-shell ${style}-shell`} data-layout={addrBlock ? 'standard' : effectiveMode} data-seamless={topSeam ? (topBarHidden ? 'hidden' : 'shown') : undefined} data-sbmode={sbHeader} data-privacy={topSeam ? seamlessLine : undefined} onFocus={event => { if (topSeam && event.target instanceof Element && event.target.matches(':focus-visible')) setShellFocus(true); }} onBlur={event => { if (topSeam && !(event.relatedTarget instanceof Element && event.currentTarget.contains(event.relatedTarget))) { setShellFocus(false); setKeyTop(false); } }} style={{ '--tab-strip-top-inset': `${tabStripTopInset}px`, '--sm-final-hdr': `${headerHeight}px` } as CSSProperties} initial={false} animate={{ height: headerHeight }} transition={topSeam || viewChange && document.documentElement.dataset.modeSwitch === 'layout' ? { duration: 0 } : browserTransition(s.reducedMotion)}>
  {<>
    {!railPrefs.tabs&&<motion.div className="titlebar acira-tab-row" inert={effectiveMode !== 'standard' || sideTabs} aria-hidden={effectiveMode !== 'standard' || sideTabs} initial={false} animate={{ y: effectiveMode === 'standard' ? tabStripTopInset : 0, opacity: effectiveMode === 'standard' ? 1 : 0 }} transition={{ ...browserTransition(s.reducedMotion), opacity: { duration: s.reducedMotion ? 0 : .1, delay: effectiveMode === 'standard' && !s.reducedMotion ? .09 : 0 } }}>
      <span className="acira-strip-tone" aria-hidden="true"/>{sidebarToggle}<div className="tab-strip-tools" hidden={s.showTabOverview===false}><IconButton popup label={tr("app.allOpenTabsAltT")} onClick={() => open('tabs')}><ToolbarIcon name="tabs"/></IconButton></div><WorkspaceChip state={state}/>{tabs}<div className="titlebar-drag"/><div className="caption-reservation"/>

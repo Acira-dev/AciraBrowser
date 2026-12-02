@@ -164,3 +164,15 @@ test('no second copy of the paintings ships: the framed rendition is made on the
     assert.equal(shown.src, item.src, 'the original is still the full-background source');
   }
 });
+
+test('14.8: only a tab opened since the interface started, with a new picture on every new tab, has the next picture made ready', async () => {
+  const { noteStartTabs, openedSinceStart } = await import('../src/ui/startTabs');
+  assert.equal(openedSinceStart('tab-x'), false, 'before the first state nothing counts as new');
+  noteStartTabs([{ id: 'tab-restored' }]);
+  noteStartTabs([{ id: 'tab-restored' }, { id: 'tab-later' }]);
+  assert.equal(openedSinceStart('tab-restored'), false);
+  assert.equal(openedSinceStart('tab-later'), true, 'a later state changes nothing about which tabs were there at the start');
+  const page = fs.readFileSync(new URL('../src/features/newtab/NewTabPage.tsx', import.meta.url), 'utf8');
+  assert.ok(page.includes('prefs.perTab && !prefs.hourly && !mine?.seed && openedSinceStart(tab.id));'));
+  assert.match(fs.readFileSync(new URL('../src/runtime/client.ts', import.meta.url), 'utf8'), /const apply=\(next:BrowserSnapshot\)=>\{if\(!next\)return;noteStartTabs\(next\.tabs\);/);
+});

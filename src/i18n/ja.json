@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "全画面表示の動画でウィンドウを埋める",
   "fullscreenfill.detail": "サイトの全画面表示ボタンは、画面全体ではなく Acira のページ領域いっぱいに表示し、レイアウトはそのまま保ちます。Alt を押しながらボタンを押すと、もう一方の表示になります。",
   "tabsinfront.title": "新しいタブを手前に開く",
-  "tabsinfront.detail": "新しいタブで開くリンクは、このタブの後ろではなく、そのタブに切り替わります。",
+  "tabsinfront.detail": "新しいタブで開くリンクは、このタブの後ろではなく、そのタブに切り替わります。リンクを {key}+クリックすると、常に手前で開きます。",
   "commandsearchnewtab.title": "コマンド検索の結果を新しいタブで開く",
   "commandsearchnewtab.detail": "Enter で選んだページ、履歴の項目、検索を新しいタブで開き、{key}で今のタブで開きます。開いているタブへの切り替えやコマンドの実行はこれまでどおりです。オフのとき: Enter は今のタブで、{key} は新しいタブで開きます。",
   "touchpadswipe.title": "2本指で左右にスワイプしてページを移動",

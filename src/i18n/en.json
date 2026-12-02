@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Fullscreen videos fill the window",
   "fullscreenfill.detail": "A site's fullscreen button fills Acira's page area and keeps your layout, instead of taking the whole screen. Hold Alt while pressing it for the other one.",
   "tabsinfront.title": "Open new tabs in front",
-  "tabsinfront.detail": "A link that opens in a new tab switches to it, instead of opening behind this one.",
+  "tabsinfront.detail": "A link that opens in a new tab switches to it, instead of opening behind this one. {key}+click on a link always opens it in front.",
   "commandsearchnewtab.title": "Command search opens results in a new tab",
   "commandsearchnewtab.detail": "Enter opens the page, history item or search you pick in a new tab, and {key} opens it in the tab you are on. Open tabs still switch and commands still run. Off: Enter opens in this tab and {key} in a new one.",
   "touchpadswipe.title": "Swipe between pages with two fingers",

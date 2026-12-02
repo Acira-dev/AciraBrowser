@@ -83,6 +83,36 @@ function selectionAddress(classify,wc,selection,owner,link){
  return {url,httpsFirst:target.httpsFirst===true};
 }
 
+/** 14.8 (a tester's report, Windows): on a picture or a video that has a link under it, the page's own layers can lie ABOVE the link without being inside it
+ * (a hover preview player, a gallery's dimming layer, a play button's cover). Chromium offers a link only for what is inside one, so the click got a plain image or
+ * video menu and the link rows (Open in new tab ...) were only on the title. This runs in the page, in the frame that was clicked, for ONE point:
+ * the first element in the stack there that sits in a link decides, and its link is taken only when all of this holds:
+ *  - the link holds a picture (an image, picture, video, canvas or svg),
+ *  - the point is inside the link's box,
+ *  - every layer above it in the stack lies inside that box, give or take a margin of 15 % of the box's shorter side (at least 8 px: YouTube's own loader layer around a playing preview is 12 px past
+ *    a 220 x 124 thumbnail on every side), so a full-page backdrop, a modal or a banner above a link never lends it.
+ * Nothing is added when the topmost layer is itself in a link (that is Chromium's own answer) or when no link is under the point. Returns {href, text} or null. */
+function stackedLinkScript(x,y){return `(${function(x,y){
+ try{
+  const stack=document.elementsFromPoint(x,y);if(!stack.length)return null;
+  for(let i=0;i<stack.length;i++){
+   const anchor=stack[i].closest('a[href]');if(!anchor)continue;
+   if(i===0||typeof anchor.href!=='string'||!anchor.querySelector('img,picture,video,canvas,svg'))return null;
+   const box=anchor.getBoundingClientRect();if(!(box.width>0&&box.height>0&&x>=box.left&&x<box.right&&y>=box.top&&y<box.bottom))return null;
+   const slack=Math.max(8,Math.round(Math.min(box.width,box.height)*0.15));
+   for(let j=0;j<i;j++){const r=stack[j].getBoundingClientRect();if(!r.width&&!r.height)continue;if(r.left<box.left-slack||r.top<box.top-slack||r.right>box.right+slack||r.bottom>box.bottom+slack)return null;}
+   return {href:anchor.href,text:String(anchor.innerText||anchor.getAttribute('aria-label')||anchor.title||'').slice(0,120)};
+  }
+ }catch{}
+ return null;
+}})(${Number(x)},${Number(y)})`;}
+const STACK_WAIT=250,STACK_MEDIA=['none','image','video','canvas'];
+/** True for the clicks worth that one look: no link from Chromium, nothing selected or typed in, and a plain page, picture, video or canvas under the pointer in the page's own frame. */
+function wantsStackedLink(wc,params){
+ return !!params&&!params.linkURL&&!params.isEditable&&!String(params.selectionText||'')&&(!params.formControlType||params.formControlType==='none')&&STACK_MEDIA.includes(params.mediaType||'none')
+  &&Number.isFinite(params.x)&&Number.isFinite(params.y)&&(!params.frame||params.frame===wc.mainFrame);
+}
+
 /** Capture actual tab/profile/frame at invocation. No renderer-supplied privileged target. */
 // Rows that run a registry command show that command's live key (keyFor reads desktop/shortcut-registry.cjs); editing rows show the system keys.
 const KEYED={back:'back',forward:'forward',reload:'reload',print:'print','save-page':'save-page','save-pdf':'save-pdf'};
@@ -165,13 +195,24 @@ function createContextCommands({getContext,clipboard,openTab,openWindow,peek,com
   items.push(item('inspect',tr('pagemenu.inspect'),()=>{/* Beta 14: a tab's Developer tools open inside the tab (desktop/devtools-dock.cjs) and select this element; a page that is no tab's (a link preview) keeps its own window */if(inspectElement&&inspectElement(wc,params.x,params.y))return;if(!wc.isDevToolsOpened())wc.openDevTools({mode:'detach'});wc.inspectElement(params.x,params.y);}));
   return compact(replaced.size?items.filter(row=>contributed.has(row)||!replaced.has(row?.id)):items);
  }
+ /** The click's parameters with the link under a covering layer added (see stackedLinkScript). Anything else, a page that refuses the script, a page busy for more than STACK_WAIT ms and a
+  * page that has moved on gives the parameters back as they were: the menu then opens exactly as before. Called by main before the menu is made, only for the clicks wantsStackedLink accepts. */
+ async function withStackedLink(wc,params){
+  if(!wantsStackedLink(wc,params))return params;
+  try{
+   const zoom=typeof wc.getZoomFactor==='function'?Number(wc.getZoomFactor())||1:1,frame=params.frame||wc.mainFrame,before=wc.getURL();
+   let timer;const found=await Promise.race([frame.executeJavaScript(stackedLinkScript(params.x/zoom,params.y/zoom),true),new Promise(resolve=>{timer=setTimeout(resolve,STACK_WAIT,null);})]);clearTimeout(timer);
+   const href=webURL(found?.href);if(!href||wc.isDestroyed()||wc.getURL()!==before)return params;
+   return {...params,linkURL:href,linkText:typeof found.text==='string'?found.text:''};
+  }catch{return params;}
+ }
  /** The same items as plain data for Acira's own menu (bible §4: context menus share the menu material and motion),
   * plus a runner keyed by item id. Null when an item needs a native submenu (extensions), so the caller falls back. */
  function menu(wc,params){const template=build(wc,params);if(!template.length)return null;return menuData(template,{keyFor,platform});}
- return {build,menu,popup(wc,params,Menu,window){const template=build(wc,params);if(template.length)Menu.buildFromTemplate(template).popup({window,frame:params.frame||undefined,sourceType:params.menuSourceType});}};
+ return {build,menu,withStackedLink,wantsStackedLink,popup(wc,params,Menu,window){const template=build(wc,params);if(template.length)Menu.buildFromTemplate(template).popup({window,frame:params.frame||undefined,sourceType:params.menuSourceType});}};
 }
 
 // Fixed script only; URL/action are serialized data. A child frame with repeated matching
 // media refuses an ambiguous target instead of acting on the active tab's first video.
 function mediaScript(options){return `(${async function(o){const matches=[...document.querySelectorAll(o.kind)].filter(e=>e.currentSrc===o.src||e.src===o.src);const point=o.main?document.elementFromPoint(o.x,o.y)?.closest(o.kind):null;const target=point&&matches.includes(point)?point:matches.length===1?matches[0]:null;if(!target)throw new Error(o.changed||'The media target changed. Open its menu again.');switch(o.action){case 'play':await target.play();break;case 'pause':target.pause();break;case 'mute':target.muted=!target.muted;break;case 'loop':target.loop=!target.loop;break;case 'controls':target.controls=!target.controls;break;case 'pip':if(document.pictureInPictureElement)await document.exitPictureInPicture();else await target.requestPictureInPicture();break;case 'fullscreen':await target.requestFullscreen();break;}return true;}})(${JSON.stringify(options)})`;}
-module.exports={createContextCommands,registerPageMenu,PAGE_MENU_SLOTS,compact,selectionURL,selectionAddress,webURL,inlineImage,mediaScript,menuData};
+module.exports={createContextCommands,stackedLinkScript,wantsStackedLink,registerPageMenu,PAGE_MENU_SLOTS,compact,selectionURL,selectionAddress,webURL,inlineImage,mediaScript,menuData};

@@ -91,6 +91,41 @@ function handleFraction({ height, y, scale = 1 }) {
 // PRIME_LEAD ms of its end, so the interface takes the picture while the dwell runs and the reveal finds it ready. A pointer going through the zone (fast, or sliding along it) never primes.
 const PRIME_LEAD = 140;
 const PRIME_SPEED = 0.6;           // px/ms: slower than this on the sample, or pressed against the edge, it is a rest; the quick arrivals (APPROACH) still prime once they have slowed
+// 14.8 (reported 1 Dec: the sidebar waited after a flick to the desktop's edge
+// before it showed): the WALL. Where the window's side edge is the edge of the whole desktop, the pointer on its last pixel column is pinned there: it cannot be passing through to
+// anywhere, so that side shows at the first look that sees it, with no wait (`wall` in sample(); desktopWall below says when it is one). Only the wait goes. A held button, a drag that
+// carries something, a page's control under the pointer, the lock-out after a hide and a zone not yet left all keep today's rules, and so does everything off that last column.
+// The one thing a pinned pointer can still be doing is TRAVELLING ALONG the edge (to a corner, the Dock's end, the menu bar): while it does, it is not a rest, and nothing shows, on
+// the last column nor on the one beside it (both count as pressed to the edge, PUSH, whose 30 ms such a slide would otherwise run out). It is
+// read from the look before: more than `travel` px a ms along the edge (and more than `jitter` px, a hand's tremble), over a step of `minStep` to `maxStep` ms; a step outside that
+// says nothing, and the wait is today's (pressed to the edge, 30 ms). 0.35 is under the pass battery's slide bound, 0.4 px/ms, by more than a rounded pixel at any step from 13 ms.
+// Today's pressed wait let a slide down this very column at 0.4 to 0.7 px/ms reveal mid-way (it covers less than SWEEP px in 30 ms): on a wall it no longer does.
+// `reach`: another display touching the edge this close above or below the pointer counts as "beyond it" too.
+// `ahead`: with no wait there is no wait to get the page's picture in (PRIME_LEAD below: the interface holds the reveal for the strip of the page under the sidebar, 10 to 15 ms). So a
+// pointer flying at a wall (at APPROACH or faster) that would be on it within `ahead` ms says `prime` while it is still on its way; nothing shows for it, and one that stops short costs
+// that one strip.
+const WALL = { minStep: 12, maxStep: 100, jitter: 2, travel: 0.35, reach: SWEEP, ahead: 48 };
+const holdsPoint = (r, x, y) => x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
+/** Is the window's `side` edge the DESKTOP's at height `y` (screen DIPs): the window's edge is its display's edge, and no display lies beyond it there? */
+function wallEdge({ y, bounds, side, displays, platform }) {
+  const list = displays?.();
+  if (!Array.isArray(list) || !list.length) return false;
+  if (platform === 'win32' && new Set(list.map(d => d.scaleFactor)).size !== 1) return false;
+  const right = side === 'right', last = right ? bounds.x + bounds.width - 1 : bounds.x;
+  const own = list.find(d => d?.bounds && holdsPoint(d.bounds, last, y))?.bounds;
+  if (!own || (right ? bounds.x + bounds.width !== own.x + own.width : bounds.x !== own.x)) return false;
+  const beyond = right ? own.x + own.width : own.x - 1;
+  return !list.some(d => d?.bounds && beyond >= d.bounds.x && beyond < d.bounds.x + d.bounds.width && d.bounds.y <= y + WALL.reach && d.bounds.y + d.bounds.height > y - WALL.reach);
+}
+/** Is `point` (the screen's own answer, DIPs) pressed to the window's `side` edge (its last pixel column or the one beside it, PUSH), AND is that edge the desktop's: the window's edge is its display's edge, and no display
+ * lies beyond it at the pointer's height? `displays()` is Electron's screen.getAllDisplays (asked only for a pointer on the column). Windows with different scale factors on its
+ * displays: no (Chromium lays each display out in its own DIPs there, so what the numbers say about two edges touching cannot be relied on). Anything unknown: no, which is today's rule. */
+function desktopWall({ point, bounds, side, displays, platform }) {
+  if (!point || !bounds || (point.x === 0 && point.y === 0)) return false;
+  const inward = side === 'right' ? bounds.x + bounds.width - 1 - point.x : point.x - bounds.x;
+  return inward >= 0 && inward <= PUSH && wallEdge({ y: point.y, bounds, side, displays, platform });
+}
+
 const ZONES = ['top', 'side'];
 const TRACE = !!process.env.ACIRA_EDGE_TRACE;   // timestamps of every change, on stdout, for the QA rig
 const fresh = () => ({ phase: 'hidden', since: 0, shownAt: 0, leaveAt: 0, lockUntil: 0, blocked: false, outsideAt: 0, pinned: false, held: false, keyed: false, returnWait: false, via: '', prime: false });
@@ -131,7 +166,9 @@ const distanceOutside = (point, b) => {
  * is, DIPs), pressed (a button held in any frame, an in-page drag, a native menu or dialog: nothing reveals), engaged (the page
  * reports something to use under the pointer: a longer rest is needed, see ENGAGED_DWELL), band (DIPs of screen above the window that the system keeps for itself
  * while it is fullscreen: the menu bar's band on a notched display, 0 elsewhere), speed ('premium', 'fast' or 'off': which waits apply, see WAITS),
- * cornerOnly (Windows' caption corner watch, caption-notch.cjs: only the `caption` corner shows the top).
+ * cornerOnly (Windows' caption corner watch, caption-notch.cjs: only the `caption` corner shows the top), wall (the side edge is the desktop's edge, the pointer is pressed to it and no
+ * page is under it: WALL above), wallAhead (a function: is that edge the desktop's at the pointer's height, for a pointer on its way there; asked only of one flying at it),
+ * readAt (when `point` was read; this look's time if not given).
  * Pins (Ctrl+Shift+E) are set with pin(). */
 function createEdgeController({ now = Date.now } = {}) {
   const zones = { top: fresh(), side: fresh() };
@@ -151,8 +188,13 @@ function createEdgeController({ now = Date.now } = {}) {
     lastBounds = b ? { ...b } : null;
     // Pointer velocity (px/ms) from the previous sample: arriving fast at an edge is intent; sliding along it is a pass.
     const dt = prev && point ? t - prev.t : 0;
+    // 14.8, the wall: how far along the side edge the pointer has gone since the look before, where a step of that length can say it. The step is timed by when each position was READ
+    // (`readAt`), not by when it is judged: the look does other work in between, and a busy moment there made a sliding pointer look slow (3 of 30 slides along the edge showed the
+    // sidebar in the app).
+    const readAt = Number.isFinite(input.readAt) ? input.readAt : t, stepMs = prev && point ? readAt - prev.at : 0;
+    const stepJudged = stepMs >= WALL.minStep && stepMs <= WALL.maxStep, travelling = stepJudged && Math.abs(point.y - prev.y) > Math.max(WALL.jitter, Math.floor(WALL.travel * stepMs));
     const v = dt > 0 && dt <= 100 ? { x: (point.x - prev.x) / dt, y: (point.y - prev.y) / dt } : { x: 0, y: 0 };
-    prev = point ? { x: point.x, y: point.y, t } : null;
+    prev = point ? { x: point.x, y: point.y, t, at: readAt } : null;
     const holds = input.holds || { top: false, side: false }, size = input.size || { topHeight: 0, sideWidth: 0 };
     const enabled = enabledEdges(input);
     const why = { top: '', side: '' }, prime = { top: false, side: false };
@@ -226,6 +268,9 @@ function createEdgeController({ now = Date.now } = {}) {
 
     for (const zone of ZONES) {
       const z = zones[zone];
+      // 14.8, the wall: a pointer flying at it asks for the page's picture before it gets there (WALL.ahead).
+      if (zone === 'side' && z.phase === 'hidden' && !z.blocked && !trigger.side && rel && toward.side >= APPROACH && rel.x <= toward.side * WALL.ahead && rel.y > EDGE.top && rel.y < b.height - EDGE.top
+        && enabled.side && !input.suspended && !input.pressed && live && sidePointer && !handled && t >= z.lockUntil && input.wallAhead?.()) prime.side = true;
       const suspended = !!input.suspended || !enabled[zone];
       if (suspended) { if (z.phase !== 'hidden') why[zone] = input.suspended ? 'suspended' : 'disabled'; Object.assign(z, fresh(), { lockUntil: z.lockUntil, blocked: trigger[zone] }); continue; }
       if (z.blocked && !trigger[zone]) z.blocked = false;
@@ -257,7 +302,10 @@ function createEdgeController({ now = Date.now } = {}) {
         // Sliding along the edge (a pass on the way somewhere, a scroll with the pointer parked near the edge) is not a rest: the
         // dwell counts only while the pointer stays within SWEEP px along the edge (sampling-rate independent); ENGAGED_PUSH_SWEEP over a control pressed to the edge.
         else if (Math.abs(along[zone] - z.anchor) > (engaged && pushing[zone] ? ENGAGED_PUSH_SWEEP : SWEEP) && !caption) { z.since = t; z.fast = false; z.anchor = along[zone]; }
-        const need = zone === 'top' && caption ? 0 : engaged ? (pushing[zone] ? T.engagedPush[zone] : T.engaged[zone]) : pushing[zone] || z.fast ? T.push[zone] : T.dwell[zone];
+        // 14.8, the wall (WALL above): pressed to the desktop's edge. Travelling along it is not a rest; stopped on its last column (or arriving straight at it) it shows now.
+        const walled = zone === 'side' && !!input.wall && pushing.side && !handled && !carrying && !engaged;
+        if (walled && travelling) { z.since = t; z.fast = false; z.anchor = along[zone]; }
+        const need = zone === 'top' && caption ? 0 : walled && stepJudged && !travelling && rel.x < PUSH ? 0 : engaged ? (pushing[zone] ? T.engagedPush[zone] : T.engaged[zone]) : pushing[zone] || z.fast ? T.push[zone] : T.dwell[zone];
         if (t - z.since >= need) { z.phase = 'shown'; z.shownAt = t; z.leaveAt = 0; z.held = false; z.keyed = false; z.via = caption && zone === 'top' ? 'caption' : 'pointer'; why[zone] = z.via; }
         else if (!caption && t - z.since >= need - PRIME_LEAD && (pushing[zone] || Math.hypot(v.x, v.y) < PRIME_SPEED)) prime[zone] = true;
         continue;
@@ -344,7 +392,7 @@ function calmWait(point, bounds, enabled, input) {
  * `windows()` returns [{ window, state, emit(event), size(), holds(), suspended(), controller }] for every window. Optional: `pointerEvents()` (the window's own
  * pointer source, { point() } in content coordinates, when the system's answer cannot be trusted: Wayland, pointer-point.cjs; null otherwise) and `cursorRead(point)`
  * (every screen answer, so a constant (0, 0) is learned). */
-function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule = setTimeout, cancel = clearTimeout }) {
+function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule = setTimeout, cancel = clearTimeout, platform = process.platform }) {
   // `eased`: the armed timer waits longer than 16 ms only because a focused window is calm (CALM): wake() brings that look forward. `looking` / `again`: a wake from inside a look.
   let timer = null, stopped = false, asleep = false, eased = false, looking = false, again = false, lookedAt = -Infinity;
   const seen = new Map();
@@ -423,9 +471,9 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       // sparsely while the pointer is far from them (the pointer's distance to an edge sets the next look, as for the caption's corner), every frame as it comes near.
       const content = win.getContentBounds(), events = item.pointerEvents?.() || null;
       const bounds = events ? { x: 0, y: 0, width: content.width, height: content.height } : content;
-      let point = null, usable = focused;
+      let point = null, readAt = 0, usable = focused;
       if (!focused && item.pointerOver && edgesOn && !item.suspended?.() && !win.isMinimized?.() && win.isVisible?.() !== false) {
-        point = events ? events.point() : screen.getCursorScreenPoint();
+        point = events ? events.point() : screen.getCursorScreenPoint(); readAt = now();
         if (!events) item.cursorRead?.(point);
         const over = !!point && (events ? true : !!item.pointerOver(point, content)), at = now();
         if (over) entry.overAt = at;
@@ -459,10 +507,11 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       // window's content coordinates, so the box is the content's size at the origin: only the width and height of getContentBounds() are used, never its x and y (on Wayland
       // those are a made-up constant, and an event's globalX / globalY are its x and y plus that same made-up origin). Everywhere else: as it always was.
       const wanted = usable || entry.edge.active();
-      if (!point && wanted) { point = events ? events.point() : screen.getCursorScreenPoint(); if (!events) item.cursorRead?.(point); }
+      if (!point && wanted) { point = events ? events.point() : screen.getCursorScreenPoint(); readAt = now(); if (!events) item.cursorRead?.(point); }
       if (TRACE) { const line = JSON.stringify({ mode: events ? 'events' : 'screen', point, bounds }); if (line !== entry.pointerLine && Date.now() - (entry.pointerAt || 0) >= 250) { entry.pointerLine = line; entry.pointerAt = Date.now(); console.log('[edge-point]', Date.now(), line); } }
       const told = {
         point,
+        readAt: readAt || undefined,
         bounds,
         band: !events && win.isFullScreen?.() ? Math.max(0, bounds.y - (screen.getDisplayMatching?.(bounds)?.bounds.y ?? bounds.y)) : 0,
         focused: usable,
@@ -475,6 +524,12 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         pressed: !!item.pressed?.(),
         engaged: !!item.engaged?.(),
       };
+      // 14.8, the wall: only where the system says where the pointer is (never from the window's own events: Wayland), only with the whole edge as the zone (not the handle, not Never), and
+      // only with no page under the pointer. A page that reaches the window's edge (full screen) says what is under the pointer a moment AFTER the screen says where it is: a reveal
+      // with no wait could come before its word that a control is there, so over a page the wait is today's.
+      const displays = screen.getAllDisplays ? () => screen.getAllDisplays() : null, mayWall = !events && input.reveal === 'edge' && enabled.side && !!point;
+      told.wall = mayWall && desktopWall({ point, bounds, side: input.sidebarSide, displays, platform }) && !item.pageUnder?.();
+      if (mayWall) told.wallAhead = () => wallEdge({ y: point.y, bounds, side: input.sidebarSide, displays, platform });
       const result = entry.edge.sample(told);
       tellHandle(!!result.handle?.near, !!result.handle?.over, !!result.handle?.sideShown || entry.edge.pinned('side'));
       const pinned = { top: entry.edge.pinned('top'), side: entry.edge.pinned('side') };
@@ -544,4 +599,4 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
   return { tick, wake, sleeping: () => asleep && !timer, pin: (item, zone, on) => { entryOf(item).edge.pin(zone, on); wake(); }, dismiss: (item, zone) => { entryOf(item).edge.dismiss(zone); wake(); }, pinned: (item, zone) => !!seen.get(item)?.edge.pinned(zone), entryFor: item => seen.get(item) };
 }
 
-module.exports = { CALM, calmWait, createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };
+module.exports = { WALL, desktopWall, wallEdge, CALM, calmWait, createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };

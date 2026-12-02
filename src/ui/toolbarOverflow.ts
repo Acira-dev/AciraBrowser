@@ -40,7 +40,7 @@ function fitRow(toolbar: HTMLElement) {
   const children = [...actions.children] as HTMLElement[];
   const candidates = children.filter(node => node.hasAttribute('data-toolbar-item') || node.classList.contains('native-extension-actions') || node.classList.contains('toolbar-sites'));
   // What the answer depends on, plus how many controls are marked right now (a re-created button loses its mark).
-  const signature = () => [Math.round(toolbar.clientWidth * 10), Math.round(caption * 10), Math.round(reserve), grid ? 'g' : 'f', children.map(node => node.className + node.getAttribute('data-toolbar-item') + (node.getAttribute('data-count') ?? '')).join(','), leading.querySelectorAll('button').length, overview ? 1 : 0, home ? 1 : 0, toolbar.style.getPropertyValue('--fit-lead') ? 1 : 0, toolbar.querySelectorAll('[data-fit-hidden]').length].join('|');
+  const signature = () => [Math.round(toolbar.clientWidth * 10), grid ? toolbar.querySelectorAll('.acira-compact-tab').length > 1 : '', Math.round(caption * 10), Math.round(reserve), grid ? 'g' : 'f', children.map(node => node.className + node.getAttribute('data-toolbar-item') + (node.getAttribute('data-count') ?? '')).join(','), leading.querySelectorAll('button').length, overview ? 1 : 0, home ? 1 : 0, toolbar.style.getPropertyValue('--fit-lead') ? 1 : 0, toolbar.querySelectorAll('[data-fit-hidden]').length].join('|');
   if (toolbar.dataset.fitKey === signature()) return;
   // Measure the natural row: clear last answer, then see what the CSS shows and how wide it is.
   for (const node of [...candidates, ...(overview ? [overview] : []), ...(home ? [home] : [])]) node.removeAttribute(FIT);
@@ -81,7 +81,7 @@ function fitRow(toolbar: HTMLElement) {
   // Compact and Focus: the left column never gets narrower than its controls, and keeps the tab strip at its usable minimum
   // while the address field can make that room (ui/toolbarFit.ts compactLeadFloor); otherwise the strip can fold to its +.
   const strip = kids.some(node => node.classList.contains('acira-compact-tabs'));
-  if (grid) toolbar.style.setProperty('--fit-lead', `${Math.ceil(compactLeadFloor(leadingWidth - (result.dropTabViewer && overviewShown ? overview!.getBoundingClientRect().width + navGap : 0), result.address, strip))}px`);
+  if (grid) toolbar.style.setProperty('--fit-lead', `${Math.ceil(compactLeadFloor(leadingWidth - (result.dropTabViewer && overviewShown ? overview!.getBoundingClientRect().width + navGap : 0), result.address, strip, toolbar.querySelectorAll('.acira-compact-tab').length))}px`);
   toolbar.dataset.fitKey = signature();
   actions.dataset.fitPinned = result.hidden.includes('pinned') ? '1' : '';
 }

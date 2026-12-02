@@ -161,7 +161,7 @@
 .app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) .acira-persistent-toolbar{height:32px;align-items:center}
 .app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) :is(.acira-compact-tabs,.acira-compact-tabs-viewport,.acira-compact-tabs-track){height:32px}
 .app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) .acira-compact-tab{height:28px}
-.app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) .acira-compact-selection{top:2px;height:28px}
+.app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) .acira-compact-selection:not(.focus-tab-fill){top:2px;height:28px}
 .app.style-acira .browser-shell:is([data-layout=compact],[data-layout=focus]) :is(.compact-navigation .icon-button,.toolbar-tab-overview,.acira-compact-new,.toolbar-actions>.icon-button,.toolbar-actions>.profile-button){width:28px;min-width:28px;height:28px;flex-basis:28px}
 /* Bible §3.1 mono budget / §4 kbd: key caps are Inter 11/500 in a hairline box, never mono. */
 .app kbd{font-family:var(--font-ui);font-weight:500}
@@ -329,7 +329,9 @@
 /* Round 2 (A's layout view transition, src/runtime/client.ts): when the toolbar layout, the bookmarks bar, Focus mode or
    the sidebar switches, the tab row, the bookmarks bar and the focus row glide to their new place with the toolbar
    (G names the toolbar and the sidebar). One element per name: a duplicate aborts the transition. */
-:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-tab-row{view-transition-name:acira-tab-row}
+/* The tab row is named only where it is SHOWN. In Compact and Focus it stays in the page, invisible: named there, it was "in both frames" of every view change, so the rules for a tab row that arrives or leaves
+   (view-morph.css) never ran, the new row faded in from the first frame under the leaving Compact row, and the two were drawn over each other (14.8). */
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell:not([data-layout=compact],[data-layout=focus])>.acira-tab-row{view-transition-name:acira-tab-row}
 :root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-tab-row>.acira-strip-tone{view-transition-name:acira-strip-tone}
 :root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-bookmarks-row{view-transition-name:acira-bookmarks}
 :root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell>.acira-focus-row{view-transition-name:acira-focus-row}

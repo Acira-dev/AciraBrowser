@@ -130,6 +130,7 @@ import { addFavorite,favoriteToast,iconsToBackfill,planFavorite,type FavoriteRes
 import { favoriteMorphing,favoriteSlot,favoriteTile,holdFavoriteTile,releaseFavoriteTile,splitFavoriteFromRow } from '../../ui/favoriteMorph';
 import { foldPlan } from './foldMotion';
 import { clipTravel,slideOffset } from './flipLeave';
+import './shelf.css';
 import '../../styles/sidebar-controls.css';
 import './sidebar.css';
 import './edges.css';
@@ -1423,7 +1424,7 @@ function SidebarGroup({pinnedFolder=false,group,members,family=[],nested=false,f
  * Bookmarks, open by default, and a short list; the header's list button opens the full page. */
 type SectionProps={state:BrowserSnapshot;dispatch:Dispatch;profileId:string;privateMode:boolean;folded:Record<string,boolean>;reduced:boolean;lead:boolean};
 const listButton=(label:string,shortcut:string,onClick:()=>void)=><button type="button" className="sb-zone-action sb-zone-icon" aria-label={label} title={`${label} · ${formatShortcut(shortcut)}`} onClick={onClick}><svg className="sb-list-glyph" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8M2 9h5"/></svg></button>;
-const quietRow=(key:string,text:string)=><div key={key} className="sb-section-empty" data-flip={'empty:'+key}><span className="sb-tab-icon"/><span>{text}</span></div>;
+const quietRow=(key:string,text:string)=><div key={key} className="sb-section-empty" data-flip={'empty:'+key}><span className="sb-tab-icon"/><span className="sb-empty-text">{text}</span></div>;
 /** One row of the Downloads section: one click opens a finished file; a finished file that is still on disk can also be picked up and dragged out (the same native
  * file drag the downloads popup and the Downloads page use: the browser's own drag is cancelled and main starts the real one), so it can go to the desktop, a folder or a
  * page's upload box. A running, failed or missing file gets no drag. The native drag is not a sidebar drag: nothing here reorders or moves a tab. */
@@ -1551,7 +1552,7 @@ function SidebarBookmarks({state,dispatch,profileId,privateMode,folded,reduced,l
  const planned=treeRows(nodes,{isOpen,limits:SIDEBAR_LIMITS,looseShown,links:true});
  const landing=(dropping||arrival)&&!nodes.some(node=>node.url&&pageKey(node.url)===arrival?.url)?<div key="landing" className="sb-bookmark-landing" aria-hidden="true"/>:null;
  const body:ReactNode[]=nodes.length?planned.map(row=>row.kind==='folder'?folderHead(row.node,row.level,row.expanded,row.bar):row.kind==='page'?page(row.node,row.level):row.kind==='more'?more(row.key,row.level,row.label):null)
-  :dropping||arrival?[landing]:[<div key="empty" className="sb-bookmarks-empty" data-flip="empty:bookmarks"><span className="sb-tab-icon"><PreviewIcon icon={Star} size={14}/></span><span>{t("acirasidebar.starAPageOrDrag")}</span></div>];
+  :dropping||arrival?[landing]:[<div key="empty" className="sb-bookmarks-empty" data-flip="empty:bookmarks"><span className="sb-tab-icon"><PreviewIcon icon={Star} size={14}/></span><span className="sb-empty-text">{t("acirasidebar.starAPageOrDrag")}</span></div>];
  const anchorOf=(event:MouseEvent<HTMLButtonElement>)=>{const box=event.currentTarget.getBoundingClientRect();return {x:box.left,y:box.top,width:box.width,height:box.height};};
  // Folded by default (reported 25 Oct): one "Bookmarks" row under the tabs, so saved pages never read as more tabs.
  return <>{lead&&<div className="sb-sep" role="separator" data-flip="sep:bookmarks"/>}<Zone id="bookmarks" title={t("browsermenu.bookmarks")} folded={(shelf?!!folded['bookmarks-shelf-closed']:!folded['bookmarks-open'])&&!dropping&&!arrival} toggleKey={shelf?"bookmarks-shelf-closed":"bookmarks-open"} mark={<PreviewIcon icon={Bookmark} size={14}/>} hint={dropping} reduced={reduced} profileId={profileId} privateMode={privateMode}

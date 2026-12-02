@@ -380,14 +380,16 @@ const dropPlates = (): void => { for (const plate of dockPlates.splice(0)) plate
 let markSeen = '', markRow: HTMLElement | null = null;
 const markTile = (line: HTMLElement | null, mark: CSSStyleDeclaration | null): string => (line && getComputedStyle(line).getPropertyValue('--mark-tile').trim()) || mark?.getPropertyValue('--mark-tile').trim() || markSeen || mark?.backgroundColor || '';
 const PLATE_STEPS = 8;
-/** The keyframes of a plate's travel at `progress` 0..1 (the switch's curve is the effect's easing, so a keyframe's offset IS the progress): the box moves and scales from one end to the other (a transform: the compositor
- * runs it) and its corner, kept in the box's own units, stays the corner it should be at that progress on both axes; the colour goes straight from one end's to the other's; the shadow goes out by the middle and the other
- * end's comes in after it (two shadow lists interpolate only when they match). */
+/** A plate's travel: the box moves and scales from one end to the other, a transform alone, so the compositor runs it as it runs the icon's (14.8: with the corner, colour and shadow in the same animation the whole of it ran on
+ * the main thread, and in a busy frame the icons travelled on without their tiles). */
+const plateTravel = (from: Plate, to: Plate): Keyframe[] => [{ transform: 'translate(0px, 0px) scale(1, 1)' }, { transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(${to.w / from.w}, ${to.h / from.h})` }];
+/** The keyframes of a plate's look at `progress` 0..1 (the switch's curve is the effect's easing, so a keyframe's offset IS the progress): its corner, kept in the box's own units, stays the corner it should be at that progress on
+ * both axes; the colour goes straight from one end's to the other's; the shadow goes out by the middle and the other end's comes in after it (two shadow lists interpolate only when they match). */
 function plateFrames(from: Plate, to: Plate): Keyframe[] {
   const frames: Keyframe[] = [];
   for (let i = 0; i <= PLATE_STEPS; i++) {
     const p = i / PLATE_STEPS, sx = 1 + (to.w / from.w - 1) * p, sy = 1 + (to.h / from.h - 1) * p, r = from.r + (to.r - from.r) * p;
-    const frame: Keyframe = { offset: p, transform: `translate(${(to.x - from.x) * p}px, ${(to.y - from.y) * p}px) scale(${sx}, ${sy})`, borderRadius: `${r / sx}px / ${r / sy}px` };
+    const frame: Keyframe = { offset: p, borderRadius: `${r / sx}px / ${r / sy}px` };
     if (i === 0) Object.assign(frame, { backgroundColor: from.fill, boxShadow: from.shadow });
     if (i === PLATE_STEPS / 2) frame.boxShadow = 'none';
     if (i === PLATE_STEPS) Object.assign(frame, { backgroundColor: to.fill, boxShadow: to.shadow });
@@ -473,7 +475,8 @@ function glideFavorites(el: HTMLElement, direction: 'out' | 'in', own: Animation
   }
   grid.prepend(plates);
   for (const [ghost, from, to] of made2) run(ghost, plateFrames(from, to), SPRING_EASE);
-  // D189 (reported 24 Nov, his recording, the Christmas theme on: "for favorite tabs the ones are glitchy"): a Favorite's tile can wear a layer of its own over its colour, the theme's frost (season/NoelFx `.noel-fx`,
+  for (const [ghost, from, to] of made2) run(ghost, plateTravel(from, to), SPRING_EASE);
+  // D189 (reported 24 Nov, the Christmas theme on: the Favorites' tiles looked glitchy): a Favorite's tile can wear a layer of its own over its colour, the theme's frost (season/NoelFx `.noel-fx`,
   // the tile's child). The tile's colour and shadow were held clear and carried by the plate, the frost was neither: it stayed at the cell as an empty frosted box (cut by the rail's narrowing edge, still drawn behind
   // the first icons until the switch ended), the plate under the travelling icon showed nothing, and on an expand the frost stood at the cell from the first frame beside the plate under the icon: two boxes. Now the
   // tile's own frost is held off at the cell for the switch and a copy rides in the plate, scaled with it, going out as the plate takes the rail's bare place (the rail draws no frost), on the plate's clock and curve.
@@ -571,25 +574,55 @@ function prepareRowPlate(el: HTMLElement, direction: 'out' | 'in', lead: number)
   const onRow = line ? line.hasAttribute('data-on-row') && !line.hasAttribute('data-hidden') && !line.hasAttribute('data-in-split') : !!row && markRow === row;
   if (!row || !onRow) return () => [];
   const look = getComputedStyle(row), mark = line ? getComputedStyle(line, '::before') : null;
-  const lit = look.getPropertyValue('--sb-current').trim(), litShadow = look.getPropertyValue('--sb-current-shadow').trim() || 'none', tile = markTile(line, mark), tileShadow = mark?.boxShadow || 'none';
+  // 14.8: with a site colour the row rests in the site's light (tab-glow.css `--tg-lit`, and its wash `--tg-wash-c`): the card carries that, not the plain card's shadow (the light was out in the first frame and back after the last)
+  const glow = look.getPropertyValue('--tg-lit').trim(), wash = glow ? look.getPropertyValue('--tg-wash-c').trim() : '';
+  const lit = look.getPropertyValue('--sb-current').trim(), litShadow = glow || look.getPropertyValue('--sb-current-shadow').trim() || 'none', tile = markTile(line, mark), tileShadow = mark?.boxShadow || 'none';
   if (!lit || !tile) return () => [];
   // (reported 23 Nov: "the background of the icon selected did kinda disappear". In light the row's white card goes to the rail's grey tile, so its fill passes the sidebar's own grey on the way (zero contrast), and the card's
   // ring and shadow went at the half, the same moment: hidden stills, every light cell, the open tab's highlight at 10 to 18 % of even the rail's tile for two frames, then back. The card keeps its ring and shadow until 70 % of
   // the way, past the crossing, and they go over the rest.)
   const dur = 480 * (motionSpeed() === 'fast' ? .5 : 1), frames: Keyframe[] = [{ backgroundColor: lit, boxShadow: litShadow }, { boxShadow: litShadow, offset: ROW_EDGE_HOLD }, { backgroundColor: tile, boxShadow: tileShadow }];
+  const shape = rowShape(row);
+  if (wash) { frames[0]['--tg-wash-c'] = wash; frames[2]['--tg-wash-c'] = 'transparent'; }
   return own => {
-    const item = row.animate(direction === 'out' ? frames : [...frames].reverse().map(frame => ({ ...frame, offset: typeof frame.offset === 'number' ? 1 - frame.offset : undefined })), { duration: dur, easing: SPRING_EASE, delay: -lead, fill: 'both', pseudoElement: '::after' });
-    onClock(item, own);
+    const made: Animation[] = [];
+    const run = (target: Element, list: Keyframe[], pseudoElement?: string): void => {
+      const item = target.animate(direction === 'out' ? list : [...list].reverse().map(frame => ({ ...frame, offset: typeof frame.offset === 'number' ? 1 - frame.offset : undefined })), { duration: dur, easing: SPRING_EASE, delay: -lead, fill: 'both', ...(pseudoElement ? { pseudoElement } : {}) });
+      onClock(item, own); made.push(item);
+    };
+    run(row, frames, '::after');
+    if (shape.cut) dockRing = row;
+    if (shape.ring) run(row, shape.ring, '::before');
+    if (shape.snow && shape.cut) run(shape.snow, shape.cut);
     line?.setAttribute('data-dock-row', '');
-    return [item];
+    return made;
   };
+}
+/** 14.8: what stands on the open row besides its card is the card's: its ring (active-border.css, the row's ::before) and the theme's frost and snow (season/NoelFx). Both kept the whole row's width while the card grew out of the
+ * rail's tile (an expand showed the ring and the snow cap at full width, past the card, from its first frame), and the ring went in a collapse's first frame. Both are cut to the card's two shapes (a cut: no layout, and the row paints on those frames already for its card) on the
+ * card's clock and curve (the rail's: 40 wide on the axis, 6 px left of the row; inside an open folder 26 wide, 1 px in, 2 px in above and below: miniRail.css "Tiles"), and the ring, which the rail does not have, goes out and
+ * comes back over the part of the way the card keeps its edge for (ROW_EDGE_HOLD). The mark lets it show outside the open form (miniRail.css); it goes at the switch's end. */
+const DOCK_RING = 'data-dock-ring';
+let dockRing: HTMLElement | null = null;
+const unmarkRing = (): void => { dockRing?.removeAttribute(DOCK_RING); dockRing = null; };
+function rowShape(row: HTMLElement): { ring: Keyframe[] | null; snow: HTMLElement | null; cut: Keyframe[] | null } {
+  const w = row.offsetWidth, folder = row.matches('.sb-group:not([data-collapsed]) .sb-group-members>.sb-tab');
+  if (!w) return { ring: null, snow: null, cut: null };
+  row.setAttribute(DOCK_RING, '');
+  const left = folder ? 1 : -6, right = w - left - (folder ? 26 : 40), edge = folder ? 2 : 0;
+  const lit = getComputedStyle(row, '::before'), on = lit.getPropertyValue('--ab-t').trim() === '1' && lit.display !== 'none';
+  // The cut is three registered lengths (miniRail.css `--dock-cut-*`, read by the ring's and the snow's clip-path under the mark), not the clip-path itself: a clip-path animation is the compositor's, which is a frame ahead of the
+  // card's drawing (the snow ran 10 px past its card in the fast part of an expand); a length is the main thread's, where the card is drawn. (The snow's cap stands above the row: only its two sides are the card's.)
+  const cut: Keyframe[] = [{ '--dock-cut-l': '0px', '--dock-cut-r': '0px', '--dock-cut-y': '0px' }, { '--dock-cut-l': `${left}px`, '--dock-cut-r': `${right}px`, '--dock-cut-y': `${edge}px` }];
+  const ring: Keyframe[] = [{ ...cut[0], opacity: 1 }, { opacity: 0, offset: ROW_EDGE_HOLD }, { ...cut[1], opacity: 0 }];
+  return { ring: on ? ring : null, snow: row.querySelector<HTMLElement>(':scope > .noel-fx'), cut };
 }
 /** D172 (item 1): the sidebar's texts in a dock switch (titles, group names, section labels and lines, the New tab label, the foot, the folders' chevrons and rails). Their CSS fades were written for the float
  * (40 ms after the clip starts, over --mini-text-in), but in a dock switch the style changes at the commit and the motion starts 60-90 ms later, at ready: at the first moving frame of an expand they stood whole
  * (held stills, D172 step 1; the per-frame probe read 0 to 62 % in one frame), with 40 tabs some 60 transitions on the main thread every frame. Now their transitions are off for the switch (miniRail.css
  * `data-mini-dock-st`) and the ones in sight (one row over each edge of the list) fade on the switch's own clock: in from 0 on its spring over the whole expand, out over the first 40 % of a collapse; to and
  * from their own open opacity (a control shown only on hover stays out). Opacity only: the compositor's. The rest take their end at once, out of sight. */
-const DOCK_TEXTS = '.sb-tab-title,.sb-group-name,.sb-zone-label,.sb-new-label,.sb-group-chev,.sb-header-add,.sb-zone-actions,.sb-zone-chev,.sb-foot-name,.sb-foot-icons,.sb-sep,.sb-group-rail';
+const DOCK_TEXTS = '.sb-tab-title,.sb-group-name,.sb-zone-label,.sb-new-label,.sb-group-chev,.sb-header-add,.sb-zone-actions,.sb-zone-chev,.sb-foot-name,.sb-foot-icons,.sb-sep,.sb-group-rail,.sb-empty-text';
 /** A collapse reads its texts in the commit, but React then draws the rows in their rail form and replaces those nodes: the opacities are kept by a key (the element's class, its row's tab or group id, its text) and
  * matched to the elements standing at ready (an animation made on the replaced node ran on nothing: the held stills showed the titles gone in the collapse's first frame). */
 let collapseTexts = new Map<string, number>();
@@ -726,7 +759,7 @@ function dockSwitch(el: HTMLElement, w: number, direction: 'out' | 'in', begin: 
   el.removeAttribute(LIST_GLIDE);
   let done = false, net = 0; const lights: Animation[] = [];
   const watch = new MutationObserver(() => { if (!root.hasAttribute('data-mini-dock')) end(); });
-  const end = () => { if (done) return; done = true; watch.disconnect(); window.clearTimeout(net); setEdge(0); markDock(null); controls?.release(); line?.(); for (const item of lights) item.cancel(); unmarkFaded(); dropPlates(); if (el.isConnected) {
+  const end = () => { if (done) return; done = true; watch.disconnect(); window.clearTimeout(net); setEdge(0); markDock(null); controls?.release(); line?.(); for (const item of lights) item.cancel(); unmarkFaded(); unmarkRing(); dropPlates(); if (el.isConnected) {
       if (direction === 'in') panelBack(el);     // D175 (a web animation: settle, below, cancels only CSS transitions)
       if (direction === 'out') { holdLanded(el); holdDockDone(el, root); }     // D194: ended by the net before the page's mark went: the rail's entrance stays held off (miniDockDirection.ts)
       el.removeAttribute(DOCK_ST); el.removeAttribute('data-mini-dock-go'); el.removeAttribute(LIST_GLIDE); finish();
@@ -967,7 +1000,7 @@ function judge(img: HTMLImageElement): '' | 'glyph' | 'tile' | undefined {
   } catch { darkness.set(src, ''); return ''; }
 }
 export function markDarkIcons(aside: HTMLElement, _appearance?: unknown): void {
-  for (const img of aside.querySelectorAll<HTMLImageElement>('.sb-mini-fav img, .sb-tab img.site-identity-icon, .sb-bookmark img.site-identity-icon')) {
+  for (const img of aside.querySelectorAll<HTMLImageElement>('.sb-mini-fav img, .sb-apps img.site-identity-icon, .sb-tab img.site-identity-icon, .sb-bookmark img.site-identity-icon')) {
     const kind = judge(img);
     if (kind === undefined) continue;
     if (kind) img.setAttribute('data-dark-icon', kind); else img.removeAttribute('data-dark-icon');

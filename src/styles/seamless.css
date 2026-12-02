@@ -171,6 +171,19 @@
 :root:root[data-mode-switch='edge'][data-edge-content='still'][data-edge-side=out]::view-transition-image-pair(.sb-block) { clip-path: inset(-64px .01px); animation: var(--edge-ms) var(--edge-ease) both sb-slide-out; }
 :root:root[data-mode-switch='edge'][data-edge-content='still'][data-edge-side=in]::view-transition-new(.sb-block):only-child { animation-name: sb-unslide-in; }
 :root:root[data-mode-switch='edge'][data-edge-content='still'][data-edge-side=out]::view-transition-old(.sb-block):only-child { animation-name: sb-unslide-out; }
+/* 14.8: the sidebar's ADDRESS ROW (Seamless with the address in the sidebar; chromeEdge applyEdge marks `data-edge-block` for a slide of the sidebar alone whose toolbar rows are the
+   sidebar's own). It is a piece of the sidebar like the blocks above and wears exactly their rules (on the sidebar's curve and length, whole screen pixels beside the page's frame):
+   uncovered by the sidebar's edge while it stands still, or sliding with the sidebar. As the toolbar it was dropped in from above and faded at its final place, over the page. */
+:root:root:root[data-mode-switch='edge'][data-edge-block]::view-transition-group(acira-toolbar) { animation: none; z-index: 1; }
+:root:root:root[data-mode-switch='edge'][data-edge-block]::view-transition-new(acira-toolbar):only-child { animation: var(--edge-ms) var(--edge-ease) both sb-slide-in; opacity: 1; mix-blend-mode: normal; }
+:root:root:root[data-mode-switch='edge'][data-edge-block]::view-transition-old(acira-toolbar):only-child { animation: var(--edge-ms) var(--edge-ease) both sb-slide-out; opacity: 1; mix-blend-mode: normal; }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-sidebar-overlay]::view-transition-new(acira-toolbar):only-child,
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-sidebar-overlay]::view-transition-old(acira-toolbar):only-child { animation-timing-function: var(--edge-ease-px, var(--edge-ease)); }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-edge-content='still'][data-edge-side=in]::view-transition-image-pair(acira-toolbar) { clip-path: inset(-64px .01px); animation: var(--edge-ms) var(--edge-ease) both sb-slide-in; }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-edge-content='still'][data-edge-side=out]::view-transition-image-pair(acira-toolbar) { clip-path: inset(-64px .01px); animation: var(--edge-ms) var(--edge-ease) both sb-slide-out; }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-edge-content='still'][data-sidebar-overlay]::view-transition-image-pair(acira-toolbar) { animation-timing-function: var(--edge-ease-px, var(--edge-ease)); }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-edge-content='still'][data-edge-side=in]::view-transition-new(acira-toolbar):only-child { animation-name: sb-unslide-in; }
+:root:root:root[data-mode-switch='edge'][data-edge-block][data-edge-content='still'][data-edge-side=out]::view-transition-old(acira-toolbar):only-child { animation-name: sb-unslide-out; }
 :root:root[data-mode-switch='edge'][data-edge-content='still'][data-sidebar-overlay]::view-transition-image-pair(.sb-block) { animation-timing-function: var(--edge-ease-px, var(--edge-ease)); }
 /* (the sidebar staying while the top bar comes or goes: its blocks hold an old and a new picture of the same thing; the one taken with the bar standing is drawn, as for the sidebar's own picture) */
 :root[data-mode-switch='edge'][data-edge-top='in']::view-transition-old(.sb-block),

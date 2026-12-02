@@ -31,6 +31,9 @@ export const fitMetrics = {
   /** The compact tab strip's usable minimum: its + button and room for one tab between the scroll arrows. Below it the strip
    * shows no tabs at all (CompactTabs: condensed under 90px beside the +; CompactTabs.css min-width). */
   strip: 124,
+  /** What a second whole tab between the arrows adds: the room between them reaches two 42px steps (84px: under that the strip keeps one whole tab and cuts what is beside it, ui/compactTabs). With two or more tabs
+   * open the strip gets it too, where the field can spare it. */
+  stripSecondTab: 46,
 } as const;
 
 /** The caption buttons' width in CSS px for an interface scale (percent). Mac has none. */
@@ -140,7 +143,9 @@ export function fitToolbar(input: FitInput): FitResult {
  * and still keep its own, the floor holds the strip at that minimum: the field gives way (it moves off the window's centre,
  * then narrows) before the strip loses its tabs. Otherwise nothing changes: the strip folds as before and no button leaves
  * the row for it. */
-export function compactLeadFloor(lead: number, address: number, strip: boolean): number {
+export function compactLeadFloor(lead: number, address: number, strip: boolean, tabs = 1): number {
   const room = fitMetrics.strip - fitMetrics.stripFolded;
-  return strip && address - room >= fitMetrics.addressMin ? lead + room : lead;
+  if (!strip || address - room < fitMetrics.addressMin) return lead;
+  // 14.8: a strip at that minimum shows ONE tab of however many are open. With two or more it has room for two, where the field still keeps its minimum. A floor only: a row whose own share is wider never moves.
+  return lead + room + (tabs > 1 && address - room - fitMetrics.stripSecondTab >= fitMetrics.addressMin ? fitMetrics.stripSecondTab : 0);
 }

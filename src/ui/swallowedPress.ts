@@ -113,7 +113,14 @@ export function browserPressHost(): PressHost {
 
 /** What the sidebar button turned the sidebar to the last time, so a press that comes before the screen has caught up (the first one's switch is still playing, the second one is queued behind it)
  * turns it the other way from where the person MEANT it to be, not from where the last frame still shows it: three quick presses end hidden, shown, hidden, as three presses should.
- * The intent counts only while the rendered state is the one it was made from (`base`) and for `INTENT_MS`: any other change of the sidebar (the key, a command, a setting) retires it. */
-export interface SidebarIntent { open: boolean; base: boolean; at: number }
+ * The intent counts only while the rendered state is the one it was made from (`base`) and for `INTENT_MS`: any other change of the sidebar (the key, a command, a setting) retires it.
+ * 14.8: an EARLIER queued press coming on screen is not such a change. `ahead` is how many of the presses' switches have still to be drawn: each one drawn moves `base` on (intentRendered), and the intent stands until the last
+ * has landed. Before, the second of three queued switches retired it, and a press in that moment asked for what was already waiting: it did nothing (four presses 200 ms apart ended one short, 10 runs in 10 with the theme off). */
+export interface SidebarIntent { open: boolean; base: boolean; at: number; ahead: number }
 export const INTENT_MS = 1500;
-export const openBeforePress = (intent: SidebarIntent | null | undefined, rendered: boolean, now: number): boolean => intent && intent.base === rendered && now - intent.at < INTENT_MS && now >= intent.at ? intent.open : rendered;
+const stands = (intent: SidebarIntent | null | undefined, rendered: boolean, now: number): intent is SidebarIntent => !!intent && intent.base === rendered && now - intent.at < INTENT_MS * Math.max(1, intent.ahead) && now >= intent.at;
+export const openBeforePress = (intent: SidebarIntent | null | undefined, rendered: boolean, now: number): boolean => stands(intent, rendered, now) ? intent.open : rendered;
+/** The intent a press leaves: it turns the sidebar from where the last press meant it to be. */
+export const intentAfterPress = (intent: SidebarIntent | null | undefined, rendered: boolean, now: number): SidebarIntent => ({ open: !openBeforePress(intent, rendered, now), base: rendered, at: now, ahead: stands(intent, rendered, now) ? intent.ahead + 1 : 1 });
+/** The sidebar came on screen open or closed: one of the presses' switches has been drawn (the last one ends the intent). */
+export const intentRendered = (intent: SidebarIntent | null, rendered: boolean): SidebarIntent | null => !intent || intent.base === rendered ? intent : intent.ahead > 1 ? { ...intent, base: rendered, ahead: intent.ahead - 1 } : null;

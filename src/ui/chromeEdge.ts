@@ -7,6 +7,7 @@ import { PAGE_FOLLOW_END, motionPace, motionScale, motionSpeed, registerPageRise
 import { noteUse } from '../features/metrics/noteUse';
 import { mirrorSpan, rootSidebarSide } from './sidebarSide';
 import { edgeVar, removeEdgeVar, setEdgeVar } from './edgeVars';
+import { syncLinuxPageCover } from './linuxTopReveal';
 import { glideLayout } from './addressGlide';
 import { applyPageFloat, pageFloatLowered, type PageRect } from './pageFloat';
 
@@ -250,6 +251,16 @@ export function pixelSteps(bezier: readonly [number, number, number, number], st
  * row or column of half-tinted glass along the card's edge (a thin bright line on Windows at 125% and 175%, reported 5 Nov), and a slide of 292.5 device pixels moved the sidebar's edge
  * and the page's by different fractions each frame. Whole numbers at 100% and 200% for whole CSS lengths: unchanged there. */
 export const snapPx = (value: number): number => { const ratio = window.devicePixelRatio || 1; return Math.round(value * ratio) / ratio; };
+/** 14.8: the address row's pieces take the curve of whole pixels as a WRITTEN-OUT value in a sheet of their own, not as `var(--edge-ease-px)`. The curve is about 2.5 thousand stops long; read through a variable it was
+ * parsed again for every piece, in every style pass, in every frame of a slide (measured: that was the whole of the row's cost, about 8 % of the interface's work in a reveal). Written once, it is parsed once.
+ * The same rules as seamless.css states them (the row's slide, and the pair that carries it while the content stands still); this sheet comes after and says only the curve. */
+let rowEaseSheet: HTMLStyleElement | null = null;
+const ROW_EASE = ":root:root:root[data-mode-switch='edge'][data-edge-block][data-sidebar-overlay]";
+function setRowEase(curve: string | null): void {
+  if (curve === null) { rowEaseSheet?.remove(); rowEaseSheet = null; return; }
+  if (!rowEaseSheet) { rowEaseSheet = document.createElement('style'); rowEaseSheet.dataset.edgeRowEase = ''; document.head.append(rowEaseSheet); }
+  rowEaseSheet.textContent = `${ROW_EASE}::view-transition-new(acira-toolbar):only-child,${ROW_EASE}::view-transition-old(acira-toolbar):only-child,${ROW_EASE}[data-edge-content='still']::view-transition-image-pair(acira-toolbar){animation-timing-function:${curve}}`;
+}
 function syncPixelEase(): void {
   const ease = edgeVar('--edge-ease').trim(), ratio = window.devicePixelRatio || 1;
   const steps = Math.round((parseFloat(edgeVar('--sf-sidebar-travel')) || 0) * ratio), key = `${ease}|${steps}`;
@@ -258,8 +269,8 @@ function syncPixelEase(): void {
   pixelEaseKey = key;
   const bezier = /^cubic-bezier\(([^)]*)\)$/.exec(ease)?.[1].split(',').map(Number);
   // A curve that overshoots does not pass each pixel once; it keeps the smooth curve.
-  if (!bezier || bezier.length !== 4 || bezier.some(n => !Number.isFinite(n)) || bezier[1] < 0 || bezier[1] > 1 || bezier[3] < 0 || bezier[3] > 1 || steps < 2 || steps > 2400) removeEdgeVar('--edge-ease-px');
-  else setEdgeVar('--edge-ease-px', pixelSteps(bezier as [number, number, number, number], steps));
+  if (!bezier || bezier.length !== 4 || bezier.some(n => !Number.isFinite(n)) || bezier[1] < 0 || bezier[1] > 1 || bezier[3] < 0 || bezier[3] > 1 || steps < 2 || steps > 2400) { removeEdgeVar('--edge-ease-px'); setRowEase(null); }
+  else { const curve = pixelSteps(bezier as [number, number, number, number], steps); setEdgeVar('--edge-ease-px', curve); setRowEase(curve); }
 }
 /** The Mac backing samples behind the window, beneath the transparent chrome.
  * Start its mask on the same snapshot-ready boundary as the interface movement. */
@@ -968,6 +979,7 @@ function paintPageHoles(app: HTMLElement, areaNow: DOMRect): void {
   setEdgeVar('--sf-rim-shift-from', arriving ? away : '0px'); setEdgeVar('--sf-rim-shift-to', arriving || stays ? '0px' : away);
   syncPixelEase();
   syncDesktopMaterial(app,actual);
+  syncLinuxPageCover(app, pr ? snapPx(pr.top) : undefined, snapPx(areaNow.top));
   syncLiveCornerRide(pr?.top ?? 0, foot);
 }
 /** The bottom of the Seamless top bar over the LIVE page (0 when it is not shown or the float is not live): where the card's visible top stands beside a floating sidebar. */
@@ -1162,9 +1174,13 @@ export function applyEdge(next: EdgeState): void {
   // The toolbar or sidebar entering or leaving the layout moves the page area under the pinned page: the pin (--sidebar-page-*) is read again in the
   // same commit, or the page stood a frame or two where the layout put it before it "fixed itself" (reported 31 Oct, Seamless top bar).
   const before = glideLefts(), addressBefore = addressBox();
+  // 14.8: in Seamless with the address in the sidebar, the toolbar's rows ARE the sidebar's address row (App `addr-side`). It then comes and goes AS PART of the sidebar (seamless.css,
+  // `data-edge-block`), not as the top bar: that dropped it in and faded it at its final place, over the page, while the sidebar was still on its way, and left it there as the sidebar left.
+  const sidebarRow = (): boolean => !!document.querySelector('.browser-root.addr-side > .browser-shell[data-seamless="hidden"]'), rowBefore = sidebarRow();
+  const markSidebarRow = () => { const root = document.documentElement; if (shownAfter.side !== shownBefore.side && shownAfter.top === shownBefore.top && (shownAfter.side ? sidebarRow() : rowBefore)) root.dataset.edgeBlock = ''; else delete root.dataset.edgeBlock; };
   // A pointer-driven top reveal that plays as a view transition keeps the macOS lights off until it has finished (`topLanding`, above); a key or the address field asks for the toolbar through `asks`: no landing.
   const landing = reveal && shownAfter.top && !shownBefore.top && !asks.top;
-  const update = () => { if (landing && document.documentElement.dataset.modeSwitch === 'edge') armTopLanding(); flushSync(() => { edge = next; emit(); }); if (floatLive) placeGlass(); refreshEdgeFloat(); setGlide(before); setAddressMorph(addressBefore); };
+  const update = () => { if (landing && document.documentElement.dataset.modeSwitch === 'edge') armTopLanding(); flushSync(() => { edge = next; emit(); }); markSidebarRow(); if (floatLive) placeGlass(); refreshEdgeFloat(); setGlide(before); setAddressMorph(addressBefore); };
   // The side floats when the pointer or a key reveals it; a pin docks it over the page's place as before (the page resizes once).
   // The toolbar floats the same way (R4-24: the page no longer glides down under it, so no strip of page background shows).
   const enteringFloat = floatable && ((next.side && !next.pinned.side && !prev.side) || (next.top && !next.pinned.top && !prev.top));
@@ -1184,6 +1200,10 @@ export function applyEdge(next: EdgeState): void {
     return;
   }
   if (live) floatLive = true;
+  // 14.8: a float already up over the live page (a key floated it, setEdgeAsks, and main now says the same bar is shown) IS a live float, glass or not. Pictured instead, it kept its kind (setFloat on
+  // a float that is up does nothing), so the picture stayed hidden with the page area while the website was parked for it: the page area was empty for as long as the bar was out (Hide the toolbar +
+  // Cmd+L). Not marked, its cut-out starts at the bar's foot as over a picture, and the frame's veil lies as a grey strip over the live page's header.
+  if (enteringFloat && floating && floatKind === 'native' && !picture && !liveFloatOn()) { floatLive = true; refreshEdgeFloat(); }
   if (enteringFloat && connectedFrame && floatNative && !picture && !pictureSkipped && !live && !liveFloatOn()) {
     pendingEdge = next;
     if (picturing) return;
@@ -1199,7 +1219,9 @@ export function applyEdge(next: EdgeState): void {
   }
   if (enteringFloat) setFloat(true, connectedFrame);
   if (floating && ((next.pinned.side && !next.top) || (next.pinned.top && !next.side))) setFloat(false);
-  if (!reveal && !hide) { edge = next; emit(); return; }
+  // 14.8: a sidebar a key asked for (Cmd+L with the address in the sidebar) is already counted as shown by `asks`, so there is no transition; its float was entered above with its presentation deferred
+  // (a framed float), and nothing after this line would ever raise the interface: the focused field and its suggestions stood under the page, with no sidebar to see. The raise is sent here.
+  if (!reveal && !hide) { edge = next; emit(); if (enteringFloat && floatFrame) presentFloat(); return; }
   // A toolbar that stays shown while only the sidebar comes or goes moves like Compact's: each control glides from its old place
   // to its new one (seamless.css). Drawn as one slab, its new picture started at the slab's old left edge, with the first control
   // over the traffic lights and the arriving sidebar, and a leaving sidebar made the controls jump a caption's width at once.
@@ -1228,10 +1250,10 @@ export function applyEdge(next: EdgeState): void {
   if (shownBefore.side && !shownAfter.side) dropRimEdge();
   const ms = startEdgeTransition(reveal ? 'reveal' : 'hide', update, headerPx, shownBefore.top === shownAfter.top && shownBefore.side !== shownAfter.side);
   if (landing && edgeTransition) { const landed = () => setTopLanding(false); void edgeTransition.finished.then(landed, landed); }   // the slide has landed: the lights may come (App.tsx)
-  if (!edgeTransition) { delete document.documentElement.dataset.edgeToolbar; delete document.documentElement.dataset.edgeTop; delete document.documentElement.dataset.edgeRim; holdVeil = false; } if (!edgeTransition) { delete document.documentElement.dataset.edgeSide; delete document.documentElement.dataset.edgeContent; }
+  if (!edgeTransition) { delete document.documentElement.dataset.edgeToolbar; delete document.documentElement.dataset.edgeTop; delete document.documentElement.dataset.edgeRim; holdVeil = false; } if (!edgeTransition) delete document.documentElement.dataset.edgeBlock; if (!edgeTransition) { delete document.documentElement.dataset.edgeSide; delete document.documentElement.dataset.edgeContent; }
   if (edgeTransition) {
     edgeBusy = true;
-    const settled = () => { edgeBusy = false; delete document.documentElement.dataset.edgeToolbar; delete document.documentElement.dataset.edgeTop; delete document.documentElement.dataset.edgeRim; delete document.documentElement.dataset.edgeSide; delete document.documentElement.dataset.edgeContent; if (holdVeil) { holdVeil = false; refreshEdgeFloat(); } const requested = pendingEdge; pendingEdge = null; if (requested) applyEdge(requested); };
+    const settled = () => { edgeBusy = false; delete document.documentElement.dataset.edgeToolbar; delete document.documentElement.dataset.edgeTop; delete document.documentElement.dataset.edgeRim; delete document.documentElement.dataset.edgeBlock; delete document.documentElement.dataset.edgeSide; delete document.documentElement.dataset.edgeContent; if (holdVeil) { holdVeil = false; refreshEdgeFloat(); } const requested = pendingEdge; pendingEdge = null; if (requested) applyEdge(requested); };
     const settledOnce = guardedBusy('transition', settled);   // D143: the normal end or, after 1.5 s, the watchdog's; once
     void edgeTransition.ready.then(() => stepNote('vt-ready'), () => {});
     const clock = watchSlideClock(edgeTransition, stepNote);   // a frame that comes late after ready: the slide starts again from 0 (slideClock.ts)

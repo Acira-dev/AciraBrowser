@@ -1,6 +1,6 @@
 import { liveRangeActive } from './liveRange';
 import { stripBoxOf, stripGlides, stripStartOffset } from './stripGlide';
-import { ADDRESS_BAR, addressLeadOf, addressStartOffset } from './addressLead';
+import { ADDRESS_BAR, addressLeadOf, addressSettleFrom, addressSettleKeyframes, addressStartOffset, easedFraction } from './addressLead';
 import { blockSlideOf, type BlockSlide } from './addressInSidebar';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { springAt, springEasing, springs, type SpringSpec } from './springs';
@@ -341,13 +341,21 @@ let followSizes = new Map<string, { width: number; height: number }>();
 export const pageFollowSize = (tabId: string): { width: number; height: number } | undefined => document.documentElement.dataset.pageLive !== undefined ? followSizes.get(tabId) : undefined;
 /** Fired when a follow ends: the layout is sent once more, without the held size, so main lets the panes lay out at their final size at once. */
 export const PAGE_FOLLOW_END = 'acira-page-follow-end';
+type FollowBox = { left: number; top: number; width: number; height: number };
+/** The follow's two ends, the size told as the difference from the card's box AS IT IS in each frame (`100%` plus what is left of the change), never as fixed points. The card can still be moving when
+ * the new layout is measured: leaving Seamless the header takes its height on its own ease, the card's top 5 pt on its way down. With fixed points the panes ended 5 pt past the card's bottom edge for the
+ * whole move (over the frame's bottom margin) and snapped back at the landing (measured on a split, 1 Dec 2026). */
+export function followKeyframes(before: FollowBox, after: FollowBox): { from: Record<'marginLeft' | 'marginTop' | 'width' | 'height', string>; to: Record<'marginLeft' | 'marginTop' | 'width' | 'height', string> } {
+  const more = (n: number) => `calc(100% + ${n}px)`;
+  return { from: { marginLeft: `${before.left - after.left}px`, marginTop: `${before.top - after.top}px`, width: more(before.width - after.width), height: more(before.height - after.height) },
+    to: { marginLeft: '0px', marginTop: '0px', width: more(0), height: more(0) } };
+}
 function followPage(before: DOMRect | null | undefined): { start: () => void; stop: () => void } | null {
   const content = document.querySelector<HTMLElement>('.page-area > .page-content:not([data-native])');
   if (!content || !before) return null;
   const after = content.getBoundingClientRect(), root = document.documentElement, style = content.style;
-  const px = (n: number) => `${n}px`, from = { marginLeft: px(before.left - after.left), marginTop: px(before.top - after.top), width: px(before.width), height: px(before.height) };
   if ([before.left - after.left, before.top - after.top, before.width - after.width, before.height - after.height].every(delta => Math.abs(delta) < 1)) return null;
-  const to = { marginLeft: '0px', marginTop: '0px', width: px(after.width), height: px(after.height) };
+  const { from, to } = followKeyframes(before, after);
   // Measured the way App's physicalLayout measures a pane (its title row is not the website's), on the layout it lands on.
   followSizes = new Map([...(content.querySelectorAll?.<HTMLElement>('.page-pane[data-pane][data-web]') ?? [])].flatMap(pane => { const r = pane.getBoundingClientRect(), label = pane.querySelector<HTMLElement>('.split-label')?.offsetHeight || 0, width = Math.round(r.right) - Math.round(r.left), height = Math.round(r.bottom) - Math.round(r.top + label); return pane.dataset.pane && width > 0 && height > 0 ? [[pane.dataset.pane, { width, height }] as const] : []; }));
   const sizes = followSizes;
@@ -404,6 +412,7 @@ function measurePageRise(before: DOMRect | null | undefined): void {
   const root = document.documentElement, after = document.querySelector('.page-content')?.getBoundingClientRect?.();
   if (!before || !after) return;
   const rise = Math.round(before.top - after.top);
+  if (root.dataset.viewSwitch !== undefined) { markViewRise(rise); return; }   // a view change: the controls glide to their new places and the page card goes with the page (useViewChange)
   // The page goes DOWN (the toolbar comes back): seen here only where the update already shows it; as a rule it is measured a frame after the transition is ready (markPageDrop).
   if (rise <= -8) { markPageDrop(-rise, sidesStand(before as DOMRect, after)); return; }
   if (rise < 8) return;
@@ -424,6 +433,14 @@ function measurePageRise(before: DOMRect | null | undefined): void {
   root.style.setProperty('--page-land-ms', `${land}ms`); root.style.setProperty('--page-land-ease', `linear(${stops.join(',')})`);
   root.dataset.pageRise = ''; if (sidesStand(before as DOMRect, after)) root.dataset.pagePlain = '';
 }
+/** A view change that raises the page into the tab row's place: the row that leaves rides up with the page, on the glide main gives the page (view-morph.css, `data-view-rise`), as a row does under a rising page
+ * everywhere else. The address bar comes up into that place on the same spring, so it never crosses the row. Only that row: the rest of the bar stays, so none of the bar's own cuts apply (`data-page-rise`). */
+function markViewRise(rise: number): void {
+  if (rise < 8) return;
+  const root = document.documentElement;
+  root.style.setProperty('--page-rise', `${rise}px`); root.style.setProperty('--page-rise-ms', `${Math.round(PAGE_GLIDE_MS * motionPace())}ms`); root.style.setProperty('--page-rise-ease', PAGE_SPRING);
+  root.dataset.viewRise = '';
+}
 /** D101 / D92b: the page's drop, measured a frame after the transition is ready: when the update returns the header still has the old layout's height (its height lands a frame later, App.tsx)
  * and the page's top reads 1 pt (hidden runs, 19 Nov: Hide the toolbar -> Tabs on top + sidebar, 6 -> 1 at the update, 72 a frame after ready), so a drop measured in the update was never seen.
  * `plain`: only the page's top changes (its sides stand): the card and the corner light then stand where main's page stands (view-morph.css). */
@@ -435,9 +452,10 @@ function markPageDrop(drop: number, plain: boolean): void {
 const sidesStand = (before: DOMRect, after: DOMRect): boolean => Math.abs(before.left - after.left) < 1 && Math.abs(before.right - after.right) < 1;
 function measureLateDrop(before: DOMRect | null | undefined): void {
   const after = document.querySelector('.page-content')?.getBoundingClientRect?.();
+  if (document.documentElement.dataset.viewSwitch !== undefined) return;
   if (before && after && after.top - before.top >= 8) markPageDrop(Math.round(after.top - before.top), sidesStand(before, after));
 }
-const clearPageRise = (): void => { const root = document.documentElement; if (!('pageRise' in root.dataset) && !('pageDrop' in root.dataset)) return; delete root.dataset.pageRise; delete root.dataset.pageDrop; delete root.dataset.pagePlain; for (const name of ['--page-rise', '--page-rise-ms', '--page-rise-ease', '--page-drop', '--page-cover-ms', '--page-cover-len', '--page-land-ms', '--page-land-ease']) root.style.removeProperty(name); };
+const clearPageRise = (): void => { const root = document.documentElement; if (!('pageRise' in root.dataset) && !('pageDrop' in root.dataset) && !('viewRise' in root.dataset)) return; delete root.dataset.viewRise; delete root.dataset.pageRise; delete root.dataset.pageDrop; delete root.dataset.pagePlain; for (const name of ['--page-rise', '--page-rise-ms', '--page-rise-ease', '--page-drop', '--page-cover-ms', '--page-cover-len', '--page-land-ms', '--page-land-ease']) root.style.removeProperty(name); };
 /** Where the page's rise is at `ms` (0 to 1): its spring, or the sidebar's curve (PAGE_SPRING, evenly spaced stops over `duration`). */
 const SPRING_STOPS = PAGE_SPRING.slice(7, -1).split(',').map(Number);
 function curveAt(spec: SpringSpec | null | undefined, duration: number, ms: number): number {
@@ -445,6 +463,28 @@ function curveAt(spec: SpringSpec | null | undefined, duration: number, ms: numb
   const x = Math.min(1, Math.max(0, ms / duration)) * (SPRING_STOPS.length - 1), i = Math.floor(x);
   return i >= SPRING_STOPS.length - 1 ? 1 : SPRING_STOPS[i] + (SPRING_STOPS[i + 1] - SPRING_STOPS[i]) * (x - i);
 }
+/** Does a change of view put the tabs-on-top window into its slim bar (into Compact or Focus)? Only that way is played on one glide (below). On the way back to Full the page moves DOWN, giving room to the chrome,
+ * and main holds such an edge back so it never runs ahead (desktop/page-motion.cjs): on a move this short the glide's last point came 170 ms after the one before, so the page stood still and then stepped
+ * (14.8 smoothness pass; camera off, in both top-bar layouts). That way the header keeps its own ease and the page follows it. */
+export const intoSlimBar = (was: string, view: string): boolean => was !== view && view !== 'standard';
+/** A change of the window's view INTO COMPACT OR FOCUS with the tabs on top, played as a layout view transition. Until it ends the root says so (`data-view-switch`): the header stands at its new height AT ONCE
+ * (view-morph.css) and the website's page glides there from the transition's first frame, as it does beside the sliding sidebar (App.tsx, `viewPageGlides`). Before, the header eased its own height from the
+ * commit and the page followed it frame by frame: ahead of the toolbar's picture by the time that picture took to be drawn, and over the address bar by up to 16 of its 28 px (camera off, 14.8).
+ * True in the render that makes such a change, and only there. */
+export function useViewChange(view: string, seamless: boolean): boolean {
+  const last = useRef(view), into = intoSlimBar(last.current, view);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (intoSlimBar(last.current, view) && !seamless && root.dataset.modeSwitch === 'layout') root.dataset.viewSwitch = '';
+    else if (last.current !== view) delete root.dataset.viewSwitch;
+    last.current = view;
+  });
+  return into;
+}
+type PageBox = { x: number; y: number; width: number; height: number };
+/** Does a view change move the website's page by its top edge alone (a toolbar row coming or going)? Then it glides there with the toolbar. */
+export const viewPageGlides = (was: PageBox | null | undefined, page: PageBox): boolean =>
+  !!was && Math.abs(page.y - was.y) >= 2 && Math.abs(page.y + page.height - was.y - was.height) <= 2 && Math.abs(page.x - was.x) <= 2 && Math.abs(page.width - was.width) <= 2;
 type ModeTransition = { ready: Promise<void>; finished: Promise<void> };
 /** The transition that is playing now, as a promise that settles once its layers are gone and `data-mode-switch` has been cleared. A layout switch asked for while one is playing
  * cannot start its own (a view transition replaces the running one, and without one the new layout would show at once under the old one's layers, the page jumping to its end state
@@ -488,7 +528,7 @@ function settleAddressText(root: HTMLElement, kind: string, before: number | nul
   if (!bar) return;
   let done = false, seen = before, timer = 0;
   const finish = () => { done = true; watcher.disconnect(); sizes?.disconnect(); window.clearTimeout(timer); };
-  // Each time the field places its text somewhere new, the picture's offset is set so that the text is where it was a moment ago: the jump is cancelled, and what is left of it settles with the animation (visible = lead + from * (1 - progress)).
+  // Each time the field places its text somewhere new, the picture's offset is set so that the text is where it was a moment ago: the jump is cancelled, and what is left of it settles with the animation (visible = lead + from * (1 - done)).
   const check = () => {
     if (done) return;
     if (root.dataset.modeSwitch !== kind) { finish(); return; }
@@ -497,11 +537,12 @@ function settleAddressText(root: HTMLElement, kind: string, before: number | nul
     seen = lead;
     const shift = addressStartOffset(before, lead);
     const animation = document.getAnimations().find(item => (item.effect as KeyframeEffect | null)?.pseudoElement === '::view-transition-new(acira-addr-text)' && (item as CSSAnimation).animationName === 'sb-addr-settle');
-    const progress = Math.min(.9, Math.max(0, Number(animation?.effect?.getComputedTiming().progress) || 0));
-    const from = shift ? -shift / (1 - progress) : 0;
+    // `done` is how far along its CURVE the settle is (the computed progress is the time gone; the curve lives in the keyframes).
+    const effect = animation && typeof KeyframeEffect === 'function' && animation.effect instanceof KeyframeEffect ? animation.effect : null, frames = effect?.getKeyframes() ?? [];
+    const from = addressSettleFrom(shift, easedFraction(frames[0]?.easing, Number(effect?.getComputedTiming().progress) || 0));
     // D172: on the text's own animation, not on the root. A custom property written on the root after layout makes the next reader restyle every element of the window (the app's trace, 40 tabs, a collapse: the
     // Ambient's size watcher paid it, 10 ms in the first moving frame); the animation's keyframes restyle its one picture. The root's property is the way when the animation cannot be found.
-    if (animation?.effect instanceof KeyframeEffect) animation.effect.setKeyframes([{ objectPosition: `calc(0% + ${from}px) center` }, { objectPosition: '0% center' }]);
+    if (effect) effect.setKeyframes(addressSettleKeyframes(frames, from));
     else if (shift) root.style.setProperty('--addr-off', `${from}px`); else root.style.removeProperty('--addr-off');
   };
   // The field places its text from a style change (its glide layout); watching for that change sets the offset in the same task, before the frame that shows the jump is painted. A frame loop is the fallback.
@@ -541,7 +582,9 @@ export function startModeTransition(update: () => void, kind: 'appearance' | 'la
   };
   const transition = start.call(document, run);
   if (kind === 'layout' && transition.ready) {
-    const mine: Promise<void> = Promise.race([transition.ready.then(() => {}, () => {}), new Promise<void>(resolve => window.setTimeout(resolve, 120))]);
+    // Ready comes before the pictures' first frame is drawn. A view change's page starts one frame later, with them: sent at ready it ran about 25 ms ahead of the address bar and brushed over its foot (14.8).
+    const drawn = () => root.dataset.viewSwitch === undefined || typeof requestAnimationFrame !== 'function' ? undefined : new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const mine: Promise<void> = Promise.race([transition.ready.then(drawn, () => {}), new Promise<void>(resolve => window.setTimeout(resolve, 120))]);
     layoutSwitchReady = mine;
     void mine.then(() => { if (layoutSwitchReady === mine) layoutSwitchReady = null; });
   }
@@ -552,7 +595,7 @@ export function startModeTransition(update: () => void, kind: 'appearance' | 'la
   if (kind === 'layout') void transition.ready?.then(() => settleAddressText(root, kind, addressBefore), () => {});
   if (kind === 'layout' && typeof requestAnimationFrame === 'function') void transition.ready?.then(() => requestAnimationFrame(() => { if (root.dataset.modeSwitch === kind) measureLateDrop(before); }), () => {});
   void transition.ready?.then(() => follow?.start(), () => {});
-  transition.finished.finally(() => { follow?.stop(); if (kind === 'layout') clearPageRise(); if (root.dataset.modeSwitch === kind) delete root.dataset.modeSwitch; delete root.dataset.pageFollow; delete root.dataset.miniDock; root.style?.removeProperty?.('--mini-dock-dx'); delete root.dataset.railSlide; delete root.dataset.blockSlide; delete root.dataset.stripGlide; delete root.dataset.barArrive; delete root.dataset.toneFade; clearStripVars(root); delete root.dataset.themeSettle; if(kind==='edge')delete root.dataset.edgeSnapshot; });
+  transition.finished.finally(() => { follow?.stop(); delete root.dataset.viewSwitch; if (kind === 'layout') clearPageRise(); if (root.dataset.modeSwitch === kind) delete root.dataset.modeSwitch; delete root.dataset.pageFollow; delete root.dataset.miniDock; root.style?.removeProperty?.('--mini-dock-dx'); delete root.dataset.railSlide; delete root.dataset.blockSlide; delete root.dataset.stripGlide; delete root.dataset.barArrive; delete root.dataset.toneFade; clearStripVars(root); delete root.dataset.themeSettle; if(kind==='edge')delete root.dataset.edgeSnapshot; });
   const mine: Promise<void> = transition.finished.then(() => {}, () => {}).then(() => { if (playing === mine) playing = null; });
   playing = mine;
   return transition;

@@ -4,7 +4,7 @@
 // easing back as the view leaves Seamless), it sent each frame's rectangle "at once" and main resized the view, so the site laid out again on every frame: 13 to 20 layouts per pane per
 // slide on a heavy page (3 panes: 2.2 CPU-seconds of page work for one sidebar open; one page 0.36). Those layouts now carry the size each page ends at (`views[].hold`); main still
 // places every rectangle exactly as sent, and holds the page's layout at the larger of its start and end size (the held layout a single page's glide already uses), released once the
-// movement stops. One layout per pane per movement.
+// movement stops. One layout per pane per movement. 14.8: a pane that ends NARROWER is held at the width it ends at (D136's rule), not at the larger one.
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {placeLive,endLive,placePageBounds,LIVE_QUIET,RELEASE_QUIET}=require('../desktop/page-motion.cjs');
@@ -30,8 +30,9 @@ for(const n of [1,2,3,4])for(const [name,from,to] of [['the docked sidebar opens
  for(const [i,p] of r.panes.entries()){
   const holds=p.calls.filter(c=>c[0]==='hold'),placed=p.calls.filter(c=>c[0]==='bounds').map(c=>c[1]);
   assert.deepEqual(placed,frames.slice(1).map(f=>f[i]),`${p.name}: the view takes every rectangle, exactly`);
-  const want=['hold',Math.max(frames[0][i].width,end[i].width),Math.max(frames[0][i].height,end[i].height)];
-  assert.deepEqual(holds[0],want,`${p.name}: laid out at the larger of its start and end size`);
+  const narrows=end[i].width<frames[0][i].width-1;
+  const want=['hold',narrows?end[i].width:Math.max(frames[0][i].width,end[i].width),Math.max(frames[0][i].height,end[i].height)];
+  assert.deepEqual(holds[0],want,narrows?`${p.name}: a narrowing is laid out at the width it ends at (14.8: nothing cut on the way, nothing laid out again at the landing)`:`${p.name}: laid out at the larger of its start and end size`);
   // A pane's width can round one pixel past its end on the way (an inner pane of three: 418 -> 419 -> 418): the page is never laid out narrower than its view, so that costs one more layout, never more.
   assert.ok(holds.length<=2&&holds.slice(1).every(h=>h[1]<=want[1]+2&&h[2]<=want[2]+2),`${p.name}: one layout (a second only for a rounding pixel): ${JSON.stringify(holds)}`);
   assert.equal(p.calls.filter(c=>c[0]==='release').length,0,`${p.name}: still held while the frames come`);
@@ -127,4 +128,59 @@ test('a live movement handed over to a glide: the layout stays held through the 
  const rel=releasedAt(),lastBounds=p.calls.map(c=>c[0]).lastIndexOf('bounds');
  assert.ok(rel>lastBounds,'let go after the last rectangle: the page lays out once, at its final size');
  assert.equal(p.calls.filter(c=>c[0]==='hold').length,1,'held once, at the larger size');
+});
+
+// 14.8 (split view, measured 1 Dec 2026): held at the width it had, each pane of a split opening its sidebar was cut on the right by up to 117 pt for half a second, then laid out again in one jump
+// at the landing, 14 ms after the glide's last rectangle. D136's rule for a held narrowing: the end's width from the first rectangle.
+test('a split\'s panes narrowing: no pane is ever laid out wider than the width it ends at, and the landing lays nothing out again',()=>{
+ const narrow=followFrames(closed,opened,2),end=narrow.at(-1),r=rig(narrow[0]);
+ for(const frame of narrow.slice(1)){frame.forEach((rect,i)=>placeLive(r.panes[i].entry,rect,sizeOf(end[i]),r.clock,8));r.advance(1000/60);}
+ r.panes.forEach(p=>endLive(p.entry,r.clock));r.advance(RELEASE_QUIET+5);
+ for(const [i,p] of r.panes.entries()){
+  const holds=p.calls.filter(c=>c[0]==='hold');
+  assert.ok(holds.every(h=>h[1]===end[i].width),`${p.name}: ${JSON.stringify(holds)} (ends ${end[i].width} wide)`);
+  assert.equal(holds.length,1,`${p.name}: one layout for the whole movement`);
+  assert.equal(p.view.bounds.width,end[i].width,'the view lands on the width it is laid out at: letting go changes nothing');
+ }
+});
+test('a movement that begins on a layout still held decides from that layout, and one that turns back is held large enough again',()=>{
+ const r=rig([{x:0,y:0,width:600,height:700}]),p=r.panes[0];
+ placeLive(p.entry,{x:0,y:0,width:590,height:700},{width:500,height:700},r.clock,8);r.advance(16);
+ assert.deepEqual(p.calls.filter(c=>c[0]==='hold').at(-1),['hold',500,700],'narrowing: the end width');
+ placeLive(p.entry,{x:0,y:0,width:570,height:700},{width:600,height:700},r.clock,8);   // the switch turned back before it landed
+ assert.deepEqual(p.calls.filter(c=>c[0]==='hold').at(-1),['hold',600,700],'back to where it began: never narrower than where it goes or what it shows');
+});
+
+// 14.8: the end size the interface tells is measured while the header and the frame's margins are still moving, so it can be a few points short of where the view ends. The view then outgrew its held
+// height a point at a time (Tabs on top -> Seamless, a split: 7 layouts a pane, the rule is 2).
+test('a view that outgrows the height it was told is held taller by a margin: one more layout, not one a step',()=>{
+ const r=rig([{x:0,y:98,width:637,height:676}]),p=r.panes[0];
+ for(let h=677;h<=736;h++){placeLive(p.entry,{x:0,y:98,width:637,height:h},{width:637,height:730},r.clock,8);r.advance(8);}
+ const holds=p.calls.filter(c=>c[0]==='hold');
+ assert.ok(holds.length<=2,`laid out ${holds.length} times: ${JSON.stringify(holds.map(h=>h[2]))}`);
+ assert.ok(holds.every((h,i)=>i===0||h[2]>=holds[i-1][2]) && holds.at(-1)[2]>=736,'never held shorter than the view');
+ endLive(p.entry,r.clock);r.advance(RELEASE_QUIET+5);assert.equal(p.calls.at(-1)[0],'release','and let go at the end');
+});
+test('a view that stays inside the height it was told is held at that height, as before (no margin)',()=>{
+ const r=rig([{x:0,y:0,width:600,height:700}]),p=r.panes[0];
+ placeLive(p.entry,{x:0,y:0,width:600,height:690},{width:600,height:700},r.clock,8);
+ assert.deepEqual(p.calls.find(c=>c[0]==='hold'),['hold',600,700]);
+});
+
+// 14.8: a narrowing's end height is taken at the start with its end width: the page is laid out once (the base laid it out once, at the landing, both at the same time).
+test('a narrowing whose end is a few points lower than where it began is laid out once, width and height together',()=>{
+ const r=rig([{x:0,y:62,width:637,height:712}]),p=r.panes[0];
+ for(let w=630;w>=514;w-=8){placeLive(p.entry,{x:0,y:62,width:w,height:w>560?712:706},{width:514,height:706},r.clock,8);r.advance(8);}
+ const holds=p.calls.filter(c=>c[0]==='hold');
+ assert.deepEqual(holds.map(h=>h.slice(1)),[[514,706]],`${JSON.stringify(holds)}`);
+ endLive(p.entry,r.clock);r.advance(RELEASE_QUIET+5);
+});
+
+// 14.8: a narrowing whose view GROWS taller than the end it was told (Tabs on top -> Sidebar: the panes narrow while the header gives its height up) keeps the margin it was given: one layout more, not one a step.
+test('a narrowing whose view outgrows the told height: the margin holds for the rest of the movement',()=>{
+ const r=rig([{x:0,y:98,width:637,height:676}]),p=r.panes[0];
+ for(let k=0;k<30;k++){placeLive(p.entry,{x:0,y:98-k,width:630-k*4,height:708+Math.min(28,k)},{width:514,height:670},r.clock,8);r.advance(8);}
+ const holds=p.calls.filter(c=>c[0]==='hold');
+ assert.ok(holds.length<=2,`laid out ${holds.length} times: ${JSON.stringify(holds)}`);
+ assert.ok(holds.every(h=>h[1]===514),'at the width it ends at');
 });

@@ -164,7 +164,9 @@ test('the rules outrank the ones they replace (the toolbar\'s crop, plain fade a
   assert.ok(outranks(arrive.selector, plain[0].selector) > 0);
   for (const rule of mine) assert.ok(rule.selector.includes('[data-mode-switch=\'edge\']'), 'only while an edge slide runs');
   // the :only-child rules of the plain edge slide (the sidebar's, and the toolbar's own fade) must lose to the picture rules too
-  const onlyChild = seamless.filter(rule => rule.selector.includes('(acira-toolbar):only-child'));
+  // (not the address row's own rules in Seamless, `data-edge-block`: that mark is set only while the shell is Seamless's hidden one, which has no data-sbmode, so the two never meet;
+  // tests/seamless-address-row.test.cjs)
+  const onlyChild = seamless.filter(rule => rule.selector.includes('(acira-toolbar):only-child') && !rule.selector.includes('[data-edge-block]'));
   assert.ok(onlyChild.length >= 2);
   for (const rule of mine.filter(rule => /::view-transition-(old|new)\(acira-toolbar\)$/.test(rule.selector.split(',')[0].trim()) && rule.body.includes('opacity'))) {
     for (const other of onlyChild) for (const part of other.selector.split(',')) assert.ok(outranks(rule.selector.split(',')[0].trim(), part.trim()) > 0, `${rule.selector} vs ${part}`);

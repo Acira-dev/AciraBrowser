@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { captionWidth, compactLeadFloor, fitMetrics, fitToolbar, type FitItem } from '../src/ui/toolbarFit';
+import { compactEqualOverflowMetrics } from '../src/ui/compactTabs';
 
 // Compact lost its tab strip at 150% in a ~1,280 pt Mac window: the row's left column was sized for the strip folded to its +
 // (34px) and the address field took every pixel above that, so the strip had 106px and showed no tab at all. The left column now
@@ -161,7 +162,7 @@ test('the floor adds the strip\'s room only when the field can spare it, and onl
 
 test('the toolbar fit sets the floor from its own answer, and the strip folds exactly below the minimum it is given', () => {
   const overflow = fs.readFileSync(new URL('../src/ui/toolbarOverflow.ts', import.meta.url), 'utf8');
-  assert.match(overflow, /compactLeadFloor\(leadingWidth - \(result\.dropTabViewer && overviewShown \? overview!\.getBoundingClientRect\(\)\.width \+ navGap : 0\), result\.address, strip\)/);
+  assert.match(overflow, /compactLeadFloor\(leadingWidth - \(result\.dropTabViewer && overviewShown \? overview!\.getBoundingClientRect\(\)\.width \+ navGap : 0\), result\.address, strip, toolbar\.querySelectorAll\('\.acira-compact-tab'\)\.length\)/);
   assert.match(overflow, /node\.classList\.contains\('acira-compact-tabs'\) \? fitMetrics\.stripFolded :/);
   const strip = fs.readFileSync(new URL('../src/components/CompactTabs.tsx', import.meta.url), 'utf8');
   // CompactTabs: available = width - 34 (the + and its margin); under 90 the viewport is 0 wide (condensed).
@@ -169,4 +170,40 @@ test('the toolbar fit sets the floor from its own answer, and the strip folds ex
   assert.match(strip, /setAvailable\(Math\.max\(0,node\.clientWidth-34\)\)/);
   assert.equal(fitMetrics.stripFolded + 90, fitMetrics.strip);
   assert.match(fs.readFileSync(new URL('../src/components/CompactTabs.css', import.meta.url), 'utf8'), /\.acira-compact-tabs\{[^}]*min-width:124px/);
+});
+
+// 14.8: Top + sidebar, Compact showed ONE of six tabs, with the row's free room standing empty beside the address field: the field's width comes from the whole window, so beside a sidebar the strip
+// was held at its one-tab minimum. A strip with two or more tabs now keeps room for two. The field keeps its width and moves over into the free room, as it already gave way for the first tab.
+/** The Top + sidebar row at window width `width` with a docked sidebar of `side` px (Mac: the traffic lights are over the sidebar, 12px each side of the row); `lead` as measured in the app with the strip folded. */
+function sidebarRow(width: number, side: number, tabs: number, lead = 214, actions = 124) {
+  const row = width - side, inner = row - 24, address = inner - lead - actions - 2 * Number(rule![3]) - fitMetrics.slack;
+  const fitLead = Math.ceil(compactLeadFloor(lead, address, true, tabs));
+  const [c1, c2, c3] = columns(rule![2], inner, Number(rule![3]), width, { '--fit-lead': `${fitLead}px`, '--compact-field': rule![1] }, [0, 0, actions]);
+  return { c1, c2, c3, inner, strip: c1 - (lead - fitMetrics.stripFolded) };
+}
+/** What the strip has between its two arrows (CompactTabs: the strip less its + button and the arrows). */
+const between = (strip: number) => strip - 34 - 52;
+
+test('Top + sidebar at 1280: two whole tabs between the arrows, at every sidebar width', () => {
+  const six = Array.from({ length: 6 }, () => ({ pinned: false }));
+  for (const side of [168, 240, 312]) {
+    const now = sidebarRow(1280, side, 6), one = sidebarRow(1280, side, 1);
+    assert.ok(between(one.strip) < 42 * 2, `sidebar ${side}: this is a row that showed one tab (${between(one.strip).toFixed(1)}px)`);
+    assert.ok(between(now.strip) >= 84 - 0.01, `sidebar ${side}: ${between(now.strip).toFixed(1)}px between the arrows`);
+    assert.equal(compactEqualOverflowMetrics(Math.round(between(now.strip)), six).pitch, 42, `sidebar ${side}: two whole steps`);
+    assert.ok(now.c1 + now.c2 + now.c3 + 24 <= now.inner + 0.01, `sidebar ${side}: the columns overflow`);
+    assert.ok(one.c2 - now.c2 <= 24, `sidebar ${side}: the field keeps its width, or all but (${one.c2.toFixed(0)} -> ${now.c2.toFixed(0)})`);
+  }
+});
+
+test('one tab asks for no second place, and a row with no room for it keeps the one-tab strip', () => {
+  assert.equal(compactLeadFloor(214, 400, true, 1), compactLeadFloor(214, 400, true));
+  assert.equal(compactLeadFloor(214, 400, true, 6), 214 + 90 + fitMetrics.stripSecondTab);
+  const short = fitMetrics.addressMin + 90 + fitMetrics.stripSecondTab - 0.5;
+  assert.equal(compactLeadFloor(214, short, true, 6), 214 + 90);
+  assert.equal(compactLeadFloor(214, 600, false, 6), 214);
+});
+
+test('the field\'s width is what it was: only the strip\'s floor moved', () => {
+  assert.equal(rule![1], 'clamp(220px,calc(66vw - 380px),560px)');
 });

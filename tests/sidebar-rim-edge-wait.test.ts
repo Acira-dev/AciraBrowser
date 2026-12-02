@@ -27,7 +27,13 @@ g.removeEventListener = () => {};
 g.matchMedia = () => ({ matches: !motion });
 g.requestAnimationFrame = (fn: () => void) => { queueMicrotask(fn); return 0; };
 g.getComputedStyle = () => ({ backgroundImage: 'none', backgroundSize: 'auto', backgroundPosition: '0 0', backgroundRepeat: 'repeat', backgroundColor: 'rgb(0,0,0)' });
+// 14.8: the stand-in's <head> and createElement are what chromeEdge's written-out sheet for the address row's curve uses (setRowEase); the sheets it makes are kept here to be read
+type Sheet = { dataset: Record<string, string>; textContent: string; removed: boolean; remove(): void };
+const sheets: Sheet[] = [];
+g.CSSStyleRule = class {};   // edgeVars (the other user of createElement) looks for the rule its <style> made; this stand-in's elements have none, as before they had no createElement
 g.document = {
+  head: { append: (_element: Sheet) => {} },
+  createElement: (_tag: string): Sheet => { const element: Sheet = { dataset: {}, textContent: '', removed: false, remove() { element.removed = true; } }; sheets.push(element); return element; },
   documentElement: root, visibilityState: 'visible',
   querySelector: (selector: string) => selector === '.app' ? app : selector === '.page-area' ? { getBoundingClientRect: () => areaRect } : null,
   querySelectorAll: (selector: string) => selector.includes('.sidebar-page-rim .rim-edge') ? [pathStub('.sidebar-page-rim-top .rim-edge'), pathStub('.sidebar-page-rim-low .rim-edge')] : [],
@@ -70,6 +76,12 @@ test('the stroke waits while the sidebar slides in and is released when the slid
   assert.equal(root.dataset.edgeRim, 'wait', 'set before the new picture is taken, while the slide plays');
   assert.deepEqual(atUpdate, ['wait'], 'already set when the update that the new picture shows has run');
   assert.equal(root.dataset.modeSwitch, 'edge', 'and the stylesheet\'s hold applies only with the edge transition standing');
+  // 14.8: the slide wrote the address row's pixel-step curve out in a sheet of its own (not left to be read through the variable by every piece), the same curve the variable holds
+  const curve = (require('../src/ui/edgeVars.ts') as typeof import('../src/ui/edgeVars')).edgeVar('--edge-ease-px'), row = sheets.filter(sheet => 'edgeRowEase' in sheet.dataset && !sheet.removed).at(-1);
+  assert.ok(curve.startsWith('linear('), 'a curve of whole pixels was made for this slide');
+  assert.ok(row, 'the row\'s sheet was written');
+  assert.ok(row!.textContent.includes(`animation-timing-function:${curve}`), 'with the very curve the variable holds');
+  for (const piece of ['::view-transition-new(acira-toolbar):only-child', '::view-transition-old(acira-toolbar):only-child', "[data-edge-content='still']::view-transition-image-pair(acira-toolbar)"]) assert.ok(row!.textContent.includes(piece), piece);
   finish(); await paint(); await paint();
   assert.equal(root.dataset.edgeRim, undefined, 'released at the end of the slide, so the stroke fades in');
   await say(false);

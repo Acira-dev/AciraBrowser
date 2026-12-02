@@ -4,7 +4,8 @@ import type { CatalogArtwork } from './newTabPreferences';
 import { catalogFromRemote } from './useKeptPictures';
 
 /** One request per visible selection. The caller retains its decoded picture while this request loads or fails. */
-export function useRemoteArtwork(collection: string, seed: string, enabled: boolean, excludeId?: string) {
+/** `ahead`: this tab was opened just now and every new tab has a new picture, so the next one's is made ready after this one (desktop/artwork-remote.cjs). */
+export function useRemoteArtwork(collection: string, seed: string, enabled: boolean, excludeId?: string, ahead = false) {
   const active = enabled && collection !== 'built-in';
   const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify([collection, seed, active, excludeId, attempt]);
@@ -13,7 +14,7 @@ export function useRemoteArtwork(collection: string, seed: string, enabled: bool
   useEffect(() => {
     if (!active) return;
     let alive = true;
-    runtime.service({ type: 'artwork.remote', collection, seed, ...(excludeId ? { excludeId } : {}) }).then(result => {
+    runtime.service({ type: 'artwork.remote', collection, seed, ...(excludeId ? { excludeId } : {}), ...(ahead ? { ahead: true } : {}) }).then(result => {
       if (!alive) return;
       const picture = result.remoteArtwork;
       setAnswer({ key, failed: !picture, picture: picture ? catalogFromRemote(picture) : null });

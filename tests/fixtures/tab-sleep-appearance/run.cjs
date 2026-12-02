@@ -6,13 +6,15 @@
 // Prints one line: RESULT <json>. Run by tests/tab-sleep-appearance.test.cjs (also: electron tests/fixtures/tab-sleep-appearance/run.cjs).
 // SLEEPAPP_OLD=1 asks the 13.4 question instead (any attached debugger = inspecting) and stops after the first sleep sweeps: the negative control that shows the fixture sees the bug.
 // SLEEPAPP_MODE = always-dark (default) | dark | light | system, SLEEPAPP_ACIRA = Acira's own appearance light (default) | dark, SLEEPAPP_CYCLES = wake/sleep rounds (default 10), SLEEPAPP_PORT.
-const {app, BrowserWindow, nativeTheme} = require('electron'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
+const {app, BrowserWindow, ipcMain, nativeTheme} = require('electron'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
 app.commandLine.appendSwitch('use-mock-keychain'); app.commandLine.appendSwitch('mute-audio');
 app.on('window-all-closed', () => {}); // a window closed on purpose (a tab put to sleep, a page done with) must not end the run: Electron quits when the last window goes unless this is heard
 const OLD = process.env.SLEEPAPP_OLD === '1';
 const mode = ['always-dark', 'dark', 'light', 'system'].includes(process.env.SLEEPAPP_MODE) ? process.env.SLEEPAPP_MODE : 'always-dark';
 nativeTheme.themeSource = process.env.SLEEPAPP_ACIRA === 'dark' ? 'dark' : 'light';
 const root = path.resolve(__dirname, '..', '..', '..');
+// the page preload waits for this answer before a page with no background of its own is drawn: main.cjs gives it, and a test app that loads the preload must too (no view here wears the dark cover)
+ipcMain.on('acira:page-covered', require(path.join(root, 'desktop', 'private-veil.cjs')).answerCovered);
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-tab-sleep-appearance-')); app.setPath('userData', data); app.setName('Acira tab sleep appearance qualification');
 const pageDebugger = require(path.join(root, 'desktop', 'page-debugger.cjs'));
 const {createSiteAppearance} = require(path.join(root, 'desktop', 'site-appearance.cjs'));

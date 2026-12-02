@@ -291,6 +291,20 @@
 :root[data-sidebar-overlay=native] .app.style-acira .st-glow[data-band=top] { mask:var(--sf-mask) 0 0 / 100vw 100vh no-repeat; }
 :root[data-sidebar-overlay=native][data-sidebar-side=right] .app.style-acira .st-glow[data-band=top] { mask:var(--sf-mask-flat) 0 0 / 100vw 100vh no-repeat; }
 
+/* 14.8 (a Linux tester: the light along the top "pops in without any animation"). Where there is NO window material (Linux; data-material=none) the browser root and its shell paint the frame's flat finish OVER this band at
+   rest, and a floating sidebar clears them: the band showed at full strength from the first frame of the clearing, before anything moved, and went in the first frame of the way back (real Linux: the strip above the page
+   had two colours and nothing between them). With a material they are clear in every state, the light stands there all along, and nothing here applies. So here the band comes and goes ON THE FLOAT'S OWN CLOCK (--edge-ms,
+   --edge-ease, the slide's own): dark while the old picture is taken, in as the sidebar arrives, out as it leaves (the shell's cover waits for that), and the strip is plain again at both ends, as it was. The new picture of
+   a switch is live, so this plays in it. A filter: the engine's own strengths and fades (ui/siteGlowEngine.ts) are untouched. The sidebar's rules hang on the switch's own attributes ONLY: while it prepares the new picture the controller takes data-sidebar-overlay off, reads a style and puts it back (chromeEdge.ts refreshEdgeFloat), and a rule that named it had its animation cancelled and started again from dark, 75 ms behind the sidebar. In Seamless, where nothing is tinted, the band stays dark while anything floats (it flashed
+   along the window's top edge before the bar arrived, and again before it left). With Reduce motion there is no switch: the light comes and goes with the sidebar, at once. */
+@keyframes edge-top-light-in { from { filter:opacity(0); } to { filter:opacity(1); } }
+@keyframes edge-top-light-out { from { filter:opacity(1); } to { filter:opacity(0); } }
+:root:root[data-sidebar-overlay=native][data-m-seamless]:not([data-material=acrylic],[data-material=vibrancy]) .app.style-acira .st-glow[data-band=top],
+:root:root:root[data-mode-switch=edge][data-edge-side=in]:not([data-edge-snapshot],[data-edge-float],[data-material=acrylic],[data-material=vibrancy]) .app.style-acira .st-glow[data-band=top] { filter:opacity(0); }
+:root:root:root[data-mode-switch=edge][data-edge-side=in][data-edge-snapshot]:not([data-m-seamless],[data-edge-float],[data-material=acrylic],[data-material=vibrancy]) .app.style-acira .st-glow[data-band=top] { animation:edge-top-light-in var(--edge-ms) var(--edge-ease) both; }
+:root:root:root[data-mode-switch=edge][data-edge-side=out][data-edge-snapshot]:not([data-m-seamless],[data-edge-float],[data-material=acrylic],[data-material=vibrancy]) .app.style-acira .st-glow[data-band=top] { animation:edge-top-light-out var(--edge-ms) var(--edge-ease) both; }
+:root:root:root[data-mode-switch=edge][data-edge-side=out]:not([data-m-seamless],[data-edge-float],[data-material=acrylic],[data-material=vibrancy]) .app.style-acira > .browser-root > .browser-shell.acira-shell { background-color:transparent; }
+
 /* Beta 14.1 (live float, found with the Linux stand-in: interface alpha 255 over the page's whole hole in every frame of the hide and of the top bar's float): where there is no window material (Linux; `data-material=none`)
    the browser root paints the frame's flat finish (frost-preview.css, `.browser-root { background: var(--ed-chrome) }`; with a material it is transparent). It lies under the native page at rest, and over the live page's hole while the
    interface is raised: a dark page area for as long as the float lasts, which a sidebar in the DOM (sidebar.css, the expanded rail makes it transparent) hid for the open but not for the hide or for the top bar alone. In the live float the frame is the

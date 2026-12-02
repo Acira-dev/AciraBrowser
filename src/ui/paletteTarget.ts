@@ -8,6 +8,8 @@ import type { PaletteItem } from './paletteResults';
 export type PaletteOpen = 'switch' | 'run' | 'here' | 'new';
 /** How the modifier reads in text: the address bar's Alt+Enter, Option+Enter on a Mac (the key names stay as printed on the keys, in every language). */
 export const paletteModifierKey = (mac: boolean) => (mac ? '⌥↵' : 'Alt+Enter');
+/** The keys held with a click on a link to open it in a new tab in front, whatever "Open new tabs in front" says (Settings › Tabs): Ctrl+Shift, ⌘⇧ on a Mac. The words around it are the catalog's. */
+export const newTabInFrontKeys = (mac: boolean) => (mac ? '⌘⇧' : 'Ctrl+Shift');
 export function paletteOpen(kind: PaletteItem['kind'], newTabByDefault: boolean, modifier: boolean): PaletteOpen {
   if (kind === 'tab') return 'switch';
   if (kind === 'command' || kind === 'setting') return 'run';

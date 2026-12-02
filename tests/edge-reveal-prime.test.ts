@@ -360,9 +360,9 @@ test('a slide that never finishes does not keep the lights away for ever (1.8 s)
   finish?.(); await paint(); top(false); await paint(); await wait(40); finish?.(); await wait(80);
 });
 
-test('the layout carries it: captionHidden stays on while the top bar lands, on macOS (and Linux) windowed Seamless only, and the hook is read by App', () => {
+test('the layout carries it: captionHidden stays on while the top bar lands, on macOS windowed Seamless only, and the hook is read by App', () => {
   const fs = require('node:fs') as typeof import('node:fs'), app = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /const lightsLate = useTopLanding\(\) && topSeam && !topBarHidden && !windowFullscreen && captionHost\(document\.documentElement\.dataset\.platform \|\| 'darwin'\) !== 'overlay';/, 'the Mac\'s lights and (14.7) Linux\'s own buttons wait for the bar to land; Windows\' overlay does not');
+  assert.match(app, /const lightsLate = useTopLanding\(\) && topSeam && !topBarHidden && !windowFullscreen && captionHost\(document\.documentElement\.dataset\.platform \|\| 'darwin'\) === 'lights';/, 'only the Mac\'s lights wait for the bar to land; Linux\'s own buttons ride it (14.8, tests/linux-top-reveal.test.ts); Windows\' overlay does not wait either');
   assert.match(app, /\.\.\.\(topBarHidden && !captionNotch \? \{ captionHidden: true, captionFloat: true \} : \{\}\), \.\.\.\(\(lightsLate \|\| addrLightsGone\) && !captionNotch \? \{ captionHidden: true \} : \{\}\)/, 'the same flag, without the float, while the bar lands');
   assert.match(app, /windowFullscreen,captionNotch,lightsLate,addrLightsGone,/, 'the layout is sent again when the lights are let in');
 });

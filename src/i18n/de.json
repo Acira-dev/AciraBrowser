@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Vollbild-Videos füllen das Fenster",
   "fullscreenfill.detail": "Die Vollbild-Schaltfläche einer Website füllt den Seitenbereich von Acira und behält das Layout bei, statt den ganzen Bildschirm einzunehmen. Halten Sie Alt gedrückt, während Sie die Schaltfläche anklicken, um die andere Variante zu erhalten.",
   "tabsinfront.title": "Neue Tabs im Vordergrund öffnen",
-  "tabsinfront.detail": "Ein Link, der in einem neuen Tab geöffnet wird, wechselt dorthin, statt sich hinter diesem Tab zu öffnen.",
+  "tabsinfront.detail": "Ein Link, der in einem neuen Tab geöffnet wird, wechselt dorthin, statt sich hinter diesem Tab zu öffnen. {key}+Klick auf einen Link öffnet ihn immer im Vordergrund.",
   "commandsearchnewtab.title": "Befehlssuche öffnet Ergebnisse in einem neuen Tab",
   "commandsearchnewtab.detail": "Enter öffnet die gewählte Seite, den Verlaufseintrag oder die Suche in einem neuen Tab, {key} im aktuellen Tab. Offene Tabs werden weiterhin gewechselt, Befehle weiterhin ausgeführt. Aus: Enter öffnet im aktuellen Tab, {key} in einem neuen.",
   "touchpadswipe.title": "Mit zwei Fingern zwischen Seiten wischen",

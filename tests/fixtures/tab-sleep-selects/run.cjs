@@ -5,10 +5,12 @@
 // inspectLive() (the function main.cjs protectedReason calls) says whether the tab may sleep. Prints one line: RESULT <json>. Run by tests/tab-sleep-selects.test.cjs
 // (also: electron tests/fixtures/tab-sleep-selects/run.cjs). SELECTS_PORT = the local port (default: any free one).
 // Typing into a closed drop-down by letter is used instead of the arrow keys: on macOS an arrow key opens the system menu, which waits for a person.
-const {app, BrowserWindow} = require('electron'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
+const {app, BrowserWindow, ipcMain} = require('electron'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), http = require('node:http');
 app.commandLine.appendSwitch('use-mock-keychain'); app.commandLine.appendSwitch('mute-audio'); // never the real Keychain, never a sound
 app.on('window-all-closed', () => {}); // a window closed on purpose (a tab put to sleep, a page done with) must not end the run: Electron quits when the last window goes unless this is heard
 const root = path.resolve(__dirname, '..', '..', '..');
+// the page preload waits for this answer before a page with no background of its own is drawn: main.cjs gives it, and a test app that loads the preload must too (no view here wears the dark cover)
+ipcMain.on('acira:page-covered', require(path.join(root, 'desktop', 'private-veil.cjs')).answerCovered);
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-tab-sleep-selects-')); app.setPath('userData', data); app.setName('Acira tab sleep selects qualification');
 const {inspectLive, sleepProbe, SELECT_WORLD, SELECT_RECORD} = require(path.join(root, 'desktop', 'tab-sleep.cjs'));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), stage = text => process.stderr.write('stage ' + text + '\n'); // progress on stderr: where a crash happened

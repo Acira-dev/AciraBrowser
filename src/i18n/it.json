@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "I video a schermo intero riempiono la finestra",
   "fullscreenfill.detail": "Il pulsante schermo intero di un sito riempie l’area pagina di Acira e mantiene il layout, invece di occupare tutto lo schermo. Tieni premuto Alt mentre lo premi per ottenere l’altra modalità.",
   "tabsinfront.title": "Apri le nuove schede in primo piano",
-  "tabsinfront.detail": "Un link che si apre in una nuova scheda passa a quella scheda, invece di aprirsi dietro questa.",
+  "tabsinfront.detail": "Un link che si apre in una nuova scheda passa a quella scheda, invece di aprirsi dietro questa. {key}+clic su un link lo apre sempre in primo piano.",
   "commandsearchnewtab.title": "La ricerca comandi apre i risultati in una nuova scheda",
   "commandsearchnewtab.detail": "Invio apre la pagina, la voce della cronologia o la ricerca scelta in una nuova scheda, e {key} la apre nella scheda corrente. Le schede aperte continuano a essere mostrate e i comandi a essere eseguiti. Disattivato: Invio apre in questa scheda e {key} in una nuova.",
   "touchpadswipe.title": "Scorri tra le pagine con due dita",

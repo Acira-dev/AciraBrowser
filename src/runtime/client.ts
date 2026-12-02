@@ -1,3 +1,4 @@
+import { noteStartTabs } from '../ui/startTabs';
 import {overlayHolds,settingsKeyOf} from '../ui/overlayHold';
 import { useEffect,useRef,useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -78,12 +79,12 @@ const ownTitle=(tab:{url:string;title:string})=>tab.url.startsWith('acira://')?t
 const localizeTitles=(next:BrowserSnapshot):BrowserSnapshot=>{if(!next||!Array.isArray(next.tabs)||currentLocale()==='en')return next;let changed=false;const tabs=next.tabs.map(tab=>{const title=ownTitle(tab);if(title===tab.title)return tab;changed=true;return {...tab,title};});return changed?{...next,tabs}:next;};
 const complete=(next:BrowserSnapshot):BrowserSnapshot=>{const patched=next as BrowserSnapshot&{__omitHistory?:boolean};if(patched&&patched.__omitHistory){delete patched.__omitHistory;if(knownHistory)patched.browsingHistory=knownHistory;}else if(next&&Array.isArray(next.browsingHistory))knownHistory=next.browsingHistory;return localizeTitles(next);};
 export function useBrowser(){
- const [snapshot,setState]=useState(()=>localizeTitles(native?.initialSnapshot||state));
+ const [snapshot,setState]=useState(()=>{noteStartTabs(native?.initialSnapshot?.tabs);return localizeTitles(native?.initialSnapshot||state);});
  // Optimistic actions: the interface applies the same reducer at once (the first frame already shows the new tab or the chosen one) and main's
  // authoritative snapshot, which carries a higher revision, replaces it. Snapshots older than the pending actions are ignored; if main never
  // answers (it refused the action) the interface re-reads the state after a moment.
  const latest=useRef(snapshot),optimistic=useRef<{base:number;count:number;timer:ReturnType<typeof setTimeout>}|null>(null);latest.current=snapshot;
- useEffect(()=>{let shown:BrowserSnapshot|null=null;const apply=(next:BrowserSnapshot)=>{if(!next)return;const wait=optimistic.current;if(wait){if(next.revision<wait.base+wait.count)return;clearTimeout(wait.timer);optimistic.current=null;}if(!shown||next.revision>=shown.revision||wait)shown=next;setState(previous=>next.revision>=previous.revision||wait?next:previous);};
+ useEffect(()=>{let shown:BrowserSnapshot|null=null;const apply=(next:BrowserSnapshot)=>{if(!next)return;noteStartTabs(next.tabs);const wait=optimistic.current;if(wait){if(next.revision<wait.base+wait.count)return;clearTimeout(wait.timer);optimistic.current=null;}if(!shown||next.revision>=shown.revision||wait)shown=next;setState(previous=>next.revision>=previous.revision||wait?next:previous);};
   // Main broadcasts a full snapshot per change, often several per frame while pages load: render the newest once per
   // frame, before that frame paints. The overlay layer has no frames while hidden, so it applies each one at once.
   const batch=!location.search.includes('view=overlay');let pending:BrowserSnapshot|null=null,frame=0,timer:ReturnType<typeof setTimeout>|undefined;

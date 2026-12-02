@@ -396,8 +396,11 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
  * pane per slide on a heavy site (reported 10 Nov 2026, Windows: "split view with 3 tabs, everything is laggy"; three panes cost 2.2 CPU-seconds of page work for one
  * sidebar open, one page 0.36). The interface now also sends the size the page is going to (`hold`): the view still takes every rectangle exactly as sent, on the interface's
  * own clock, and the page lays out once at the larger of the size it had when the movement began and the size it ends at (the held layout of a glide, holdLayout above).
- * Let go RELEASE_QUIET ms after the first layout that no longer carries the hold, or LIVE_QUIET ms after the last rectangle that did (the movement stopped without a word). */
-const LIVE_QUIET = 250;
+ * Let go RELEASE_QUIET ms after the first layout that no longer carries the hold, or LIVE_QUIET ms after the last rectangle that did (the movement stopped without a word).
+ * 14.8: a movement that ends NARROWER holds the end's width from its first rectangle, D136's rule for a held narrowing (placePageBounds, `heldFromStart`): held at the width it had, each pane of a split
+ * was cut on its right through the whole slide (up to 117 pt for half a second as the sidebar opened) and laid out again, in one jump, when it landed. Now the page takes its final layout at the start and
+ * stands short of its moving edge by a strip of its own colour that closes as the view narrows. The same one layout; a rounding pixel is not a narrowing. A movement that does not narrow keeps the larger height (D96, D123). */
+const LIVE_QUIET = 250, HEADROOM = 64;
 const validSize = size => !!size && Number.isFinite(size.width) && Number.isFinite(size.height) && size.width > 0 && size.height > 0;
 function placeLive(entry, target, hold, clock, radius) {
   if (entry.boundsTimer) { cancelStep(clock, entry.boundsTimer); entry.boundsTimer = null; }
@@ -407,7 +410,14 @@ function placeLive(entry, target, hold, clock, radius) {
   if (validSize(hold) && canHoldLayout(entry)) {
     // The size in force when the movement began (a held layout still standing from a glide that just landed counts), the size it goes to, and this frame's: never smaller than the view.
     const now = entry.view.getBounds(), lay = entry.layoutHold || {width: now.width, height: now.height};
-    holdLayout(entry, {width: Math.max(lay.width, Math.round(hold.width), target.width), height: Math.max(lay.height, Math.round(hold.height), target.height)});
+    const began = !entry.liveHold;
+    if (began) { entry.liveFromWidth = lay.width; entry.liveFromHeight = lay.height; }   // the size this movement began at, kept for the whole of it
+    const end = Math.round(hold.width), narrowing = end < entry.liveFromWidth - 1;
+    // A view that outgrows the height it was told it ends at (the interface measures that while frame margins and the header are still on their way) is held HEADROOM taller than it is: the site lays out once
+    // more, not at every step the view grows by (Tabs on top -> Sidebar, a split: 19 layouts a pane where 2 are the rule). The view clips the extra; letting go at the end lays it out at its final height.
+    // A narrowing takes its end height at the start too, so width and height are laid out together, once, as the landing used to do (a held height 6 pt taller than the end made it two layouts).
+    const told = narrowing && began ? Math.round(hold.height) : Math.max(lay.height, Math.round(hold.height));
+    holdLayout(entry, {width: narrowing ? end : Math.max(lay.width, end, target.width), height: target.height > Math.max(told, entry.liveFromHeight) ? target.height + HEADROOM : told});
     entry.liveHold = true;
     entry.releaseTimer = clock.later(() => { entry.releaseTimer = null; entry.liveHold = false; releaseLayout(entry, clock); }, LIVE_QUIET);
   } else { entry.liveHold = false; releaseLayout(entry, clock); }

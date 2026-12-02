@@ -409,11 +409,14 @@ export interface RowMorphPlan {
 /** Is this the row morph's: the sidebar stands (its column does not change) and the field ends above the page or beside it. The buttons may keep their row (Sidebar <-> Sidebar + address) or change it with the
  * bar (a tab strip arriving above the toolbar or leaving). (Turned round half way the field may be
  * anywhere: where it changes sides of the page's corner it goes under the page, where it is already on the side it ends on it simply goes back.) */
-export function rowMorphApplies(movers: Mover[], first: LayoutNumbers, last: LayoutNumbers, page0: PageBox, page1: PageBox, dir: 1 | -1, columnOpens = false): boolean {
+export function rowMorphApplies(movers: Mover[], first: LayoutNumbers, last: LayoutNumbers, page0: PageBox, page1: PageBox, dir: 1 | -1, columnOpens = false, blockArrives = false): boolean {
   const field = movers.find(m => m.resizes);
   // (Beta 14.0: with Along the top on one side the column opens from nothing or closes to nothing, on the morph's clock: the page's side edge moves with it, and the plan works from the page's box of every moment.)
   const opens = columnOpens && Math.min(first.col, last.col) < 1 && Math.max(first.col, last.col) >= 1;
-  if (!field || (!opens && (Math.abs(first.col - last.col) >= 1 || last.col < 1))) return false;
+  // (14.8: the address block arriving with a sidebar that stood closed, or as Mini's rail. The older plan took the field straight through the buttons and the window buttons, its text over them for 100 ms
+  // (real frames, 1 Dec); it goes its way under the page here, as it does with the sidebar standing. The column opens on the morph's clock, as it did: nothing is longer.)
+  const grows = blockArrives && last.col - first.col >= 1;
+  if (!field || (!opens && !grows && (Math.abs(first.col - last.col) >= 1 || last.col < 1))) return false;
   const to = regionOf(field.last, page1, dir), from = regionOf(field.first, page0, dir);
   return (to === 'band' || to === 'column') && from !== 'corner';
 }

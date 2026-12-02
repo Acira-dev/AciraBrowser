@@ -34,12 +34,17 @@ const PIECES = [
   { id: 'toggle', sel: `${SELECTOR.toolbar} .sidebar-toggle-control`, resizes: false },
   { id: 'address', sel: `${SELECTOR.toolbar} > .address-bar`, resizes: true },
 ] as const;
+/** What stands in the sidebar, block by block. The Favorites at the top have a wrapper with no box of its own (sidebar.css: a filled `.sb-caption` is `display: contents`), so the wrapper never had a place
+ * and was no block: the list below travelled while the Favorites jumped to their new place on the first frame, onto the field still standing there (real frames, 1 Dec, with 12 Favorites: 36 pt, for 116 ms).
+ * What it holds stands for it. */
+export const railBlocks = (rail: Pick<Element, 'children'>): HTMLElement[] => ([...rail.children] as HTMLElement[]).flatMap(child => (child.matches('.sb-caption[data-filled]') ? [...child.children] as HTMLElement[] : [child]));
 const railKind = (child: Element) => `rail:${[...child.classList].find(name => name.startsWith('sb-')) ?? child.tagName.toLowerCase()}`;
 
-interface Seen { id: string; el: HTMLElement; box: Box; resizes: boolean; attached: boolean; ink?: Ink; block?: boolean }
+interface Seen { id: string; el: HTMLElement; box: Box; resizes: boolean; attached: boolean; ink?: Ink; block?: boolean; /** a block's own top padding: its box is measured without it, so what it holds keeps its place when the padding differs between the layouts (the Favorites: 8 px, 0 under the address block) */ pad?: number; /** it stands for a wrapper with no box (`railBlocks`): it travels; how it arrives with a sidebar that comes, and leaves with one that goes, is as it was */ inner?: boolean }
 interface Ghosts { app: HTMLElement; root: HTMLElement | null; rail: HTMLElement | null; /** what stands in the old sidebar's copy (not its light), where only that leaves at once */ railRows?: HTMLElement[]; /** the copy's top in the window, where the arriving bar comes down over its head (D108) */ railTop?: number; /** the sidebar's edge light carried over the card's strip beside it (D108) */ railFill?: { el: HTMLElement; top: number }; block: boolean; opacity: number; /** by control of the live header, its copy in the old chrome */ copies: Map<HTMLElement, HTMLElement> }
 interface Touched { el: HTMLElement; translate: string; opacity: string; scale: string; clipPath: string; props: string[]; attrs: string[] }
 interface Live {
+  /** the blocks whose box is measured without their top padding (`Seen.pad`) */ pads: Map<string, number>;
   startedAt: number; sch: Schedule; first: LayoutNumbers; last: LayoutNumbers; movers: Mover[]; moverEls: Map<string, HTMLElement>;
   arrivals: { rail: HTMLElement[]; pill: HTMLElement[]; button: HTMLElement[]; chrome: HTMLElement[]; carry: { rail: number; chrome: number } };
   ghosts: Ghosts | null; railLive: boolean; railWidth: number; addrLeft: number | null; hadBlock: boolean; hasBlock: boolean; touched: Map<HTMLElement, Touched>; frame: number; timer: ReturnType<typeof setTimeout> | undefined;
@@ -158,11 +163,13 @@ function seePieces(column: number): Map<string, Seen> {
   }
   // What the sidebar holds moves as blocks (its own top inset changes when the address block arrives), so only its blocks need a place of their own.
   const rail = q(SELECTOR.rail);
-  if (rail?.classList.contains('is-expanded')) for (const child of [...rail.children] as HTMLElement[]) {
+  if (rail?.classList.contains('is-expanded')) for (const child of railBlocks(rail)) {
     if (child.classList.contains('sb-resize') || !child.getClientRects().length) continue;
     const id = railKind(child), box = rectOf(child);
     // A block is something that stands in the sidebar's flow (the caption, the sections, the footer). The glow and Ambient layers fill the whole sidebar and never move: they are not in anything's way.
-    if (box.width && box.height && !out.has(id)) out.set(id, { id, el: child, box, resizes: false, attached: false, block: !/^(absolute|fixed)$/.test(getComputedStyle(child).position) });
+    if (!box.width || !box.height || out.has(id)) continue;
+    const cs = getComputedStyle(child), inner = child.parentElement !== rail, pad = inner ? Number.parseFloat(cs.paddingTop) || 0 : 0;
+    out.set(id, { id, el: child, box: { ...box, y: box.y + pad, height: Math.max(0, box.height - pad) }, resizes: false, attached: false, block: !/^(absolute|fixed)$/.test(cs.position), pad, inner });
   }
   return out;
 }
@@ -190,7 +197,7 @@ function copyPictures(from: HTMLElement, to: HTMLElement): void {
   const b = to.querySelectorAll<HTMLCanvasElement>(SEL); if (a.length !== b.length) return;
   a.forEach((c, i) => { const d = b[i]; if (!c.width || !c.height) return; d.width = c.width; d.height = c.height; d.getContext('2d')?.drawImage(c, 0, 0); });
 }
-function ghostsOfNow(controls: Iterable<HTMLElement> = [], freeze = false): Ghosts | null {
+function ghostsOfNow(controls: Iterable<HTMLElement> = [], freeze = false, freezeRail = freeze): Ghosts | null {
   const app = q(SELECTOR.app), root = q(SELECTOR.root), shell = q(SELECTOR.shell), rail = q(SELECTOR.rail);
   if (!app?.parentElement || !root || !shell) return null;
   const host = app.cloneNode(false) as HTMLElement;
@@ -201,7 +208,7 @@ function ghostsOfNow(controls: Iterable<HTMLElement> = [], freeze = false): Ghos
   if (rail?.classList.contains('is-expanded') && railBox.width > 1) {
     railCopy = rail.cloneNode(true) as HTMLElement; copyPictures(rail, railCopy);
     Object.assign(railCopy.style, { position: 'absolute', left: `${railBox.x}px`, top: `${railBox.y}px`, width: `${railBox.width}px`, height: `${railBox.height}px`, margin: '0', translate: '0 0', opacity: '1' });
-    if (freeze) freezeLayout(rail, railCopy);
+    if (freezeRail) freezeLayout(rail, railCopy);
     host.appendChild(railCopy);
   }
   const hadBlock = root.classList.contains('addr-side');
@@ -275,7 +282,11 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   const to = target; target = null;
   // D102: the tabs travel between the strip along the top and the sidebar's list (ui/tabTravel.ts): where each tab's icon stands now, read before the old chrome is copied and the layout switched.
   const travelFirst = tabTravelFirst();
-  const firstLayout = readLayout(), firstSeen = seePieces(firstLayout.col), firstPage = pageBoxNow(firstLayout.radius), firstControls = controlsOfNow(), firstToggle = toggleInkNow(), firstStrip = !!q(STRIP)?.getClientRects().length, ghosts = ghostsOfNow(firstControls.keys(), !!to?.top), hadBlock = !!q(SELECTOR.root)?.classList.contains('addr-side');
+  const firstLayout = readLayout();
+  // The block on its way to a sidebar that stands closed, or as Mini's rail: the old bar's copy keeps the layout it has (14.8). Its row loses the room it leaves for the window buttons once the sidebar stands, and
+  // the leaving Home, tab overview and sidebar button slid 80 pt left for their fade, onto Back, Reload and the window buttons (real frames, 1 Dec).
+  const closedToBlock = !live && direction === 'in' && !!to?.block && !to.top && !q(SELECTOR.root)?.classList.contains('addr-side') && (firstLayout.col < 1 || !!q(SELECTOR.rail)?.classList.contains('is-mini'));
+  const firstSeen = seePieces(firstLayout.col), firstPage = pageBoxNow(firstLayout.radius), firstControls = controlsOfNow(), firstToggle = toggleInkNow(), firstStrip = !!q(STRIP)?.getClientRects().length, ghosts = ghostsOfNow(firstControls.keys(), !!to?.top || closedToBlock, !!to?.top), hadBlock = !!q(SELECTOR.root)?.classList.contains('addr-side');
   const shown = (el: HTMLElement | undefined) => (el ? Math.min(1, Number.parseFloat(el.style.opacity || '1') / (live?.own.get(el) ?? 1)) : null);
   const carried = live ? { rail: live.ghosts?.rail ? live.ghosts.opacity : shown(live.arrivals.rail[0]) ?? 0, chrome: live.ghosts?.root && !live.ghosts.block ? live.ghosts.opacity : shown(live.arrivals.chrome[0]) ?? 0 } : null;
   teardown();
@@ -310,17 +321,18 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   try { dispatchEvent(new Event(REFIT_EVENT)); } catch { /* no window */ }
   // --- last: the layout React drew
   const lastLayout = readLayout(), lastSeen = seePieces(lastLayout.col), lastControls = controlsOfNow(), hasBlock = !!q(SELECTOR.root)?.classList.contains('addr-side');
-  const movers: Mover[] = [], moverEls = new Map<string, HTMLElement>(), arrivals: Live['arrivals'] = { rail: [], pill: [], button: [], chrome: [], carry: { rail: carried?.rail ?? 0, chrome: carried?.chrome ?? 0 } };
+  const movers: Mover[] = [], moverEls = new Map<string, HTMLElement>(), pads = new Map<string, number>(), arrivals: Live['arrivals'] = { rail: [], pill: [], button: [], chrome: [], carry: { rail: carried?.rail ?? 0, chrome: carried?.chrome ?? 0 } };
   for (const [id, now] of lastSeen) {
     const was = firstSeen.get(id);
-    // (reported 20 Nov, on D108's way in, a sidebar that came from nothing bringing its light with its column: 'for this the before is better, keep it'. Its two kinds of light arrive
+    if (!was && now.inner) continue;
+    // (Reported 20 Nov, on D108's way in, a sidebar that came from nothing bringing its light with its column: the earlier look was better. Its two kinds of light arrive
     // with what stands in it again, after the travellers, as on the release tip before D108.)
     if (!was) { if (id.startsWith('rail:')) arrivals.rail.push(now.el); else if (hasBlock) arrivals.button.push(now.el); else arrivals.chrome.push(now.el); continue; }
     // Only the wide address field rides the sidebar's edge (it must be out of the band before the page's top edge rises into it); the buttons simply travel.
     // A button is drawn at the size it ends with from the first frame: it travels by its middle, so its glyph starts exactly where it was (the Narrow sidebar's buttons are 20 px wide, the bar's 28).
     const ink = now.ink, from = ink ? { x: was.box.x + (was.box.width - now.box.width) / 2, y: was.box.y + (was.box.height - now.box.height) / 2, width: now.box.width, height: now.box.height } : was.box;
     movers.push({ id, first: from, last: now.box, attach0: was.attached && now.resizes, attach1: now.attached && now.resizes, bow: 0, resizes: now.resizes, xDelay: 0, yDelay: 0, ink, block: now.block });
-    moverEls.set(id, now.el);
+    moverEls.set(id, now.el); if (now.pad) pads.set(id, now.pad);
   }
   const rail = q(SELECTOR.rail), railLive = !!rail?.classList.contains('is-expanded') && lastLayout.col > 1, railEls = new Set<HTMLElement>();
   if (rail && railLive) for (const child of [...rail.children] as HTMLElement[]) if (!child.classList.contains('sb-resize')) railEls.add(child);
@@ -328,7 +340,11 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   // The pieces' paths. The row morph (the sidebar stands in both layouts: Sidebar <-> Sidebar + address, and the tab strip arriving above the toolbar or leaving) is worked out from the boxes just measured
   // (sidebarMorphPlan.ts planRowMorph: nothing crosses anything); every other switch keeps the plan it had.
   const lastPage = pageBoxNow(lastLayout.radius), clearAt = new Map<HTMLElement, number>(), side: 1 | -1 = rootSidebarSide() === 'right' ? -1 : 1, travelling: HTMLElement[] = [], follow: Live['follow'] = [];
-  const row = !!firstPage && !!lastPage && rowMorphApplies(movers, firstLayout, lastLayout, firstPage, lastPage, side, !!to?.top);
+  // (not turned round half way: what is in flight goes on as it was going)
+  const blockArrives = !interrupted && direction === 'in' && hasBlock && !hadBlock && !to?.top;
+  // (there the sidebar's light, layers that fill it and stand behind everything, keeps the window it arrives in: waiting until the last traveller in it has landed it came after the morph)
+  const lightLayers = new Set(blockArrives ? [...lastSeen.values()].filter(piece => piece.id.startsWith('rail:') && !piece.block).map(piece => piece.el) : []);
+  const row = !!firstPage && !!lastPage && rowMorphApplies(movers, firstLayout, lastLayout, firstPage, lastPage, side, !!to?.top, blockArrives);
   // Nothing of the chrome was drawn before (Hide the toolbar on, turning the mode on): no bar has to empty first. The block's controls come in at once instead of after the 100 ms a bar's buttons take
   // to leave, and the list below the block moves down at once instead of waiting the 180 ms a button needs to be clear of the page's corner (stepped frames, 19 Nov: the window stood still for 100 ms
   // after the press, then the block came, then, 170 ms in, the list moved).
@@ -358,7 +374,7 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
     // The sidebar button stands at the same place in both layouts but is not the same element (the toolbar's own in one, the tab strip's in the other): to the eye it is one button, and it stays.
     const comes = incoming.find(el => el.matches('.sidebar-toggle-control')), lastToggle = toggleInkNow();
     if (comes && firstToggle && lastToggle && sameBox(firstToggle, lastToggle)) { incoming.splice(incoming.indexOf(comes), 1); toggleStays = true; }
-    const comers = [...arrivals.rail, ...arrivals.pill, ...arrivals.button, ...arrivals.chrome], leavingStills: Still[] = [], arrivingStills: Still[] = [];
+    const comers = [...arrivals.rail.filter(el => !lightLayers.has(el)), ...arrivals.pill, ...arrivals.button, ...arrivals.chrome], leavingStills: Still[] = [], arrivingStills: Still[] = [];
     // What leaves where it stands: a control the new layout does not draw, and a piece it does not have (the toolbar's sidebar button where the strip has its own).
     // (Beta 14.0, Along the top: the controls that leave clear the way quickly, as a demoted button does, so the field that changes rows past them need not wait: gone by QUICK_LEFT_MS, see the quick fade below.)
     for (const [el, was] of firstControls) if (!lastControls.has(el) && !(toggleStays && el.matches('.sidebar-toggle-control'))) leavingStills.push({ id: `left:${leavingStills.length}`, box: was.ink, ...(to?.top ? { goneAt: QUICK_LEFT_MS } : {}) });
@@ -367,7 +383,7 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
     for (const still of leavingStills) if (hadBlock && inColumn(still.box)) still.rides = true;
     for (const [id, was] of firstSeen) if (!lastSeen.has(id) && was.ink && !(toggleStays && id === 'toggle')) leavingStills.push({ id: `left:${leavingStills.length}`, box: { x: was.box.x + was.ink.dx, y: was.box.y + was.ink.dy, width: was.ink.width, height: was.ink.height }, rides: hadBlock && inColumn(was.box) });
     // The column closes into Along the top: the old sidebar's own pieces (its caption row among them) leave in its copy, riding with the column.
-    if (lastLayout.col < 1 && firstLayout.col >= 1) for (const [id, was] of firstSeen) if (id.startsWith('rail:') && !lastSeen.has(id) && was.box.height < 120) leavingStills.push({ id: `left:${leavingStills.length}`, box: was.box, rides: true });
+    if (lastLayout.col < 1 && firstLayout.col >= 1) for (const [id, was] of firstSeen) if (id.startsWith('rail:') && !was.inner && !lastSeen.has(id) && was.box.height < 120) leavingStills.push({ id: `left:${leavingStills.length}`, box: was.box, rides: true });
     // (the strip's band lies under everything in its row: it holds nothing back and waits for nothing but the row's own arrival)
     comers.forEach((el, i) => { const box = lastControls.get(el)?.ink ?? rectOf(el); if (box.width > 0 && box.height > 0 && !el.matches('.acira-strip-tone')) arrivingStills.push({ id: `came:${i}`, box }); });
     if (colMoves) for (const el of comers) { const all = rectOf(el); places.set(el, { place: lastControls.get(el)?.ink ?? all, mid: all.x + all.width / 2 }); }
@@ -391,7 +407,7 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   // to half when the morph ended (probe of the stepped frames, 19 Nov). Its own strength is read here, before anything is set on it, and the arrival multiplies it.
   const own = new Map<HTMLElement, number>();
   for (const el of [...arrivals.button, ...arrivals.chrome]) { const strength = Number.parseFloat(getComputedStyle(el).opacity); if (strength > 0 && strength < 1) own.set(el, strength); }
-  const m: Live = { own, lead: bare ? BUTTON_IN[0] : 0, clearAt, quick: [], quickIds, handOver, row, travelling, follow, toggleStays, startedAt: 0, sch, first: firstLayout, last: lastLayout, movers, moverEls, arrivals, ghosts, railLive, railWidth: rail ? rectOf(rail).width : 0, addrLeft: null, hadBlock, hasBlock, touched: new Map(), frame: 0, timer: undefined, aligned: false, waitUntil: 0, placed: new Map(), dir: side, app: q(SELECTOR.app), shell: q(SELECTOR.shell), bar: q(`${SELECTOR.shell} > .acira-bookmarks-row`), page: q(SELECTOR.page), rail, toolbar: q(SELECTOR.toolbar), railEls, pinned: null };
+  const m: Live = { own, lead: bare ? BUTTON_IN[0] : 0, clearAt, quick: [], quickIds, handOver, row, travelling, follow, toggleStays, startedAt: 0, sch, first: firstLayout, last: lastLayout, movers, moverEls, arrivals, ghosts, railLive, railWidth: rail ? rectOf(rail).width : 0, addrLeft: null, hadBlock, hasBlock, touched: new Map(), frame: 0, timer: undefined, aligned: false, waitUntil: 0, placed: new Map(), pads, dir: side, app: q(SELECTOR.app), shell: q(SELECTOR.shell), bar: q(`${SELECTOR.shell} > .acira-bookmarks-row`), page: q(SELECTOR.page), rail, toolbar: q(SELECTOR.toolbar), railEls, pinned: null };
   const left = m.toolbar ? Number.parseFloat(getComputedStyle(m.toolbar).left) : Number.NaN;
   m.addrLeft = hasBlock && Number.isFinite(left) ? left : null;
   // Nothing visibly changes: no morph.
@@ -511,7 +527,7 @@ function frame(m: Live): void {
   // address field being centred in its row), then every piece's own place is read once, then the translates are written: one layout pass a frame.
   const boxes = m.movers.map(mover => ({ mover, el: m.moverEls.get(mover.id), box: moverBox(mover, m.first, m.last, lay, sch, ms, m.dir) }));
   for (const { mover, el, box } of boxes) { if (!el) continue; touch(m, el); if (mover.resizes) { setVar(m, el, '--sm-aw', `${box.width}`); setVar(m, el, '--sm-ah', `${box.height}`); } }
-  const standing = boxes.map(({ mover, el }) => { if (!el) return null; const was = m.placed.get(mover.id) ?? { dx: 0, dy: 0 }, now = el.getBoundingClientRect(); return { x: now.x - was.dx, y: now.y - was.dy }; });
+  const standing = boxes.map(({ mover, el }) => { if (!el) return null; const was = m.placed.get(mover.id) ?? { dx: 0, dy: 0 }, now = el.getBoundingClientRect(); return { x: now.x - was.dx, y: now.y - was.dy + (m.pads.get(mover.id) ?? 0) }; });
   boxes.forEach(({ mover, el, box }, i) => {
     const at = standing[i]; if (!el || !at) return;
     const inRail = m.railEls.has(el) || (m.rail?.contains(el) ?? false), dx = inRail ? 0 : box.x - at.x, dy = box.y - at.y;

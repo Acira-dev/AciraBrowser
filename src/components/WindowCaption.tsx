@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { useWindowMaximized, useWindowMinimizable } from '../ui/windowFullscreen';
 import { captionHost } from '../ui/windowCaption';
 import '../styles/window-caption.css';
+import '../styles/linux-top-reveal.css';
 
 /** Linux (14.7): the window's minimise, maximise and close, drawn by Acira. Linux's window has no system title bar (desktop/platform.cjs windowChrome: frameless), so, as on Windows, the
  * three buttons stand at the window's top right in Acira's own top row, in the 138 px every row already keeps for Windows' caption overlay (--caption-width: the tab strip's

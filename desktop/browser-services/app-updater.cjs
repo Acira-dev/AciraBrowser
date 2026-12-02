@@ -26,7 +26,7 @@
 // Test mode (ACIRA_UPDATE_TEST plus ACIRA_UPDATE_STUB): a stand-in updater downloads nothing and its quitAndInstall only writes a log line, so no
 // installer ever runs; ACIRA_UPDATE_TEST_VERSION pretends the app is that version (to rehearse the "updated" note); ACIRA_UPDATE_TEST_ARCH
 // (arm64/x64) and ACIRA_UPDATE_TEST_PLATFORM=win32 choose the file and the route (a Mac's zip, or the Windows setup and its differential).
-const fs=require('node:fs'),path=require('node:path'),{EventEmitter}=require('node:events'),{createRetry}=require('./network-retry.cjs'),fetched=require('./update-download.cjs');
+const fs=require('node:fs'),path=require('node:path'),{EventEmitter}=require('node:events'),{createRetry}=require('./network-retry.cjs'),fetched=require('./update-download.cjs'),{keepAppImageName,mendRenamedAppImage}=require('./appimage-path.cjs');
 const feedRules=require('./update-feeds.cjs'),hosts=require('./update-hosts.cjs');
 // Where it asks (beta.11 on, docs/launch/UPDATE_HOST.md): update.acirabrowser.com first, then the frozen GitHub feed when the first gives no usable answer
 // (update-feeds.cjs has the rules). Pickup: the first look as soon as the first window is on screen (Beta 14; it used to wait 20 s), then every 2 hours (up to 10 minutes later, so the installs do not ask together), again when the
@@ -259,6 +259,8 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  let trouble=null;{const raw=saved.trouble;if(raw&&typeof raw==='object'&&raw.from===version&&Number.isInteger(raw.count)&&raw.count>0)trouble={from:version,count:raw.count,hard:Number.isInteger(raw.hard)?raw.hard:0,first:Number(raw.first)||now(),last:Number(raw.last)||now(),kind:String(raw.kind||'other'),version:typeof raw.version==='string'?raw.version:null};}
  let attempt=null,missed=0;{const raw=saved.attempt;if(raw&&typeof raw==='object'&&raw.from===version&&typeof raw.to==='string'&&raw.to!==version&&Number.isInteger(raw.n)&&raw.n>0){attempt={from:version,to:raw.to,n:raw.n};missed=raw.n;}}
  let freshen=missed===2; // (once: a fresh copy is fetched when the second install did not take, not at every launch after that)
+ // Linux, before updater.json forgets the attempt: the first start after an update an older build ran, which renamed the AppImage (appimage-path.cjs).
+ if(platform==='linux'&&!stubbed&&app.isPackaged&&!testBuild&&!qaBuild)mendRenamedAppImage({file:env.APPIMAGE,version,saved});
  // written whole to a side file and renamed into place, so a crash while it is written never leaves a torn updater.json (which reads as empty: the pause and the held download forgotten)
  const persist=()=>{
   const data=JSON.stringify({autoDownload,channel,lastRunVersion:version,...(testersFeed?{testersFeed:true}:{}),...(pending?{pending}:{}),...(held?{download:held}:{}),...(trouble?{trouble}:{}),...(attempt?{attempt}:{})}),side=file+'.'+process.pid+'.tmp';
@@ -372,6 +374,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  function setup(){
   if(updater||unsupported)return updater;
   updater=stubbed?createStubUpdater({env,dir,platform,app,version}):autoUpdater||require('electron-updater').autoUpdater;
+  if(platform==='linux'&&!stubbed)keepAppImageName(updater,{env}); // an update keeps the AppImage's file name: a menu entry that names it keeps working
   // A signed build's updates are checked for Acira's signature by Acira's own helper: electron-updater's own check would start a script host.
   if(platform==='win32'&&!stubbed&&'verifyUpdateCodeSignature' in updater)updater.verifyUpdateCodeSignature=updateSignature||require('../windows-helper.cjs').updateSignatureCheck({packaged:app?.isPackaged});
   // Acira downloads the file itself (startDownload: resumable, pausable); electron-updater finds updates, then takes the finished file from its cache.

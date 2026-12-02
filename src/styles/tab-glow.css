@@ -40,14 +40,21 @@
 :root:not([data-site-color=off]) .app.style-acira .acira-sidebar .sb-tab[data-glow][aria-current=true],
 :root:not([data-site-color=off]) .app.style-acira .acira-sidebar .sb-tab[data-glow][aria-current=true]:hover {
   --tg-wash-c: color-mix(in srgb, var(--site) var(--tg-wash), transparent);
+  --tg-lit: var(--ab-top), var(--ab-seat), 0 0 3px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .9), transparent), 0 2px 10px -2px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .8), transparent), 0 6px 26px -8px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .75), transparent);
   background-image: linear-gradient(var(--tg-wash-c), var(--tg-wash-c));
-  box-shadow: var(--ab-top), var(--ab-seat), 0 0 3px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .9), transparent), 0 2px 10px -2px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .8), transparent), 0 6px 26px -8px color-mix(in srgb, var(--site) calc(var(--tg-glow) * .75), transparent);
+  box-shadow: var(--tg-lit);
 }
+/* 14.8: in a Mini switch the open row's own fill and shadow are off and its card (::after, miniRail.css "Tiles") stands for them, with the resting fill alone: the site's light went out in the switch's first frame and came back
+   in the frame after it landed. The card wears the row's whole light in the open form, and miniRail.ts prepareRowPlate carries it to the rail's tile and back on the switch's clock (--tg-lit and --tg-wash-c, the same values).
+   Only while a switch runs (data-mini-dock-st). */
+:root:not([data-site-color=off]) .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st] .sb-tab[data-glow][aria-current=true]::after { background-image: linear-gradient(var(--tg-wash-c), var(--tg-wash-c)); }
+:root:not([data-site-color=off]) .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st][data-mini=open] .sb-tab[data-glow][aria-current=true]::after { --tg-wash-c: inherit; box-shadow: var(--tg-lit); }
 
 :root:not([data-site-color=off]) .app.style-acira .acira-sidebar .sb-glide[data-glow] {
   --tg-wash-c: color-mix(in srgb, var(--glow-c) var(--tg-wash), transparent);
+  --tg-lit: var(--ab-top), var(--ab-seat), 0 0 3px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .9), transparent), 0 2px 10px -2px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .8), transparent), 0 6px 26px -8px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .75), transparent);
   background-image: linear-gradient(var(--tg-wash-c), var(--tg-wash-c));
-  box-shadow: var(--ab-top), var(--ab-seat), 0 0 3px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .9), transparent), 0 2px 10px -2px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .8), transparent), 0 6px 26px -8px color-mix(in srgb, var(--glow-c) calc(var(--tg-glow) * .75), transparent);
+  box-shadow: var(--tg-lit);
 }
 
 /* ---- tabs along the top ---- */

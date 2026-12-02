@@ -99,5 +99,9 @@ test('the wiring is in place: one IPC answer, one change event, the link preview
   assert.match(main,/accent:\(\)=>require\('\.\/linux-theme\.cjs'\)\.activeAccent\(settingsFor\(state\),systemTheme\.current\(\)\)\|\|settingsFor\(state\)\.accentColor/);
   assert.match(main,/own\.systemTheme&&own\.appearance==='system'/);
   assert.match(preload,/systemTheme:\(\)=>ipcRenderer\.sendSync\('acira:system-theme'\)/);assert.match(preload,/subscribeSystemTheme:subscription\('acira:system-theme-changed'\)/);
-  assert.doesNotMatch(main.slice(main.indexOf('let systemThemeService')),/process\.platform==='linux'.*systemTheme/s,'the platform decision lives in linux-theme.cjs only');
+  // 14.8: the pin is about the system theme: a Linux check in the SAME statement as systemTheme. It used to match any Linux line anywhere before a later mention
+  // (the X11 window backing call, which has nothing to do with the theme, tripped it).
+  const themeByPlatform=/process\.platform==='linux'[^;{}]*systemTheme/;
+  assert.doesNotMatch(main.slice(main.indexOf('let systemThemeService')),themeByPlatform,'the platform decision lives in linux-theme.cjs only');
+  assert.match("if(process.platform==='linux')systemTheme.watch();",themeByPlatform);assert.match("const t=process.platform==='linux'?systemTheme.current():null;",themeByPlatform);
 });

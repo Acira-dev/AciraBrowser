@@ -175,3 +175,104 @@ test('kept(): a damaged or foreign list is skipped, never trusted', async () => 
   assert.deepEqual(art.kept().map((item) => item.id), [a.id], 'entries outside the allow-list or without a title are ignored');
   assert.ok(art.kept().every((item) => item.src.startsWith('acira-browser-ui://ui/artwork-remote/')));
 });
+
+// ── 14.8 (a tester: the picture took far too long with a new one on every new tab): the next tab's picture is made ready ahead ──
+const manyList = { query: { pages: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [String(i + 1), page(i + 1)])) } };
+function setupAhead({ fail = () => false } = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'art-ahead-')), log = [], timers = [], held = [];
+  let hold = false;
+  const request = async (url) => {
+    log.push(url);
+    if (url.includes('commons.wikimedia.org')) return ok(Buffer.from(JSON.stringify(manyList)));
+    if (fail(url)) throw Error('offline');
+    if (hold) await new Promise((resolve) => held.push(resolve));
+    return ok(jpeg);
+  };
+  const later = (task) => { const entry = { task, live: true }; timers.push(entry); return () => { entry.live = false; }; };
+  const make = () => createRemoteArtwork({ root, request, later, now: () => 1_000_000 });
+  const pictures = () => log.filter((url) => !url.includes('commons.wikimedia.org')).length;
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  return { root, log, timers, art: make(), make, pictures, settle,
+    /** The delay after a new tab has passed. */ elapse: async () => { for (const entry of timers.splice(0)) if (entry.live) entry.task(); await settle(); },
+    holdPictures: (value) => { hold = value; if (!value) for (const resolve of held.splice(0)) resolve(); } };
+}
+
+test('ahead: the first new tab asks for its own picture and the next one; every later new tab has its picture at once and asks for the one after', async () => {
+  const run = setupAhead();
+  const first = await run.art.pick('space', 'tab-a|0', undefined, { ahead: true });
+  assert.equal(run.pictures(), 1, 'nothing more before the tab has its picture');
+  await run.elapse();
+  assert.equal(run.pictures(), 2, 'then the next one');
+  let seen = [first.id];
+  for (const [index, seed] of ['tab-b|0', 'tab-c|0', 'tab-d|0'].entries()) {
+    const asked = run.pictures();
+    const picture = await run.art.pick('space', seed, undefined, { ahead: true });
+    assert.equal(run.pictures(), asked, `new tab ${index + 2}: its picture is on this computer already, no request before it is given`);
+    assert.ok(!seen.slice(-3).includes(picture.id), 'not one of the last few again');
+    seen.push(picture.id);
+    await run.elapse();
+    assert.equal(run.pictures() <= asked + 1, true, 'one request per new tab');
+  }
+});
+
+test('ahead: a tab asked for again keeps its picture and causes no request, also after a restart', async () => {
+  const run = setupAhead();
+  const given = [];
+  for (const seed of ['tab-a|0', 'tab-b|0', 'tab-c|0']) { given.push((await run.art.pick('space', seed, undefined, { ahead: true })).id); await run.elapse(); }
+  const asked = run.log.length;
+  for (const [i, seed] of ['tab-a|0', 'tab-b|0', 'tab-c|0'].entries()) assert.equal((await run.art.pick('space', seed, undefined, { ahead: true })).id, given[i]);
+  await run.elapse();
+  assert.equal(run.log.length, asked, 'going back to a tab asks for nothing');
+  const restarted = run.make();
+  for (const [i, seed] of ['tab-a|0', 'tab-b|0', 'tab-c|0'].entries()) assert.equal((await restarted.pick('space', seed)).id, given[i], 'after a restart (a restored tab is not "opened just now"), the same picture');
+  await run.elapse();
+  assert.equal(run.log.length, asked);
+});
+
+test('ahead: without it nothing extra is ever asked for, and another image never takes the waiting one', async () => {
+  const run = setupAhead();
+  await run.art.pick('space', 'restored-tab|0'); await run.art.pick('space', 'hourly|0'); await run.elapse();
+  assert.equal(run.pictures(), 2);
+  assert.equal(run.timers.length, 0);
+  await run.art.pick('space', 'tab-a|0', undefined, { ahead: true }); await run.elapse();
+  const asked = run.pictures();
+  const shown = await run.art.pick('space', 'tab-a|0');
+  const other = await run.art.pick('space', 'tab:manual', shown.id, { ahead: true });
+  assert.notEqual(other.id, shown.id);
+  await run.elapse();
+  assert.ok(run.pictures() <= asked + 1, 'the manual choice asked at most for itself');
+});
+
+test('ahead: a new tab opened before the next picture is ready waits for that one and does not ask for it twice', async () => {
+  const run = setupAhead();
+  await run.art.pick('space', 'tab-a|0', undefined, { ahead: true });
+  run.holdPictures(true);
+  // opened at once: the delay has not passed
+  const second = run.art.pick('space', 'tab-b|0', undefined, { ahead: true });
+  await run.settle();
+  assert.equal(run.pictures(), 2, 'the one on its way was started at once, and only it');
+  run.holdPictures(false);
+  await second;
+  await run.elapse();
+  assert.equal(run.pictures(), 3, 'then the one after');
+});
+
+test('ahead: a picture that is only waiting is not among those a new tab has shown', async () => {
+  const run = setupAhead();
+  const first = await run.art.pick('space', 'tab-a|0', undefined, { ahead: true });
+  await run.elapse();
+  assert.deepEqual(run.art.kept().map((picture) => picture.id), [first.id]);
+  const second = await run.art.pick('space', 'tab-b|0', undefined, { ahead: true });
+  assert.deepEqual(new Set(run.art.kept().map((picture) => picture.id)), new Set([first.id, second.id]));
+});
+
+test('ahead: when the next picture cannot be had, the new tab asks for its own as before', async () => {
+  let offline = false;
+  const run = setupAhead({ fail: () => offline });
+  await run.art.pick('space', 'tab-a|0', undefined, { ahead: true });
+  offline = true; await run.elapse(); offline = false;
+  const asked = run.pictures();
+  const second = await run.art.pick('space', 'tab-b|0', undefined, { ahead: true });
+  assert.ok(second.id);
+  assert.equal(run.pictures(), asked + 1);
+});

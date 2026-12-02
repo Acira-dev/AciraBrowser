@@ -2,7 +2,7 @@ import { defineSettings, type SettingsEntry } from '../model';
 
 import { t } from '../../../i18n';
 import { isMac } from '../../../ui/platform';
-import { paletteModifierKey } from '../../../ui/paletteTarget';
+import { newTabInFrontKeys, paletteModifierKey } from '../../../ui/paletteTarget';
 const appearance = defineSettings('Appearance', [
   { id: 'appearance-mode', title: t("settings.lightOrDark"), group: 'Theme', description: t("core.lightDarkOrFollowYour"), aliases: ['theme', 'dark mode', 'light mode', 'night mode', 'color scheme', 'system theme', 'auto dark'] },
   { id: 'match-system-theme', title: t("systemtheme.title"), group: 'Theme', description: t("systemtheme.detail"), aliases: ['system theme', 'match system', 'follow system', 'desktop theme', 'gtk', 'qt', 'kde', 'gnome', 'accent', 'accent color', 'dark mode', 'light mode', 'auto dark'], when: 'system-theme' },
@@ -57,7 +57,7 @@ const tabs = defineSettings('Tabs', [
   { id: 'fullscreen-fills-window', title: t("fullscreenfill.title"), description: t("fullscreenfill.detail"), aliases: ['fullscreen', 'full screen', 'video fullscreen', 'windowed fullscreen', 'inline fullscreen', 'fill the window', 'youtube fullscreen', 'twitch fullscreen', 'theater'], group: 'Videos' },
   { id: 'link-preview', title: t("linkpreview.title"), description: t("linkpreview.detail"), aliases: ['peek', 'glance', 'preview link', 'link preview', 'search result preview', 'preview button', 'alt click', 'shift click', 'press and hold', 'floating preview'], group: 'Previews' },
   { id: 'close-tab-landing', title: t("closelanding.title"), description: t("closelanding.detail"), aliases: ['after closing a tab', 'close tab', 'closing tabs', 'empty page', 'blank page', 'previous tab', 'next tab', 'which tab after close', 'arc', 'wake tabs', 'jump to another tab'], group: 'Opening and closing' },
-  { id: 'open-tabs-in-front', title: t("tabsinfront.title"), description: t("tabsinfront.detail"), aliases: ['new tab in front', 'switch to new tab', 'background tab', 'foreground tab', 'tabs to the front', 'ctrl click', 'cmd click', 'middle click', 'open link in new tab'], group: 'Opening and closing' },
+  { id: 'open-tabs-in-front', title: t("tabsinfront.title"), description: t("tabsinfront.detail", { key: newTabInFrontKeys(isMac()) }), aliases: ['new tab in front', 'switch to new tab', 'background tab', 'foreground tab', 'tabs to the front', 'ctrl click', 'cmd click', 'middle click', 'open link in new tab'], group: 'Opening and closing' },
   { id: 'load-ahead', title: t("loadahead.title"), description: t("loadahead.detail"), aliases: ['preload', 'preload tabs', 'preload pages', 'load tabs at start', 'load tabs ahead', 'instant tabs', 'warm up tabs', 'fast tabs', 'restored tabs', 'pinned tabs at start', 'startup tabs'], group: 'When Acira starts' },
   { id: 'auto-picture-in-picture', title: t("autopip.title"), description: t("autopip.detail"), aliases: ['automatic picture in picture', 'auto pip', 'pip', 'picture in picture', 'pop out video', 'floating video', 'mini player', 'video window', 'leave tab', 'arc', 'switch tabs', 'tab switch', 'change tabs', 'when i switch tabs', 'pop out on tab switch'], group: 'Videos' },
   { id: 'tab-hover-card', title: t("tabhovercard.title"), description: t("tabhovercard.summary"), aliases: ['hover card', 'tab preview', 'tab thumbnail', 'page preview', 'thumbnail', 'tab tooltip', 'tab picture'], group: 'Previews' },

@@ -1,0 +1,20 @@
+/* Linux (14.8): the page card's top edge and the window buttons while the top bar comes or goes. Both halves live only while that one transition does ([data-mode-switch=edge]), and every
+   keyframe moves with `translate` or fades: nothing runs, and no layer is kept, once the bar has landed. The Mac and Windows never match these rules. */
+
+/* THE PAGE'S EDGE (a pictured page: Hide the toolbar, and the other floats that stand a picture or an interface page in the page area). Linux has no window material, so the Mac's page rules
+   (sidebar-overlay.css, data-desktop-material=ready) never matched: the picture stood at full height, the bar slid over it with no band of its own, and the card's edge jumped when the slide ended.
+   As the Mac's: the group carries the moving top edge (its clip, with the card's two top corners), the picture inside moves back by the same amount, so the page itself never moves; both are
+   bare translations on one clock. The pair's own clip stands still and keeps the two bottom corners round. How far: ui/linuxTopReveal.ts. */
+:root[data-platform=linux][data-mode-switch=edge][data-edge-top][data-sidebar-overlay=dom]:not([data-fr-finale]) .app:not(:has(>.setup-dialog)) .page-content:not(:root[data-edge-float] *) { view-transition-name:acira-linux-page; }
+:root[data-platform=linux][data-mode-switch=edge]::view-transition-group(acira-linux-page) { animation:linux-page-edge var(--edge-ms) var(--edge-ease) both; clip-path:inset(0 round 8px 8px 0 0); }
+:root[data-platform=linux][data-mode-switch=edge]::view-transition-image-pair(acira-linux-page) { animation:linux-page-hold var(--edge-ms) var(--edge-ease) both; clip-path:inset(0 round 0 0 8px 8px); }
+:root[data-platform=linux][data-mode-switch=edge]::view-transition-old(acira-linux-page) { animation:none; opacity:0; }
+:root[data-platform=linux][data-mode-switch=edge]::view-transition-new(acira-linux-page) { animation:none; opacity:1; mix-blend-mode:normal; }
+@keyframes linux-page-edge { from { translate:0 var(--linux-cover-from,0px); } to { translate:0 var(--linux-cover-to,0px); } }
+@keyframes linux-page-hold { from { translate:0 calc(-1 * var(--linux-cover-from,0px)); } to { translate:0 calc(-1 * var(--linux-cover-to,0px)); } }
+
+/* THE WINDOW BUTTONS ride the bar. They are Acira's own on Linux (components/WindowCaption.tsx), so they need not wait for the bar to land as the Mac's native lights do: they are one more
+   picture on the bar's own drop, lift and fades (seamless.css, acira-edge-shell: the same values; tests/linux-top-reveal.test.ts holds them equal). */
+:root[data-platform=linux][data-mode-switch=edge][data-edge-top][data-edge-toolbar=slab]:not([data-fr-finale]) .app:not(:has(>.setup-dialog)) .window-caption:not([data-setup]) { view-transition-name:acira-window-caption; }
+:root:root[data-platform=linux][data-mode-switch=edge]::view-transition-new(acira-window-caption):only-child { animation:edge-drop var(--edge-ms) var(--edge-ease) both, edge-fade-in calc(var(--edge-ms) * .3) ease-out both; }
+:root:root[data-platform=linux][data-mode-switch=edge]::view-transition-old(acira-window-caption):only-child { opacity:1; animation:edge-lift var(--edge-ms) var(--edge-ease) both, edge-fade-out calc(var(--edge-ms) * .4) ease-in calc(var(--edge-ms) * .6) both; }

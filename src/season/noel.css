@@ -5,11 +5,11 @@
 /* ---- frost and the cushion's picture, on a plate (the selected tab, the address field, New Tab's search box, a Favorite) ---- */
 .noel-fx { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .noel-fx::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
-  background: var(--noel-frost-dark, none) repeat-x 0 0 / 300px 36px;
+  background: none repeat-x 0 0 / 300px 36px;   /* the picture itself: NoelRoot ensureFrost */
   -webkit-mask-image: radial-gradient(circle at var(--noel-mx, -99px) var(--noel-my, -99px), transparent calc(var(--noel-wr) * .6 - 2px), #000 calc(var(--noel-wr) * 1.0326 - 1px));
   mask-image: radial-gradient(circle at var(--noel-mx, -99px) var(--noel-my, -99px), transparent calc(var(--noel-wr) * .6 - 2px), #000 calc(var(--noel-wr) * 1.0326 - 1px));
   transition: --noel-wr .9s cubic-bezier(.2, 0, 0, 1), opacity .4s ease; }
-.app[data-appearance=light] .noel-fx::before { background-image: var(--noel-frost-light, none); }
+.app[data-appearance=light] .noel-fx::before { background-image: none; }   /* never the dark tile on a light plate while the light one is being made */
 :root[data-noel-frost] .noel-fx::before { opacity: 1; }
 /* it clears where the pointer rests, and grows back; on the address field and New Tab's search box it clears while you type.
    The plate keeps the pointer's last place after it leaves, so at rest (--noel-wr 0) both stops must lie below nothing: any size left over there is a hole in the frost, seen as a dark dot (14.6). */

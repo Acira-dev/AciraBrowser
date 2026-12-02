@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Los vídeos a pantalla completa llenan la ventana",
   "fullscreenfill.detail": "El botón de pantalla completa de un sitio llena el área de página de Acira y mantiene el diseño, en lugar de ocupar toda la pantalla. Mantén pulsada la tecla Alt al pulsarlo para obtener la otra opción.",
   "tabsinfront.title": "Abrir pestañas nuevas al frente",
-  "tabsinfront.detail": "Un enlace que se abre en una pestaña nueva cambia a ella, en lugar de abrirse detrás de esta.",
+  "tabsinfront.detail": "Un enlace que se abre en una pestaña nueva cambia a ella, en lugar de abrirse detrás de esta. {key}+clic en un enlace siempre lo abre en primer plano.",
   "commandsearchnewtab.title": "La búsqueda de comandos abre los resultados en una pestaña nueva",
   "commandsearchnewtab.detail": "Enter abre la página, el elemento del historial o la búsqueda que elijas en una pestaña nueva, y {key} la abre en la pestaña actual. Las pestañas abiertas siguen cambiando y los comandos siguen ejecutándose. Desactivado: Enter abre en esta pestaña y {key} en una nueva.",
   "touchpadswipe.title": "Deslizar entre páginas con dos dedos",

@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Vídeos em tela cheia preenchem a janela",
   "fullscreenfill.detail": "O botão de tela cheia de um site preenche a área de página do Acira e mantém o layout, em vez de ocupar a tela toda. Segure Alt ao pressioná-lo para obter a outra opção.",
   "tabsinfront.title": "Abrir novas guias em primeiro plano",
-  "tabsinfront.detail": "Um link que abre em uma nova guia muda para ela, em vez de abrir atrás desta.",
+  "tabsinfront.detail": "Um link que abre em uma nova guia muda para ela, em vez de abrir atrás desta. {key}+clique em um link sempre o abre em primeiro plano.",
   "commandsearchnewtab.title": "A pesquisa de comandos abre os resultados em uma nova guia",
   "commandsearchnewtab.detail": "Enter abre a página, o item do histórico ou a pesquisa escolhida em uma nova guia, e {key} a abre na guia atual. As guias abertas continuam sendo mostradas e os comandos continuam sendo executados. Desativado: Enter abre nesta guia e {key} em uma nova.",
   "touchpadswipe.title": "Deslizar entre páginas com dois dedos",

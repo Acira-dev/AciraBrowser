@@ -20,7 +20,7 @@ import { miniTheme } from "./settings/miniTheme";
 import { onSettingsTarget, raiseSettingsIntent, settingsDestination, settingsIntentSection, settingsView, settingsViewKey, takeSettingsTarget } from "../ui/settingsView";
 import { toolbarLayout, toolbarLayoutPatch } from "../runtime/toolbarLayout";
 import { formatShortcut, isLinux, isMac } from "../ui/platform";
-import { paletteModifierKey } from "../ui/paletteTarget";
+import { newTabInFrontKeys, paletteModifierKey } from "../ui/paletteTarget";
 import { matchesSystemTheme, systemThemeActions, useSystemTheme } from "../ui/systemTheme";
 import { shortcutFor } from "../ui/shortcutKeys";
 import { toolbarVisibilityItems } from "../ui/toolbarMenu";
@@ -1108,7 +1108,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
             </SettingRow>
           </SettingGroup>
           <SettingGroup title={tr("settings.openingClosingGroup")}>
-            <SettingRow id="open-tabs-in-front" title={tr("tabsinfront.title")} detail={tr("tabsinfront.detail")}>
+            <SettingRow id="open-tabs-in-front" title={tr("tabsinfront.title")} detail={tr("tabsinfront.detail", { key: newTabInFrontKeys(isMac()) })}>
               <Switch
                 label={tr("tabsinfront.title")}
                 checked={Boolean(s.openTabsInFront)}

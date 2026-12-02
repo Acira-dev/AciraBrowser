@@ -3483,7 +3483,7 @@
   "fullscreenfill.title": "Les vidéos en plein écran remplissent la fenêtre",
   "fullscreenfill.detail": "Le bouton plein écran d’un site remplit la zone de page d’Acira et conserve la disposition, au lieu de prendre tout l’écran. Maintenez Alt enfoncé en l’actionnant pour obtenir l’autre présentation.",
   "tabsinfront.title": "Ouvrir les nouveaux onglets au premier plan",
-  "tabsinfront.detail": "Un lien qui s’ouvre dans un nouvel onglet bascule vers celui-ci, au lieu de s’ouvrir derrière celui-ci.",
+  "tabsinfront.detail": "Un lien qui s’ouvre dans un nouvel onglet bascule vers celui-ci, au lieu de s’ouvrir derrière celui-ci. {key}+clic sur un lien l’ouvre toujours au premier plan.",
   "commandsearchnewtab.title": "La recherche de commandes ouvre les résultats dans un nouvel onglet",
   "commandsearchnewtab.detail": "Entrée ouvre la page, l’élément d’historique ou la recherche choisis dans un nouvel onglet, et {key} l’ouvre dans l’onglet actuel. Les onglets ouverts sont toujours affichés et les commandes toujours exécutées. Désactivé : Entrée ouvre dans cet onglet et {key} dans un nouveau.",
   "touchpadswipe.title": "Changer de page en glissant à deux doigts",

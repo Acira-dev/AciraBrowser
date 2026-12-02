@@ -39,6 +39,7 @@ import type { NewTabField, NewTabSuggest } from '../../ui/newTabSuggest';
 import { openWorkspacePage, selectWorkspaceView } from '../../ui/workspaceView';
 import {runtime} from '../../runtime/client';
 import { useRemoteArtwork } from '../../ui/useRemoteArtwork';
+import { openedSinceStart } from '../../ui/startTabs';
 import { address, artworkCaption, frequentPages, fromHistory, host, profileHistory as historyFor, recentPages, tileLabel, isPrivateNewTab, distinctSites } from './pages';
 import '../../styles/neutral-primary.css';
 import '../../styles/new-tab-page.css';
@@ -121,7 +122,7 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   const builtIn = videoPicture ?? picked ?? ownPicture ?? (mine?.artwork ? artworkCatalog.find(item => item.id === mine.artwork) : undefined) ?? selectedArtwork(prefs, profileId, artworkDay, ownMode === 'off' ? personal.assets : [], tab.id);
   // A collection picture is only asked for when the tab shows one: never while one of the person's own pictures is on it (or is about to be), never for "My artworks".
   const ownHoldsRemote = !!ownPicture || ownMode === 'only' || own.waiting || !!videoPicture || awaitingVideo;
-  const remote = useRemoteArtwork(prefs.collection, mine?.seed ? 'tab:' + mine.seed : (prefs.perTab ? tab.id : profileId + (prefs.hourly ? artworkDay.toISOString().slice(0, 13) : prefs.daily ? artworkDay.toDateString() : 'fixed')) + '|' + prefs.collectionSeed, artOn && !privateMode && !ownHoldsRemote && !prefs.artwork.startsWith('personal:') && !usingPicks, mine?.seed ? mine.excludeId : prefs.collectionExcludeId);
+  const remote = useRemoteArtwork(prefs.collection, mine?.seed ? 'tab:' + mine.seed : (prefs.perTab ? tab.id : profileId + (prefs.hourly ? artworkDay.toISOString().slice(0, 13) : prefs.daily ? artworkDay.toDateString() : 'fixed')) + '|' + prefs.collectionSeed, artOn && !privateMode && !ownHoldsRemote && !prefs.artwork.startsWith('personal:') && !usingPicks, mine?.seed ? mine.excludeId : prefs.collectionExcludeId, prefs.perTab && !prefs.hourly && !mine?.seed && openedSinceStart(tab.id));
   // The profile's own images are listed by the main process a moment after the page mounts. Until they are, the choice cannot be
   // resolved (a personal image, or a pool that includes them), and what it falls back to is the first catalog painting: that one
   // must never reach the screen between the picture the page already shows (or the empty ground) and the one the person chose.
