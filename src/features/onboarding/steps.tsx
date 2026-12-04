@@ -1066,7 +1066,7 @@ function ConnectionSheet({ connection: c, onClose }: { connection: ReturnType<ty
     const saved=c.status?.choice;
     // A read/retry may finish after the sheet opened. Cancel restores the
     // confirmed native choice rather than the empty, still-loading draft.
-    const was=saved?.mode==='fixed_servers'?{mode:'proxy' as const,scheme:saved.server.scheme,host:saved.server.host,port:String(saved.server.port)}:saved?{mode:'vpn' as const,scheme:'http' as const,host:'',port:''}:before.current;
+    const was=saved?.mode==='fixed_servers'?{mode:'proxy' as const,scheme:saved.server.scheme,host:saved.server.host,port:String(saved.server.port)}:saved?.mode==='direct'?{mode:'direct' as const,scheme:'http' as const,host:'',port:''}:saved?{mode:'vpn' as const,scheme:'http' as const,host:'',port:''}:before.current;
     c.setMode(was.mode);
     c.setScheme(was.scheme);
     c.setHost(was.host);
