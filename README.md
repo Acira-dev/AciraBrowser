@@ -64,7 +64,7 @@ Acira never pushes AI on you: you choose what's on. If you'd like less AI on the
 ### Moving in
 
 - Bring your bookmarks and history from Chrome, Edge, Brave, Helium, Arc, Firefox or Zen. Arc Spaces become workspaces.
-- Add extensions from the Chrome Web Store with the **Add to Acira** button. Of 26 popular extensions we checked, 20 work and 4 work with limits. Working ones include uBlock Origin Lite, Bitwarden, 1Password, Proton Pass, Dark Reader and Vimium.
+- Add extensions from the Chrome Web Store with the **Add to Acira** button: Acira runs Chrome extensions, not a curated list. We tested 26 popular ones: 20 work fully and 4 work with limits. Working ones include uBlock Origin Lite, Bitwarden, 1Password, Proton Pass, Dark Reader and Vimium.
 - The interface comes in 13 languages.
 
 ### For developers
