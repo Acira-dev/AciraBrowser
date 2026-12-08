@@ -122,8 +122,8 @@ export function ProxySettings({ disabled: profileLocked }: { disabled: boolean }
       )}
       <SettingNote>{tr("privacy.aVpnOrProxyHides")}</SettingNote>
       {c.detected.length > 0 && <SettingNote>{tr("privacy.vpnDetected", { count: c.detected.length, names: c.detected.map((item) => item.name).join(' / ') })}</SettingNote>}
-      <SettingRow id="proxy" title={tr("privacy.howThisProfileConnects")} detail={tr(proxy ? "privacy.proxyOnDetail" : "privacy.proxyVpnDetail")}>
-        <Select label={tr("privacy.connection")} value={c.mode} disabled={disabled || !c.ready} onChange={c.setMode} options={[{ value: 'vpn', label: tr("privacy.useMyVpnApp") }, { value: 'proxy', label: tr("privacy.setUpAProxy") }]} />
+      <SettingRow id="proxy" title={tr("privacy.howThisProfileConnects")} detail={tr(proxy ? "privacy.proxyOnDetail" : c.mode === 'direct' ? "privacy.proxyDirectDetail" : "privacy.proxyVpnDetail")}>
+        <Select label={tr("privacy.connection")} value={c.mode} disabled={disabled || !c.ready} onChange={c.setMode} options={[{ value: 'vpn', label: tr("privacy.useMyVpnApp") }, { value: 'direct', label: tr("privacy.directConnection") }, { value: 'proxy', label: tr("privacy.setUpAProxy") }]} />
       </SettingRow>
       {proxy && (
         <>
