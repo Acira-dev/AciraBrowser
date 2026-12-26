@@ -6,7 +6,7 @@
 //  1. A scrollbar takes room from the page. A popup taller than 600 (or wider than 800) scrolls, and on Windows a scrollbar is 15 px wide and
 //     not an overlay: a fixed-width page loses 15 px on the right and grows a second, horizontal scrollbar. Chrome's popup is that much wider
 //     (taller) than the page. The window here was exactly the page's width, so the right edge was cut. (A Mac shows overlay scrollbars that
-//     take no room, which is why this never showed on the Mac.)
+//     take no room, which is why this never showed on the founder's Mac.)
 //  2. Whole device pixels. At 125 % and 150 % display scale a window of a whole number of DIPs is a fractional number of pixels; the page's
 //     viewport comes out a fraction of a pixel smaller than the page, and a scrollbar appears for that one pixel (and, with it, the first
 //     problem again).

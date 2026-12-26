@@ -1,3 +1,4 @@
+import { toastTitle } from './toastTitle';
 import { useCallback, useEffect, useState } from 'react';
 import { runtime } from '../runtime/client';
 import type { BrowserAction, BrowserSnapshot } from '../runtime/types';
@@ -46,7 +47,7 @@ export async function uninstallWebApp(app: WebApp, dispatch: (action: BrowserAct
     const pinned = readSidebarApps(app.profileId).apps.find(item => item.url === url);
     if (pinned) removeSidebarApp(app.profileId, false, pinned.id);
     window.dispatchEvent(new Event(EVENT));
-    dispatch({ type: 'toast', text: t('webApps.removedNamed', { name: app.name }) });
+    dispatch({ type: 'toast', text: t('webApps.removedNamed', { name: toastTitle(app.name) }) });
   } catch (error) { dispatch({ type: 'toast', text: reason(error), tone: 'error' }); }
 }
 

@@ -14,7 +14,7 @@ import { t } from '../../i18n';
 
 type Row = (label: string, Icon: BrowserMenuIcon, action: () => void, hint?: string) => ReactNode;
 
-/** The right-click menu of a Favorite (Beta 14, E10 of the team's notes): the tab menu's rows that make sense for a Favorite, plus the Favorite's own (Edit, Remove from Favorites).
+/** The right-click menu of a Favorite (Beta 14, E10 of the founder's notes): the tab menu's rows that make sense for a Favorite, plus the Favorite's own (Edit, Remove from Favorites).
  *  An open Favorite (its tab exists) gets Reload, Duplicate, Copy address, Mute, Sleep, Split view, Move to new window, Close tab (the Favorite stays). A closed one gets Open, Open in new tab,
  *  Open in split view and Copy address. Left out as redundant for a Favorite: Pin, Rename, Add to Favorites, Close and remove, the bulk closes, Reopen closed tab, New tab rows. Edit asks the
  *  sidebar (it owns the tile the editor hangs from) through the sidebar request channel. */

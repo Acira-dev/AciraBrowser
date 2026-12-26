@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Connect an agent (external agents over MCP) as rows (90 §11): name 13/500 + state words 12 fg-3 ("Uses your
+   rules"), one control right; the lease card (in the chat) keeps the decision-card language. Tokens only. */
+.ap-agents { display: flex; flex-direction: column; gap: 8px; }
+.ap-agents__lead, .ap-agents__small { margin: 0; font: var(--ap-t-meta); color: var(--ip-fg-3); }
+.ap-agents__h { margin: 16px 0 0; font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+.ap-agents__problem { margin: 0; font: var(--ap-t-meta); color: var(--danger); }
+.ap-agents__note { margin: 0; font: var(--ap-t-meta); color: var(--text-2); }
+.ap-agents__endpoint { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.ap-agents__endpoint code, .ap-agents__file { font: 400 12px/16px var(--font-mono); word-break: break-all; }
+.ap-agents__rows, .ap-agents__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-agents__row, .ap-agents__item { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 48px; padding: 8px 0; }
+.ap-agents__row:first-child, .ap-agents__item:first-child { background: none; }
+.ap-agents__row[data-state="connected"] .ap-muted { color: var(--text-2); }
+.ap-agents__row[data-state="stale"] .ap-muted { color: var(--acira-caution-ink); }
+.ap-agents__who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; font: var(--ap-t-meta); color: var(--ip-fg-3); }
+.ap-agents__who > strong { font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+.ap-agents__row > .ap-row, .ap-agents__item > .ap-row { gap: 4px; }
+.ap-agents__entry { margin: 0; max-height: 180px; padding: 8px 8px; overflow: auto; border-radius: 4px; background: var(--input-fill); font: 400 11px/16px var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.ap-agents__confirm { gap: 8px; }
+
+.ap-lease { gap: 8px; }
+.ap-lease__note { margin: 0; font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.ap-lease__grid { display: grid; grid-template-columns: 88px 1fr; gap: 8px 12px; margin: 0; padding-top: 12px; font: var(--ap-t-meta); align-items: start; }
+.ap-lease__grid > dt { color: var(--ip-fg-3); padding-top: 4px; }
+.ap-lease__grid > dd { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-lease__add { display: flex; gap: 8px; align-items: center; }
+.ap-lease__add input { flex: 1; min-width: 120px; }
+.ap-lease__warn { color: var(--acira-caution-ink); }
+.ap-lease__asked { color: var(--ip-fg-3); }
+/* the .ap-app text reset (0,1,1) would zero the grid padding: the first row sits 12px under the hairline like the approval facts */
+.ap-lease dl.ap-lease__grid { padding-top: 12px; }
+.ap-lease__add:not([data-open]) { display: none; }
+.ap-lease__reveal { align-self: flex-start; font: var(--ap-t-meta); }
+.app.style-acira .ap-lease .ap-lease__reveal { color: var(--ip-fg-2); }
+.app.style-acira .ap-lease .ap-lease__reveal:hover { color: rgb(var(--ink)); }
+.ap-lease__note.ap-lease__files { margin: 4px 0 0; font: var(--ap-t-meta); color: var(--ip-fg-3); }
+.ap-lease__files:not([data-on]) { display: none; }
+
+.ap-lease__record { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: var(--ap-t-meta); color: var(--ip-fg-2); padding: 4px 0; }
+.ap-lease__record[data-status="allowed"] { color: rgb(var(--ink) / max(.75, var(--sx-a, 0))); }
+.ap-lease__record[data-status="denied"] { color: var(--text-1); }
+.ap-agents__more > summary { font: var(--ap-t-meta); color: var(--ip-fg-2); padding: 4px 0; }
+.ap-agents__more[open] > summary { margin-bottom: 4px; }

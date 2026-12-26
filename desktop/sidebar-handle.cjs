@@ -1,6 +1,6 @@
 'use strict';
 /**
- * The hidden sidebar's handle (Beta 14). With Settings > Sidebar > "Show the hidden sidebar when the mouse touches" on "A handle only", a short faint line stands on the edge the sidebar comes from;
+ * The hidden sidebar's handle (Beta 14 T). With Settings > Sidebar > "Show the hidden sidebar when the mouse touches" on "A handle only", a short faint line stands on the edge the sidebar comes from;
  * only its hit area reveals the sidebar (the controller, desktop/edge-reveal.cjs, decides that from the pointer; this file draws the line and lets it be dragged).
  *
  * The page is a native view above the interface and covers the edge, so the line is a native view of its own, above every page and below everything that opens over them (popups, menus, the aura):

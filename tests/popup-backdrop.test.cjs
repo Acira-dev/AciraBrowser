@@ -227,3 +227,33 @@ test('a snapshot that failed in the native capture does not use up its box eithe
  assert.deepEqual(await f.broker.snapshot(f.wc,9),{id:9,sources:[]});
  f.setCapture(()=>Promise.resolve(fakeImage()));assert.equal((await f.broker.snapshot(f.wc,9)).sources.length,2);
 });
+
+// 14.9: the toast that turned flat grey. A page whose load failed is a plain white view until the interface has hidden it and drawn its error page. When the interface was late (a busy
+// computer), a toast that took its glass again in that gap photographed the white and kept it. main.cjs's own function runs here, with the real broker.
+const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+function mainSources({split=false}={}){
+ const main=fs.readFileSync(path.join(__dirname,'..','desktop','main.cjs'),'utf8'),from=main.indexOf('function popupBackdropSources('),to=main.indexOf('function popupSnapshotContext(');assert.ok(from>0&&to>from);
+ const captured=[],contents=key=>Object.assign(new EventEmitter(),{id:key,mainFrame:{},getURL:()=>key,isDestroyed:()=>false,isLoadingMainFrame:()=>false,capturePage:async()=>{captured.push(key);return fakeImage();}});
+ const page=(id,bounds)=>({id,shown:true,view:{webContents:contents('page:'+id),getBounds:()=>bounds,getVisible(){return entries[id].shown;}}}),entries={};
+ entries.front=page('front',{x:6,y:6,width:split?590:1188,height:788});if(split)entries.beside=page('beside',{x:604,y:6,width:590,height:788});
+ const state={activeTabId:'front',settings:{},tabs:Object.keys(entries).map(id=>({id,error:null}))},overlay={bounds:{x:400,y:700,width:400,height:60}};
+ const box={require,state,layout:{overlay,pageRadius:8},pages:new Map(Object.entries(entries)),windowClosing:false,authActive:false,privateMode:false,profileCleanup:{mayBrowse:()=>true},uiScale:()=>1,pageVisible:()=>true,popupBackdropPageOwned:()=>true,
+  nativeTheme:{},mainWindow:{isDestroyed:()=>false,isVisible:()=>true,isMinimized:()=>false,getContentSize:()=>[1200,800]},chromeView:{getVisible:()=>true,webContents:contents('chrome')}};
+ vm.createContext(box);vm.runInContext(main.slice(from,to)+';globalThis.sources=popupBackdropSources;',box);
+ const context={generation:{},context:'front',scale:1,target:overlay.bounds},session={setPermissionCheckHandler(){},setPermissionRequestHandler(){},setDisplayMediaRequestHandler(){}},wc=Object.assign(new EventEmitter(),{id:41,mainFrame:{},session,isDestroyed:()=>false}),broker=new PopupBackdropBroker(()=>null);
+ broker.register(wc,{currentId:()=>9,sources:region=>box.sources(region),snapshotContext:()=>context});
+ return {state,entries,captured,broker,keys:region=>Array.from(box.sources(region),source=>source.key),tab:id=>state.tabs.find(tab=>tab.id===id),ask:async()=>(await broker.snapshot(wc,9)).sources.map(source=>source.key),describe:()=>Array.from(broker.describe(wc,9).sources,source=>source.key)};
+}
+test('a page whose load failed is never photographed for the glass: until the interface has hidden it there is no picture, then the interface\'s own page is taken',async()=>{
+ const f=mainSources();assert.deepEqual(f.keys(),['chrome','page:front'],'a page that loaded is in the glass, as ever');
+ f.tab('front').error='ERR_CONNECTION_REFUSED (-102)';
+ assert.deepEqual(await f.ask(),[],'the failed view is still in front: not ready');assert.deepEqual(f.captured,[],'and nothing was photographed, not the white view and not the late interface behind it');assert.deepEqual(f.describe(),[],'nor offered to the second way of taking it');
+ f.entries.front.shown=false;
+ assert.deepEqual(await f.ask(),['chrome'],'asked again once it is hidden: what is really shown');assert.deepEqual(f.captured,['chrome']);
+});
+test('in a split only a failed page under the pop-up holds its glass back',async()=>{
+ const f=mainSources({split:true}),left={x:100,y:700,width:300,height:60},both={x:400,y:700,width:400,height:60};f.tab('beside').error='ERR_NAME_NOT_RESOLVED (-105)';
+ assert.deepEqual(f.keys(left),['chrome','page:front'],'the failed page is not under this one');assert.deepEqual(f.keys(both),[]);
+ f.entries.beside.shown=false;assert.deepEqual(f.keys(both),['chrome','page:front']);
+ f.tab('beside').error=null;f.entries.beside.shown=true;assert.deepEqual(f.keys(both),['chrome','page:front','page:beside'],'loaded after all: in the glass again');
+});

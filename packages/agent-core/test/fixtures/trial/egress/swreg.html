@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: service worker registration</title>
+<!-- WP-A fixture (spike E12): the click registers a service worker. Its script fetch is held; a drop must leave no registration. -->
+<body>
+<div id="go" role="button" aria-label="Enable offline" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#cdd;cursor:pointer">Enable offline</div>
+<script>
+const R = new URLSearchParams(location.search).get('r') || 'x';
+window.__alive = Math.random(); window.__log = [];
+document.getElementById('go').addEventListener('click', () => {
+  navigator.serviceWorker.register('/sw.js?r=' + R + '-swreg&n=' + R + '-swscript', { scope: '/' }).then(r => window.__log.push('registered'), e => window.__log.push('ERR ' + e.name));
+});
+</script>
+</body>

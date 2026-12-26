@@ -20,7 +20,7 @@ const RESIZE_SETTLE_MS = 600, RESIZE_LATE_MS = 1600;
 /** ...and its new colours fade in slowly and evenly, longer than the switch that changed its size: never a late pop (a 300 ms fast-start fade stepped the margin 8 to 12 levels a frame. Linear, the
  *  colour page's green-to-red margin (96 levels) moves 1.1 levels a drawn frame at 120 Hz over 700 ms, 0.9 over 850 ms, real windows). */
 const RESIZE_FADE_MS = 850;
-/** F1 (reported 17 Nov: "it must recolour INSTANTLY when a tab with colours opens or is switched to"): main keeps the last read of each tab (about 30, ~40 numbers each, dropped with the tab, never for a private, Tor or secured tab, and none while
+/** F1 (founder 17 Nov: "it must recolour INSTANTLY when a tab with colours opens or is switched to"): main keeps the last read of each tab (about 30, ~40 numbers each, dropped with the tab, never for a private, Tor or secured tab, and none while
  *  Ambient is off) and pushes it the moment the tab comes on screen, with a quick fade; the fresh read follows at once (no 300 ms wait, no 450 ms gap: that gap is only for scroll reads). */
 const KEEP_SAMPLES = 30, SWITCH_FADE_MS = 140;
 
@@ -162,7 +162,7 @@ function createAmbientEdge({
       hiddenNow() { tab.shown = false; },
       /** The page was given a new size. Its edges now lie elsewhere in its content (a block that stops short of a wide page's edge reaches a narrow one's), so the light read at the old size is
        *  read again once the page has settled at the new one (the top strip captured afresh, never the 600 ms copy taken during the move), and once more for a page that lays out late. Without
-       *  it the light kept the old width's colours until the next scroll: the colour page's red block beside a green margin after the sidebar opened (20 Nov, the team: 'colours that are mismatching'). */
+       *  it the light kept the old width's colours until the next scroll: the colour page's red block beside a green margin after the sidebar opened (20 Nov, the founder: 'colours that are mismatching'). */
       resized() {
         for (const t of tab.resizeTimers) { cancel(t); tab.timers.delete(t); }
         tab.resizeTimers = allowed(tabId) ? [later(RESIZE_SETTLE_MS, () => read('resize')), later(RESIZE_LATE_MS, () => read('resize'))] : [];

@@ -30,9 +30,9 @@ export function retainSettingsViews(tabs: TabSession[]) {
 }
 
 /** What Settings should do on arrival, beyond landing: "add-profile" opens the add-profile form with its name field focused. */
-export type SettingsIntent = "add-profile";
+export type SettingsIntent = "add-profile" | "sign-in" | "sign-out";
 /** The section each intent happens in. */
-export const settingsIntentSection: Record<SettingsIntent, string> = { "add-profile": "Profiles" };
+export const settingsIntentSection: Record<SettingsIntent, string> = { "add-profile": "Profiles", "sign-in": "Profiles", "sign-out": "Profiles" };
 const intentIds = Object.keys(settingsIntentSection) as SettingsIntent[];
 /** Where to land when Settings opens: a section, and optionally one control inside it (a registry id) or an intent. */
 export interface SettingsTarget { section?: string; setting?: string; intent?: SettingsIntent }

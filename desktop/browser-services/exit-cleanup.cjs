@@ -65,7 +65,7 @@ function createExitCleanup({database,getProfiles,getSession,getPipeline,hasLiveP
  async function set(id,value,options){
   const selected=cleanupChoice(value),owner=profile(id);if(running.has(id)||reviewing.has(id)||barriers.has(id))throw new Error('Complete startup cleanup recovery before changing this profile choice.');reviewing.add(id);
   try{
-   const answer=options?.review===false?{response:1}:await dialog.showMessageBox(getWindow(id),{type:'warning',title:tm("cleanup.enable"),message:selected.enabled?tm("exitCleanup.clearTheseDataWhenThis"):tm("exitCleanup.stopAutomaticExitCleanupFor"),detail:tm("exitCleanup.categoriesNoneCountKeepSite", { none: selected.categories.join(', ')||'none', count: selected.keepOrigins.length }),buttons:['Cancel','Save cleanup choice'],defaultId:0,cancelId:0});
+   const answer=options?.review===false?{response:1}:await dialog.showMessageBox(getWindow(id),{type:'warning',title:tm("cleanup.enable"),message:selected.enabled?tm("exitCleanup.clearTheseDataWhenThis"):tm("exitCleanup.stopAutomaticExitCleanupFor"),detail:tm("exitCleanup.categoriesNoneCountKeepSite", { none: selected.categories.join(', ')||'none', count: selected.keepOrigins.length }),buttons:[tm('dialog.cancel'),tm('exitCleanup.saveChoice')],defaultId:0,cancelId:0});
    if(answer.response!==1)return {cancelled:true};if(profile(id).partition!==owner.partition)throw new Error('The profile changed during review.');
    return database.transaction(()=>{const jobs=prepareArm(id,selected,readJobs()),encoded=encodeJobs(jobs);if(selected.enabled)checkRestartCapacity(jobs,id,selected);database.setPolicy(id,'*',{...(database.policy(id,'*')||{}),exitCleanup:selected});writeEncoded(encoded);return status(id);});
   }finally{reviewing.delete(id);}

@@ -16,7 +16,7 @@ test('nothing is sent, and no id exists, before a saved on choice',async()=>{
  assert.deepEqual(await metrics.maybeSend(),{sent:false,reason:'off'});
  await metrics.set(false);await metrics.idle();assert.deepEqual(await metrics.maybeSend(),{sent:false,reason:'off'});
  assert.equal(sent.length,0);assert.equal((await metrics.status()).payload.installId,SAMPLE_ID,'while off the preview shows a placeholder id, not a real one');assert.equal((await metrics.status()).sample,true);
- assert.deepEqual(others.map(item=>item.body.event),['off'],'the choice to switch it off is the one thing that is sent, and it carries no id');
+ assert.deepEqual(others,[],'switching off what never sent anything sends nothing either (24 Dec 2026)');
 });
 
 test('new setup defaults an unset choice on once and preserves every saved choice',async()=>{
@@ -143,9 +143,9 @@ test('r13: nothing is sent while setup is open, even with the choice on; the fir
  // The Privacy step turns an unset choice on as soon as it shows (and the native side schedules a send 3 s later): that send must not happen.
  await run.metrics.set(true,{onlyIfUnset:true});assert.equal((await run.metrics.status()).enabled,true);
  assert.deepEqual(await run.metrics.maybeSend(),{sent:false,reason:'setup'});assert.equal(run.sent.length,0);
- // Setup is over: the usage notice (section C) now holds the first message until X, a link or 24 hours.
+ // Setup is over: the usage notice (section C) now holds the first message until X or 24 hours.
  open=false;assert.deepEqual(await run.metrics.maybeSend(),{sent:false,reason:'notice'});assert.equal(run.sent.length,0);
- assert.equal(run.metrics.noticeAct('link').how,'link');assert.deepEqual(await run.metrics.maybeSend(),{sent:true});assert.equal(run.sent.length,1);
+ assert.equal(run.metrics.noticeAct('close').how,'x');run.advance(3*60*1000);assert.deepEqual(await run.metrics.maybeSend(),{sent:true});assert.equal(run.sent.length,1);
  // Use defaults / Skip setup call the same initialization: an unset choice goes on once, a saved opt-out is never changed.
  const skipped=make({});assert.equal((await skipped.metrics.set(true,{onlyIfUnset:true})).choice,'on');
  const optedOut=make({});await optedOut.metrics.set(false);assert.equal((await optedOut.metrics.set(true,{onlyIfUnset:true})).choice,'off');assert.deepEqual(await optedOut.metrics.maybeSend(),{sent:false,reason:'off'});
@@ -229,5 +229,5 @@ test('main wires the facts and the use counters in one place each, and never pas
 
 test('a test profile never sends to the shipped (live) endpoint: only an address QA names itself', () => {
  const main = require('fs').readFileSync(require('path').join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
- assert.match(main, /endpoint:\(\)=>test\?\(process\.env\.ACIRA_METRICS_ENDPOINT\|\|''\):\(app\.isPackaged&&!buildIdentity\.qa\?require\('\.\/browser-services\/metrics-config\.cjs'\)\.endpoint:''\)/, 'Beta 14: only a packaged, real-identity build reaches the live address');
+ assert.match(main, /endpoint:\(\)=>test\?\(process\.env\.ACIRA_METRICS_ENDPOINT\|\|''\):\(app\.isPackaged&&!buildIdentity\.qa\?require\('\.\/browser-services\/metrics-config\.cjs'\)\.endpoint:''\)/, 'Beta 14 B9: only a packaged, real-identity build reaches the live address');
 });

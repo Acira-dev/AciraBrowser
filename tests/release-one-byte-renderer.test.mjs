@@ -126,7 +126,8 @@ test('every built script of the interface is Latin-1 text and the same program a
       assert.equal(worthEscaping(after.length, countWide(after, LATIN1)), false, `${file} still has characters above U+00FF although escapes would have paid`);
       dense.push(file.replace(/^assets\//, '').replace(/-[\w-]{8}\.js$/, ''));
     }
-    assert.deepEqual(dense.sort(), ['ar', 'hi', 'ja', 'ko', 'ru', 'zh-CN'], 'only the catalogs written in Arabic, Devanagari, Japanese, Korean, Cyrillic and Chinese script stay two-byte');
+    // (each such language has two files now: the browser's catalog and the agent's own messages)
+    assert.deepEqual([...new Set(dense)].sort(), ['ar', 'hi', 'ja', 'ko', 'ru', 'zh-CN'], 'only the catalogs written in Arabic, Devanagari, Japanese, Korean, Cyrillic and Chinese script stay two-byte');
     // The point of it: the chunks both interface renderers load were two-byte before.
     for (const name of [/^assets\/App-.+\.js$/, /^assets\/index-.+\.js$/]) {
       const file = files.find(candidate => name.test(candidate));
@@ -135,7 +136,7 @@ test('every built script of the interface is Latin-1 text and the same program a
     for (const file of files.filter(file => /^assets\/(?:fr|de|es|it|pt-BR|tr)-/.test(file))) assert.equal(highest(await fs.readFile(path.join(built, file), 'utf8')) <= LATIN1, true, `${file}: the catalog of a language written in the Latin alphabet`);
     // Every language catalog (a chunk that is nothing but `const e = {...}; export {e as default}`) evaluates to the very same object: no letter changed in any of the 12 other languages.
     const catalogs = files.filter(file => /^assets\/(?:[a-z]{2}|pt-BR|zh-CN)-[\w-]{8}\.js$/.test(file));
-    assert.equal(catalogs.length, 12, 'the twelve languages besides English (which is inside the entry chunk)');
+    assert.equal(catalogs.length, 25, 'the twelve languages besides English (English is inside the entry chunk) and the agent\'s messages in all thirteen (src/i18n/agent/keys.json): a file each');
     const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'acira-onebyte-catalogs-'));
     try {
       for (const file of catalogs) {
@@ -182,10 +183,10 @@ test('the four builds that write the cookie-banner preload all go through bundle
 test('the committed-source builds carry the helpers vite.config.ts imports beside the captured config', async () => {
   const config = await fs.readFile(path.join(root, 'vite.config.ts'), 'utf8');
   const imported = [...config.matchAll(/from\s+["'](\.\/scripts\/[^"']+)["']/g)].map(match => match[1].slice(2));
-  assert.deepEqual(imported, ['scripts/one-byte-chunks.mjs']);
+  assert.deepEqual(imported, ['scripts/one-byte-chunks.mjs', 'scripts/agent-messages.mjs']); // the second splits the agent's messages out of the catalogs (src/i18n/agent/keys.json)
   for (const file of ['scripts/release-build-head.mjs', 'scripts/release-build-mac-head.mjs']) {
     const text = await fs.readFile(path.join(root, file), 'utf8');
-    assert.match(text, /chunkHelpers=\['scripts\/one-byte-chunks\.mjs','scripts\/one-byte-source\.mjs'\]/, file);
+    assert.match(text, /chunkHelpers=\['scripts\/one-byte-chunks\.mjs','scripts\/one-byte-source\.mjs','scripts\/agent-messages\.mjs','src\/i18n\/agent\/keys\.json'\]/, file);
     assert.match(text, /for\(const file of chunkHelpers\)await write\(file,path\.join\(output,file\)\)/, `${file} writes them beside captured-vite.config.ts`);
     assert.match(text, /chunkHelpers\.includes\(file\)/, `${file} reads them from the commit`);
   }

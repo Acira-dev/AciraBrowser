@@ -16,7 +16,14 @@ function helperPath({packaged,resourcesPath=process.resourcesPath,appPath}={}){
  if(packaged===undefined)packaged=app?.isPackaged===true;
  if(packaged)return resourcesPath?path.join(resourcesPath,HELPER):null;
  const root=appPath||(()=>{try{return app?.getAppPath?.();}catch{return null;}})();
- return root?path.join(root,'packaging','installer',HELPER):null;
+ const inRoot=root?path.join(root,'packaging','installer',HELPER):null;
+ // `electron desktop/main.cjs` (the e2e harness, a development run) has getAppPath() = desktop/, where the build output is not: it is next to it, in the checkout's packaging/installer.
+ // Only for an app path Electron gave (never one a caller named) and never in a packaged app, which returned above: nothing is looked up outside the checkout this file is part of.
+ if(!appPath&&inRoot){
+  const beside=path.join(__dirname,'..','packaging','installer',HELPER);
+  try{if(!require('node:fs').existsSync(inRoot)&&require('node:fs').existsSync(beside))return beside;}catch{}
+ }
+ return inRoot;
 }
 
 /** The Acira window a prompt belongs in front of when the caller has none: the focused one, else a visible one, else none. Acira's own
@@ -44,19 +51,29 @@ const helperEnv=(env=process.env)=>Object.fromEntries(Object.entries(env).filter
  * Runs one helper job. Resolves {stdout} (trimmed), or {code:'timeout'} when it ran too long or wrote too much (it is stopped), or
  * {code:'failed'} when it could not start (missing, or blocked by an antivirus: the error comes from spawn itself). Never rejects.
  */
-function runHelper(args,input,{exec=execFile,helper=helperPath(),timeoutMs=10000,maxBuffer=64*1024,env=helperEnv()}={}){
+function runHelper(args,input,{exec=execFile,helper=helperPath(),timeoutMs=10000,maxBuffer=64*1024,env=helperEnv(),signal}={}){
  return new Promise(resolve=>{
   if(!helper)return resolve({code:'failed',stdout:''});
-  let child;
+  // the DPAPI job opens data another browser sealed: whoever asks (dpapiUnprotect below or the import hub's own wrapper), it only runs while an Import the person pressed is live (authorizeImport)
+  if(Array.isArray(args)&&args[0]==='dpapi'&&!anyLiveGrant())return resolve({code:'not_granted',stdout:''});
+  if(signal?.aborted)return resolve({code:'cancelled',stdout:''});
+  let child,result=null,closed=false,tracked=false;
+  // An abort callback can precede ChildProcess.close. Retain this exact helper
+  // until its pipes/process close; cancellation alone is not physical drain.
+  const finish=()=>{if(result&&(!signal||!tracked||closed))resolve(result);};
   try{
-   child=exec(helper,args,{windowsHide:true,timeout:timeoutMs,maxBuffer,env,encoding:'utf8'},(error,stdout)=>{
-    if(error?.killed)return resolve({code:'timeout',stdout:''});
-    if(error&&String(error.syscall||'').startsWith('spawn'))return resolve({code:'failed',stdout:''}); // it never ran
-    if(error&&typeof error.code==='string')return resolve({code:'timeout',stdout:''}); // it ran: too much output, or it could not be stopped
-    resolve({stdout:String(stdout||'').trim()});
+   child=exec(helper,args,{windowsHide:true,timeout:timeoutMs,maxBuffer,env,encoding:'utf8',...(signal?{signal}:{})},(error,stdout)=>{
+    if(signal?.aborted||error?.name==='AbortError')result={code:'cancelled',stdout:''};
+    else if(error?.killed)result={code:'timeout',stdout:''};
+    else if(error&&String(error.syscall||'').startsWith('spawn'))result={code:'failed',stdout:''};
+    else if(error&&typeof error.code==='string')result={code:'timeout',stdout:''};
+    else result={stdout:String(stdout||'').trim()};
+    queueMicrotask(finish);
    });
-  }catch{return resolve({code:'failed',stdout:''});}
+  }catch{return resolve({code:signal?.aborted?'cancelled':'failed',stdout:''});}
+  if(signal&&typeof child?.once==='function'){tracked=true;child.once('close',()=>{closed=true;finish();});}
   try{child?.stdin?.on?.('error',()=>{});child?.stdin?.end?.(String(input??''),'utf8');}catch{}
+  finish();
  });
 }
 
@@ -68,13 +85,18 @@ function runHelper(args,input,{exec=execFile,helper=helperPath(),timeoutMs=10000
  * A helper that cannot start (missing, or quarantined by an antivirus) skips the check, as electron-updater's own does when its script host
  * cannot run: the file is still the one the feed's SHA-512 names, and a copy without its helper must still be able to update to the build that
  * brings it back. A helper that runs and says invalid, or names someone else, or does not answer in time, is a "no".
+ * `strict` (R101 S1, audit 113 S10: the Acira Agentic build, which has carried acira-verify.exe since its first release, so no older copy needs the bootstrap above): a helper that cannot start is a "no" too,
+ * because this check is only asked once the build names a publisher, that is, a signature is expected and could not be looked at.
  */
-function updateSignatureCheck({helper,exec,packaged,log=(...args)=>console.warn(...args)}={}){
+function updateSignatureCheck({helper,exec,packaged,log=(...args)=>console.warn(...args),strict=false}={}){
  return async(publisherNames,file)=>{
   const {parseDn}=require('builder-util-runtime');
   const names=(Array.isArray(publisherNames)?publisherNames:[publisherNames]).map(String);
   const result=await runHelper(['signature'],file,{helper:helper??helperPath({packaged}),exec,timeoutMs:20000});
-  if(result.code==='failed'){try{log('[updates] Acira\'s signature helper could not start; the update is checked by its SHA-512 only.');}catch{}return null;}
+  if(result.code==='failed'){
+   if(strict){try{log('[updates] Acira\'s signature helper could not start; this build expects a signed update, so the update is refused.');}catch{}return `publisherNames: ${names.join(' | ')}, signature: unchecked (the signature helper could not start)`;}
+   try{log('[updates] Acira\'s signature helper could not start; the update is checked by its SHA-512 only.');}catch{}return null;
+  }
   const [status='',,dn='']=String(result.stdout||'').split(/\r?\n/),subject=parseDn(dn);
   const matches=name=>{const wanted=parseDn(name);return wanted.size?[...wanted.keys()].every(key=>wanted.get(key)===subject.get(key)):Boolean(name)&&name===subject.get('CN');};
   if(!result.code&&status==='valid'&&names.some(matches))return null;
@@ -82,4 +104,52 @@ function updateSignatureCheck({helper,exec,packaged,log=(...args)=>console.warn(
  };
 }
 
-module.exports={HELPER,helperPath,activeWindow,windowHandle,helperEnv,runHelper,updateSignatureCheck};
+// ---- DPAPI, for the browser-data import (desktop/import-hub/os-crypt.cjs) ----------------------------------------------------------------------------------------------------------
+// Chrome-family browsers seal their stored sign-ins and cookies under a key that Windows DPAPI protects for THIS Windows user. Opening that key needs Windows' own call. It used to be done by a hidden
+// script host with its safety checks switched off (the pattern antivirus engines delete browsers for); it is a job of Acira's own helper now. Narrow on purpose:
+//   - UNPROTECT only, current-user scope only, base64 blobs on standard input, base64 plaintext (or "!") per line on standard output, nothing else (AciraVerify.cs).
+//   - Only after the person pressed Import: authorizeImport() hands out a grant that the import handler asks for AFTER its click check; dpapiUnprotect refuses ('not_granted') without a live
+//     grant, and the grant ends with the import (revoke) or after 20 minutes.
+//   - The plaintext goes back to the caller and nowhere else: this module never logs, and an error never carries a blob or a value.
+const GRANT_LIFETIME_MS=20*60*1000,MAX_BLOBS=60000,MAX_BLOB_BYTES=4*1024*1024,MAX_TOTAL_BYTES=48*1024*1024;
+let currentGrant=null;
+/** Call when the person has pressed Import (after the click check), before any browser data is read. Returns {id, revoke()}. A new grant replaces the old one (one import at a time). */
+function authorizeImport({now=Date.now}={}){
+ const id=require('node:crypto').randomUUID();
+ currentGrant={id,until:now()+GRANT_LIFETIME_MS,now};
+ return {id,revoke(){if(currentGrant&&currentGrant.id===id)currentGrant=null;}};
+}
+const anyLiveGrant=()=>Boolean(currentGrant&&currentGrant.now()<currentGrant.until);
+const liveGrant=handle=>Boolean(handle&&anyLiveGrant()&&currentGrant.id===handle.id);
+const dpapiError=(code,message)=>Object.assign(new Error(message),{code});
+/**
+ * DPAPI Unprotect (current user) of `blobs` (Buffer[]). Resolves (Buffer|null)[] in the same order and length: null where Windows refused the blob (not this user's, damaged, not DPAPI) or it was empty.
+ * Rejects with .code 'not_granted' | 'too_many' | 'too_large' | 'timeout' | 'failed' | 'cancelled'; the message never contains a blob or a value. `options` are runHelper's (helper, exec, signal ...) for tests.
+ */
+async function dpapiUnprotect(blobs,{grant,...options}={}){
+ if(!liveGrant(grant))throw dpapiError('not_granted','Opening the data of another browser needs the person to have pressed Import.');
+ if(!Array.isArray(blobs))throw dpapiError('failed','A list of blobs is needed.');
+ if(blobs.length>MAX_BLOBS)throw dpapiError('too_many','Too many values to open at once.');
+ const lines=[],slots=[];let total=0;
+ blobs.forEach((blob,index)=>{
+  if(!Buffer.isBuffer(blob)||blob.length===0||blob.length>MAX_BLOB_BYTES)return; // stays null
+  total+=blob.length;slots.push(index);
+ });
+ if(total>MAX_TOTAL_BYTES)throw dpapiError('too_large','Too much data to open at once.');
+ const out=blobs.map(()=>null);
+ if(!slots.length)return out;
+ for(const index of slots)lines.push(blobs[index].toString('base64'));
+ const input=lines.join('\n');
+ const result=await runHelper(['dpapi'],input,{timeoutMs:120000,maxBuffer:input.length+(1<<20),...options});
+ if(result.code)throw dpapiError(result.code==='cancelled'?'cancelled':result.code==='timeout'?'timeout':'failed','Windows could not open that data.');
+ const answers=String(result.stdout||'').split(/\r?\n/);
+ if(answers.length!==slots.length)throw dpapiError('failed','Windows could not open that data.');
+ slots.forEach((index,order)=>{
+  const line=(answers[order]||'').trim();
+  if(!line||line==='!')return;
+  try{const plain=Buffer.from(line,'base64');out[index]=plain.length?plain:null;}catch{/* stays null */}
+ });
+ return out;
+}
+
+module.exports={HELPER,helperPath,activeWindow,windowHandle,helperEnv,runHelper,updateSignatureCheck,authorizeImport,dpapiUnprotect};

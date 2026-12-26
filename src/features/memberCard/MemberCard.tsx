@@ -3,6 +3,7 @@ import {CARD_MARGIN,NO_NUMBER,type MemberRank} from './cardData';
 import type {CardHandle} from './renderer/index';
 import {followPointer} from '../../ui/pointerTilt';
 import './member-card.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 
 export interface MemberCardProps{
  rank:MemberRank;name:string;/** "Nov 2026" (formatSince) */since:string;/** four digits with leading zeros (formatCardNumber), or null while none is assigned */number:string|null;
@@ -11,10 +12,10 @@ export interface MemberCardProps{
  /** Called once the card is drawn (the first picture is ready) or could not be (no WebGL). */onReady?:(ok:boolean)=>void;
  /** Receives the live card (its flat picture for sharing) once drawn, and null when it goes away. */onCard?:(card:CardHandle|null)=>void;
 }
-const reducedMotion=(element:Element|null)=>!!(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)||!!element?.closest('[data-reduced-motion="true"]');
+const reducedMotion=(element:Element|null)=>!!systemReducedMotion()||!!element?.closest('[data-reduced-motion="true"]');
 const TAU_MS=90;
 
-/** One member card (Beta 14): his scene drawn by ./renderer (three.js, loaded when the first card is shown). It turns a few degrees with the pointer while the light stays fixed in the room;
+/** One member card (Beta 14 AN): his scene drawn by ./renderer (three.js, loaded when the first card is shown). It turns a few degrees with the pointer while the light stays fixed in the room;
  * text stays flat. Until it is drawn the card's colour stands in for it, so nothing jumps. */
 export function MemberCard({rank,name,since,number,interactive=false,width=320,className,onReady,onCard}:MemberCardProps){
  const host=useRef<HTMLSpanElement>(null),canvas=useRef<HTMLCanvasElement>(null);
@@ -35,7 +36,7 @@ export function MemberCard({rank,name,since,number,interactive=false,width=320,c
    paint();if(away>=.002)frame=requestAnimationFrame(tick);
   };
   const wake=()=>{if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);};
-  /* The pointer anywhere over the page aims the card (reported 17 Nov): measured from the card's centre in half-card widths and heights, as it always was over the card, and held at the card's own largest turn (+-1)
+  /* The pointer anywhere over the page aims the card (founder, 17 Nov): measured from the card's centre in half-card widths and heights, as it always was over the card, and held at the card's own largest turn (+-1)
      beyond it. Leaving the window lets it ease back to rest. Reduced motion and Off keep the still card: no listener acts there. */
   const move=(x:number,y:number)=>{
    if(!card||reducedMotion(hostEl))return;const box=hostEl.getBoundingClientRect();

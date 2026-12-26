@@ -1,5 +1,5 @@
 'use strict';
-// 14.6 (a member): the page menu's Emoji…. The system's picker types into whatever has the keyboard. The menu is a layer of Acira's own that holds the keyboard until it has closed, and closing hands it to the tab's page, which is
+// 14.6 (Savage): the page menu's Emoji…. The system's picker types into whatever has the keyboard. The menu is a layer of Acira's own that holds the keyboard until it has closed, and closing hands it to the tab's page, which is
 // not where a side panel's or a Link preview's field is. So: wait until the menu has gone, give the keyboard to the field's own page, and only then open the picker, once.
 const WAIT_MS=600,STEP_MS=16;
 function createEmojiPanel({app,menuOpen,focus,later=setTimeout,now=Date.now}){

@@ -1,7 +1,7 @@
 /* Acira's own colour picker, Creation spark (14.1; components/AuraColourPicker.tsx). Frosted glass from the theme's own tokens, inside `.app` so they
    resolve. Nothing here runs an animation except the popover's one opening (st-vapor, the Settings lists' own) and its closing: the spark and the
    light are still. */
-.aura-picker { width: 300px; box-sizing: border-box; padding: 16px; border-radius: 16px; color: rgb(var(--ink)); font: 13px/1.35 var(--font-ui, Inter, system-ui); font-feature-settings: 'cv11', 'ss03';
+.aura-picker { width: 324px; box-sizing: border-box; padding: 16px; border-radius: 16px; color: rgb(var(--ink)); font: 13px/1.35 var(--font-ui, Inter, system-ui); font-feature-settings: 'cv11', 'ss03';
   background: color-mix(in srgb, var(--raised, #2c2d31) 84%, transparent); -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7);
   box-shadow: var(--shadow), inset 0 1px 0 rgb(255 255 255 / var(--aura-hi, .1)); outline: 1px solid var(--rim); outline-offset: -1px; }
 .app[data-appearance=light] .aura-picker { --aura-hi: .7; }
@@ -9,31 +9,39 @@
 .aura-title { font-weight: 600; }
 .aura-hex-shown { font-size: 12px; color: rgb(var(--ink) / .6); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 
-/* The Creation: both hands whole, with air round them; the arms dissolve into the glass (a fade intersected with the silhouette). */
-.aura-creation { position: relative; height: 112px; margin: 0 -4px 6px; }
-.aura-hands { position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--aura-colour) 16%, #fff) 0%, #fff 48%, color-mix(in srgb, var(--aura-colour) 16%, #fff) 100%);
-  -webkit-mask: var(--aura-hands) center 46% / 236px auto no-repeat, radial-gradient(64% 86% at 50% 50%, #000 58%, transparent 100%);
-  -webkit-mask-composite: source-in; mask: var(--aura-hands) center 46% / 236px auto no-repeat intersect, radial-gradient(64% 86% at 50% 50%, #000 58%, transparent 100%);
-  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--aura-colour) 55%, transparent)); }
-.aura-hands-emboss { background: var(--aura-emboss) center 46% / 236px auto no-repeat; mix-blend-mode: multiply; opacity: .42; filter: none; }
-.app[data-appearance=light] .aura-hands { filter: drop-shadow(0 0 7px color-mix(in srgb, var(--aura-colour) 45%, transparent)) drop-shadow(0 1px 1px rgb(0 0 0 / .18)); }
-/* The spark between the fingertips (in the masks the gap is at x 782 / 1600, y 401 / 720: here 49.1 % across, 55 % down): the colour, its halo, a white core. Still. */
-.aura-spark { position: absolute; left: calc(49.1% - 56px); top: calc(55% - 56px); width: 112px; height: 112px; pointer-events: none;
-  background: radial-gradient(circle, #fff 0 2.5px, var(--aura-colour) 5px, color-mix(in srgb, var(--aura-colour) 60%, transparent) 11px, color-mix(in srgb, var(--aura-colour) 20%, transparent) 28px, transparent 56px); }
+/* THE CARDS' FINISH (b149, the Founding card is the standard): ONE light, from above. Wells are cut into the card (a dark inner edge, a soft shade under their top
+   edge, a lit lower lip); what sits in them is glass (the lenses: the colour itself, a white rim, a highlight on the upper edge, a shadow under). */
+.aura-picker { background-image: linear-gradient(180deg, rgb(255 255 255 / var(--aura-sheen, .06)), rgb(255 255 255 / 0) 120px); }
+.app[data-appearance=light] .aura-picker { --aura-sheen: .5; }
+.aura-piece { position: relative; height: 96px; margin: 2px 0 12px; border-radius: 12px; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3), 0 1px 0 rgb(255 255 255 / .07), 0 6px 14px -10px rgb(0 0 0 / .6); }
+.aura-piece::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), inset 0 0 0 1px rgb(255 255 255 / .04); }
 
-/* The field of light: across the colour, down the light (ui/frameField.ts fieldColour), soft at its edges. */
-.aura-field { position: relative; height: 132px; border-radius: 14px; outline: none; cursor: crosshair; touch-action: none;
-  background: linear-gradient(180deg, rgb(255 255 255 / .58), rgb(255 255 255 / 0) 34%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / .72)),
-    linear-gradient(90deg, oklch(.68 .17 0), oklch(.68 .17 30), oklch(.68 .17 60), oklch(.68 .17 90), oklch(.68 .17 120), oklch(.68 .17 150), oklch(.68 .17 180), oklch(.68 .17 210), oklch(.68 .17 240), oklch(.68 .17 270), oklch(.68 .17 300), oklch(.68 .17 330), oklch(.68 .17 360));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 0 22px rgb(0 0 0 / .18); }
-.aura-field:focus-visible { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 0 0 2px var(--toggle-on, var(--accent)); }
-.aura-point { position: absolute; left: var(--aura-x); top: var(--aura-y); width: 20px; height: 20px; transform: translate(-50%, -50%); border-radius: 10px; pointer-events: none;
-  background: var(--aura-colour); box-shadow: 0 0 0 2px #fff, 0 0 14px 3px color-mix(in srgb, var(--aura-colour) 80%, #fff), 0 1px 4px rgb(0 0 0 / .35); }
-.aura-point::before { content: ''; position: absolute; inset: -24px; border-radius: 50%; background: radial-gradient(circle, rgb(255 255 255 / .28), transparent 66%); }
+/* the field: across the colour's colourfulness, down its light (ui/pickerColour.ts), drawn for the hue in use */
+.aura-field { position: relative; width: var(--aura-field-w); height: var(--aura-field-h); border-radius: 12px; outline: none; cursor: crosshair; touch-action: none;
+  box-shadow: 0 1px 0 rgb(255 255 255 / .07); }
+.aura-canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; image-rendering: auto; }
+.aura-field::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(180deg, rgb(255 255 255 / .12), rgb(255 255 255 / 0) 34%);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .32), inset 0 2px 4px rgb(0 0 0 / .32); }
+/* the ring only when the keyboard is being used (the field takes focus as the picker opens); the app's own [tabindex]:focus-visible outline (styles.css, same weight,
+   later) drew a 2 px ring round the field whenever script focused it, a mouse press included (found 7 Dec on real pictures): it is off here, the ring below is the one */
+:is(.aura-field, .aura-hue):focus-visible { outline: none; }
+:root[data-input-modality=keyboard] .aura-field:focus-visible { box-shadow: 0 0 0 2px var(--toggle-on, var(--accent)); }
+.aura-point { position: absolute; z-index: 1; left: var(--aura-x); top: var(--aura-y); width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: var(--aura-colour); box-shadow: 0 0 0 2.5px #fff, 0 2px 7px rgb(0 0 0 / .45), inset 0 1.5px 1px rgb(255 255 255 / .5), inset 0 -2px 3px rgb(0 0 0 / .22); }
 
-.aura-words { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 0; }
-.aura-name { font-size: 12px; color: rgb(var(--ink) / .7); min-width: 0; }
+/* the hue: a groove round the wheel and its lens */
+.aura-hue { position: relative; height: 14px; margin: 16px 0 0; border-radius: 7px; outline: none; cursor: pointer; touch-action: none; background: var(--aura-hues);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3), inset 0 1px 3px rgb(0 0 0 / .35), 0 1px 0 rgb(255 255 255 / .07); }
+.aura-hue::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgb(255 255 255 / .2), rgb(255 255 255 / 0) 60%); }
+:root[data-input-modality=keyboard] .aura-hue:focus-visible { box-shadow: 0 0 0 2px var(--toggle-on, var(--accent)); }
+.aura-hue-point { position: absolute; z-index: 1; left: var(--aura-h); top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none;
+  background: var(--aura-hue); box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgb(0 0 0 / .42), inset 0 1.5px 1px rgb(255 255 255 / .5), inset 0 -2px 3px rgb(0 0 0 / .2); }
+.aura-chip { flex: none; width: 16px; height: 16px; border-radius: 5px; background: var(--aura-colour); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25), inset 0 1px 0 rgb(255 255 255 / .3); }
+
+.aura-words { display: flex; align-items: center; gap: 8px; margin: 16px 0 0; }
+.aura-name { flex: 1; font-size: 12px; color: rgb(var(--ink) / .7); min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .aura-hex { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: rgb(var(--ink) / .58); }
 .aura-hex-input { width: 80px; height: 24px; box-sizing: border-box; padding: 0 8px; font: 500 12px/24px var(--font-ui, Inter); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .aura-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
@@ -50,4 +58,17 @@
 @keyframes aura-vapor-out { to { opacity: 0; filter: blur(4px); transform: translateY(3px); } }
 .app[data-reduced-motion=true] .aura-pop { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .aura-pop { animation: none !important; } }
-@media (forced-colors: active) { .aura-picker { outline-color: CanvasText; } .aura-creation { display: none; } .aura-point { forced-color-adjust: none; } }
+@media (forced-colors: active) { .aura-picker { outline-color: CanvasText; } :is(.aura-point, .aura-hue-point, .aura-chip, .aura-canvas) { forced-color-adjust: none; } }
+
+/* LIGHT AT THE FOUNDING CARD'S FINISH (the team, 7 Dec): the picker is a plate with the Founding shadow and a hairline; its wells are cut into a light card (a
+   hairline, a soft shade under the top edge, a bright lower lip) instead of Dark's ring; the lenses cast a lighter shadow; the hex field is a well too. */
+.app[data-appearance=light] .aura-picker { outline-color: transparent;
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 1px 2px rgb(0 0 0 / .10), 0 14px 34px -10px rgb(0 0 0 / .30), inset 0 1px 0 rgb(255 255 255 / .9); }
+.app[data-appearance=light] .aura-piece { box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .18), 0 1px 0 rgb(255 255 255 / .95), 0 6px 14px -10px rgb(0 0 0 / .32); }
+.app[data-appearance=light] .aura-piece::after { box-shadow: inset 0 1px 0 rgb(255 255 255 / .5); }
+.app[data-appearance=light] .aura-field { box-shadow: 0 1px 0 rgb(255 255 255 / .95); }
+.app[data-appearance=light] .aura-field::after { background: linear-gradient(180deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 30%); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .22), inset 0 1px 3px rgb(0 0 0 / .2); }
+.app[data-appearance=light] .aura-hue { box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2), inset 0 1px 2px rgb(0 0 0 / .18), 0 1px 0 rgb(255 255 255 / .95); }
+:root[data-input-modality=keyboard] .app[data-appearance=light] :is(.aura-field, .aura-hue):focus-visible { box-shadow: 0 0 0 2px var(--toggle-on, var(--accent)); }
+.app[data-appearance=light] :is(.aura-point, .aura-hue-point) { box-shadow: 0 0 0 2.5px #fff, 0 0 0 3px rgb(0 0 0 / .1), 0 2px 5px rgb(0 0 0 / .26), inset 0 1.5px 1px rgb(255 255 255 / .5), inset 0 -2px 3px rgb(0 0 0 / .18); }
+.app[data-appearance=light] .aura-hex-input { border: 0; border-radius: 7px; background: #fff; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .2), inset 0 1px 2px rgb(0 0 0 / .08); }

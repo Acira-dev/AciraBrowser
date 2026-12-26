@@ -1,5 +1,5 @@
 'use strict';
-// Split view and Seamless lag (reported 10 Nov 2026, Windows: "split view with 3 tabs, everything is laggy", "Seamless ... really really laggy"). Where the interface moves a
+// Split view and Seamless lag (founder, 10 Nov 2026, Windows laptop: "split view with 3 tabs, everything is laggy", "Seamless ... really really laggy"). Where the interface moves a
 // page's box itself a frame at a time (a split's panes following the card through a layout switch: the docked sidebar opening or closing, a view switch, Sidebar mode; the toolbar
 // easing back as the view leaves Seamless), it sent each frame's rectangle "at once" and main resized the view, so the site laid out again on every frame: 13 to 20 layouts per pane per
 // slide on a heavy page (3 panes: 2.2 CPU-seconds of page work for one sidebar open; one page 0.36). Those layouts now carry the size each page ends at (`views[].hold`); main still

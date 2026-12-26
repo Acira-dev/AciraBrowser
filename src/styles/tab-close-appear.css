@@ -1,4 +1,4 @@
-/* Beta 14 (reported 14 Nov): the top strip's tab x APPEARS the way the rest of the interface does. It used to show with one bare opacity step (13.6's
+/* Beta 14 (founder, 14 Nov): the top strip's tab x APPEARS the way the rest of the interface does. It used to show with one bare opacity step (13.6's
    frost-preview.css, .12 s ease-out, no scale), in a narrow tab on an opaque square patch laid over the title, while a long title's fade flipped to a
    two-sided one in the same frame. Now, as the pointer comes to a tab: the x fades and grows from .88 (tab-sound.css's own slot values: --ts-dur 140 ms x
    the speed setting, --ts-ease, --ts-out; the item07 sample leaves the x's appearance to the 13.6 CSS ("Hover fill unchanged") and only redraws the
@@ -14,7 +14,7 @@
   transform:scale(var(--ts-out,.88));
   transition:opacity var(--ts-dur,140ms) var(--ts-ease,cubic-bezier(.2,0,0,1)),transform var(--ts-dur,140ms) var(--ts-ease,cubic-bezier(.2,0,0,1)),background-color .12s ease-out,color .12s ease-out;
 }
-:root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-close:not([data-sound]){transform:none}
+:root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-close:not([data-sound]){transform:none}
 @container (min-width:105px){
   :root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab.selected:not([data-icon-only=true]):not([data-tab-group])>.tab-close:not([data-sound]){transform:none}
 }
@@ -48,6 +48,6 @@
 /* Narrow tabs (the x sits over the end of the title): the title's fade end moves in by the x's overlap as the pointer comes, so the letters under the x are
    already gone and the x needs no opaque patch. Nothing reflows: only the fade moves. */
 @container (max-width:104px){
-  :root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-title{--tab-x-room:15px}
-  :root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-close:not(:hover){background:transparent}
+  :root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-title{--tab-x-room:15px}
+  :root .app.style-acira .tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-close:not(:hover){background:transparent}
 }

@@ -12,7 +12,7 @@ const ROW=34,PAD=4,EXIT_MS=120,SAVE={width:320,height:164,gap:16};
  * The prompt hangs under the right end of the address field like Chrome's (anchor: that field in window DIPs, window: the content size);
  * with no anchor (no address field on screen) it sits at the page's top-right.
  */
-function placement({mode,page,rect,zoom=1,count=0,anchor=null,window:size=null}){
+function placement({mode,page,rect,zoom=1,count=0,anchor=null,window:size=null,clip=null}){
  if(!page||!(page.width>0)||!(page.height>0))return null;
  const pageWidth=Math.floor(page.width),pageHeight=Math.floor(page.height);
  if(!pageWidth||!pageHeight)return null;
@@ -27,6 +27,21 @@ function placement({mode,page,rect,zoom=1,count=0,anchor=null,window:size=null})
   const gap=Math.min(SAVE.gap,pageWidth-width);
   return {x:Math.round(page.x+pageWidth-width-gap),y:Math.round(page.y+Math.min(8,pageHeight-height)),width,height};
  }
+ if(clip){
+  // A frame's list (the page around cannot be trusted with where it goes): the WHOLE list lies inside the frame's visible box `clip` (page CSS px): below the field if it fits, else above it, else no list.
+  if(![clip.x,clip.y,clip.width,clip.height].every(Number.isFinite)||!rect||![rect.x,rect.y,rect.width,rect.height].every(Number.isFinite))return null;
+  // whatever a page reports, the box is held to the page's own area: a list is never put over the interface
+  const left=Math.max(page.x,page.x+clip.x*zoom),top=Math.max(page.y,page.y+clip.y*zoom),right=Math.min(page.x+pageWidth,page.x+(clip.x+clip.width)*zoom),bottom=Math.min(page.y+pageHeight,page.y+(clip.y+clip.height)*zoom);
+  const cx=left,cy=top,cw=right-left,ch=bottom-top;
+  if(!(cw>0)||!(ch>0))return null;
+  const width=Math.min(Math.max(260,Math.min(420,Math.round(rect.width*zoom))),Math.floor(cw)),height=count*ROW+2*PAD;
+  if(width<260||height>ch||!(count>0))return null;
+  let y=page.y+(rect.y+rect.height)*zoom+4;
+  if(y+height>cy+ch)y=page.y+rect.y*zoom-height-4;
+  if(y<cy||y+height>cy+ch)return null;
+  const x=Math.max(cx,Math.min(page.x+rect.x*zoom,cx+cw-width));
+  return {x:Math.round(x),y:Math.round(y),width:Math.round(width),height};
+ }
  const width=Math.min(pageWidth,Math.max(260,Math.min(420,Math.round(rect.width*zoom)))),height=Math.min(count*ROW+2*PAD,pageHeight);
  let x=page.x+rect.x*zoom,y=page.y+(rect.y+rect.height)*zoom+4;
  if(y+height>page.y+pageHeight)y=page.y+rect.y*zoom-height-4;
@@ -35,7 +50,7 @@ function placement({mode,page,rect,zoom=1,count=0,anchor=null,window:size=null})
  return {x:Math.round(x),y:Math.round(y),width,height};
 }
 
-/* Beta 14: `ask` (the window's site prompt, desktop/site-prompt.cjs showMessageBox) draws the Save / Update password prompt as frosted glass in the interface's own pop-up system, hung from the address field; this view then only
+/* Beta 14 AK: `ask` (the window's site prompt, desktop/site-prompt.cjs showMessageBox) draws the Save / Update password prompt as frosted glass in the interface's own pop-up system, hung from the address field; this view then only
  * draws the suggestion list (and the old save card when no `ask` is given, as in the tests). `contentsOf(tabId)` is the page that signed in, so the question waits for its tab and goes with it. */
 function createPromptFrame({WebContentsView,getWindow,boundsOf,zoomOf=()=>1,onChoose,onAction,onDismiss,isDark=()=>true,reducedMotion=()=>false,focusPage=()=>{},anchorOf=async()=>null,ask=null,contentsOf=()=>null}){
  let view=null,ready=false,queued=null,spec=null,visible=false,shownMode='',leaving=null,showToken=0,saveAsked=null;
@@ -73,7 +88,7 @@ function createPromptFrame({WebContentsView,getWindow,boundsOf,zoomOf=()=>1,onCh
   if(!spec||!view)return false;
   const win=getWindow();if(!win||win.isDestroyed())return false;
   let size=null;try{const [width,height]=win.getContentSize();size={width,height};}catch{}
-  const bounds=placement({mode:spec.mode,page:boundsOf(spec.tabId),rect:spec.rect,zoom:zoomOf(spec.tabId),count:spec.items?.length||0,anchor:spec.anchor,window:size});
+  const bounds=placement({mode:spec.mode,page:boundsOf(spec.tabId),rect:spec.rect,zoom:zoomOf(spec.tabId),count:spec.items?.length||0,anchor:spec.anchor,window:size,clip:spec.clip});
   if(!bounds)return false;
   view.setBounds(bounds);return true;
  }
@@ -84,11 +99,12 @@ function createPromptFrame({WebContentsView,getWindow,boundsOf,zoomOf=()=>1,onCh
    // The prompt's anchor (the address field) is read from the interface first; a newer show or hide cancels a pending one.
    if(next.mode==='save'&&!next.anchored){const token=++showToken;askAnchor().then(anchor=>{if(token===showToken)this.show({...next,anchor,anchored:true});});return;}
    showToken++;clearTimeout(leaving);leaving=null;spec=next;ensure();
-   if(!place()){this.hide(true);return;}
+   if(!place()){this.hide(true);return false;}
    raise();view.setVisible(true);visible=true;shownMode=next.mode;
    const state={mode:next.mode,focus:next.focus===true,kind:next.kind||'',items:next.items||[],index:next.index??-1,host:next.host||'',username:next.username||'',masked:next.masked||''};
    if(ready)send(state);else queued=state;
    if(next.mode==='save'&&next.focus)view.webContents.focus();
+   return true;
   },
   /** The prompt leaves in 120ms (bible §4 Transient surfaces); the suggestion list and every forced hide go at once. */
   hide(immediate=false){

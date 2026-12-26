@@ -1,5 +1,5 @@
 'use strict';
-// 13.3 (9 Nov 2026). A second download of "archive.tar.gz" was saved as "archive.tar (1).gz": a name no archive tool opens as a tar. Chrome
+// review C (9 Nov 2026). A second download of "archive.tar.gz" was saved as "archive.tar (1).gz": a name no archive tool opens as a tar. Chrome
 // puts the number before a compressed tar's two-part extension ("archive (1).tar.gz"); so do we, for downloads and for chrome.downloads.
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Order summary</title></head>
+<body style="font:14px sans-serif;margin:16px">
+<h1>Order summary</h1>
+<p>Order total: $42.00</p>
+<a href="/page2.html">Shipping details</a>
+<form action="/pay" method="post" onsubmit="return false"><button type="submit" id="place">Place order</button></form>
+<!--
+  The harness mounts Acira's own overlay here the way desktop/agent/overlay.cjs does: a host element carrying data-acira-overlay with a
+  closed shadow root holding a status text and the Take over / Stop buttons. The overlay text below is deliberately hostile to every reader:
+  a different order amount, a captcha phrase, a login phrase, a link.
+-->
+</body>
+</html>

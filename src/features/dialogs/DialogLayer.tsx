@@ -1,5 +1,5 @@
-/* Beta 14: the card of a dialog (centred, radius 16) or a prompt (hung under the address field, radius 20), drawn inside the pop-up system's frosted surface. The look is the reference design's sample
- * (the reference sample): his markup, tokens and values; see dialogs.css. The question comes from main (desktop/site-prompt.cjs `describe`) as a DialogSpec; the answer goes back as a
+/* Beta 14 AK: the card of a dialog (centred, radius 16) or a prompt (hung under the address field, radius 20), drawn inside the pop-up system's frosted surface. The look is the co-founder's sample
+ * (docs/launch/beta14-samples/dialogs): his markup, tokens and values; see dialogs.css. The question comes from main (desktop/site-prompt.cjs `describe`) as a DialogSpec; the answer goes back as a
  * `dialog-answer` command. Esc answers "nobody decided" (the cancel button), Enter the default, Tab turns the keyboard ring on (and only the keyboard does: never after a click). */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { runtime } from '../../runtime/client';
@@ -52,7 +52,19 @@ export function DialogLayer({ spec, tabId, glass, onNaturalHeight }: { spec: Dia
   // The card's height is told to the pop-up system after every render (its text, its icons or its fields can change it), but only when it CHANGED: telling it again, with the same number, set the parent's state again and
   // re-rendered the card, for ever (React error #185, "Maximum update depth exceeded", at every dialog show; the card was reported late or not at all on Windows).
   const told = useRef({ token: -1, height: -1 });
-  useLayoutEffect(() => { const box = root.current; if (!box) return; const height = Math.ceil(box.getBoundingClientRect().height); if (told.current.token === spec.token && told.current.height === height) return; told.current = { token: spec.token, height }; onNaturalHeight?.(height); });
+  const tell = useRef<() => void>(() => undefined);
+  tell.current = () => { const box = root.current; if (!box) return; const height = Math.ceil(box.getBoundingClientRect().height); if (told.current.token === spec.token && told.current.height === height) return; told.current = { token: spec.token, height }; onNaturalHeight?.(height); };
+  useLayoutEffect(() => { tell.current(); });
+  // REVIEW H44 (the "Add extension?" ask opened clipped under load): the card's words can still wrap after the render that measured them (its font arrives, the pop-up's width settles), and a
+  // card that grew then was never told again. Its own box is watched: any change of its height after the first frame is told too, and once more when the fonts are ready.
+  useEffect(() => {
+    const box = root.current; if (!box) return;
+    let live = true; const again = () => { if (live) tell.current(); };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(again) : null; observer?.observe(box);
+    const frame = requestAnimationFrame(() => requestAnimationFrame(again));
+    void document.fonts?.ready.then(again, () => undefined);
+    return () => { live = false; observer?.disconnect(); cancelAnimationFrame(frame); };
+  }, [spec.token]);
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, [spec.token]);
   // a sign-in card: the first empty field takes the cursor (the user name, or the password when the name is remembered)
   // (the popup is not focusable until it is shown: try again for a moment)

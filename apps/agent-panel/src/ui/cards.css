@@ -1,0 +1,194 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Audit 99 (B4): the decision cards (approval, plan, account access, vault, lease, quarantine) and the popovers they open.
+   Loaded after styles.css; nothing here touches a browser style, every rule is scoped to an agent element.
+   Look: the browser's own card (frost-preview .op-review): one surface, one border, the fading line (--divider), 16px inset, 8px rows. */
+
+/* ── APR-2 / THM-2: one border around the whole decision surface ─────────────────────────────────────────────
+   The ring used to be an inset box-shadow on .ap-ask, which every opaque child (the sticky answers row, the reply field) painted over, so the sides
+   broke off at the answers and started again at the reply field. The ring is now an overlay above the children: nothing can cover it. */
+.app .ap-ask > .ap-approval { overflow-x: hidden; }
+/* the answers row paints the card's own material, the raised colour the plate is made of (it is sticky: the content scrolls under it), never the canvas or a darker slab; it stays OPAQUE (a sticky row: frostGuard 2a, and only .ap-frost sets a backdrop filter), and the gap
+   above the row (the last block's bottom margin) is the height of the fade, so the card's last line is never under the fade or the row (SIMPLE1, 11 Dec 2026, the founder's black strip). Its divider is the fading line. */
+.app.app .ap-app .ap-ask > .ap-approval > :has(+ .op-review-actions) { margin-bottom: 24px; }
+.app.app .ap-app .ap-ask > .ap-approval > .op-review-actions { background-color: var(--raised); }
+.app .ap-approval:not(.ap-ask > .ap-approval) { box-shadow: none; }
+.app .ap-approval:not(.ap-ask > .ap-approval)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; }
+
+/* ── KBD-2: the card takes focus and says so (the ring is the browser's) ─────────────────────────────────────── */
+.app .ap-approval:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+
+/* ── Popovers (APR-1): drawn in the pane's top layer, placed by Popover.tsx ──────────────────────────────────── */
+.app .ap-pop[data-anchored] { max-height: min(360px, var(--pop-room, 360px)); max-width: min(320px, calc(100vw - 16px)); }
+.app .ap-pop__group { margin-top: 4px; padding: 8px 8px 4px; font: var(--ap-t-label); color: var(--menu-t3, var(--text-3)); }
+
+/* ── Kicker: the question queue "‹ 1 of 2 ›" (WRK-2) ─────────────────────────────────────────────────────────── */
+.app .ap-approval__queue { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; color: var(--ip-fg-3); font: var(--ap-t-meta); }
+.app .ap-approval__queue + .ap-badge { margin-left: 8px; }
+.app .ap-approval__qstep { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ip-fg-2); cursor: pointer; }
+.app .ap-approval__qstep:hover { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+.app .ap-approval__qstep--prev .ap-icon, .app .ap-approval__qstep--prev svg { transform: rotate(180deg); }
+
+/* ── Facts: the quoted text with its pencil (APQ-1) ──────────────────────────────────────────────────────────── */
+.app .ap-approval__quote-box { position: relative; flex: 1; min-width: 0; display: block; padding: 8px 8px; border-radius: 4px; background: rgb(var(--ink) / .05); }
+.app .ap-approval__quote { display: block; color: var(--text-1); font: var(--ap-t-ui); quotes: '“' '”'; overflow-wrap: anywhere; white-space: pre-wrap; }
+.app .ap-approval__quote[data-masked] { letter-spacing: .12em; color: var(--text-2); }
+
+
+
+.app .ap-approval__edit { width: 100%; min-height: 56px; resize: vertical; padding: 8px 12px; border: 0; border-radius: 4px; background: rgb(var(--ink) / .07); color: var(--text-1); font: var(--ap-t-ui); }
+.app .ap-approval__edit:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 0; }
+.app .ap-approval__rows dd[title] { cursor: default; }
+.app .ap-approval__rows dt, .app .ap-approval__typed dt { overflow-wrap: break-word; }
+
+/* ── "Change rule" edits in place (APR-3) ────────────────────────────────────────────────────────────────────── */
+.app .ap-approval .ap-approval__rule { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 8px; margin: -8px 16px 12px; font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.app .ap-approval__rule .ap-rule__seg { margin: 0; }
+.app .ap-approval__rule-done { color: var(--text-2); }
+.app .ap-approval .ap-approval__why { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.app .ap-approval .ap-approval__why .ap-link-btn { min-height: 24px; }
+/* CARD-V1: the "Details" disclosure (the reason and the engine's own words): closed by default, a plain text toggle in the browser's own tokens, keyboard reachable, no motion beyond a quarter turn that stops under reduced motion */
+.app .ap-approval .ap-approval__details { margin: 4px 0; }
+/* the plan card's rows sit 16px in from the card edge: the toggle's own 4px padding makes its text line up with them */
+@media (prefers-reduced-motion: reduce) { .app .ap-approval .ap-approval__details-sum::before { transition: none; } }
+
+/* ── Inline confirm of a saved choice (APQ-6) ────────────────────────────────────────────────────────────────── */
+
+
+
+/* ── Answers: More | (Sign in myself) | Deny | Allow once, drawn in the order the Tab key walks them (KBD-2) ──── */
+
+
+/* DSNB2 (spec 6): the site card's quietest answer is the same family as More: left, no fill, the main answers right */ /* -12: its words start on the card's own content edge, its hover plate bleeds like More's */
+
+
+
+
+.app .ap-approval__actions > :is(.ap-approval__more, .ap-approval__yourself):first-child { margin-left: -8px; }
+
+/* ── The record of a saved choice: one row, with its Undo ───────────────────────────────────────────────────── */
+.app .ap-record .ap-link-btn { min-height: 24px; }
+
+/* ── Quarantine card (QUA-2 / QUA-3): the held request is the prominent row, Details are words on the card ───── */
+.app .ap-approval .ap-q__held { margin: 0 16px 8px; color: var(--text-1); font: var(--ap-t-ui); }
+.app .ap-approval .ap-q__held-title strong { font-weight: 500; }
+.app .ap-q__held-words { margin: 4px 0 0; padding-left: 16px; list-style: disc; color: var(--ip-fg-2); font: var(--ap-t-meta); }
+.app .ap-q__held-tech { margin-top: 4px; }
+.app .ap-q__held-tech > summary { display: list-item; list-style: none; color: var(--text-1); font: var(--ap-t-meta); text-decoration: underline; text-underline-offset: 3px; width: fit-content; cursor: default; }
+.app .ap-q__held-tech > summary::-webkit-details-marker { display: none; }
+.app .ap-q__words { margin: 0 16px 8px; color: var(--ip-fg-2); font: var(--ap-t-meta); }
+.app .ap-q__words p { margin: 0 0 8px; }
+.app .ap-q__words ul { margin: 0 0 8px; padding-left: 16px; list-style: disc; }
+.app .ap-q__words-title { margin: 8px 0 4px; color: var(--text-1); font: var(--ap-t-meta); font-weight: 500; }
+.app .ap-q__words .ap-q__sheet { margin: 8px 0 0; }
+.app .ap-q__error { color: var(--ip-fg-2); }
+
+/* ── Plan card (PLAN-1): the verdict is a control, the task line has a pencil, the footer says what is true until Run ─────── */
+.app .ap-rule__pencil { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ip-fg-3); cursor: pointer; }
+.app .ap-rule__pencil:hover, .app .ap-rule__pencil[aria-expanded="true"] { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+/* rule rows: a pencil on hover and focus for rows that have detail to change (a site, a control, a limit) */
+.app .ap-rule__pencil { opacity: 0; transition: opacity 120ms var(--ease-ui); }
+.app .ap-rule:is(:hover, :focus-within, [data-open]) .ap-rule__pencil { opacity: 1; }
+@media (hover: none) { .app .ap-rule__pencil { opacity: 1; } }
+/* the verdict chip carries its caret; a row is 40px; the whole row answers a click */
+.app .ap-rule__caret { color: var(--ip-fg-3); margin-left: 4px; }
+.app .ap-rule__hit--locked { cursor: help; }
+.app .ap-rule__hit:focus-visible, .app .ap-rule__pencil:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+.app .ap-rule__why { margin: 4px 0 0; color: var(--ip-fg-2); font: var(--ap-t-meta); }
+
+/* ── Account access, add account and lease cards (GRT-1..7, LSE-1): the same card language, answers always in view ─────────── */
+.app .ap-dcard { max-height: min(72vh, 600px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; gap: 8px; }
+.app .ap-dcard:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+/* the answers are the last row and stay at the card's bottom edge while the rest scrolls; 1px in from each side so the card's own ring stays whole */
+.app .ap-dcard :is(.ap-consent__actions, .ap-card__foot) { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 8px; margin: 4px -16px 0; padding: 12px 16px; background-color: var(--raised); }
+.app .ap-consent__perms { display: flex; flex-direction: column; gap: 4px; margin: 0 -16px; padding: 12px 0 4px; }
+.app .ap-consent__perm { display: flex; align-items: flex-start; gap: 8px; padding: 8px 16px; }
+.app .ap-consent__perm > input { flex: none; margin-top: 4px; }
+.app .ap-consent__perm strong { display: block; font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+.app .ap-consent__sub { display: block; font: var(--ap-t-meta); color: var(--ip-fg-3); }
+.app .ap-consent__record .ap-acct__email { margin-left: 8px; }
+.app .ap-lease__more { font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.app .ap-lease__more > summary { width: fit-content; padding: 4px 0; color: var(--ip-fg-2); cursor: default; font: var(--ap-t-meta); }
+.app .ap-lease__more[open] > summary { margin-bottom: 4px; }
+.app .ap-lease .ap-lease__grid { background: none; padding-top: 0; }
+
+/* ── Fixes from the matrix shots ───────────────────────────────────────────────────────────────────────────────────── */
+/* the title's fade zone is empty padding (a short title is never faded); the pencil sits in it */
+/* the verdict chips sit in one column on every row; the pencil lives in the gutter to their right */
+/* a menu select inside a card row fills its cell, text left */
+
+
+.app .ap-record__undo { white-space: nowrap; }
+.app .ap-helpers-blocked { margin: 8px 0 0; color: var(--text-1); font: var(--ap-t-meta); }
+
+/* ── APR-3: while a card is up, Stop in the reply field is the quiet outlined button, so three bright buttons never compete ─────── */
+
+/* ── APR-3: the screenshot is a crop; its top and bottom edges fade into the card (the browser's fading line), so a crop through the middle of a box never reads as a cut ── */
+.app .ap-approval > .ap-frame { -webkit-mask-image: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 12px), transparent); mask-image: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 12px), transparent); }
+.app .ap-approval > .ap-frame .ap-frame__zoom { z-index: 1; }
+
+/* ══ Audit 99 pass 2 (F1) ══ */
+
+/* ── D1: the decision card never scrolls inside itself while the pane has room: the thread above gives up its space first (a few lines of it
+   stay for the fade), and only in a truly short pane does the card keep a scroll of its own (its answers stay at its bottom edge either way).
+   Below 760px of height the card is compact (a smaller picture, tighter rows, three lines of a long typed text), so in a 900x650 window the whole card,
+   the quoted text and the answers included, is on screen. ── */
+.app .ap-ask > .ap-approval { max-height: max(240px, calc(100dvh - 150px)); }
+/* the typed text is clamped on the quote itself (no padding on it, so the line after the last shown one never peeks out); the padded fill is its box */
+.app .ap-approval__quote { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.app .ap-approval__quote[data-open] { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+/* "Show all" sits on the quote's last line, inside its box (no row of its own); open, it is the line under the text */
+.app .ap-approval__quote-more { display: block; margin: 4px 0 0; font: var(--ap-t-meta); font-weight: 500; }
+.app .ap-approval__quote-box:not([data-open]) > .ap-approval__quote-more { position: absolute; right: 8px; bottom: 6px; margin: 0; padding-left: 24px; background: linear-gradient(90deg, transparent, var(--input-fill, var(--raised)) 18px); }
+@media (max-height: 760px) {
+  .app .ap-approval { --frame-h: 64px; }
+  .app .ap-approval__quote { -webkit-line-clamp: 3; line-clamp: 3; }
+  .app .ap-approval__rows dd[title] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .app .ap-approval .op-review-head { padding-top: 8px; padding-bottom: 8px; gap: 4px; }
+  .app.style-acira .ap-approval .op-review-facts { margin-top: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .app .ap-approval > .op-review-facts + .op-review-facts { padding-top: 0; }
+  .app.style-acira .ap-approval .op-why, .app.style-acira .ap-approval .ap-approval__why { margin-bottom: 8px; }
+  .app .ap-approval .op-review-actions { padding-top: 8px; padding-bottom: 8px; }
+
+  /* while the person holds the tab they are looking at the page itself: the picture of it gives its room to the one line that says what to do */
+}
+
+/* ── D6: the person holds the tab: one line and the way back, above the answers ── */
+
+/* DSNB2 (glitch F-7): "Hand back" is the same button as the answers under it (Deny, Allow once): 32 px, radius 6, min width 96, the same padding (the press is the panel's one press for every button, b-press.css), not a second species with a 4 px corner */
+/* DSNB2 (spec 6, "same button order and species"): the plan card's two answers (Not now | Run) are the same buttons as the approval card's (Deny | Allow once): radius 6, min width 96, the neutral-primary fill and no gloss.
+   premium/cards.css already says flat, but the browser's `:root:root:root .acira-button-primary:not(.sp)` (0,5,0) kept its inset shine on Run, so this one is (0,6,0). */
+
+.app .ap-approval .acira-btn[data-held]:disabled { opacity: .45; }
+
+/* ── D21: a row whose control is open keeps the dividers above and below it (the browser's rule: the line hides next to a hovered ROW,
+   but the open control is the row's own, so nothing about it is a hover state) ── */
+
+/* ── D7: a <p> in the plan card lost its 16px side padding to the reset (.ap-app :is(p, ...) { padding: 0 } outranks a single class), so "Edit defaults in
+   Settings" sat on the card's edge, 16px left of every other line. Two classes win. ── */
+
+/* ── D13: the fold inside the plan card is the same disclosure row: the chevron first, in a 16px column, the words after it ── */
+
+/* ══ UX pass FB (19 Nov) ══ */
+
+/* ── U2-07 / U2-23: Run task and Cancel stay pinned at the plan card's bottom edge while the thread scrolls under them, at every card height (the
+   rules, plan and fold open or not). Sticky inside the card: when the whole card fits, the footer is simply where it always was. ── */
+
+/* ── U3-17 / U2-08: a row says who made the rule and where it applies (the line the card used to hide), and a suggestion's tick is a 24px target ── */ /* 4px: the row's hit area reaches 4px under its words and must not overlap this line */
+
+/* ── a short pane (900x650): the card gives back room: tighter head and rows, so the rules and Run are on screen together ── */
+
+/* ── U2-13: the typed text's box is not resizable (a native grabber sat in its corner); U2-19: the link to the page is a 24px target ── */
+.app .ap-approval__edit { resize: none; }
+.app .ap-frame__none .ap-frame__show { flex: none; vertical-align: middle; } /* REVIEW H37: the card's quiet key (Parts.tsx Key), its own plate and size, never plain text */
+
+/* R101 ENGINE8H: the marked gap of a long message on the Send question (beginning, gap, end) */
+.app .ap-approval__gap { display: block; margin: 4px 0; color: var(--text-2); font: var(--ap-t-meta); font-weight: 500; letter-spacing: 0; }
+
+/* C1 (agent UI pass): a long word in a title, an address, a file path or an account name is broken at the card's edge instead of running past it.
+   The head is a grid (frost-preview .op-review-head) whose single column grew to the longest word, so the card clipped it on the right. */
+.app .ap-approval .op-review-head { grid-template-columns: minmax(0, 1fr); }
+.app .ap-approval :is(.op-review-title, .ap-approval__where, .ap-approval__asks, .ap-approval__says, .ap-approval__rows dd, .ap-approval__rows dt) { min-width: 0; overflow-wrap: anywhere; }
+
+
+/* C10 (agent UI pass): the three answers of "this looks like it was already done" share the width when they wrap, instead of three ragged right-aligned rows. */
+

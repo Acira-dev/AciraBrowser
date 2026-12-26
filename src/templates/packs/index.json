@@ -1,0 +1,306 @@
+[
+ {
+  "name": "neon-coast",
+  "title": "Neon Coast",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#270869",
+   "accentColor": "#f556c6",
+   "ownColours": [
+    "#270869",
+    "#6b1f63",
+    "#7d213c"
+   ],
+   "frameGradient": [
+    "#6b1f63",
+    "#7d213c"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": false,
+  "mottle": false,
+  "gold": "#fffae7",
+  "accents": [
+   "#f556c6",
+   "#ff9070",
+   "#fffae7"
+  ],
+  "made": "2026-12",
+  "day": true,
+  "dayFrame": {
+   "browserTint": "#2b457d",
+   "ownColours": [
+    "#2b457d",
+    "#3e4972",
+    "#846474"
+   ],
+   "frameGradient": [
+    "#3e4972",
+    "#846474"
+   ]
+  }
+ },
+ {
+  "name": "rain-neon",
+  "title": "Rain Neon",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#3a2433",
+   "accentColor": "#689ef5",
+   "ownColours": [
+    "#3a2433",
+    "#5b333f",
+    "#433a5d"
+   ],
+   "frameGradient": [
+    "#5b333f",
+    "#433a5d"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": true,
+  "mottle": false,
+  "gold": "#fff1c3",
+  "accents": [
+   "#689ef5",
+   "#ff9348",
+   "#fff1c3"
+  ],
+  "made": "2026-12",
+  "day": true
+ },
+ {
+  "name": "gilded-wilds",
+  "title": "Gilded Wilds",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#444957",
+   "accentColor": "#f5b94e",
+   "ownColours": [
+    "#444957",
+    "#4f5561",
+    "#353a47"
+   ],
+   "frameGradient": [
+    "#4f5561",
+    "#353a47"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": true,
+  "mottle": true,
+  "gold": "#fffbe9",
+  "accents": [
+   "#f5b94e",
+   "#fffadc",
+   "#fffbe9"
+  ],
+  "made": "2026-12",
+  "day": true,
+  "dayFrame": {
+   "browserTint": "#585a5c",
+   "ownColours": [
+    "#585a5c",
+    "#55585c",
+    "#4b4d50"
+   ],
+   "frameGradient": [
+    "#55585c",
+    "#4b4d50"
+   ]
+  }
+ },
+ {
+  "name": "quiet-overgrowth",
+  "title": "Quiet Overgrowth",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#363c4c",
+   "accentColor": "#c6db7a",
+   "ownColours": [
+    "#363c4c",
+    "#464d5c",
+    "#2c3142"
+   ],
+   "frameGradient": [
+    "#464d5c",
+    "#2c3142"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": false,
+  "mottle": false,
+  "gold": "#fbfffb",
+  "accents": [
+   "#c6db7a",
+   "#ecfdff",
+   "#fbfffb"
+  ],
+  "made": "2026-12",
+  "day": true,
+  "dayFrame": {
+   "browserTint": "#435c3d",
+   "ownColours": [
+    "#435c3d",
+    "#596b4f",
+    "#43613e"
+   ],
+   "frameGradient": [
+    "#596b4f",
+    "#43613e"
+   ]
+  }
+ },
+ {
+  "name": "signal-teal",
+  "title": "Signal Teal",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#021614",
+   "accentColor": "#0ef5c9",
+   "ownColours": [
+    "#021614",
+    "#022820",
+    "#034e3e"
+   ],
+   "frameGradient": [
+    "#022820",
+    "#034e3e"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": true,
+  "mottle": false,
+  "gold": "#78ffe6",
+  "accents": [
+   "#0ef5c9",
+   "#1fffdc",
+   "#78ffe6"
+  ],
+  "made": "2026-12",
+  "day": true
+ },
+ {
+  "name": "windfield",
+  "title": "Windfield",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#445a5c",
+   "accentColor": "#f5705e",
+   "ownColours": [
+    "#445a5c",
+    "#556b6b",
+    "#3b4c4c"
+   ],
+   "frameGradient": [
+    "#556b6b",
+    "#3b4c4c"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": false,
+  "mottle": true,
+  "gold": "#fff0c4",
+  "accents": [
+   "#f5705e",
+   "#ffc278",
+   "#fff0c4"
+  ],
+  "made": "2026-12",
+  "day": true
+ },
+ {
+  "name": "halftone-loop",
+  "title": "Halftone Loop",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#52313d",
+   "accentColor": "#f5a67f",
+   "ownColours": [
+    "#52313d",
+    "#5a3748",
+    "#43272e"
+   ],
+   "frameGradient": [
+    "#5a3748",
+    "#43272e"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": true,
+  "mottle": true,
+  "gold": "#fff5e1",
+  "accents": [
+   "#f5a67f",
+   "#ffeec9",
+   "#fff5e1"
+  ],
+  "made": "2026-12",
+  "day": true,
+  "dayFrame": {
+   "browserTint": "#48344e",
+   "ownColours": [
+    "#48344e",
+    "#4f3a53",
+    "#3a2841"
+   ],
+   "frameGradient": [
+    "#4f3a53",
+    "#3a2841"
+   ]
+  }
+ },
+ {
+  "name": "megalight",
+  "title": "Megalight",
+  "settings": {
+   "appearance": "dark",
+   "colorPreset": "Own",
+   "browserTint": "#040403",
+   "accentColor": "#ff9376",
+   "ownColours": [
+    "#040403",
+    "#040403",
+    "#050504"
+   ],
+   "frameGradient": [
+    "#040403",
+    "#050504"
+   ],
+   "frameMaterial": "matte",
+   "frameGlow": false,
+   "activeBorder": "lit-edge"
+  },
+  "texture": false,
+  "mottle": false,
+  "gold": "#ffdcac",
+  "accents": [
+   "#ff9376",
+   "#ffbe71",
+   "#ffdcac"
+  ],
+  "made": "2026-12",
+  "day": true
+ }
+]

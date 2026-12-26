@@ -10,6 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {build as esbuild} from 'esbuild';
 import {oneByteSource, sameProgram, hasWideText} from '../scripts/one-byte-source.mjs';
 import {bundleDesktop, runtimeAlias, workingTreeSource, packedCatalogs, PACKED_CATALOG} from '../scripts/desktop-bundle.mjs';
+import {agentPrefixes, diskReader, splitCatalog} from '../scripts/agent-messages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const run = code => vm.runInNewContext(code);
@@ -88,12 +89,15 @@ test('every catalog stored packed unpacks to the same object, English stays plai
   assert.equal(PACKED_CATALOG.test(path.join(root, 'src/i18n/en.json')), false);
   for (const name of packed) {
     const file = path.join(root, 'src/i18n', name);
-    const result = await esbuild({stdin: {contents: `module.exports = require(${JSON.stringify(file)});`, resolveDir: root}, bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent', plugins: [packedCatalogs()]});
+    const result = await esbuild({stdin: {contents: `module.exports = require(${JSON.stringify(file)});`, resolveDir: root}, bundle: true, platform: 'node', format: 'cjs', write: false, logLevel: 'silent', plugins: [packedCatalogs(diskReader(root))]});
     const code = result.outputFiles[0].text;
     assert.equal(code.includes('brotliDecompressSync'), true, name);
     const module = {exports: {}};
     new Function('module', 'exports', 'require', code)(module, module.exports, (id) => { if (id === 'node:zlib') return globalThis.process.getBuiltinModule('node:zlib'); throw new Error(id); });
-    assert.deepStrictEqual(module.exports, JSON.parse(await fs.readFile(file, 'utf8')), `${name} unpacks to its file`);
+    // the browser's part of the file: the agent's messages are files of their own (scripts/agent-messages.mjs)
+    const whole = JSON.parse(await fs.readFile(file, 'utf8')), browser = splitCatalog(whole, agentPrefixes(diskReader(root))).base;
+    assert.deepStrictEqual(module.exports, browser, `${name} unpacks to the browser's part of its file`);
+    assert.ok(Object.keys(browser).length < Object.keys(whole).length, `${name} carries no agent message`);
     assert.ok(code.length < (await fs.stat(file)).size * 0.4, `${name} is stored packed (${code.length} of ${(await fs.stat(file)).size} bytes)`);
   }
   // Every locale main.ts can load is one of the packed ones (a language added later must be added to PACKED_CATALOG too).
@@ -110,12 +114,12 @@ test('the release bundle is plain ASCII and smaller for it', async () => {
     for (const file of ['desktop/main.cjs', 'desktop/browser-services/filter-engine-worker.cjs']) {
       const code = await fs.readFile(path.join(output, file), 'utf8');
       assert.equal(hasWideText(code), false, `${file} is plain ASCII, so the main process keeps one byte per character`);
-      new vm.Script(code, {filename: file});
+      vm.compileFunction(code, ['exports', 'require', 'module', '__filename', '__dirname'], {filename: file}); // compiled the way Node loads a CommonJS file
     }
-    // b14 integration (round 15): Beta 14 whole is 9,443,777 bytes (238be97a), over 9 MiB; the line proves the catalogs are packed (12.4 MB unpacked), so 9.25 MiB (as earlier work' 136ad5fb7)
+    // b14 integration (round 15): Beta 14 whole is 9,443,777 bytes (238be97a), over 9 MiB; the line proves the catalogs are packed (12.4 MB unpacked), so 9.25 MiB (as an earlier pass' 136ad5fb7)
     // b14 integration (round 17c): 9.5 MiB. This guard is here to catch the 12.4 MB bundle (catalogs unpacked, or text kept two bytes a character); the Seamless reveal fixes
-    // (earlier work / earlier work) add about 8 KB of main-process code and took Beta 14 to 9,700,361 bytes (9.2510 MiB), still plain ASCII with the catalogs packed.
-    // an earlier build touchpad swipe (22 Nov): the Windows / Linux two-finger swipe (touchpad-phases.cjs, touchpad-log.cjs, the swipe controller's web path, its setting and 13 x 2 strings) adds about 24 KB of main-process code, taking the line from 9,961,154 (318 bytes under 9.5 MiB) to 9,985,344 bytes (9.5228 MiB), still plain ASCII with the catalogs packed.
+    // (an earlier pass / an earlier pass) add about 8 KB of main-process code and took Beta 14 to 9,700,361 bytes (9.2510 MiB), still plain ASCII with the catalogs packed.
+    // b142 touchpad swipe (22 Nov): the Windows / Linux two-finger swipe (touchpad-phases.cjs, touchpad-log.cjs, the swipe controller's web path, its setting and 13 x 2 strings) adds about 24 KB of main-process code, taking the line from 9,961,154 (318 bytes under 9.5 MiB) to 9,985,344 bytes (9.5228 MiB), still plain ASCII with the catalogs packed.
     // 14.2 (22 Nov 2026): 9.75 MiB for the whole 14.2 line (the swipe above, and two new update sentences in 13 languages, D141, add 833 bytes more). The guard
     // still catches what it is for (12.4 MB: catalogs unpacked, or text kept two bytes a character).
     // 14.4 site notifications (24 Nov 2026): WHICH TREE: this measures desktop/main.cjs bundled from the tree the test runs in, and the bundle carries each
@@ -141,6 +145,25 @@ test('the release bundle is plain ASCII and smaller for it', async () => {
     // 10.25 MiB (10,747,904): 54,848 bytes left. Still catches 12.4 MB.
     // 14.7 (29 Nov 2026): the edge light's hold (desktop/light-hold.cjs and its hooks in main.cjs, about 5 KB bundled) took the line in this worktree to
     // 10,748,584 bytes, 680 over 10.25 MiB. Raised to 10.26 MiB (10,758,389): about 9.6 KB left. Still catches 12.4 MB.
-    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 10.26 * 1024 * 1024, 'the catalogs of the other languages are packed (the bundle was 12.4 MB)');
+    // 14.9 line with the agent (1 Dec 2026): the agent's main-process code (about 1.2 MiB: desktop/agent 1.04, desktop/import-hub 0.14, its store and MCP bridge 0.04; none of it runs until the
+    // person turns the agent on) and its words in 13 catalogs take the line in this worktree to 11,530,300 bytes (11.00 MiB). Set to 11.1 MiB (11,639,193): about 100 KB left. Still catches 12.4 MB.
+    // 3 Dec 2026 (before the bundle split): the interface lanes' new words took the line to 11,666,768 bytes (11.13 MiB), guard 11.25 MiB.
+    // Bundle split (4 Dec 2026): the agent is no longer in main.cjs (its code is desktop/agent/modules.cjs and its words are files beside it, both read only when the agent is turned on). Measured here, main.cjs
+    // is 8,164,670 bytes (7.79 MiB) against 8,023,221 (7.65 MiB) for the 14.9 browser: the 141 KB are the browser's own growth since (the Passwords page's one-time codes and cards 66 KB, the import hub 49 KB,
+    // the integration's hooks in main.cjs 17 KB) and the 49 first-run ids that stay in its catalogs (about 15 KB). Set to 7.9 MiB (8,283,238): about 118 KB left. Still catches the 12.4 MB bundle, and the agent coming back (11.1 MiB).
+    // 14.9 theme downloads (9 Dec 2026): desktop/theme-packs.cjs, its built-in index and the Live words in 13 catalogs take main.cjs from 8,279,036 bytes (an earlier pass 7d335545c) to 8,297,092, 13,342 over 7.9 MiB. Raised to 8.0 MiB (8,388,608): about 91 KB left. Still catches the 12.4 MB bundle and the agent coming back (11.1 MiB).
+    // 14.10 main's own words (16 Dec 2026): 115 messages main wrote in English only (the Mac menu bar, the update refusal, file choosers, the Web Store bar, Reader,
+    // web apps, imports, network notes; 13 languages, the English inline, the others packed) take main.cjs from 8,360,383 bytes (an earlier pass 6e9db6586) to 8,394,594,
+    // 5,986 over 8.0 MiB. Raised to 8.05 MiB (8,441,037): about 46 KB left. Still catches 12.4 MB.
+    // 14.11 (17 Dec 2026): the agent fixes of the day that live in main (the quit chain's bounded vault step and the OS gate closing with the vault, the waiting-question notice,
+    // the split pane and view checks after a tab switch, the enlarged screenshot's own view, the QA view log) take main.cjs on an earlier pass to 8,445,260 bytes, 4,224 over
+    // 8.05 MiB. Raised to 8.1 MiB (8,493,465): about 48 KB left. Still catches 12.4 MB.
+    // Sign in from Profiles (21 Dec 2026): the provider sign-in, the read-only identity round and the forgotten-password warning in the account service, and 54 messages in 13 languages, take main.cjs in this worktree
+    // to 8,503,832 bytes, 10,367 over 8.1 MiB. Raised to 8.15 MiB (8,545,894): about 42 KB left. Still catches 12.4 MB and the agent coming back.
+    // Settings as drawn (22 Dec 2026): about 35 new row words (the page lines, the shorter names in the boxes, the New tab rows) in 13 languages take main.cjs over 8.15 MiB. Raised to 8.2 MiB (8,598,323). Still catches 12.4 MB and the agent coming back.
+    // Beta 15 joined (24 Dec 2026): paid plans, the usage notice, the missing policy file, menus and choice lists with their words take main.cjs to 8,600,836 bytes in this worktree, 2,513 over 8.2 MiB. Raised to 8.25 MiB (8,650,752): about 50 KB left. Still catches 12.4 MB and the agent coming back.
+    // Beta 15, the frame's marks (25 Dec 2026): the sums for a sleeping tab's icon, the accent as a mark, the "Review" key and the needs-you plate (src/ui/readableFloor.ts, which main carries too) take main.cjs from 8,649,991 bytes
+    // (761 under 8.25 MiB) to 8,653,495, 2,743 over. Raised to 8.3 MiB (8,703,180): about 50 KB left. Still catches 12.4 MB and the agent coming back (11.1 MiB).
+    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 8.3 * 1024 * 1024, 'the agent and the catalogs of the other languages are not in main.cjs (the bundle was 12.4 MB, and 11.1 MiB with the agent)');
   } finally { await fs.rm(output, {recursive: true, force: true}); }
 });

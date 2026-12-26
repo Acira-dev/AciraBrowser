@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // The extensions page's Reload must fully restart an MV3 extension: the worker that answers after a Reload runs the new code (the first Reload
 // after Load used to leave the first worker running or unanswered), only one worker runs for it, and the next page load gets the new content script.
 // Real Electron, isolated profile under .qa-profiles (tests/fixtures/extension-reload/run.cjs).

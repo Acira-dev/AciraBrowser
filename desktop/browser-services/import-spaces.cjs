@@ -43,6 +43,15 @@ function workspacesFrom(spaces, room, limit) {
 /** Puts `made` ({workspaces, rest, left, skipped} from workspacesFrom or Arc's arcWorkspaces) into `next` (a copy of the state) and lists
  *  what it made on `batch` (workspaceIds, groupIds, tabIds). `tag` names the source in a name that is already taken ("Work · Opera").
  *  Returns {workspaces, groups, tabs, skipped} for the batch's result row. */
+/** A name longer than a workspace name may be, cut at its last whole word with an ellipsis, never mid-word (23 Dec, the Arc walk: "…everything fo"). */
+function fitName(text, max) {
+  const value = String(text);
+  if (value.length <= max) return value;
+  let cut = value.slice(0, max - 1);
+  const space = cut.lastIndexOf(' ');
+  if (space > max * .5) cut = cut.slice(0, space);
+  return cut.replace(/[\s,;:.\u2013-]+$/, '') + '\u2026';
+}
 function placeSpaces(next, { profileId, batch, made, tag, importedTab, randomUUID, workspaceColors, validWorkspaceIcon, groupsFor = arcTabGroups }) {
   batch.tabIds = [];
   batch.groupIds = [];
@@ -59,9 +68,9 @@ function placeSpaces(next, { profileId, batch, made, tag, importedTab, randomUUI
   }
   const names = new Set(own.map((workspace) => (workspace.name || 'Main').toLowerCase()));
   for (const space of made.workspaces) {
-    let name = space.title.slice(0, 40);
-    if (names.has(name.toLowerCase())) name = space.title.slice(0, 34 - tag.length + 3) + ' · ' + tag;
-    for (let n = 2; names.has(name.toLowerCase()); n++) name = space.title.slice(0, 34 - tag.length + 3) + ' ' + n;
+    let name = fitName(space.title, 40);
+    if (names.has(name.toLowerCase())) name = fitName(space.title, 34 - tag.length + 3) + ' · ' + tag;
+    for (let n = 2; names.has(name.toLowerCase()); n++) name = fitName(space.title, 34 - tag.length + 3) + ' ' + n;
     names.add(name.toLowerCase());
     const id = 'workspace-' + randomUUID(), color = nearestColor(space.color, workspaceColors);
     next.workspaces.push({ id, name, browserProfileId: profileId, ...(space.icon && validWorkspaceIcon(space.icon) ? { icon: space.icon } : {}), ...(color ? { color } : {}) });
@@ -101,4 +110,4 @@ function placeSpaces(next, { profileId, batch, made, tag, importedTab, randomUUI
   return { workspaces: made.workspaces.length, groups: groups.length, tabs: batch.tabIds.length, skipped: skipped + made.skipped };
 }
 
-module.exports = { everyTab, workspacesFrom, placeSpaces };
+module.exports = { everyTab, workspacesFrom, placeSpaces, fitName };

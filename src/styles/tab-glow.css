@@ -1,4 +1,4 @@
-/* Tab glow (item 11, team-approved 7 Nov 2026): the selected tab, and a hovered one, take a soft glow in the site's colour, in the
+/* Tab glow (item 11, founder-approved 7 Nov 2026): the selected tab, and a hovered one, take a soft glow in the site's colour, in the
    sidebar and along the top. The colour is the site icon's hue and chroma (ui/siteIconColor.ts), handed to the row as --site with a
    data-glow attribute; a row that is private, Tor, asleep, outlined for a risk, or a linked copy never has them.
 
@@ -76,3 +76,14 @@
   .app .sb-tab[data-glow]:hover, .app .browser-tab[data-glow]:hover { box-shadow: none; }
   .app .tab-strip-selection[data-glow]::after { display: none; }
 }
+
+/* 96 §4.7 / 98 §B-C.8 / 99 CHR-1, the agent's presence on its tab (src/ui/agentTabs.ts, components/AgentTabLights.tsx): the icon slot carries the lights (the unlit grid always drawn, 3:1
+   against the tab; no plate; 18 px matrix centred in the 16 px slot, which keeps its size): the loader while Acira works, the scan while the investigator checks, the accent heartbeat when it needs you, still lights while you have
+   the tab, and a check for 4 s when it is done (App.tsx strip render, AciraSidebar TabRow). Only a tab that needs you also takes an accent-soft fill (inside its own box, in the strip's data-agent-state and
+   the sidebar's icon data-agent). Never red. R101 UI-12: it no longer takes the 900 ms 6 px box-shadow pulse around the tab: a ring outside the tab is a second outline of another shape (the tab box and the
+   pill, the tray's radius, the group's edge) and the founder reads the browser's tab borders as "chopped up"; the heartbeat in the lights and the fill say "needs you". */
+.app.style-acira .browser-tab[data-agent-state=needs],
+.app.style-acira .sb-tab:has(.sb-tab-icon[data-agent=needs]) {
+  background-color: var(--ed-accentSoft);
+}
+.app.style-acira .tab-agent-icon[data-agent=done], .app.style-acira .sb-tab-icon[data-agent=done] { color: var(--text-secondary); }

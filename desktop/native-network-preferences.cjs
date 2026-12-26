@@ -7,13 +7,13 @@ const defaults=()=>({gpc:false,dns:{mode:'system',servers:[]},cookies:'block'});
 function choice(value){const keys=value&&typeof value==='object'&&!Array.isArray(value)?Object.keys(value).sort().join(','):'';if(!['cookies,dns,gpc','dns,gpc'].includes(keys)||typeof value.gpc!=='boolean'||value.cookies!==undefined&&!['block','allow'].includes(value.cookies))throw Error('Choose valid application network preferences.');return{gpc:value.gpc,dns:secureDNSChoice(value.dns),cookies:value.cookies??'block'};}
 function createNativeNetworkPreferences({directory,app,fileSystem=fs}){
  const file=path.join(directory,'native-network-preferences.json');let saved=defaults(),error=null,early=false,ready=false;
- try{if(fileSystem.statSync(file).size>16384)throw Error();const document=JSON.parse(fileSystem.readFileSync(file,'utf8'));if(document.version!==1||Object.keys(document).sort().join(',')!=='choice,version')throw Error();saved=choice(document.choice);}catch(reason){if(reason.code!=='ENOENT')error='Saved network preferences could not be read. Save a reviewed choice below and restart Acira before browsing.';}
+ try{if(fileSystem.statSync(file).size>16384)throw Error();const document=JSON.parse(fileSystem.readFileSync(file,'utf8'));if(document.version!==1||Object.keys(document).sort().join(',')!=='choice,version')throw Error();saved=choice(document.choice);}catch(reason){if(reason.code!=='ENOENT')error=require('./tm.cjs').tm('network.prefsUnreadable');}
  const current=structuredClone(saved),initialError=error;
  function status(){return{saved:structuredClone(saved),current:structuredClone(current),restartRequired:!!initialError||JSON.stringify(saved)!==JSON.stringify(current),ready:early&&ready&&!error,error,scope:'application',engine:early?engineFeatureStatus(app):null};}
  return{
-  early(){if(early)return status();try{configureGlobalPrivacyControl({app,enabled:current.gpc});configureEngineFeatures({app,thirdPartyCookies:current.cookies});early=true;}catch{error='The current runtime could not apply startup privacy features. Review the settings and restart Acira.';}return status();},
-  ready(){if(ready)return status();try{configureSecureDNS({app,choice:current.dns});ready=true;}catch{error='Secure DNS could not be applied. Review the setting and restart Acira before browsing.';}return status();},
-  assertReady(){if(!early||!ready||error)throw Error(error||'Native network settings are not ready.');},
+  early(){if(early)return status();try{configureGlobalPrivacyControl({app,enabled:current.gpc});configureEngineFeatures({app,thirdPartyCookies:current.cookies});early=true;}catch{error=require('./tm.cjs').tm('network.startupPrivacy');}return status();},
+  ready(){if(ready)return status();try{configureSecureDNS({app,choice:current.dns});ready=true;}catch{error=require('./tm.cjs').tm('network.dnsFailed');}return status();},
+  assertReady(){if(!early||!ready||error)throw Error(error||require('./tm.cjs').tm('network.notReady'));},
   status,
   isReady:()=>early&&ready&&!error,
   /* Beta 14.4: a save may carry only what its page changes ({gpc} from Protection, {dns} from Connection) and is merged with what is saved, so a stale copy in another Settings tab never writes over the other choice. */

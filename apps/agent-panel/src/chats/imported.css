@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Chats imported from a coding agent: the source is words in the row's meta, and an archived chat is one quiet line above
+   the composer (no box). Tokens only. */
+.ap-imported-badge { display: inline; margin-left: 6px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--ip-fg-3)); white-space: nowrap; }
+.ap-chatrow__meta .ap-imported-badge { margin: 0 6px 0 0; }
+.ap-archived { display: flex; align-items: center; gap: 10px; padding: 10px var(--ap-gutter, 16px); }
+.ap-archived__icon { flex: none; color: var(--ip-fg-3); }
+.ap-archived__text { flex: 1; min-width: 0; }
+.ap-archived__title { margin: 0; font: 500 12.5px/18px var(--font-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-archived__note { margin: 2px 0 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }

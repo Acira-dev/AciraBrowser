@@ -6,7 +6,7 @@ import { PUBLIC_SUFFIX_TLDS } from './publicSuffixTlds';
 
 
 export interface NavigationTarget {url:string;contentKind:TabContentKind;query?:string;error?:string;/** A typed address that got https by default; the native layer may retry over http if the site has no secure endpoint. */httpsFirst?:boolean}
-export const INTERNAL_PAGES:readonly InternalPage[]=['locked','home','history','settings','downloads','bookmarks','rewind','routines','usage'];
+export const INTERNAL_PAGES:readonly InternalPage[]=['locked','home','history','settings','downloads','bookmarks','rewind','routines','usage','chat','themes'];
 const searchUrls: Record<SearchEngine, string> = { google: 'https://www.google.com/search', duckduckgo: 'https://duckduckgo.com/', bing: 'https://www.bing.com/search' };
 
 /** The engine a typed search in this tab uses. A Tor tab always searches with DuckDuckGo (Tor Browser's default; Tor windows already do), whatever the
@@ -99,4 +99,6 @@ export function withoutCredentials<T>(url: T): T {
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return url;
   try { const parsed = new URL(url); if (!parsed.username && !parsed.password) return url; parsed.username = ''; parsed.password = ''; return parsed.href as T; } catch { return url; }
 }
-export function navigationTitle(url:string):string{if(url.startsWith('acira://'))return ({locked:'Locked',new:'New tab',home:'Home',history:'History',settings:'Settings',downloads:'Downloads',bookmarks:'Bookmarks',rewind:'Rewind',routines:'Tab sets',usage:'Anonymous usage'} as Record<string,string>)[url.slice(8)]||'Acira';try{return new URL(url).hostname;}catch{return 'New tab';}}
+/** The agent's own blank page (desktop/agent/inert-page.cjs): a tab a task opens starts on it, then goes to the site. It is never a name to read (the tab showed as 127.0.0.1 and as the whole local address). */
+export const isAgentBlankPage=(address:string):boolean=>/^(?:http:\/\/)?127\.0\.0\.1:\d{1,5}\/acira-agent-inert$/i.test(address);
+export function navigationTitle(url:string):string{if(isAgentBlankPage(url))return 'Acira';if(url.startsWith('acira://'))return ({themes:'Themes',locked:'Locked',new:'New tab',home:'Home',history:'History',settings:'Settings',downloads:'Downloads',bookmarks:'Bookmarks',rewind:'Rewind',routines:'Tab sets',usage:'Anonymous usage',chat:'Acira'} as Record<string,string>)[url.slice(8)]||'Acira';try{return new URL(url).hostname;}catch{return 'New tab';}}

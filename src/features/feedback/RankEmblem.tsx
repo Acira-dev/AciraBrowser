@@ -1,8 +1,9 @@
 import {useId,useLayoutEffect,useRef,type CSSProperties} from 'react';
 import {EMBLEM_GRID,emblemFor,type Emblem,type EmblemDirection,type EmblemRank} from './rankEmblems';
 import './rank-emblem.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 
-/** One rank emblem (Beta 14/E5, proposal, shown only when the feedback view names a direction; otherwise the quiet dots stay). The drawing is plain data (rankEmblems.ts); this draws it as an SVG,
+/** One rank emblem (Beta 14 E4/E5, proposal, shown only when the feedback view names a direction; otherwise the quiet dots stay). The drawing is plain data (rankEmblems.ts); this draws it as an SVG,
  * with the rank's colour (the OPEN ring colour: `--acira-rank-ring-<rank>`, the accent until it is set) for the line and the aura, and plays the line-draw when it appears: the lines draw one after
  * another, the body tints and the lit points come in after them, the aura swells and settles. The settled frame is the resting markup itself (nothing is left animating), so the last animated frame
  * and the resting one are the same pixels. Motion set to Off (or the system's reduced motion) shows the settled emblem at once. */
@@ -48,7 +49,7 @@ export interface RankEmblemProps {
  * nothing played, when motion is Off (`--motion-scale` 0: the setting, Accessibility's Reduce motion or the system's) . */
 function paceOf(element: Element): number {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 1;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+  if (systemReducedMotion()) return 0;
   const app = getComputedStyle(element.closest('.app') ?? document.documentElement);
   const scale = Number.parseFloat(app.getPropertyValue('--motion-scale')), pace = Number.parseFloat(app.getPropertyValue('--motion-pace'));
   if (Number.isFinite(scale) && scale <= 0) return 0;

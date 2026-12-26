@@ -1,4 +1,4 @@
-/* Beta 14, the member cards: what a card says. Pure functions, no DOM: the renderer (./renderer) draws it, ./MemberCard.tsx shows it. */
+/* Beta 14 AN, the member cards: what a card says. Pure functions, no DOM: the renderer (./renderer) draws it, ./MemberCard.tsx shows it. */
 export type MemberRank='early'|'contributor'|'trusted'|'insider'|'founding';
 export const MEMBER_RANKS:readonly MemberRank[]=['early','contributor','trusted','insider','founding'];
 /** The canvas is this many times the card (and member-card.css makes it so): his shadow (a blurred plate behind the card, offset down and right, moving with the tilt) is drawn inside it and is under 0.4 % opaque at its border, measured over nine poses, so nothing is cut (Rule 12). 1.2 left a step of 22 %. */
@@ -34,13 +34,13 @@ export function cardName(value:string|null|undefined):string{
  const text=(value??'').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g,' ').replace(/\s+/g,' ').trim();
  return [...text].slice(0,60).join('')||'Member';
 }
-/** WHO GETS A CARD, in one place (reported 16 Nov 21:35 and 21:40): for now only the Founding Contributor card is given. Every profile with a valid Insider certificate shows the Founding rank (the feedback service's view(),
+/** WHO GETS A CARD, in one place (founder, 16 Nov 21:35 and 21:40): for now only the Founding Contributor card is given. Every profile with a valid Insider certificate shows the Founding rank (the feedback service's view(),
  * so the card is the certificate holder's: the certificate's number and month, the profile's own name), and a profile set to Founding by hand has it too. Every other state has NO card: Early Member, Contributor and
  * Trusted, and an 'insider' rank from the points copy without a certificate (shown as Trusted). Nothing else shows a card then: the welcome's card step, the viewer's "Your card" row and Share all ask cardRank().
  * Public 14.4 (24 Nov): a certificate holder's card is decided by the certificate's number (useMemberCardData.ts certificateCardRank, the boundary in feedback/sealNumbers.ts): No. 1 to 100 the Founding card, 101 and up the black Insider card, which was already in the renderer
  * and is used as it is; `ranks` below stays the policy for a profile WITHOUT a certificate. The other three designs stay in the renderer, unused. To give them back, set `ranks` to MEMBER_RANKS: that is the whole change. */
 export const CARD_POLICY:{readonly ranks:readonly MemberRank[]}={ranks:['founding']};
-/** The card of a profile's highest rank (Early Member is the card of a profile with the mark and no rank, the plan), when CARD_POLICY gives that rank a card; else null. */
+/** The card of a profile's highest rank (Early Member is the card of a profile with the mark and no rank, brief AN), when CARD_POLICY gives that rank a card; else null. */
 export function cardRank(view:{rank:'contributor'|'trusted'|'insider'|'founding'|null;mark:'earlyMember'|null}):MemberRank|null{
  const rank:MemberRank|null=view.rank??(view.mark==='earlyMember'?'early':null);
  return rank!==null&&CARD_POLICY.ranks.includes(rank)?rank:null;
@@ -48,5 +48,5 @@ export function cardRank(view:{rank:'contributor'|'trusted'|'insider'|'founding'
 export function describeCard(data:MemberCardData):string{
  return `${data.rank} ${data.name} ${data.since} ${data.number??''}`.trim();
 }
-/** A file name for the card: "Acira-Insider-Alex" (letters and digits of any script; everything else becomes a dash; at most 40 characters of the name). */
+/** A file name for the card: "Acira-Insider-the co-founder" (letters and digits of any script; everything else becomes a dash; at most 40 characters of the name). */
 export const cardFileName=(rank:string,name:string)=>`Acira-${rank[0].toUpperCase()}${rank.slice(1)}-${name.normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,40)||'Member'}`;

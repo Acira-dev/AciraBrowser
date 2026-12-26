@@ -37,7 +37,7 @@ const MIN_LENGTH = 10, MAX_PASSWORD = 1024;
 const b64u = (bytes) => Buffer.from(bytes).toString('base64url');
 const normalizeEmail = (email) => String(email ?? '').trim().toLowerCase().normalize('NFKC');
 const normalizePassword = (password) => String(password ?? '').normalize('NFKC');
-/** The SAME rule as the sign-up function's (the account-signup function): a plain ASCII address (after trim, lower case and NFKC), at most 254 characters, a local part of letters, digits and
+/** The SAME rule as the sign-up function's (supabase-insider/.../account-signup/handler.mjs): a plain ASCII address (after trim, lower case and NFKC), at most 254 characters, a local part of letters, digits and
  * . _ % + ' - (no leading, trailing or doubled dot), at least one dot in the domain, labels of letters, digits and inner hyphens. Anything else is `invalid_email` here, before a request is made. */
 const EMAIL_SHAPE = /^(?!\.)(?!.*\.\.)[a-z0-9._%+'-]{1,64}(?<!\.)@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const validEmail = (email) => { const value = normalizeEmail(email); return value.length <= 254 && EMAIL_SHAPE.test(value); };

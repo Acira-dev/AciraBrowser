@@ -1,0 +1,11 @@
+Acira Agentic: source code
+
+Acira Agentic is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The licence text is in LICENSE-AGPL-3.0.txt, next to this file.
+
+You are entitled to the complete corresponding source code of the version you are running, and to change and share it under that licence. Where to get it:
+
+  * Settings > About in the app shows the address of the public source code of this version.
+  * The address is also in the release notes of the version you installed.
+  * If you cannot reach it, write to the support address shown in Settings > About and ask for the source of your version. It will be sent to you, free, for at least three years after you received this program.
+
+Third-party components (Electron and Chromium, the BrowserOS-derived agent code, and others) keep their own licences and notices: see THIRD_PARTY_NOTICES.md, next to this file. Electron's own LICENSE and LICENSES.chromium.html are in the folder that holds the program.

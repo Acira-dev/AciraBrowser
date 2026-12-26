@@ -35,7 +35,7 @@ test('Settings: Premium, Fast and None in one control, and None is the Reduce mo
   // No second setting: the stored speed is still only premium or fast (validation), and Accessibility keeps its one Reduce motion switch.
   assert.match(read('desktop/validation.cjs'), /oneOf\(patch\.animationSpeed,\['premium','fast'\],'Animation speed'\)/);
   assert.match(read('src/runtime/types.ts'), /animationSpeed\?:'premium'\|'fast'/);
-  assert.equal((settings.match(/id="reduce-motion"/g) || []).length, 1);
+  assert.equal((settings.match(/data-setting="reduce-motion"/g) || []).length, 1);
   assert.equal((settings.match(/id="animation-speed"/g) || []).length, 1);
   assert.match(read('src/ui/sharedMotion.ts'), /if \(settings\?\.reducedMotion\) return 'off';/);
 });

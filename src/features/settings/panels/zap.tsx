@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Search, X } from '../../../components/AppIcons';
 import { runtime } from '../../../runtime/client';
 import type { SettingsPanel, SettingsPanelProps } from '../panels';
-import { SettingGroup, SettingNote } from '../controls';
+import { SettingGroup } from '../controls';
 import { countRules, createListStore, filterSites, mayReturn, ruleName, type ZapSite, type ZapView } from '../../zapModel';
 import type { ZapRule } from '../../../runtime/types';
 import '../native-core.css';
@@ -23,8 +23,7 @@ export function ZapRemovedView({ view, query, onQuery, confirming, onConfirming,
   const sites = view.value, shown = useMemo(() => (sites ? filterSites(sites, query) : []), [sites, query]);
   const total = sites ? countRules(sites) : 0, asking = confirming && total > 0;
   return (
-    <SettingGroup title={t('zap.settings.title')} id="zap-removed" bodyRef={bodyRef} fold foldDetail={t('settings.zapFoldDetail')}>
-      <SettingNote>{t('zap.settings.detail')}</SettingNote>
+    <SettingGroup title={t('zap.settings.title')} id="zap-removed" bodyRef={bodyRef} fold foldDetail={t('settings.zapFoldDetail')} about={t('zap.settings.detail')}>
       {view.error && <p className="nc-message" data-bad role="alert">{view.error}</p>}
       {sites && total === 0 && <p className="zap-empty" role="status">{t('zap.settings.empty')}</p>}
       {sites && total > 0 && (

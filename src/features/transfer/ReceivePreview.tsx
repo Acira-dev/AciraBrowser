@@ -31,7 +31,7 @@ export function sentWhen(createdAt: string | number | undefined, now = Date.now(
 }
 /** Who it is from: the sender's profile name, else its computer's system. */
 export const fromName = (preview: Pick<TransferPreview, 'from'>): string => preview.from.name.trim() || platformName(preview.from.platform as never) || '';
-/** "Alex · from Windows · sent just now". */
+/** "the co-founder · from Windows · sent just now". */
 export const fromLine = (preview: Pick<TransferPreview, 'from'>, now = Date.now()): string =>
   t('transfer.preview.from', { name: fromName(preview), platform: platformName(preview.from.platform as never), when: sentWhen(preview.from.createdAt, now) });
 

@@ -1,6 +1,6 @@
 import type { TabSession } from '../runtime/types';
 
-/** The now-playing card (Beta 14): the plain logic behind it, so it can be tested without a window. What a page plays comes
+/** The now-playing card (Beta 14 N): the plain logic behind it, so it can be tested without a window. What a page plays comes
  * from main (desktop/media-controls.cjs `info`, already cleaned there); this holds the rules for what the card shows and when. */
 
 /** What main says a tab plays. `art` is a small data: URL of the artwork, sent only when `artSrc` is not what the card holds. */

@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import {_electron} from 'playwright';import fs from 'node:fs/promises';import path from 'node:path';import https from 'node:https';import assert from 'node:assert/strict';import {execFile} from 'node:child_process';import {promisify} from 'node:util';import {poll} from './native-helpers.mjs';
 import {qualifiedElectron} from './release-runtime.mjs';
 const data=path.resolve('.qa-profiles','release-cookie-'+Date.now()),output=path.resolve('qa/artifacts','release-session-cookie-'+Date.now()+'.json');await fs.mkdir(data,{recursive:true});

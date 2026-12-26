@@ -3,7 +3,8 @@
 // and its affiliation/PSL matching). The page origin always comes from the browser process, never from page content.
 //   exact    same scheme, host and port
 //   upgrade  saved on http, offered on https for the same host (default ports only): sites that moved to https
-//   site     same registrable domain, https on both sides, not an IP / single-label host; always a separate, labelled row
+//   site     same registrable domain, https on both sides (or saved on http at the default port and seen on https at the default port: a site that moved
+//            to https and dropped or changed its www / sign-in host), not an IP / single-label host; always a separate, labelled row
 // A login saved on https is never offered on http.
 const {getDomain}=require('tldts');
 const MAX_URL=4096;
@@ -29,7 +30,7 @@ function classify(savedOrigin,pageUrl){
  const a=parts(saved),b=parts(page);
  if(a.scheme===b.scheme&&a.host===b.host&&a.port===b.port)return 'exact';
  if(a.scheme==='http:'&&b.scheme==='https:'&&a.host===b.host&&a.port==='80'&&b.port==='443')return 'upgrade';
- if(a.scheme==='https:'&&b.scheme==='https:'&&a.host!==b.host&&a.port===b.port){
+ if(a.host!==b.host&&b.scheme==='https:'&&(a.scheme==='https:'&&a.port===b.port||a.scheme==='http:'&&a.port==='80'&&b.port==='443')){
   const site=siteOf(a.host);
   if(site&&site===siteOf(b.host))return 'site';
  }

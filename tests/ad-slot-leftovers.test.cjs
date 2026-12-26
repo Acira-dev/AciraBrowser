@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // weather.com's empty grey "Advertisement" cards (content-blocking.cjs AD_SLOT_LEFTOVERS, mirrored in helium-annoyances.txt). The lists' only rule for them is
 // procedural (weather.com#?#.bg-gray-100:has-text(Advertisement)), which Acira's engine leaves out, so every ad slot left a 90-650 px grey card on the page.
 // The rule is plain CSS that the frame preload puts in before the page lays out: the fixture (weather.com's card markup read live on 4 Nov 2026, the real

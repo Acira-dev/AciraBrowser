@@ -42,6 +42,28 @@
    beside the field as it glides. The native material is the glass here, as acrylic's is (frost-preview.css). */
 :root:root:root[data-material=vibrancy]:not([data-edge-float]) .app.style-acira:is(:has(> .ed-rail.is-expanded),:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell .address-bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
+/* Build 36 (the founder's glass, the team's go): light, Glass, tabs on top: the address row, and the bookmarks row under it, are part of the glass as they are in dark: the
+   white a page on the glass lays (20 %), not a solid white bar between the glass strip and the glass page. For the whole window (<html data-frame-glass>, App.tsx), so
+   it is the same on a website, the New Tab and Acira's own pages. The selected tab keeps the solid white and stands out by it. A toolbar colour, dark chrome, Matte, Glossy, Reduce
+   transparency and the layouts with the tabs in the sidebar (no paint there) are untouched. */
+:root:root[data-frame-glass]:is([data-material=acrylic],[data-material=vibrancy]):not([data-edge-float]) .app.style-acira:not([data-chrome=dark]):not([data-toolbar-color]):not(.native-layer):not(:has(> .ed-rail.is-expanded)):not(:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell > .browser-toolbar.acira-persistent-toolbar,
+:root:root[data-frame-glass]:is([data-material=acrylic],[data-material=vibrancy]):not([data-edge-float]) .app.style-acira:not([data-chrome=dark]):not([data-toolbar-color]):not(.native-layer):not(:has(> .ed-rail.is-expanded)):not(:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell > .acira-bookmarks-row { background: rgb(255 255 255 / .2); }
+/* its field's blur would lay the frame's veil on a second time there, as in the sidebar layouts above */
+:root:root[data-frame-glass][data-material=vibrancy]:not([data-edge-float]) .app.style-acira:not([data-chrome=dark]):not([data-toolbar-color]):not(.native-layer):not(:has(> .ed-rail.is-expanded)):not(:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell .address-bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Build 38: and on a DARK frame with the tabs along the top, the one case the two rules above left. The toolbar row has the open tab's surface there (10 % white), and
+   the field's blur laid it on a second time, so the address box was lighter than in any other layout: read in the app with the agent waiting, "Review" in the box fell to
+   4.41:1 at rest and 4.11 pressed on Emerald Green in Light, 4.31 pressed in stock Dark (25 Dec), and by sums the address itself came to 4.48 on some of your own colours.
+   The native material is the glass here too. No :has(): the tabs' layout is the class of .browser-root, which holds the shell. */
+:root:root:root[data-material=vibrancy]:not([data-edge-float]) .app.style-acira[data-chrome=dark]:not([data-toolbar-color]) .browser-root:not(.side-tabs):not(.mode-compact):not(.mode-focus) .browser-shell .address-bar { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Beta 15 (the team after build 36: "My colors + Matte + light + tabs on top: the address row is white, the page under it lilac: one surface in one hue"): the same row on a
+   frame that is NOT glass (Matte, Glossy, Reduce transparency) and wears the person's own colours (<html data-frame-own>, App.tsx). The strip above it is the frame's colour and
+   Acira's own pages under it lie on that colour's field, so the row's solid white was a white band between two lilac surfaces (strip 224,215,255; row 254; page 220,210,255).
+   It paints nothing: the frame's colour runs through it, as it does through the strip, for the whole window (a website, the New Tab and Acira's own pages alike). The selected tab
+   keeps its solid white and stands out by it. Colors off keeps the white row (the plain ground under it is the white page's own colour); a toolbar colour, dark chrome, a private
+   or Tor window (its own finish) and the layouts with the tabs in the sidebar are untouched. */
+:root:root[data-frame-own]:not([data-frame-glass]):not([data-edge-float]) .app.style-acira:not([data-chrome=dark]):not([data-toolbar-color]):not(.native-layer):not(:has(> .ed-rail.is-expanded)):not(:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell > .browser-toolbar.acira-persistent-toolbar,
+:root:root[data-frame-own]:not([data-frame-glass]):not([data-edge-float]) .app.style-acira:not([data-chrome=dark]):not([data-toolbar-color]):not(.native-layer):not(:has(> .ed-rail.is-expanded)):not(:has(> .browser-root:is(.mode-compact,.side-tabs,.mode-focus))) .browser-shell > .acira-bookmarks-row { background: transparent; }
+
 /* A toolbar colour (Settings › Appearance, C). The toolbar, the selected tab joined to it and the bookmarks row are one
    surface (B's --tab-surface), so the colour goes on that surface inside the shell: glass at its own veil while the
    acrylic shows, solid when it doesn't. The sidebar's own current row keeps its card. Private and Tor windows keep their
@@ -70,7 +92,7 @@
 :root:root:root:root:not([data-edge-float]) .app.style-acira[data-toolbar-color]:has(> .ed-rail.is-expanded) .browser-shell > .browser-toolbar.acira-persistent-toolbar {
   background: var(--tab-surface);
 }
-/* D180 (14.4, the team 24 Nov: "Blend them"): where the toolbar's own colour meets the sidebar's (another colour beside it), the toolbar's paint eases in over its first 32 px from the
+/* D180 (14.4, the founder 24 Nov: "Blend them"): where the toolbar's own colour meets the sidebar's (another colour beside it), the toolbar's paint eases in over its first 32 px from the
    sidebar's edge instead of starting in a cut: its own colour at its own veil, from nothing at the sidebar's edge, so what shows through there is the frame under it, which is the sidebar's
    surface. A straight ease, its width picked on real frames (his purple on Ocean, 2x, the ramp averaged per device pixel): 32 px reads 1.9 in dark and 2.9 in light; 24 px read 4.2 in light,
    16 px 5.5 (the gradient's own dither adds 1 or 2 between single pixels). The same paint, no
@@ -80,7 +102,7 @@
    the Windows look with the rail on the right (`html[data-platform=win32][data-m-rail~=mini]` with the sidebar on the right): there the system's caption buttons cover the window's top-right corner
    in one flat colour, the toolbar's own (windowCaption.ts), --caption-width wide: the toolbar's last part (.compact-caption-space) and the rail's top, so the junction lies under them and the ease must
    not run there. The sidebar's caption row (.sb-caption) is a clear drag strip inside the sidebar, clipped at the rail. The Windows look's Sidebar layout has no caption box over the strip, left or
-   right: it eases as the Mac look does (14.4, the team: Windows items and the Mini rail in 14.4). The left-hand rules carry :not([data-sidebar-side=right]) so that where the right-hand ones
+   right: it eases as the Mac look does (14.4, the founder: Windows items and the Mini rail in 14.4). The left-hand rules carry :not([data-sidebar-side=right]) so that where the right-hand ones
    stand down (that Windows state) neither runs: without it the left one was left standing there and eased the toolbar from nothing at the window's left edge, where no rail is. */
 :root:root:root:root:not([data-sidebar-side=right]):not([data-edge-float]) .app.style-acira[data-toolbar-color]:has(> .ed-rail.is-expanded) .browser-shell:not([data-sbmode]) > .browser-toolbar.acira-persistent-toolbar,
 :root:root:root:root:not([data-sidebar-side=right]):not([data-edge-float]):not([data-ambient-mode]) .app.style-acira[data-toolbar-color]:has(> .ed-rail.is-expanded) .browser-shell:not([data-sbmode]) > .acira-bookmarks-row {

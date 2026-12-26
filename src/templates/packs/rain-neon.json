@@ -1,0 +1,113 @@
+{
+  "name": "rain-neon",
+  "title": "Rain Neon",
+  "version": 1,
+  "appearance": "dark",
+  "image": {
+    "file": "image.jpg",
+    "rigFile": "work/rig-image.jpg"
+  },
+  "newTab": {
+    "artStyle": "full"
+  },
+  "settings": {
+    "appearance": "dark",
+    "colorPreset": "Own",
+    "browserTint": "#3a2433",
+    "accentColor": "#689ef5",
+    "ownColours": [
+      "#3a2433",
+      "#5b333f",
+      "#433a5d"
+    ],
+    "frameGradient": [
+      "#5b333f",
+      "#433a5d"
+    ],
+    "frameMaterial": "matte",
+    "frameGlow": false,
+    "activeBorder": "lit-edge"
+  },
+  "light": {
+    "sun": "#ff9348",
+    "gold": "#fff1c3",
+    "rose": "#689ef5",
+    "sky": "#ffc9f7",
+    "deep": "#110909",
+    "bodyA": "#434c7f",
+    "bodyB": "#76351e"
+  },
+  "side": {
+    "light": [
+      {
+        "at": 0.32,
+        "colour": "#76351e",
+        "strength": 0.14
+      },
+      {
+        "at": 0.56,
+        "colour": "#b05f29",
+        "strength": 0.14
+      },
+      {
+        "at": 0.7,
+        "colour": "#b26930",
+        "strength": 0.34
+      },
+      {
+        "at": 0.86,
+        "colour": "#773718",
+        "strength": 0.12
+      }
+    ],
+    "sky": 0.04,
+    "shadow": 0.4,
+    "foot": 0.24
+  },
+  "rows": {
+    "tint": 0.34,
+    "top": 0.05,
+    "shade": 0.26,
+    "bloom": 0.28,
+    "bloomRose": 0.08,
+    "glow": 0.14,
+    "glowSun": 0.22,
+    "rimAngle": 280,
+    "hoverBloom": 0.12,
+    "sheen": 0.28,
+    "sheenWidth": 0.3,
+    "sheenWarm": 0.8,
+    "lampAt": [
+      1.0,
+      0.6
+    ]
+  },
+  "tiles": {
+    "bloom": 0.26,
+    "hover": 0.18,
+    "rimAngle": 305,
+    "lampAt": [
+      1.0,
+      1.0
+    ]
+  },
+  "ring": {
+    "highlightAt": 70
+  },
+  "grain": true,
+  "material": {
+    "rim": 1.15,
+    "rimProfile": 1,
+    "depth": 1.15,
+    "dome": 1.25,
+    "edgeLine": 0.95,
+    "edgeShade": 0.48,
+    "highlight": 0.6,
+    "coat": 0.65,
+    "coatAt": 0.22,
+    "coatWidth": 0.12,
+    "texture": "rain",
+    "textureScale": 0.7,
+    "textureDepth": 0.36
+  }
+}

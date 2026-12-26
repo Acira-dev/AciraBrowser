@@ -7,22 +7,30 @@
  *  the other one. Electron's mouse input events carry no modifiers, so the Alt KEY is followed instead (`noteInput`: down until its key-up, at most 8 s). The fill one works in
  *  a window that is already fullscreen too (macOS fullscreen), so the interface is never hidden unless the person asked for the window one.
  *
- *  The window one hides the interface, so it must never be able to strand it (reported 14 Nov: macOS fullscreen + Option + the site's button left a video and nothing else):
+ *  The window one hides the interface, so it must never be able to strand it (founder, 14 Nov: macOS fullscreen + Option + the site's button left a video and nothing else):
  *    - the window is only put back as the page found it: a window that was fullscreen before the page asked is left as it is, and one we made fullscreen is taken out of it only
  *      if it still is. Leaving never turns fullscreen ON (it used to: Esc after the person had left macOS fullscreen pulled the window back into it);
  *    - the person taking the window out of fullscreen (the green button, the menu) ends the page's fullscreen too, as in Chrome (`windowLeftFullScreen`);
  *    - a watchdog asks the page, once a second while the window one shows, whether it still has a fullscreen element, and lets go after two "no" in a row;
- *    - a quit or a window close lets go first (`release`), so the question the close guard asks is never behind a hidden interface. */
+ *    - a quit or a window close lets go first (`release`), so the question the close guard asks is never behind a hidden interface.
+ *
+ *  14.9 (a tester on Windows, 11 Dec: "would it be possible for the video to not exit the full screen when i switch tabs?"): a page that FILLS its page view stays in fullscreen
+ *  while another tab is shown, and is still in it when its tab comes back (nothing about the window changed for it, so there is nothing to put back). The interface hears that a
+ *  page fills its view only while that page's tab is the one shown, and again when it is shown again. The "leave whatever is in fullscreen" calls (the address field, find, a menu,
+ *  the window's fullscreen command) leave a filling page alone while its tab is in the background: they are about the page in front. Its own exit (Esc in it, its button), a
+ *  navigation, its tab closing or its page going away still end it. The window presentation hides Acira's interface, so it keeps ending when another tab is shown. */
 const HOLD_MS=8000;   // Alt counts as held for this long after its key went down (a lost key-up must not flip every request for good)
 const WATCH_MS=1000,WATCH_MISSES=2;
 function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFloating,placeBounds,focus,screenSize,fillsWindow=()=>false,onFill=()=>{},changed=()=>{},now=Date.now,every=setInterval,stopEvery=clearInterval}){
  let owner=null,altAt=0,announced=null,watch=null,misses=0;
  const unwatch=()=>{if(watch){stopEvery(watch);watch=null;}misses=0;};
  /* The interface is told which tab fills its page view (Beta 14: the light round the frame takes the video's colours while one does), and again when none does. Only a change is sent. */
- const announce=()=>{try{changed();}catch{/* 14.7: the edge poller is told (suspended); never in the way of fullscreen */}const id=owner&&owner.fill?owner.id:null;if(id===announced)return;announced=id;try{onFill(id);}catch{/* a listener must not break fullscreen */}};
+ const shown=record=>Boolean(record&&getState().activeTabId===record.id);
+ const announce=()=>{try{changed();}catch{/* 14.7: the edge poller is told (suspended); never in the way of fullscreen */}const id=owner&&owner.fill&&shown(owner)?owner.id:null;if(id===announced)return;announced=id;try{onFill(id);}catch{/* a listener must not break fullscreen */}};
  /* A destroyed view has no webContents at all: asking it throws out of the page's 'destroyed' listeners and strands the tab's close. */
  const live=entry=>Boolean(entry&&entry.view&&entry.view.webContents&&!entry.view.webContents.isDestroyed());
- const valid=record=>record&&pages.get(record.id)===record.entry&&live(record.entry)&&getState().activeTabId===record.id&&getState().tabs.some(tab=>tab.id===record.id&&tab.contentKind==='web');
+ /* A filling page stays valid behind another tab (14.9); the window presentation is valid only while its tab is the one shown. */
+ const valid=record=>record&&pages.get(record.id)===record.entry&&live(record.entry)&&(record.fill||shown(record))&&getState().tabs.some(tab=>tab.id===record.id&&tab.contentKind==='web');
  /* The watchdog: the window presentation hides the interface, so it asks the page (cheaply, once a second) whether a fullscreen element is still there. */
  const startWatch=()=>{
   unwatch();
@@ -69,12 +77,14 @@ function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFlo
    owner={id,entry,fill:false,windowFullscreen:was,entering:!was};announce();
    // The window grows to the screen over macOS's transition and reports its new size only as it ends: until then the page takes the
    // screen's size at once, so the video fills the screen from the first frame instead of standing small in its corner on black
-   // (reported 30 Oct). Once full screen, it takes the window's exact size.
+   // (founder, 30 Oct). Once full screen, it takes the window's exact size.
    if(owner.entering)window.once('enter-full-screen',()=>{if(owner?.entry===entry){owner.entering=false;render();}});
    hideFloating();if(!was)window.setFullScreen(true);render();startWatch();return true;
   },
   leave(entry,exitDocument=false){
    if(!owner||entry&&owner.entry!==entry)return false;
+   // "Whatever is in fullscreen" (no page named) means the page in front: a filling page behind another tab is left as it is (14.9).
+   if(!entry&&owner.fill&&!shown(owner))return false;
    const previous=owner;owner=null;announce();unwatch();
    if(exitDocument&&live(previous.entry))void previous.entry.view.webContents.executeJavaScript('document.fullscreenElement ? document.exitFullscreen() : undefined').catch(()=>{});
    if(previous.fill)return true;   // nothing was changed for it: nothing to put back
@@ -89,7 +99,7 @@ function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFlo
    *  screen). Returns false when no page fills its view; the command then does what it always did. */
   promote(){
    if(!owner||!owner.fill)return false;
-   const window=getWindow();if(!window||window.isDestroyed()||!valid(owner))return false;
+   const window=getWindow();if(!window||window.isDestroyed()||!valid(owner)||!shown(owner))return false;   // only the page in front goes on to the whole screen
    if(window.isFullScreen())return false;   // the window is already fullscreen: the command is the way OUT of it, as always
    const entry=owner.entry;owner={...owner,fill:false,windowFullscreen:false,entering:true};announce();
    window.once('enter-full-screen',()=>{if(owner?.entry===entry){owner.entering=false;render();}});
@@ -109,7 +119,8 @@ function createPageFullscreen({getWindow,getChrome,getState,pages,render,hideFlo
    const chrome=getChrome();if(chrome&&!chrome.webContents.isDestroyed())chrome.setVisible(true);
    previous.entry.targetBounds=null;previous.entry.radius=null;if(live(previous.entry))render();return true;
   },
-  reconcile(){if(owner&&!valid(owner))api.leave(owner.entry,true);},
+  /** After every change of the window's tabs: a page that is no longer valid lets go; a filling page's tab shown or hidden is told to the interface (14.9). */
+  reconcile(){if(owner&&!valid(owner)){api.leave(owner.entry,true);return;}const id=owner&&owner.fill&&shown(owner)?owner.id:null;if(id!==announced)announce();},
   windowPreference(current){return owner&&!owner.fill?owner.windowFullscreen:current;},
   present(){
    if(!valid(owner)||owner.fill)return;

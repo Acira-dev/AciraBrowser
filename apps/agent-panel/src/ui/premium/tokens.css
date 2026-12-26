@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass (CRAFT.md in the pass's notes): the shared type scale and the raised plate. Owner: an earlier pass.
+   Five sizes on a 4 px baseline, defined once; every lane sheet uses these and nothing else. The plate is the one raised material of the
+   panel (composer, cards, error cards): no line round it, a contact and an ambient shadow, and no light or gradient inside its fill (RULED 11 Dec 2026 by the founder: no gradients on agent surfaces). */
+.app {
+  --ap-t-start: 540 24px/32px var(--font-ui);      /* the start's one line (tracking -.032em) */
+  --ap-t-title: 540 17px/24px var(--font-ui);      /* a card's or sheet's title: the browser's section title (tracking -.012em) */
+  --ap-t-body: 400 14px/22px var(--font-ui);       /* what is read: answers, the person's words, the composer */
+  --ap-t-ui: 450 13px/20px var(--font-ui);         /* rows, buttons, the chat's name */
+  --ap-t-meta: 400 12px/16px var(--font-ui);       /* steps, receipts, times */
+  --ap-t-label: 560 11px/16px var(--font-ui);      /* a label over a value: capitals, tracking .06em */
+  --ap-plate: color-mix(in srgb, var(--raised) 94%, transparent);
+  --ap-plate-shadow: 0 1px 2px rgb(0 0 0 / .22), 0 14px 34px -12px rgb(0 0 0 / .46);
+}
+.app[data-theme="light"] {
+  --ap-plate: color-mix(in srgb, var(--raised) 96%, transparent);
+  --ap-plate-shadow: 0 0 0 .5px rgb(0 0 0 / .10), 0 1px 2px rgb(0 0 0 / .06), 0 14px 34px -14px rgb(0 0 0 / .20);
+}
+/* on the chat page the reading size is one step up (the column is wider) */
+.app .ap-app[data-surface="page"] { --ap-t-body: 400 15px/24px var(--font-ui); }
+/* Reduce transparency: the plate is solid */
+.app.opaque-glass { --ap-plate: var(--raised); }

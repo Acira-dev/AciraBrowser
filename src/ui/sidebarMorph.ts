@@ -1,6 +1,6 @@
 import { motionPace, motionScale, reducedMotion } from './sharedMotion';
 import { setInstantTransitions } from './motion';
-import { arriving, ARRIVE_MS, bowCrossings, hopOpacity, fieldFirstColumnLag, inkOf, BUTTON_IN, LAG_MS, MAIN_LATENCY_MS, NO_BAR, CHROME_IN, captionKeepClear, delayRowChange, totalMs, layoutAt, leaving, LEAVE, moverBox, pageGlide, PILL_IN, planRowMorph, QUICK_LEAVE, QUICK_LEFT_MS, RAIL_IN, retime, rowMorphApplies, schedule, TOP_BLOCK_LAG_MS, topEdgeLag, type Box, type Direction, type Ink, type LayoutNumbers, type Mover, type PageBox, type Schedule, type Still } from './sidebarMorphPlan';
+import { arriving, ARRIVE_MS, bowCrossings, hopOpacity, fieldFirstColumnLag, inkOf, BUTTON_IN, LAG_MS, MAIN_LATENCY_MS, NO_BAR, CHROME_IN, captionKeepClear, delayRowChange, totalMs, layoutAt, leaving, LEAVE, moverBox, pageGlide, PILL_IN, planRowMorph, QUICK_LEAVE, QUICK_LEFT_MS, RAIL_IN, retime, rowMorphApplies, schedule, TOP_BLOCK_LAG_MS, topEdgeLag, topStripLag, type Box, type Direction, type Ink, type LayoutNumbers, type Mover, type PageBox, type Schedule, type Still } from './sidebarMorphPlan';
 import type { BrowserLayout } from '../runtime/types';
 import { rootSidebarSide } from './sidebarSide';
 import { tabTravelEnd, tabTravelFirst, tabTravelFrame, tabTravelStart } from './tabTravel';
@@ -311,6 +311,9 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   if (!interrupted && direction === 'out' && to?.top && !to.sidebar && firstLayout.col >= 1 && hadBlock && sch.lagX < fieldFirstColumnLag(sch.scale)) { sch.lagX = fieldFirstColumnLag(sch.scale); retime(sch); }
   // D100: into Sidebar + address from no sidebar at all the page's top edge waits until the field has crossed the bar in sight (sidebarMorphPlan.ts TOP_BLOCK_LAG_MS).
   if (!interrupted && direction === 'in' && to?.top && to.block && firstLayout.col < 1) { sch.lagY = Math.round(TOP_BLOCK_LAG_MS * sch.scale); retime(sch); }
+  // Beta 15: into In a sidebar from no sidebar at all, the strip's row going and no address block arriving: the page's top edge rides right behind the rising toolbar, on one clock with it (sidebarMorphPlan.ts topStripLag).
+  // Only this pair: a layout that keeps its strip (Tabs on top + sidebar) keeps its header, and one that brings the block has its own wait above.
+  if (!interrupted && direction === 'in' && to?.top && to.sidebar && !to.block && !to.strip && firstLayout.col < 1 && firstLayout.hdr > 60) { sch.lagY = topStripLag(sch.scale); retime(sch); }
   sending = pageGlide(sch); pinnedAt = 0; setInstantTransitions(true);
   try { update(); } catch (error) { root.removeAttribute('data-sm-pin'); root.removeAttribute('data-mode-switch'); pinned = null; throw error; } finally { setInstantTransitions(false); sending = null; }
   try {
@@ -325,7 +328,7 @@ export function startSidebarMorph(update: () => void, direction: Direction): boo
   for (const [id, now] of lastSeen) {
     const was = firstSeen.get(id);
     if (!was && now.inner) continue;
-    // (Reported 20 Nov, on D108's way in, a sidebar that came from nothing bringing its light with its column: the earlier look was better. Its two kinds of light arrive
+    // (The founder, 20 Nov, on D108's way in, a sidebar that came from nothing bringing its light with its column: 'for this the before is better, keep it'. Its two kinds of light arrive
     // with what stands in it again, after the travellers, as on the release tip before D108.)
     if (!was) { if (id.startsWith('rail:')) arrivals.rail.push(now.el); else if (hasBlock) arrivals.button.push(now.el); else arrivals.chrome.push(now.el); continue; }
     // Only the wide address field rides the sidebar's edge (it must be out of the band before the page's top edge rises into it); the buttons simply travel.
@@ -480,7 +483,7 @@ function install(m: Live): void {
     // leaves at once. The whole copy went in the first 110 ms, while the column stands for 180 ms out of Sidebar + address (the field crosses the bar first, D100): a flat dark column at full width
     // with a hard edge against the lit bar, then that edge sweeping through the bar (real takes, 20 Nov: 15 frames with a step of 28 to 40 levels in the top rows; 6 before D100, the column closing at once).
     if (g.rail && m.last.col < 1 && m.first.col >= 1) g.railRows = ([...g.rail.children] as HTMLElement[]).filter(el => !el.matches('.st-amb-side, .st-glow-rail'));
-    // D108, the blend (reported 20 Nov: 'the blend of colours isnt blendy'): out of Sidebar + address the bar arrives from nothing beside a sidebar that leaves. Its light stood only over the
+    // D108, the blend (founder, 20 Nov: 'the blend of colours isnt blendy'): out of Sidebar + address the bar arrives from nothing beside a sidebar that leaves. Its light stood only over the
     // page's column, the old sidebar's own light beside it: two fields that never met at rest, meeting in a hard line down the column's edge for as long as the column stood (real frames: the
     // bar's top rows 66 to 71 against the sidebar's 87, and green against the sidebar's warm side lower down), a line that then swept through the bar. As on the way in, where the old bar's
     // light lies across the opening sidebar, the arriving bar's light now reaches across the whole window from its first frame (sidebar-mode-morph.css, data-sm-span: its box is the one it

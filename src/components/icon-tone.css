@@ -1,0 +1,9 @@
+/* A site icon that would vanish into its bar (ui/iconTone.ts; the founder on try 34: on Neon Coast a sleeping tab's dark red icon on the dark red bar showed only a smudge): a dark icon on a
+   dark bar wears a thin light outline, a light icon on a light bar a thin dark one. The outline follows the icon's own shape and leaves its colours alone. Every place a site icon is drawn:
+   the sidebar's rows, the Mini rail, the tabs on top, Favorites. A sleeping tab's icon of that kind dims less (tab-sleeping.css takes the others to 44 %). */
+.app.style-acira[data-chrome=dark] .site-identity-icon[data-icon-tone=dark] { filter: drop-shadow(0 0 0.6px rgb(255 255 255 / 0.9)) drop-shadow(0 0 1.6px rgb(255 255 255 / 0.4)); }
+.app.style-acira:not([data-chrome=dark]) .site-identity-icon[data-icon-tone=light] { filter: drop-shadow(0 0 0.6px rgb(0 0 0 / 0.6)) drop-shadow(0 0 1.6px rgb(0 0 0 / 0.25)); }
+.app.style-acira[data-chrome=dark] .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon[data-icon-tone=dark],
+.app.style-acira[data-chrome=dark] .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon[data-icon-tone=dark],
+.app.style-acira:not([data-chrome=dark]) .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon[data-icon-tone=light],
+.app.style-acira:not([data-chrome=dark]) .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon[data-icon-tone=light] { opacity: 0.72; }

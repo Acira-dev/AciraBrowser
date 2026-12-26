@@ -48,7 +48,7 @@ function createSessionCookieRestore({directory,safeStorage,platform=process.plat
  const filename=partition=>path.join(directory,createHash('sha256').update(partition).digest('hex')+'.bin');
  function writeSynced(file,bytes){let descriptor;try{descriptor=io.openSync(file,'w',0o600);io.writeFileSync(descriptor,bytes);io.fsyncSync(descriptor);}finally{if(descriptor!==undefined)io.closeSync(descriptor);}}
  function unlink(file){try{io.unlinkSync(file);}catch(error){if(error.code!=='ENOENT')throw error;}}
- // A smoothness pass: the hot paths (a cookie change event, the capture a moment after) wait for the disk OFF the main thread. Each file is written
+ // Beta 14 smoothness: the hot paths (a cookie change event, the capture a moment after) wait for the disk OFF the main thread. Each file is written
  // in the same order and its bytes reach the system at once (an app crash keeps them, as before); only the wait for the disk itself (fsync: 10-35 ms
  // on main per write, two per deletion, during cookie-heavy page loads) runs on libuv's pool, and nothing after it (the rename, the marker's removal)
  // starts before it is done. Clearing website data, startup and profile removal keep the synchronous writes above and below.

@@ -1,0 +1,59 @@
+{
+  "format": "acira-routine",
+  "version": 1,
+  "name": "Start work",
+  "description": "Bring my daily pages together and focus on today's brief.",
+  "steps": [
+    {
+      "id": "open-work",
+      "command": "tabs.open",
+      "args": {
+        "reuse": "exact-url-in-workspace",
+        "items": [
+          {
+            "ref": "mail",
+            "url": "https://mail.example.com/"
+          },
+          {
+            "ref": "calendar",
+            "url": "https://calendar.example.com/"
+          },
+          {
+            "ref": "brief",
+            "url": "https://docs.example.com/brief"
+          }
+        ]
+      }
+    },
+    {
+      "id": "group-work",
+      "command": "tabs.group",
+      "args": {
+        "refs": [
+          "mail",
+          "calendar",
+          "brief"
+        ],
+        "name": "Daily work",
+        "color": "blue"
+      }
+    },
+    {
+      "id": "split-work",
+      "command": "layout.split",
+      "args": {
+        "left": "calendar",
+        "right": "brief",
+        "ratio": 0.5
+      }
+    },
+    {
+      "id": "focus-work",
+      "command": "layout.focus",
+      "args": {
+        "enabled": true
+      }
+    }
+  ]
+}
+

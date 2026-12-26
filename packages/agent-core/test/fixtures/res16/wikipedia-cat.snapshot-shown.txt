@@ -1,0 +1,1117 @@
+- link "Jump to content" [ref=e1]
+- banner
+  - navigation "Site"
+    - textbox "Main menu" [ref=e2]
+    - button "Move Main menu to sidebar" [ref=e3]
+    - button "Hide Main menu" [ref=e4]
+    - link "Main page" [ref=e5]
+    - link "Contents" [ref=e6]
+    - link "Current events" [ref=e7]
+    - link "Random article" [ref=e8]
+    - link "About Wikipedia" [ref=e9]
+    - ... 7 more link collapsed (7 nodes, 7 with refs) [expand=c1]
+  - link "Wikipedia The Free Encyclopedia" [ref=e17]
+    - image "Wikipedia"
+    - image "The Free Encyclopedia"
+  - link "Search" [ref=e18]
+  - textbox "Search Wikipedia" [ref=e19]
+  - textbox [ref=e20]: "Special:Search"
+  - button "Search" [ref=e21]
+  - navigation "Personal tools"
+    - navigation "Appearance"
+      - textbox "Appearance" [ref=e22]
+    - link "Donate" [ref=e23]
+    - link "Create account" [ref=e24]
+    - link "Log in" [ref=e25]
+    - textbox "Personal tools" [ref=e26]
+    - link "Donate" [ref=e27]
+    - link "Create account" [ref=e28]
+    - link "Log in" [ref=e29]
+- navigation "Site"
+- navigation "Contents"
+  - heading "Contents" [level=2]
+  - button "Move Contents to sidebar" [ref=e30]
+  - button "Hide Contents" [ref=e31]
+  - link "(Top)" [ref=e32] (item 1 of 16)
+  - link "1 Etymology and naming" [ref=e33] (item 2 of 16)
+  - link "2 Taxonomy" [ref=e34] (item 3 of 16)
+  - link "3 Evolution" [ref=e35] (item 4 of 16)
+  - button "Toggle Evolution subsection" [ref=e36]
+  - link "3.1 Domestication" [ref=e37]
+  - link "4 Characteristics" [ref=e38] (item 5 of 16)
+  - button "Toggle Characteristics subsection" [ref=e39]
+  - link "4.1 Size" [ref=e40]
+  - link "4.2 Skeleton" [ref=e41]
+  - link "4.3 Skull" [ref=e42]
+  - link "4.4 Claws" [ref=e43]
+  - link "4.5 Ambulation" [ref=e44]
+  - link "4.6 Balance" [ref=e45]
+  - link "4.7 Coats" [ref=e46]
+  - link "4.8 Diet" [ref=e47]
+  - ... 11 more listitem collapsed (items 6-16 of 16, 130 nodes, 37 with refs) [expand=c2]
+- main
+  - sectionheader
+    - navigation "Contents"
+      - textbox "Toggle the table of contents" [ref=e85]
+    - heading "Cat" [level=1]
+    - textbox "278 languages" [ref=e86]
+    - link "Аԥсшәа" [ref=e87] (item 1 of 278)
+    - link "Acèh" [ref=e88] (item 2 of 278)
+    - listitem "featured article" [level=1] (item 3 of 278)
+      - link "Afrikaans" [ref=e89]
+    - link "Alemannisch" [ref=e90] (item 4 of 278)
+    - link "አማርኛ" [ref=e91] (item 5 of 278)
+    - ... 273 more listitem collapsed (items 6-278 of 278, 819 nodes, 273 with refs) [expand=c12]
+    - link "Edit links" [ref=e365]
+  - navigation "Namespaces"
+    - link "Article" [ref=e366]
+    - link "Talk" [ref=e367]
+    - textbox "Change language variant" [ref=e368]
+  - navigation "Views"
+    - link "Read" [ref=e369]
+    - link "View source" [ref=e370]
+    - link "View history" [ref=e371]
+    - link "Save" [ref=e372]
+  - navigation "Page tools"
+    - textbox "Tools" [ref=e373]
+    - button "Move Tools to sidebar" [ref=e374]
+    - button "Hide Tools" [ref=e375]
+    - link "Read" [ref=e376]
+    - link "View source" [ref=e377]
+    - link "View history" [ref=e378]
+    - link "Save" [ref=e379]
+    - link "What links here" [ref=e380]
+    - ... 14 more link collapsed (14 nodes, 14 with refs) [expand=c13]
+  - navigation "Page tools"
+  - navigation "Appearance"
+    - button "Move Appearance to sidebar" [ref=e395]
+    - button "Hide Appearance" [ref=e396]
+  - link "This is a good article. Click here for more information." [ref=e397]
+    - image "This is a good article. Click here for more information."
+  - link "Page semi-protected" [ref=e398]
+    - image "Page semi-protected"
+  - link "Listen to this article" [ref=e399]
+    - image "Listen to this article"
+  - link "Felidae" [ref=e400]
+  - link "Cat (disambiguation)" [ref=e401]
+  - link "Cats (disambiguation)" [ref=e402]
+  - paragraph "\\n\",{\"template\":{\"target\":{\"wt\":\"Speciesbox\\n\",\"href\":\"./Template:Speciesbox\"},\"..."
+  - columnheader "Cat Temporal range: 0.0095–0 Ma PreꞒ Ꞓ O S D C P T J K Pg N Holocene to present (9,500 years ago)"
+    - link "Ma" [ref=e403]
+    - link "PreꞒ" [ref=e404]
+    - link "Ꞓ" [ref=e405]
+    - link "O" [ref=e406]
+    - link "S" [ref=e407]
+    - ... 9 more link collapsed (9 nodes, 9 with refs) [expand=c14]
+  - cell "White cat with a grey face, upright ears, and blue eyes sitting with its tail hanging off its seat. Black cat laying down with orange eyes. Striped cat laying down in a relaxed position. Brown cat with white fur on its chin and a curved striped tail standing alert in the snow. Brown cat sitting alert in a white room. Portly orange and white cat sitting on dried leaves. Various types of cats"
+    - link "White cat with a grey face, upright ears, and blue eyes sitting with its tail hanging off its seat." [ref=e417]
+      - image "White cat with a grey face, upright ears, and blue eyes sitting with its tail hanging off its seat."
+    - link "Black cat laying down with orange eyes." [ref=e418]
+      - image "Black cat laying down with orange eyes."
+    - link "Striped cat laying down in a relaxed position." [ref=e419]
+      - image "Striped cat laying down in a relaxed position."
+    - link "Brown cat with white fur on its chin and a curved striped tail standing alert in the snow." [ref=e420]
+      - image "Brown cat with white fur on its chin and a curved striped tail standing alert in the snow."
+    - link "Brown cat sitting alert in a white room." [ref=e421]
+      - image "Brown cat sitting alert in a white room."
+    - link "Portly orange and white cat sitting on dried leaves." [ref=e422]
+      - image "Portly orange and white cat sitting on dried leaves."
+  - columnheader "Conservation status"
+    - link "Conservation status" [ref=e423]
+  - cell "Domesticated"
+  - columnheader "Scientific classification Edit this classification"
+    - link "Scientific classification" [ref=e424]
+    - link "Edit this classification" [ref=e425]
+      - image "Edit this classification"
+  - ... 12 more row collapsed (60 nodes, 13 with refs) [expand=c3]
+  - paragraph "The cat ( Felis catus ), also called domestic cat and house cat , is the only do..."
+    - link "domesticated" [ref=e443]
+    - link "Felidae" [ref=e444]
+    - link "obligate carnivore" [ref=e445]
+    - link "mice" [ref=e446]
+    - link "rats" [ref=e447]
+    - ... 18 more link collapsed (18 nodes, 18 with refs) [expand=c15]
+  - paragraph "Advances in archaeology and genetics have shown that the domestication of the ca..."
+    - link "archaeology" [ref=e466]
+    - link "genetics" [ref=e467]
+    - link "domestication of the cat" [ref=e468]
+    - link "Near East" [ref=e469]
+    - link "vermin" [ref=e470]
+    - ... 12 more link collapsed (12 nodes, 12 with refs) [expand=c16]
+  - heading "Etymology and naming" [level=2]
+  - paragraph "The origin of the English word cat , Old English catt , is thought to be the Lat..."
+    - link "Old English" [ref=e483]
+    - link "Late Latin" [ref=e484]
+    - link "African language" [ref=e486]
+    - link "Nubian" [ref=e488]
+    - link "Nobiin" [ref=e489]
+  - paragraph "The forms might also have derived from an ancient Germanic word that was absorbe..."
+    - link "Uralic" [ref=e492]
+    - link "Northern Sámi" [ref=e493]
+    - link "stoat" [ref=e494]
+    - link "Hungarian" [ref=e495]
+    - link "Proto-Uralic" [ref=e496]
+  - paragraph "The English puss , extended as pussy and pussycat , is attested from the 16th ce..."
+    - link "puss" [ref=e498]
+    - link "Dutch" [ref=e499]
+    - link "Low German" [ref=e500]
+    - link "Swedish" [ref=e501]
+    - link "Norwegian" [ref=e502]
+    - link "Lithuanian" [ref=e503]
+    - link "Irish" [ref=e504]
+    - link "onomatopoeia" [ref=e505]
+  - paragraph "A male cat is called a tom , tommy , or tomcat ( 11 ) or a gib , ( 12 ) if neute..."
+    - link "neutered" [ref=e510]
+    - link "spayed" [ref=e512]
+    - link "estrous cycle" [ref=e514]
+    - link "Early Modern English" [ref=e518]
+  - heading "Taxonomy" [level=2]
+  - paragraph "The scientific name Felis catus was proposed by Carl Linnaeus in 1758 for a dome..."
+    - link "scientific name" [ref=e522]
+    - link "Carl Linnaeus" [ref=e523]
+    - link "Johann Christian Polycarp Erxleben" [ref=e526]
+    - link "Konstantin Satunin" [ref=e528]
+    - link "Transcaucasus" [ref=e529]
+  - paragraph "In 2003, the International Commission on Zoological Nomenclature conserved the n..."
+    - link "International Commission on Zoological Nomenclature" [ref=e532]
+    - link "wildcat" [ref=e533]
+    - link "African wildcat" [ref=e536]
+    - link "phylogenetic" [ref=e537]
+  - heading "Evolution" [level=2]
+  - link "Domestication of the cat" [ref=e543]
+  - link "Cat gap § Cat evolution" [ref=e544]
+  - link [ref=e545]
+  - Figcaption
+    - link "wildcat" [ref=e546]
+  - paragraph "The domestic cat is a member of the Felidae , a family that has a common ancesto..."
+    - link "Felidae" [ref=e547]
+    - link "family" [ref=e548]
+    - link "common ancestor" [ref=e549]
+    - link "10 to 15" [ref=e550]
+    - link "evolutionary radiation" [ref=e552]
+    - ... 11 more link collapsed (11 nodes, 11 with refs) [expand=c17]
+  - paragraph "The genome sequence of the domestic cat was first published in 2007 ( 32 ) and i..."
+    - link "National Center for Biotechnology Information" [ref=e569]
+    - link "chromosome" [ref=e571]
+  - columnheader "nuclear DNA:[29][30]"
+  - cell "Felidae Pantherinae Felinae other Felinae lineages Felis Jungle cat (F. chaus) Black-footed cat (F. nigripes) Sand cat (F. margarita)"
+    - LayoutTable
+      - LayoutTableRow
+        - LayoutTableCell "Felidae"
+          - link "Felidae" [ref=e579]
+        - LayoutTableCell "Pantherinae Felinae other Felinae lineages Felis Jungle cat (F. chaus) Black-footed cat (F. nigripes) Sand cat (F. margarita)"
+          - LayoutTable
+            - LayoutTableRow
+              - LayoutTableCell
+              - LayoutTableCell "Pantherinae"
+                - paragraph "Pantherinae"
+                  - link "Pantherinae" [ref=e580]
+            - LayoutTableRow
+              - LayoutTableCell
+            - LayoutTableRow
+              - LayoutTableCell "Felinae"
+                - link "Felinae" [ref=e581]
+              - LayoutTableCell "other Felinae lineages Felis Jungle cat (F. chaus) Black-footed cat (F. nigripes) Sand cat (F. margarita) Chinese mountain cat (F. bieti) African wildcat (F. lybica)"
+                - LayoutTable
+                  - LayoutTableRow
+                    - LayoutTableCell
+                    - LayoutTableCell "other Felinae lineages"
+                      - paragraph "other Felinae lineages"
+                        - link "lineages" [ref=e582]
+                  - LayoutTableRow
+                    - LayoutTableCell
+                  - LayoutTableRow
+                    - LayoutTableCell "Felis"
+                      - link "Felis" [ref=e583]
+                    - LayoutTableCell "Jungle cat (F. chaus) Black-footed cat (F. nigripes) Sand cat (F. margarita) Chinese mountain cat (F. bieti) African wildcat (F. lybica) European wildcat (F. silvestris"
+                      - LayoutTable
+                        - LayoutTableRow
+                          - LayoutTableCell
+                          - LayoutTableCell "Jungle cat (F. chaus) "
+                            - paragraph "Jungle cat ( F. chaus )"
+                              - link "Jungle cat" [ref=e584]
+                              - link [ref=e585]
+                        - LayoutTableRow
+                          - LayoutTableCell
+                        - LayoutTableRow
+                          - LayoutTableCell
+                          - LayoutTableCell "Black-footed cat (F. nigripes) Sand cat (F. margarita) Chinese mountain cat (F. bieti) African wildcat (F. lybica) European wildcat (F. silvestris) Domestic cat "
+                            - LayoutTable
+                              - LayoutTableRow
+                                - LayoutTableCell
+                                - LayoutTableCell "Black-footed cat (F. nigripes)"
+                                  - paragraph "Black-footed cat ( F. nigripes )"
+                                    - link "Black-footed cat" [ref=e586]
+                              - LayoutTableRow
+                                - LayoutTableCell
+                              - LayoutTableRow
+                                - LayoutTableCell
+                                - LayoutTableCell "Sand cat (F. margarita) Chinese mountain cat (F. bieti) African wildcat (F. lybica) European wildcat (F. silvestris) Domestic cat "
+                                  - LayoutTable
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                      - LayoutTableCell "Sand cat (F. margarita)"
+                                        - paragraph "Sand cat ( F. margarita )"
+                                          - link "Sand cat" [ref=e587]
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                      - LayoutTableCell "Chinese mountain cat (F. bieti) African wildcat (F. lybica) European wildcat (F. silvestris) Domestic cat "
+                                        - LayoutTable
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                            - LayoutTableCell "Chinese mountain cat (F. bieti) African wildcat (F. lybica)"
+                                              - LayoutTable
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                  - LayoutTableCell "Chinese mountain cat (F. bieti)"
+                                                    - paragraph "Chinese mountain cat ( F. bieti )"
+                                                      - link "Chinese mountain cat" [ref=e588]
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                  - LayoutTableCell "African wildcat (F. lybica)"
+                                                    - paragraph "African wildcat ( F. lybica )"
+                                                      - link "African wildcat" [ref=e589]
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                            - LayoutTableCell "European wildcat (F. silvestris) Domestic cat "
+                                              - LayoutTable
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                  - LayoutTableCell "European wildcat (F. silvestris) "
+                                                    - paragraph "European wildcat ( F. silvestris )"
+                                                      - link "European wildcat" [ref=e590]
+                                                      - link [ref=e591]
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                                  - LayoutTableCell "Domestic cat "
+                                                    - paragraph "Domestic cat"
+                                                      - link [ref=e592]
+                                                - LayoutTableRow
+                                                  - LayoutTableCell
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                              - LayoutTableRow
+                                - LayoutTableCell
+                        - LayoutTableRow
+                          - LayoutTableCell
+                  - LayoutTableRow
+                    - LayoutTableCell
+            - LayoutTableRow
+              - LayoutTableCell
+      - LayoutTableRow
+        - LayoutTableCell
+  - columnheader "mitochondrial DNA:[38]"
+  - cell "Felis Sand cat (F. margarita) Chinese mountain cat (F. bieti) European wildcat (F. silvestris) African wildcat Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata)"
+    - LayoutTable
+      - LayoutTableRow
+        - LayoutTableCell "Felis"
+          - link "Felis" [ref=e594]
+        - LayoutTableCell "Sand cat (F. margarita) Chinese mountain cat (F. bieti) European wildcat (F. silvestris) African wildcat Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata) Near Eastern wildcat"
+          - LayoutTable
+            - LayoutTableRow
+              - LayoutTableCell
+              - LayoutTableCell "Sand cat (F. margarita)"
+                - paragraph "Sand cat ( F. margarita )"
+                  - link "Sand cat" [ref=e595]
+            - LayoutTableRow
+              - LayoutTableCell
+            - LayoutTableRow
+              - LayoutTableCell
+              - LayoutTableCell "Chinese mountain cat (F. bieti) European wildcat (F. silvestris) African wildcat Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata) Near Eastern wildcat Domestic cat "
+                - LayoutTable
+                  - LayoutTableRow
+                    - LayoutTableCell
+                    - LayoutTableCell "Chinese mountain cat (F. bieti)"
+                      - paragraph "Chinese mountain cat ( F. bieti )"
+                        - link "Chinese mountain cat" [ref=e596]
+                  - LayoutTableRow
+                    - LayoutTableCell
+                  - LayoutTableRow
+                    - LayoutTableCell
+                    - LayoutTableCell "European wildcat (F. silvestris) African wildcat Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata) Near Eastern wildcat Domestic cat "
+                      - LayoutTable
+                        - LayoutTableRow
+                          - LayoutTableCell
+                          - LayoutTableCell "European wildcat (F. silvestris) "
+                            - paragraph "European wildcat ( F. silvestris )"
+                              - link "European wildcat" [ref=e597]
+                              - link [ref=e598]
+                        - LayoutTableRow
+                          - LayoutTableCell
+                        - LayoutTableRow
+                          - LayoutTableCell
+                          - LayoutTableCell "African wildcat Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata) Near Eastern wildcat Domestic cat "
+                            - LayoutTable
+                              - LayoutTableRow
+                                - LayoutTableCell "African wildcat"
+                                  - link "African wildcat" [ref=e599]
+                                - LayoutTableCell "Southern African wildcat (F. l. cafra) Asiatic wildcat (F. l. ornata) Near Eastern wildcat Domestic cat "
+                                  - LayoutTable
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                      - LayoutTableCell "Southern African wildcat (F. l. cafra)"
+                                        - paragraph "Southern African wildcat (F. l. cafra)"
+                                          - link "Southern African wildcat" [ref=e600]
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                      - LayoutTableCell "Asiatic wildcat (F. l. ornata)"
+                                        - paragraph "Asiatic wildcat (F. l. ornata)"
+                                          - link "Asiatic wildcat" [ref=e601]
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                                      - LayoutTableCell "Near Eastern wildcat Domestic cat "
+                                        - LayoutTable
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                            - LayoutTableCell "Near Eastern wildcat"
+                                              - paragraph "Near Eastern wildcat"
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                            - LayoutTableCell "Domestic cat "
+                                              - paragraph "Domestic cat"
+                                                - link [ref=e602]
+                                          - LayoutTableRow
+                                            - LayoutTableCell
+                                    - LayoutTableRow
+                                      - LayoutTableCell
+                              - LayoutTableRow
+                                - LayoutTableCell
+                        - LayoutTableRow
+                          - LayoutTableCell
+                  - LayoutTableRow
+                    - LayoutTableCell
+            - LayoutTableRow
+              - LayoutTableCell
+      - LayoutTableRow
+        - LayoutTableCell
+  - heading "Domestication" [level=3]
+  - link "Domestication of the cat" [ref=e603]
+  - link "Cats in ancient Egypt" [ref=e604]
+  - link "Faded Egyptian mural displaying orange cat eating a fish." [ref=e605]
+    - image "Faded Egyptian mural displaying orange cat eating a fish."
+  - Figcaption
+    - link "mural" [ref=e606]
+  - paragraph "It was long thought that the domestication of the cat began in ancient Egypt , w..."
+    - link "domestication of the cat" [ref=e607]
+    - link "ancient Egypt" [ref=e608]
+    - link "taming" [ref=e611]
+    - link "excavated" [ref=e612]
+    - link "Neolithic" [ref=e613]
+    - ... 7 more link collapsed (7 nodes, 7 with refs) [expand=c18]
+  - paragraph "The earliest known evidence for the occurrence of the domestic cat in Greece dat..."
+    - link "Phoenician" [ref=e625]
+    - link "Carthaginian" [ref=e626]
+    - link "Etruscan" [ref=e627]
+    - link "Magna Graecia" [ref=e629]
+    - link "Etruria" [ref=e630]
+    - link "Roman Empire" [ref=e632]
+    - link "Corsica" [ref=e633]
+    - link "Sardinia" [ref=e634]
+    - link "Western Roman Empire" [ref=e636]
+    - link "Baltic Sea" [ref=e637]
+  - paragraph "During domestication, cats have undergone only minor changes in anatomy and beha..."
+    - link "pre-adapted" [ref=e639]
+  - paragraph "Domestic cats were spread throughout much of the rest of the world during the Ag..."
+    - link "Age of Discovery" [ref=e641]
+    - link "ships' cats" [ref=e642]
+    - link "sailing ships" [ref=e643]
+    - link "good-luck charms" [ref=e644]
+    - link "cat breeds" [ref=e646]
+    - link "genome" [ref=e648]
+    - link "mutations" [ref=e649]
+    - link "genetic diversity" [ref=e651]
+    - link "genetic disorders" [ref=e652]
+  - paragraph "Hybridization between domestic and other Felinae species is also possible, produ..."
+    - link "Hybridization between domestic and other Felinae species" [ref=e654]
+    - link "Kellas cat" [ref=e655]
+  - paragraph "The leopard cat ( Prionailurus bengalensis ) was tamed independently in China ar..."
+    - link "leopard cat" [ref=e659]
+    - link "Leopardus" [ref=e661]
+  - heading "Characteristics" [level=2]
+  - link "Cat anatomy" [ref=e663]
+  - heading "Size" [level=3]
+  - link [ref=e664]
+  - Figcaption
+    - link "anatomy" [ref=e665]
+  - paragraph "The domestic cat has a smaller skull and shorter bones than the European wildcat..."
+    - link "skull" [ref=e666]
+    - link "European wildcat" [ref=e667]
+  - heading "Skeleton" [level=3]
+  - paragraph "Cats have seven cervical vertebrae (as do most mammals ); 13 thoracic vertebrae ..."
+    - link "cervical vertebrae" [ref=e671]
+    - link "mammals" [ref=e672]
+    - link "thoracic vertebrae" [ref=e673]
+    - link "lumbar vertebrae" [ref=e674]
+    - link "sacral vertebrae" [ref=e675]
+    - link "caudal vertebrae" [ref=e676]
+    - link "coccyx" [ref=e677]
+    - link "pelvis" [ref=e679]
+    - link "clavicle" [ref=e681]
+  - heading "Skull" [level=3]
+  - link [ref=e683]
+  - Figcaption
+  - paragraph "The cat skull is unusual among mammals in having very large eye sockets and a po..."
+    - link "eye sockets" [ref=e684]
+    - link "canine teeth" [ref=e686]
+    - link "vertebrae" [ref=e687]
+    - link "spinal cord" [ref=e688]
+    - link "paralysis" [ref=e689]
+  - paragraph "The premolar and first molar together compose the carnassial pair on each side o..."
+    - link "premolar" [ref=e692]
+    - link "molar" [ref=e693]
+    - link "carnassial" [ref=e694]
+    - link "enamel" [ref=e696]
+  - heading "Claws" [level=3]
+  - link [ref=e698]
+  - Figcaption
+  - paragraph "Cats have protractible and retractable claws. ( 62 ) In their normal, relaxed po..."
+    - link "kneading" [ref=e701]
+  - paragraph "Most cats have five claws on their front paws and four on their rear paws. The d..."
+    - link "dewclaw" [ref=e703]
+    - link "proximal" [ref=e704]
+    - link "polydactyly" [ref=e705]
+  - heading "Ambulation" [level=3]
+  - paragraph "The cat is digitigrade . It walks on the toes, with the bones of the feet making..."
+    - link "digitigrade" [ref=e707]
+    - link "gait" [ref=e709]
+  - heading "Balance" [level=3]
+  - link [ref=e711]
+  - Figcaption
+  - paragraph "Cats are generally fond of perching in high places. This may be a concealed hunt..."
+  - paragraph "During a lofty fall, a cat reflexively twists and rights itself to land on its f..."
+    - link "cat righting reflex" [ref=e713]
+    - link "falling cat problem" [ref=e716]
+  - heading "Coats" [level=3]
+  - link "Cat coat genetics" [ref=e718]
+  - link "Tabby cat" [ref=e719]
+  - link [ref=e720]
+  - Figcaption
+  - paragraph "The domestic cat genes MC1R and ASIP allow color variety in the coat. The feline..."
+    - link "MC1R" [ref=e721]
+    - link "ASIP" [ref=e722]
+    - link "microsatellite" [ref=e724]
+    - link "clone" [ref=e725]
+    - link "linkage analysis" [ref=e726]
+    - link "melanism" [ref=e727]
+    - link "cosegregation" [ref=e728]
+  - heading "Diet" [level=3]
+  - paragraph "The cat is an obligate carnivore and has adapted to a low-fibre highly digestibl..."
+    - link "enzymes" [ref=e730]
+    - link "carbohydrates" [ref=e731]
+    - link "carotenoids" [ref=e732]
+    - link "niacin" [ref=e733]
+    - link "tryptophan" [ref=e734]
+    - ... 8 more link collapsed (8 nodes, 8 with refs) [expand=c19]
+  - heading "Senses" [level=2]
+  - link "Cat senses" [ref=e744]
+  - heading "Vision" [level=3]
+  - link "A tabby cat with a third, translucent eyelid covering part of either eye" [ref=e745]
+    - image "A tabby cat with a third, translucent eyelid covering part of either eye"
+  - Figcaption
+    - link "nictitating membrane" [ref=e746]
+  - paragraph "Cats have excellent night vision and can see at one sixth the light level requir..."
+    - link "tapetum lucidum" [ref=e748]
+    - link "retina" [ref=e749]
+    - link "slit pupils" [ref=e751]
+    - link "chromatic aberration" [ref=e752]
+    - link "color vision" [ref=e755]
+    - link "cone cells" [ref=e756]
+    - link "rod cells" [ref=e758]
+    - link "trichromatic" [ref=e759]
+    - link "nictitating membrane" [ref=e761]
+  - heading "Hearing" [level=3]
+  - paragraph "The domestic cat's hearing is most acute in the range of 500 Hz to 32 kHz. ( 79 ..."
+    - link "Hz" [ref=e762]
+    - link "octaves" [ref=e764]
+    - link "pinnae" [ref=e767]
+    - link "ultrasound" [ref=e768]
+    - link "rodent" [ref=e769]
+  - heading "Smell" [level=3]
+  - paragraph "Cats have an acute sense of smell, due in part to their well-developed olfactory..."
+    - link "olfactory bulb" [ref=e773]
+    - link "olfactory mucosa" [ref=e774]
+    - link "Jacobson's organ" [ref=e776]
+    - link "flehmening" [ref=e777]
+    - link "pheromones" [ref=e778]
+    - ... 7 more link collapsed (7 nodes, 7 with refs) [expand=c20]
+  - heading "Taste" [level=3]
+  - paragraph "Cats have about 470 taste buds , compared to more than 9,000 on the human tongue..."
+    - link "taste buds" [ref=e791]
+    - link "taste receptor gene mutation" [ref=e793]
+    - link "sweetness" [ref=e794]
+    - link "acids" [ref=e796]
+    - link "amino acids" [ref=e797]
+  - paragraph "Cats' taste buds possess the receptors needed to detect umami . However, these r..."
+    - link "umami" [ref=e799]
+    - link "glutamic acid" [ref=e800]
+    - link "aspartic acid" [ref=e801]
+    - link "inosine monophosphate" [ref=e802]
+    - link "histidine" [ref=e803]
+    - link "tuna" [ref=e805]
+    - link "palatable" [ref=e807]
+  - paragraph "Cats distinctly prefer food temperature around 38 °C (100 °F) , similar to a fre..."
+  - heading "Whiskers" [level=3]
+  - link "Grey cat with muddy green eyes, the photograph giving emphasis on the cats long whiskers." [ref=e811]
+    - image "Grey cat with muddy green eyes, the photograph giving emphasis on the cats long whiskers."
+  - Figcaption
+  - paragraph "To aid with navigation and sensation, cats have dozens of movable whiskers (vibr..."
+    - link "whiskers (vibrissae)" [ref=e812]
+    - link "blink reflexes" [ref=e813]
+  - heading "Behavior" [level=2]
+  - link "Cat behavior" [ref=e815]
+  - paragraph "Outdoor cats are active both day and night , although they tend to be slightly m..."
+    - link "night" [ref=e816]
+    - link "territories" [ref=e818]
+    - link "crepuscular" [ref=e820]
+  - paragraph "Cats conserve energy by sleeping more than most animals, especially as they grow..."
+    - link "rapid eye movement sleep" [ref=e823]
+  - paragraph "Behavioral and personality traits depend on a complex interplay between genetic ..."
+  - heading "Sociability" [level=3]
+  - paragraph "The social behavior of the domestic cat ranges from widely dispersed individuals..."
+    - link "feral cat colonies" [ref=e828]
+    - link "urine spraying" [ref=e832]
+    - link "defecation" [ref=e833]
+    - link "growling" [ref=e835]
+    - link "herd behavior" [ref=e836]
+  - link "Two kittens resting side by side, an instinctive behavior that offers both protection and comfort" [ref=e838]
+    - image "Two kittens resting side by side, an instinctive behavior that offers both protection and comfort"
+  - Figcaption
+  - paragraph "Life in proximity to humans and other domestic animals has led to a symbiotic so..."
+    - link "Ethologically" [ref=e839]
+    - link "neoteny" [ref=e841]
+  - paragraph "Redirected aggression is a common form of aggression that can occur in multiple ..."
+    - link "Redirected aggression" [ref=e844]
+  - paragraph "Domestic cats' scent rubbing behavior toward humans or other cats is thought to ..."
+    - link "scent rubbing" [ref=e847]
+  - heading "Communication" [level=3]
+  - link "Cat communication" [ref=e849]
+  - LayoutTable
+    - LayoutTableRow
+      - LayoutTableCell "Vocalizing domestic cat"
+        - link [ref=e850]
+        - Figcaption
+    - LayoutTableRow
+      - LayoutTableCell "A meow"
+        - link "A meow" [ref=e851]
+  - paragraph "Domestic cats use many vocalizations for communication, including purring , tril..."
+    - link "vocalizations" [ref=e852]
+    - link "purring" [ref=e853]
+    - link "trilling" [ref=e854]
+    - link "body language" [ref=e856]
+    - link "social hierarchy" [ref=e857]
+    - link "social grooming" [ref=e860]
+  - paragraph "Purring may have developed as an evolutionary advantage as a signaling mechanism..."
+    - link "Purring" [ref=e862]
+    - link "nursing" [ref=e863]
+  - paragraph "The exact mechanism by which cats purr has long been elusive, but it has been pr..."
+    - link "glottis" [ref=e869]
+    - link "vocal folds" [ref=e870]
+    - link "laryngeal muscles" [ref=e871]
+    - link "neural oscillator" [ref=e872]
+    - link "milliseconds" [ref=e873]
+  - paragraph "Domestic cats observed in rescue facilities have 276 morphologically distinct fa..."
+    - link "facial expressions" [ref=e877]
+    - link "grimace scale" [ref=e879]
+  - heading "Grooming" [level=3]
+  - link [ref=e882]
+  - Figcaption
+  - paragraph "Cats are known for spending considerable amounts of time licking their coats to ..."
+    - link "filiform papillae" [ref=e885]
+    - link "keratin" [ref=e886]
+    - link "long-haired cats" [ref=e888]
+    - link "hairballs" [ref=e889]
+    - link "gut" [ref=e890]
+  - heading "Cat intelligence" [level=3]
+  - link "Cat intelligence" [ref=e892]
+  - Video "Unable to play media." [disabled]
+  - Figcaption
+  - paragraph "Cat intelligence refers to a cat's ability to solve problems, adapt to its envir..."
+    - link "neuroplasticity" [ref=e895]
+    - link "observational learning" [ref=e897]
+  - paragraph "Cat intelligence study is mostly from consideration of the domesticated cat. Liv..."
+    - link "intelligence" [ref=e899]
+    - link "trial and error" [ref=e902]
+  - heading "Play" [level=3]
+  - link "Cat play and toys" [ref=e904]
+  - Video "Unable to play media." [disabled]
+  - Figcaption
+  - paragraph "Domestic cats, especially young kittens, are known for their love of play. This ..."
+    - link "play fighting" [ref=e906]
+  - paragraph "Cats also tend to play with toys more when they are hungry. ( 137 ) Owing to the..."
+    - link "habituated" [ref=e909]
+    - link "intestines" [ref=e911]
+  - heading "Hunting and feeding" [level=3]
+  - link "Cat food" [ref=e913]
+  - link [ref=e914]
+  - Figcaption
+    - link "deermouse" [ref=e915]
+  - Video "Unable to play media." [disabled]
+  - Figcaption
+    - link "peacock butterfly" [ref=e916]
+  - paragraph "The shape and structure of cats' cheeks is insufficient to allow them to take in..."
+  - paragraph "Feral cats and free-fed house cats consume several small meals in a day. The fre..."
+    - link "neophobia" [ref=e919]
+    - link "avoid foods that have tasted unpleasant" [ref=e920]
+    - link "lactose intolerant" [ref=e923]
+    - link "diarrhea" [ref=e924]
+    - link "pica" [ref=e926]
+  - paragraph "Cats hunt small prey, primarily birds and rodents, ( 145 ) and are often used as..."
+    - link "waiting in ambush" [ref=e933]
+    - link "predators of wildlife" [ref=e936]
+  - paragraph "Certain species appear more susceptible than others; in one English village, for..."
+    - link "Erithacus rubecula" [ref=e939]
+    - link "Prunella modularis" [ref=e940]
+    - link "coyotes" [ref=e942]
+    - link "opossums" [ref=e943]
+    - link "raccoons" [ref=e944]
+  - paragraph "Another poorly understood element of cat hunting behavior is the presentation of..."
+    - link "dominance hierarchy" [ref=e946]
+  - heading "Fighting" [level=3]
+  - link [ref=e950]
+  - Figcaption
+    - link "threat display" [ref=e951]
+  - paragraph "Domestic males are more likely to fight than females. ( 158 ) The most common re..."
+    - link "cat fighting" [ref=e953]
+    - link "Neutering" [ref=e956]
+    - link "sex hormones" [ref=e957]
+  - paragraph "When cats become aggressive, they try to appear larger and more threatening by r..."
+  - paragraph "Serious damage is rare, because the fights are usually short, with the loser fle..."
+    - link "feline immunodeficiency virus" [ref=e961]
+    - link "secondary sex characteristics" [ref=e964]
+    - link "foxes" [ref=e966]
+  - heading "Reproduction" [level=3]
+  - link [ref=e968]
+  - Figcaption
+  - link [ref=e969]
+  - Figcaption
+  - paragraph "The cat secretes and perceives pheromones . ( 167 ) Female cats, called queens ,..."
+    - link "pheromones" [ref=e970]
+    - link "polyestrous" [ref=e972]
+    - link "estrus" [ref=e973]
+  - paragraph "Several males, called tomcats, are attracted to a female in heat. They fight ove..."
+    - link "penis" [ref=e976]
+    - link "penile spines" [ref=e977]
+    - link "induce ovulation" [ref=e978]
+  - paragraph "After mating, the female cleans her vulva thoroughly. If a male attempts to mate..."
+    - link "vulva" [ref=e980]
+    - link "superfecund" [ref=e983]
+  - paragraph "The morula forms 124 hours after conception. At 148 hours, early blastocysts for..."
+    - link "morula" [ref=e985]
+    - link "blastocysts" [ref=e986]
+    - link "gestation" [ref=e988]
+  - link [ref=e991]
+  - Figcaption
+  - paragraph "Based on a study of 2,300 free-ranging queens conducted from May 1998 and Octobe..."
+    - link "litter" [ref=e992]
+    - link "puberty" [ref=e995]
+  - paragraph "Cats are ready to go to new homes at about 12 weeks of age, when they are ready ..."
+    - link "sterilized" [ref=e998]
+    - link "castrated" [ref=e999]
+    - link "territory marking" [ref=e1001]
+    - link "puberty" [ref=e1002]
+  - heading "Lifespan and health" [level=2]
+  - link "Cat health" [ref=e1005]
+  - link "Aging in cats" [ref=e1006]
+  - paragraph "The average lifespan of pet cats has risen in recent decades. In the early 1980s..."
+  - paragraph "Neutering increases life expectancy; one 2024 study found neutered cats to live ..."
+    - link "neutered" [ref=e1013]
+    - link "neoplasia" [ref=e1014]
+    - link "physeal closure" [ref=e1022]
+  - heading "Disease" [level=3]
+  - link "List of feline diseases" [ref=e1024]
+  - paragraph "About 250 heritable genetic disorders have been identified in cats; many are sim..."
+    - link "genetic disorders" [ref=e1025]
+    - link "inborn errors of metabolism" [ref=e1026]
+    - link "metabolism" [ref=e1028]
+    - link "genetic tests" [ref=e1029]
+    - link "animal models" [ref=e1030]
+    - link "parasitic infestations" [ref=e1033]
+    - link "kidney disease" [ref=e1034]
+    - link "hyperthyroidism" [ref=e1035]
+    - link "arthritis" [ref=e1036]
+    - link "Vaccinations" [ref=e1037]
+  - heading "Health issues" [level=2]
+  - link [ref=e1039]
+  - Figcaption
+    - link "squamous cell carcinoma" [ref=e1040]
+  - paragraph "Between 50% and 90% of cats experience dental or gum problems, but these can be ..."
+    - link "dental" [ref=e1041]
+    - link "gum" [ref=e1042]
+    - link "oral hygiene" [ref=e1043]
+    - link "poisoning" [ref=e1045]
+    - link "medications" [ref=e1046]
+    - ... 9 more link collapsed (9 nodes, 9 with refs) [expand=c21]
+  - paragraph "Cat owners' attitudes and knowledge affects how they care for their cats, and pe..."
+    - link "positive punishment" [ref=e1058]
+    - link "stimulus" [ref=e1059]
+    - link "American Society for the Prevention of Cruelty to Animals" [ref=e1061]
+    - link "nutrition" [ref=e1062]
+    - link "coat" [ref=e1063]
+    - link "environmental enrichment" [ref=e1066]
+  - paragraph "Guidelines have also been published for veterinarians and caregivers to improve ..."
+    - link "veterinarians" [ref=e1069]
+    - link "welfare" [ref=e1070]
+    - link "hunting behavior" [ref=e1072]
+    - link "scent" [ref=e1073]
+  - heading "Ecology" [level=2]
+  - heading "Habitats" [level=3]
+  - link [ref=e1075]
+  - Figcaption
+    - link "colourpoint domestic shorthair cat" [ref=e1076]
+    - link "yurts" [ref=e1077]
+    - link "Altai Mountains" [ref=e1078]
+  - paragraph "The domestic cat is a cosmopolitan species and occurs across much of the world. ..."
+    - link "cosmopolitan species" [ref=e1079]
+    - link "Antarctica" [ref=e1081]
+    - link "Kerguelen Islands" [ref=e1082]
+    - link "invasive species" [ref=e1085]
+  - paragraph "The unwantedness that leads to the domestic cat being treated as an invasive spe..."
+    - link "treated as an invasive species" [ref=e1089]
+    - link "hybridization" [ref=e1090]
+    - link "Iberian Peninsula" [ref=e1091]
+    - link "Kruger National Park" [ref=e1092]
+  - heading "Ferality" [level=3]
+  - link "Feral cat" [ref=e1096]
+  - link [ref=e1097]
+  - Figcaption
+    - link "farm cat" [ref=e1098]
+  - paragraph "Feral cats are domestic cats that were born in or have reverted to a wild state...."
+    - link "colonies" [ref=e1101]
+    - link "Colosseum" [ref=e1103]
+    - link "Forum Romanum" [ref=e1104]
+  - paragraph "Public attitudes toward feral cats vary widely, from seeing them as free-ranging..."
+    - link "vermin" [ref=e1106]
+  - heading "Impact on wildlife" [level=3]
+  - link "Cat predation on wildlife" [ref=e1108]
+  - link [ref=e1109]
+  - Figcaption
+    - link "Brisbane" [ref=e1110]
+    - link "Pale-headed rosella" [ref=e1111]
+  - paragraph "Domestic cats are a contributing factor to the decline of several species, a fac..."
+    - link "The South Island piopio" [ref=e1112]
+    - link "Chatham rail" [ref=e1113]
+    - link "New Zealand merganser" [ref=e1115]
+    - link "Lyall's wren" [ref=e1117]
+    - link "New Zealand lesser short-tailed bats" [ref=e1120]
+  - paragraph "In Australia, one study found feral cats to kill 466 million reptiles per year. ..."
+    - link "Navassa curly-tailed lizard" [ref=e1124]
+    - link "Chioninia coctei" [ref=e1125]
+  - heading "Interaction with humans" [level=2]
+  - link "Human interaction with cats" [ref=e1127]
+  - link "A long-haired calico cat sat in the lap of a man who is sat cross-legged on the floor." [ref=e1128]
+    - image "A long-haired calico cat sat in the lap of a man who is sat cross-legged on the floor."
+  - Figcaption
+  - paragraph "Cats are common pets throughout the world, and their worldwide population as of ..."
+    - link "pets" [ref=e1129]
+  - paragraph "Cats have been used for millennia to control rodents, notably around grain store..."
+    - link "around grain stores" [ref=e1138]
+    - link "aboard ships" [ref=e1139]
+    - link "fur trade" [ref=e1142]
+  - paragraph "Cat pelts have been used for superstitious purposes as part of the practice of w..."
+    - link "witchcraft" [ref=e1148]
+    - link "traditional medicines" [ref=e1150]
+    - link "rheumatism" [ref=e1151]
+  - paragraph "A few attempts to build a cat census have been made over the years, both through..."
+    - link "Canadian Federation of Humane Societies" [ref=e1153]
+    - link "Walter Chandoha" [ref=e1162]
+  - paragraph "Pet humanization is a form of anthropomorphism in which cats are kept for compan..."
+    - link "Pet humanization" [ref=e1164]
+    - link "anthropomorphism" [ref=e1165]
+    - link "pet culture" [ref=e1167]
+  - heading "Shows" [level=3]
+  - link "Cat show" [ref=e1169]
+  - paragraph "A cat show is a judged event in which the owners of cats compete to win titles i..."
+    - link "cat show" [ref=e1170]
+    - link "pedigreed" [ref=e1173]
+    - link "purebred" [ref=e1174]
+  - heading "Infection" [level=3]
+  - link "Feline zoonosis" [ref=e1176]
+  - paragraph "Cats can be infected or infested with viruses , pathogenic bacteria , fungus , p..."
+    - link "viruses" [ref=e1177]
+    - link "pathogenic bacteria" [ref=e1178]
+    - link "fungus" [ref=e1179]
+    - link "protozoans" [ref=e1180]
+    - link "arthropods" [ref=e1181]
+    - ... 7 more link collapsed (7 nodes, 7 with refs) [expand=c22]
+  - heading "History and mythology" [level=2]
+  - link "Cultural depictions of cats" [ref=e1194]
+  - link "Cats in ancient Egypt" [ref=e1195]
+  - link [ref=e1196]
+  - link "mummified" [ref=e1197]
+  - link [ref=e1199]
+  - ... 6 more link collapsed (8 nodes, 6 with refs) [expand=c8]
+  - paragraph "In ancient Egypt , cats were revered . The goddess Bastet was often depicted in ..."
+    - link "ancient Egypt" [ref=e1206]
+    - link "revered" [ref=e1207]
+    - link "Bastet" [ref=e1208]
+    - link "Herodotus" [ref=e1209]
+    - link "Bubastis" [ref=e1210]
+  - paragraph "Ancient Greeks and Romans kept weasels as pets, which were seen as the ideal rod..."
+    - link "weasels" [ref=e1212]
+    - link "Magna Graecia" [ref=e1213]
+    - link "Rhegion" [ref=e1214]
+    - link "Taras" [ref=e1215]
+    - link "ancient Greek literature" [ref=e1216]
+    - ... 8 more link collapsed (8 nodes, 8 with refs) [expand=c23]
+  - paragraph "Cats eventually displaced weasels as the pest control of choice because they wer..."
+    - link "weasels" [ref=e1227]
+    - link "Middle Ages" [ref=e1228]
+    - link "Virgin Mary" [ref=e1229]
+    - link "citation needed " [ref=e1230]
+    - link "Annunciation" [ref=e1231]
+    - link "Holy Family" [ref=e1232]
+    - link "Italian folklore" [ref=e1233]
+    - link "Jesus" [ref=e1234]
+    - link "Bethlehem" [ref=e1235]
+  - paragraph "Several ancient religions believed cats are exalted souls, companions or guides ..."
+    - link "maneki neko" [ref=e1237]
+    - link "Norse mythology" [ref=e1239]
+    - link "Freyja" [ref=e1240]
+    - link "Jewish legend" [ref=e1242]
+    - link "Adam" [ref=e1243]
+    - ... 8 more link collapsed (8 nodes, 8 with refs) [expand=c24]
+  - heading "Superstitions and rituals" [level=3]
+  - link [ref=e1257]
+  - Figcaption
+    - link "The Love Potion" [ref=e1258]
+    - link "Evelyn De Morgan" [ref=e1259]
+    - link "witch" [ref=e1260]
+  - paragraph "Many cultures have negative superstitions about cats. For example, that encounte..."
+    - link "superstitions" [ref=e1261]
+    - link "black cat" [ref=e1262]
+    - link "familiar spirits" [ref=e1264]
+    - link "Ypres" [ref=e1265]
+    - link "Kattenstoet" [ref=e1266]
+  - paragraph "According to a myth in many cultures, cats have nine lives. In Italy, Germany, G..."
+    - link "John Heywood" [ref=e1271]
+  - blockquote "Husband, ( quoth she), ye studie, be merrie now, And even as ye thinke now, so c..."
+    - paragraph "Husband, ( quoth she), ye studie, be merrie now, And even as ye thinke now, so c..."
+      - link "quoth" [ref=e1273]
+      - link "groning" [ref=e1274]
+      - link "hath" [ref=e1275]
+  - paragraph "The myth is attributed to the natural suppleness and swiftness cats exhibit to e..."
+    - link "righting reflex" [ref=e1277]
+  - heading "See also" [level=2]
+  - list "Portals"
+    - link "icon" [ref=e1279]
+      - image "icon"
+    - link "Cats portal" [ref=e1280]
+    - link "icon" [ref=e1281]
+      - image "icon"
+    - link "Mammals portal" [ref=e1282]
+    - link "icon" [ref=e1283]
+      - image "icon"
+    - link "Animals portal" [ref=e1284]
+  - link "Aging in cats" [ref=e1285] (item 1 of 30)
+  - link "Ailurophobia" [ref=e1286] (item 2 of 30)
+  - link "Animal testing on cats" [ref=e1287] (item 3 of 30)
+  - link "Cancer in cats" [ref=e1288] (item 4 of 30)
+  - link "Cat bite" [ref=e1289] (item 5 of 30)
+  - ... 25 more listitem collapsed (items 6-30 of 30, 75 nodes, 25 with refs) [expand=c4]
+  - heading "Notes" [level=2]
+  - link "↑" [ref=e1315]
+  - link "Driscoll, Macdonald & O'Brien 2009" [ref=e1316]
+  - heading "References" [level=2]
+  - link "1" [ref=e1317] (item 1 of 265)
+  - link "2" [ref=e1318]
+  - link "3" [ref=e1319]
+  - link "\"Felis Catus\"" [ref=e1320]
+  - link "1" [ref=e1321] (item 2 of 265)
+  - ... 16 more link collapsed (16 nodes, 16 with refs) [expand=c9]
+  - ... 260 more listitem collapsed (items 6-265 of 265, 2012 nodes, 1487 with refs) [expand=c5]
+  - heading "External links" [level=2]
+  - image "Spoken Wikipedia icon"
+  - link "Audio help" [ref=e2825]
+  - link "More spoken articles" [ref=e2826]
+  - link "Wiktionary logo" [ref=e2827]
+    - image "Wiktionary logo"
+  - link "cat" [ref=e2828]
+  - link "Wikispecies logo" [ref=e2829]
+    - image "Wikispecies logo"
+  - ... 14 more link collapsed (16 nodes, 14 with refs) [expand=c10]
+  - columnheader "v t e Domestic cats"
+    - link "v" [ref=e2844]
+    - link "t" [ref=e2845]
+    - link "e" [ref=e2846]
+    - link "Domestic cats" [ref=e2847]
+  - rowheader "Felinology"
+    - link "Felinology" [ref=e2848]
+  - cell "Anatomy Genetics Dwarf cat Kitten Odd-eyed cat Squitten Coat genetics Bicolor cat Black cat Calico cat Maltese cat Tabby cat Tortoiseshell cat Moggy"
+    - link "Anatomy" [ref=e2849] (item 1 of 14)
+    - link "Genetics" [ref=e2850] (item 2 of 14)
+    - link "Dwarf cat" [ref=e2851] (item 3 of 14)
+    - link "Kitten" [ref=e2852] (item 4 of 14)
+    - link "Odd-eyed cat" [ref=e2853] (item 5 of 14)
+    - ... 9 more listitem collapsed (items 6-14 of 14, 27 nodes, 9 with refs) [expand=c25]
+  - rowheader "Health"
+    - link "Health" [ref=e2863]
+  - cell "Aging Declawing Diet dental health senior Vaccination"
+    - link "Aging" [ref=e2864]
+    - link "Declawing" [ref=e2865]
+    - link "Diet" [ref=e2866]
+    - link "dental health" [ref=e2867]
+    - link "senior" [ref=e2868]
+    - link "Vaccination" [ref=e2869]
+  - rowheader "Behavior"
+    - link "Behavior" [ref=e2870]
+  - cell "Cat–dog relationship Catnip valerian Communication Catfight Meow Purr Kneading Intelligence Play and toys Righting reflex Senses"
+    - link "Cat–dog relationship" [ref=e2871]
+    - link "Catnip" [ref=e2872]
+    - link "valerian" [ref=e2873]
+    - link "Communication" [ref=e2874]
+    - link "Catfight" [ref=e2875]
+    - ... 7 more link collapsed (7 nodes, 7 with refs) [expand=c26]
+  - rowheader "Human–cat interaction"
+    - link "Human–cat interaction" [ref=e2883]
+  - cell "Ailurophobia Cat cafés Cat fancy Cat killers Cat massage Cat meat Cat-scratch disease Cat show Cats in ancient Egypt Cruelty to cats Cultural depictions fictional Internet Dog-like cat Feral cat International Cat Day National Cat Day Cats and Islam Lolcat Nekonomics Pet cat Working cat Bodega cat Farm cat Library cat Ship's cat Zoonosis"
+    - link "Ailurophobia" [ref=e2884] (item 1 of 21)
+    - link "Cat cafés" [ref=e2885] (item 2 of 21)
+    - link "Cat fancy" [ref=e2886] (item 3 of 21)
+    - link "Cat killers" [ref=e2887] (item 4 of 21)
+    - link "Cat massage" [ref=e2888] (item 5 of 21)
+    - ... 16 more listitem collapsed (items 6-21 of 21, 68 nodes, 22 with refs) [expand=c27]
+  - ... 6 more row collapsed (472 nodes, 148 with refs) [expand=c6]
+  - columnheader "v t e Extant Carnivora species"
+    - link "v" [ref=e3059]
+    - link "t" [ref=e3060]
+    - link "e" [ref=e3061]
+    - link "Carnivora" [ref=e3062]
+  - cell "Kingdom: Animalia Phylum: Chordata Class: Mammalia Infraclass: Eutheria Superorder: Laurasiatheria"
+    - link "Animalia" [ref=e3063]
+    - link "Chordata" [ref=e3064]
+    - link "Mammalia" [ref=e3065]
+    - link "Eutheria" [ref=e3066]
+    - link "Laurasiatheria" [ref=e3067]
+  - columnheader "Feliformia (\"cat-like\" carnivorans)"
+    - link "Feliformia (\"cat-like\" carnivorans)" [ref=e3068]
+  - rowheader "Feliformia"
+    - link "Feliformia" [ref=e3069]
+  - cell "African palm civet (Nandinia binotata)"
+    - link "African palm civet (Nandinia binotata)" [ref=e3070]
+  - rowheader "Feloidea"
+    - link "Feloidea" [ref=e3071]
+  - rowheader "Prionodon (Asiatic linsangs)"
+    - link "Prionodon (Asiatic linsangs)" [ref=e3072]
+  - cell "Banded linsang (P. linsang) Spotted linsang (P. pardicolor)"
+    - link "Banded linsang (P. linsang)" [ref=e3073]
+    - link "Spotted linsang (P. pardicolor)" [ref=e3074]
+  - rowheader "Felidae (cats)"
+    - link "Felidae (cats)" [ref=e3075]
+  - rowheader "Pantherinae"
+    - link "Pantherinae" [ref=e3076]
+  - rowheader "Neofelis"
+    - link "Neofelis" [ref=e3077]
+  - cell "Sunda clouded leopard (N. diardi) Clouded leopard (N. nebulosa)"
+    - link "Sunda clouded leopard (N. diardi)" [ref=e3078]
+    - link "Clouded leopard (N. nebulosa)" [ref=e3079]
+  - rowheader "Panthera"
+    - link "Panthera" [ref=e3080]
+  - cell "Snow leopard (P. uncia) Tiger (P. tigris) Jaguar (P. onca) Lion (P. leo) Leopard (P. pardus)"
+    - link "Snow leopard (P. uncia)" [ref=e3081]
+    - link "Tiger (P. tigris)" [ref=e3082]
+    - link "Jaguar (P. onca)" [ref=e3083]
+    - link "Lion (P. leo)" [ref=e3084]
+    - link "Leopard (P. pardus)" [ref=e3085]
+  - rowheader "Felinae sensu stricto"
+    - link "Felinae" [ref=e3086]
+  - rowheader "Bay cat lineage"
+  - rowheader "Pardofelis"
+    - link "Pardofelis" [ref=e3087]
+  - cell "Marbled cat (P. marmorata)"
+    - link "Marbled cat (P. marmorata)" [ref=e3088]
+  - rowheader "Catopuma"
+    - link "Catopuma" [ref=e3089]
+  - cell "Bay cat (C. badia) Asian golden cat (C. temminckii)"
+    - link "Bay cat (C. badia)" [ref=e3090]
+    - link "Asian golden cat (C. temminckii)" [ref=e3091]
+  - rowheader "Caracal lineage"
+  - cell "Serval (Leptailurus serval)"
+    - link "Serval (Leptailurus serval)" [ref=e3092]
+  - rowheader "Caracal"
+    - link "Caracal" [ref=e3093]
+  - cell "African golden cat (C. aurata) Caracal (C. caracal)"
+    - link "African golden cat (C. aurata)" [ref=e3094]
+    - link "Caracal (C. caracal)" [ref=e3095]
+  - rowheader "Leopardus"
+    - link "Leopardus" [ref=e3096]
+  - cell "Pampas cat (L. colocola) Geoffroy's cat (L. geoffroyi) Kodkod (L. guigna) Southern tiger cat (L. guttulus) Andean mountain cat (L. jacobita) Ocelot (L. pardalis) Clouded tiger cat (L. pardinoides) Oncilla (L. tigrinus) Tilcayo (L. tilcayo) Margay (L. wiedii)"
+    - link "Pampas cat (L. colocola)" [ref=e3097]
+    - link "Geoffroy's cat (L. geoffroyi)" [ref=e3098]
+    - link "Kodkod (L. guigna)" [ref=e3099]
+    - link "Southern tiger cat (L. guttulus)" [ref=e3100]
+    - link "Andean mountain cat (L. jacobita)" [ref=e3101]
+    - link "Ocelot (L. pardalis)" [ref=e3102]
+    - link "Clouded tiger cat (L. pardinoides)" [ref=e3103]
+    - link "Oncilla (L. tigrinus)" [ref=e3104]
+    - link "Tilcayo (L. tilcayo)" [ref=e3105]
+    - link "Margay (L. wiedii)" [ref=e3106]
+  - rowheader "Lynx"
+    - link "Lynx" [ref=e3107]
+  - cell "Canada lynx (L. canadensis) Eurasian lynx (L. lynx) Iberian lynx (L. pardinus) Bobcat (L. rufus)"
+    - link "Canada lynx (L. canadensis)" [ref=e3108]
+    - link "Eurasian lynx (L. lynx)" [ref=e3109]
+    - link "Iberian lynx (L. pardinus)" [ref=e3110]
+    - link "Bobcat (L. rufus)" [ref=e3111]
+  - rowheader "Puma lineage"
+  - rowheader "Acinonyx"
+    - link "Acinonyx" [ref=e3112]
+  - cell "Cheetah (A. jubatus)"
+    - link "Cheetah (A. jubatus)" [ref=e3113]
+  - cell "Jaguarundi (Herpailurus yagouaroundi)"
+    - link "Jaguarundi (Herpailurus yagouaroundi)" [ref=e3114]
+  - rowheader "Puma"
+    - link "Puma" [ref=e3115]
+  - cell "Cougar (P. concolor)"
+    - link "Cougar (P. concolor)" [ref=e3116]
+  - rowheader "Leopard cat lineage"
+  - cell "Pallas's cat (Otocolobus manul)"
+    - link "Pallas's cat (Otocolobus manul)" [ref=e3117]
+  - rowheader "Prionailurus"
+    - link "Prionailurus" [ref=e3118]
+  - cell "Leopard cat (P. bengalensis) Sunda leopard cat (P. javanensis) Flat-headed cat (P. planiceps) Rusty-spotted cat (P. rubiginosus) Fishing cat (P. viverrinus)"
+    - link "Leopard cat (P. bengalensis)" [ref=e3119]
+    - link "Sunda leopard cat (P. javanensis)" [ref=e3120]
+    - link "Flat-headed cat (P. planiceps)" [ref=e3121]
+    - link "Rusty-spotted cat (P. rubiginosus)" [ref=e3122]
+    - link "Fishing cat (P. viverrinus)" [ref=e3123]
+  - rowheader "Felis"
+    - link "Felis" [ref=e3124]
+  - cell "Chinese mountain cat (F. bieti) Domestic cat (F. catus) Jungle cat (F. chaus) African wildcat (F. lybica) Sand cat (F. margarita) Black-footed cat (F. nigripes) European wildcat (F. silvestris)"
+    - link "Chinese mountain cat (F. bieti)" [ref=e3125]
+    - link "Domestic cat (F. catus)" [ref=e3126]
+    - link "Jungle cat (F. chaus)" [ref=e3127]
+    - link "African wildcat (F. lybica)" [ref=e3128]
+    - link "Sand cat (F. margarita)" [ref=e3129]
+    - link "Black-footed cat (F. nigripes)" [ref=e3130]
+    - link "European wildcat (F. silvestris)" [ref=e3131]
+  - rowheader "Viverroidea"
+    - link "Viverroidea" [ref=e3132]
+  - cell "see below↓"
+  - columnheader "Viverroidea"
+    - link "Viverroidea" [ref=e3133]
+  - rowheader "Viverridae"
+    - link "Viverridae" [ref=e3134]
+  - rowheader "Palm civets"
+    - link "Palm civets" [ref=e3135]
+  - rowheader "Hemigalinae"
+    - link "Hemigalinae" [ref=e3136]
+  - cell "Owston's palm civet (Chrotogale owstoni) Otter civet (Cynogale bennettii) Hose's palm civet (Diplogale hosei) Banded palm civet (Hemigalus derbyanus)"
+[... showing lines 1-1116 of 1803 of this snapshot. Call snapshot with more:true for the next part. To find a fact (a number, a date, a name), grep with over:"content" searches all of the page's text at once; grep (over "ax") finds an element and its ref.]

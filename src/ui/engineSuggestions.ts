@@ -4,7 +4,7 @@ import { mayAskFor, SUGGEST_WAIT_MS } from '../runtime/searchSuggest';
 import type { EngineSuggestions } from './addressSuggestions';
 
 /**
- * Beta 14: what the search engine suggests for the text being typed, asked once the person pauses (about 150 ms after the last key).
+ * Beta 14 W: what the search engine suggests for the text being typed, asked once the person pauses (about 150 ms after the last key).
  *
  * The rules that matter are main's (desktop/search-suggest.cjs checks every one again); this hook asks for nothing main would refuse, so a keystroke that cannot
  * be sent costs nothing. It keeps what it learned in memory for the current typing session only (the map is dropped the moment the list is no longer wanted) and never

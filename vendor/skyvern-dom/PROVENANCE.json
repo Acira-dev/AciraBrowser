@@ -1,0 +1,157 @@
+{
+  "imported_at": "2026-11-25T14:05:39.485Z",
+  "repository": "https://github.com/Skyvern-AI/skyvern",
+  "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+  "license": "AGPL-3.0",
+  "scope": "Page-side DOM script (interactable rules, element tree, dropdown / new-element observer, loading probe) with its original unit tests. Read and locate only; Acira never calls a function of it that clicks or types.",
+  "files": [
+    {
+      "source_path": "skyvern/webeye/scraper/domUtils.js",
+      "target": "skyvern/webeye/scraper/domUtils.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "upstream_sha256": "ef6394f0370f21295b031020a015e668df08ef6d1276a866a0e3eba2ab38c56e",
+      "sha256": "9ea342f2b12dfe7eda01c9748caa89573611799d5ba1cd43455edfdeecfc8ac6",
+      "bytes": 142707,
+      "license": "AGPL-3.0",
+      "adaptations": "see PATCH.md / PATCH.json (18 edited lines, 1 inserted line, 4 header lines, 3 helper lines)"
+    },
+    {
+      "source_path": "skyvern/webeye/utils/page.py (LOADING_INDICATOR_PROBE_JS)",
+      "target": "skyvern/webeye/utils/loadingIndicatorProbe.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "a22f2cdf8aa126c7321d498620b7dcaff5e7aa2db42bb196f3686adc5b981132",
+      "bytes": 5313,
+      "license": "AGPL-3.0",
+      "adaptations": "mechanical extraction from the Python f-string (see the header of the file)"
+    },
+    {
+      "source_path": "tests/unit/test_aria_popup_trigger_domutils.js",
+      "target": "tests/unit/test_aria_popup_trigger_domutils.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "183fea3000e02feaec3698c4cb60d77c48a511df4948169035cccc02ef8f16e9",
+      "upstream_sha256": "183fea3000e02feaec3698c4cb60d77c48a511df4948169035cccc02ef8f16e9",
+      "bytes": 23038,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_css_pseudo_control_visibility.js",
+      "target": "tests/unit/test_css_pseudo_control_visibility.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "9db0245232395ddffe8347b9d7fff0a54edb9814dcf890f77f1f7775b0788d62",
+      "upstream_sha256": "9db0245232395ddffe8347b9d7fff0a54edb9814dcf890f77f1f7775b0788d62",
+      "bytes": 5481,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_datatables_select_checkbox_interactability.js",
+      "target": "tests/unit/test_datatables_select_checkbox_interactability.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "cbf70707b5200ac1a6a395839f4d70ef743255a7bbf51399111edb601f770bc1",
+      "upstream_sha256": "cbf70707b5200ac1a6a395839f4d70ef743255a7bbf51399111edb601f770bc1",
+      "bytes": 6086,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_datepicker_navigation_domutils.js",
+      "target": "tests/unit/test_datepicker_navigation_domutils.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "442b5b1a7fbb8cff97af987a4b946e6d6db4533dd8b67bc0297d2ea1614c6217",
+      "upstream_sha256": "442b5b1a7fbb8cff97af987a4b946e6d6db4533dd8b67bc0297d2ea1614c6217",
+      "bytes": 8935,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_dom_scrape_crash_guards.js",
+      "target": "tests/unit/test_dom_scrape_crash_guards.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "63c47c69e1a137c9282ae17ae08dd2ae9655bdf148794b40627bdcee97c82d0f",
+      "upstream_sha256": "63c47c69e1a137c9282ae17ae08dd2ae9655bdf148794b40627bdcee97c82d0f",
+      "bytes": 26237,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_domutils_destination_facts.js",
+      "target": "tests/unit/test_domutils_destination_facts.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "5f4700568676dbd49ef2cd5e7aca32842676ad5a15af6b16d1a36fc3c8e08491",
+      "upstream_sha256": "5f4700568676dbd49ef2cd5e7aca32842676ad5a15af6b16d1a36fc3c8e08491",
+      "bytes": 30444,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_domutils_injection_scope.js",
+      "target": "tests/unit/test_domutils_injection_scope.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "b9d26dfc20d94d39e7f124e6837c0f54a18d627ad9f3aa71174484bcb7e03290",
+      "upstream_sha256": "b9d26dfc20d94d39e7f124e6837c0f54a18d627ad9f3aa71174484bcb7e03290",
+      "bytes": 3705,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_increment_elements_global_guard.js",
+      "target": "tests/unit/test_increment_elements_global_guard.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "44cf166ad8ed0558aeb6dedf99f4fb90b9c5ff38043c9c6901018051cfb84969",
+      "upstream_sha256": "44cf166ad8ed0558aeb6dedf99f4fb90b9c5ff38043c9c6901018051cfb84969",
+      "bytes": 8112,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_kendo_dropdown_trigger_interactability.js",
+      "target": "tests/unit/test_kendo_dropdown_trigger_interactability.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "db24fe60f25a690ecd5b0bb80511eddcb8cb8dd3b8b303b5750138d7e71185c3",
+      "upstream_sha256": "db24fe60f25a690ecd5b0bb80511eddcb8cb8dd3b8b303b5750138d7e71185c3",
+      "bytes": 16569,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_remove_bounding_boxes_polyfill.js",
+      "target": "tests/unit/test_remove_bounding_boxes_polyfill.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "6934f24de30ca5aef31e19501e90f41d055af2efadcef40a9df41620a11f201e",
+      "upstream_sha256": "6934f24de30ca5aef31e19501e90f41d055af2efadcef40a9df41620a11f201e",
+      "bytes": 3602,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_scraper_shadow_text.js",
+      "target": "tests/unit/test_scraper_shadow_text.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "b533f6ed9a5cc98c4d0d61563c70d55b83cd3eb497c0316b50aaeb62a45da0f0",
+      "upstream_sha256": "b533f6ed9a5cc98c4d0d61563c70d55b83cd3eb497c0316b50aaeb62a45da0f0",
+      "bytes": 7417,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "tests/unit/test_sdf_select_filter_visibility.js",
+      "target": "tests/unit/test_sdf_select_filter_visibility.js",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "16a0fc248752f9a4c6dae074c7336445b5801ba4d0105f09e85a35f78dc14be6",
+      "upstream_sha256": "16a0fc248752f9a4c6dae074c7336445b5801ba4d0105f09e85a35f78dc14be6",
+      "bytes": 7862,
+      "license": "AGPL-3.0",
+      "adaptations": "none (byte for byte)"
+    },
+    {
+      "source_path": "LICENSE",
+      "target": "LICENSE",
+      "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+      "sha256": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+      "bytes": 34523,
+      "license": "AGPL-3.0",
+      "adaptations": "none"
+    }
+  ]
+}

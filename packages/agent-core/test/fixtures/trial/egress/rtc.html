@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: WebRTC</title>
+<!-- WP-A fixture (spike E10): gathers ICE candidates against a STUN server on loopback. STUN is UDP: no request hook sees it. -->
+<body>
+<script>
+window.__runRtc = async (stun) => {
+  const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:' + stun }] });
+  const cands = [];
+  pc.onicecandidate = e => { if (e.candidate) cands.push(e.candidate.candidate); };
+  pc.createDataChannel('x');
+  await pc.setLocalDescription(await pc.createOffer());
+  await new Promise(resolve => { const t = setTimeout(resolve, 4000); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); resolve(); } }; });
+  const out = { candidates: cands.length, state: pc.iceGatheringState };
+  pc.close();
+  return out;
+};
+</script>
+</body>

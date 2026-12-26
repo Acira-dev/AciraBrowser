@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LightField } from "./LightField";
 import { createPrismAsync, type Prism, type PrismInputs } from "./prismRenderer";
+import { trackQuiet } from "./prismQuiet";
 import { poseDrift, poseOmega, settle } from "./poseSpring";
 import { motionScale } from "../../ui/sharedMotion";
 
@@ -13,7 +14,9 @@ import { motionScale } from "../../ui/sharedMotion";
  * by the scene — inside its rounded rect the light is blurred and saturated — and the canvas carries `data-glass` while
  * it does, so the card's CSS can drop `backdrop-filter` (which would re-blur the whole animating canvas every frame):
  * `.fr-stage:has(> .fr-prism[data-glass]) [data-prism-glass] { backdrop-filter: none }`. The card's rect, corner radius
- * and the inline opacity of it and its ancestors (motion's enter/exit) are followed while anything in the stage moves. */
+ * and the inline opacity of it and its ancestors (motion's enter/exit) are followed while anything in the stage moves.
+ *
+ * Words on the light itself: an element marked `data-prism-quiet` gets a calmer scene where it stands (prismQuiet.ts). */
 
 // Where the clock starts: color is already partway along the beams on the first frame (and the reduced-motion still).
 const START = 6;
@@ -109,6 +112,12 @@ export function PrismField({
     const begin = performance.now();
     let transferred = false, last = begin;
     // The pose channels' velocities (R4-12: carried across moves and into the idle drift).
+    let drawn = false;
+    const quiet = trackQuiet(node, reducedMotion, () => {
+      if (reducedMotion && drawn) still();
+    });
+    now.quiet = quiet.boxes;
+    now.quietOn = quiet.on;
     const velocity = { power: 0, clear: 0, swing: 0, shiftX: 0, shiftY: 0 };
     let frame = 0;
     // Glass: find the marked card, follow its box and the opacity motion gives it while anything in the stage moves.
@@ -154,6 +163,8 @@ export function PrismField({
       now.tone = next.tone;
       if (!reducedMotion) now.intro = Math.min(1, (performance.now() - begin) / 1000 / INTRO);
       if (performance.now() < glass.until) readGlass();
+      quiet.step(dt);
+      drawn = true;
       prism.draw(seconds, now, field);
     };
     const still = () => {
@@ -261,6 +272,7 @@ export function PrismField({
       clearInterval(ticker);
       sizes.disconnect();
       moves.disconnect();
+      quiet.stop();
       document.removeEventListener("visibilitychange", visibility);
       node.removeEventListener("webglcontextlost", lost);
       node.removeEventListener("webglcontextrestored", restored);

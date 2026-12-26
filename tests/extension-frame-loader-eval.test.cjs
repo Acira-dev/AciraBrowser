@@ -1,5 +1,5 @@
 'use strict';
-// Chromium's own offscreen documents (an AI assistant's, Bitwarden's, ...) run Acira's frame preload in the page's own world, under the extension's default page CSP
+// Chromium's own offscreen documents (Claude's, Bitwarden's, ...) run Acira's frame preload in the page's own world, under the extension's default page CSP
 // (script-src 'self', no unsafe-eval). The loader (extension-runtime-patch.cjs frameLoader) built the preload with new Function(...), which that CSP refuses:
 // Electron logged "Unable to load preload script ... EvalError" in the page's console on every offscreen document. Nothing was lost there (a Chrome
 // offscreen document only has chrome.runtime, which is Chromium's own), so the loader now ends quietly when the page refuses eval. Any other error

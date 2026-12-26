@@ -13,7 +13,7 @@
 //    - Elsewhere: none.
 //    The next first-ever message of an install whose data folder was wiped carries `returning: 'yes'`, so it is counted as a returning install, not as a new person. Both marks are listed on acira://usage.
 //    A test profile (ACIRA_BROWSER_TEST_DATA) never touches the real registry or preferences: it uses the file named by ACIRA_RETURNING_MARK_FILE, or nothing.
-const fs = require('node:fs'), path = require('node:path'), { execFile } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), { execFile } = require('node:child_process'), { systemTool } = require('../windows-system-tool.cjs');
 
 const FILE = 'usage-mark.json';
 const WINDOWS_KEY = 'HKCU\\Software\\AciraBrowserInstalledBefore', WINDOWS_VALUE = 'InstalledBefore';
@@ -48,7 +48,7 @@ function createReturningMark({ platform = process.platform, bundleId = '', testF
       leave: async () => { if (file && platform === 'darwin') { try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, '1'); } catch { /* nothing to leave */ } } } };
   }
   if (platform === 'win32') {
-    return { kind: 'registry', get: async () => /REG_DWORD\s+0x0*1\b/.test((await run('reg.exe', ['query', WINDOWS_KEY, '/v', WINDOWS_VALUE], exec)) || ''), leave: async () => {} };
+    return { kind: 'registry', get: async () => /REG_DWORD\s+0x0*1\b/.test((await run(systemTool('reg.exe'), ['query', WINDOWS_KEY, '/v', WINDOWS_VALUE], exec)) || ''), leave: async () => {} };
   }
   if (platform === 'darwin' && /^[A-Za-z0-9.-]{3,100}$/.test(bundleId)) {
     return { kind: 'preferences',

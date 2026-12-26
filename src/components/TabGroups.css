@@ -11,6 +11,8 @@
 .tab-group-header.compact{height:30px}
 .app .tab-group-label{position:relative;bottom:auto;left:auto;right:auto;display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:100%;margin:0;padding:0 10px 0 11px;border:0;border-radius:9px;background:transparent;color:var(--group-label);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;user-select:none;transition:background-color .15s}
 .tab-group-label>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+/* The name's box is one line of 12.5px and cuts what stands out of it, so g and p lost their foot. 3px more above and below, taken back by the margin: the name, its row and the count stay where they were. */
+.tab-group-label>.tab-group-label-text{padding-block:3px;margin-block:-3px}
 .tab-group-label>small{flex:0 0 auto;font:inherit;font-weight:500;color:var(--group-count);font-variant-numeric:tabular-nums}
 .tab-group-label>svg{flex:0 0 11px;color:var(--group-count);stroke-width:2.2}
 .tab-group-label:hover{background:var(--group-tray-hover)}
@@ -50,7 +52,7 @@
 .opaque-glass .tab-group-tray{background:var(--group-tray)}
 .opaque-glass .tab-group-tray[data-collapsed=true][data-hover=true]{background:var(--group-tray-hover)}
 .browser-tab[data-tab-group]>.tab-close{opacity:0;pointer-events:none}
-.browser-tab[data-tab-group]:is(:hover,:focus-within)>.tab-close{opacity:1;pointer-events:auto}
+.browser-tab[data-tab-group]:is(:hover,:focus-visible,:has(:focus-visible))>.tab-close{opacity:1;pointer-events:auto}
 
 /* More finishes use the existing swatch size and spacing on a wrapping row. */
 .color-presets{flex-wrap:wrap}

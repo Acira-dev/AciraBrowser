@@ -12,29 +12,16 @@ import { useT } from "../../i18n";
 import { useRef, useState } from "react";
 import { useRevealOpenRow } from "../workspaces/revealOpenRow";
 import { ContributorBlock, MyReports } from "../feedback/ContributorBlock";
-import { useProfileRing } from "../../runtime/feedback";
-import { Seal, type SealKind } from "../feedback/Seal";
-import { pointsLabel } from "../feedback/words";
+import { useFeedbackView } from "../../runtime/feedback";
 import { openSettings } from "../../ui/settingsView";
+import { AccountMenuBlock, AccountMenuSignOut } from "./AccountMenuBlock";
+import { useAccountView } from "../../runtime/account";
+import { ProfileStanding } from "./ProfileStanding";
 import "./profile-switcher.css";
 
 /* Row glyphs come from the shared 16px icon family (the same private-window mark as the main menu). */
 const PrivateGlyph=()=><PrivateWindow className="acira-menu-icon" size={16}/>;
 const ManageGlyph=()=><Users className="acira-menu-icon" size={16}/>;
-
-/** A profile's standing in its row (B2, the reference design 17 Nov): its rank token (the rank's seal, else the Early Member one when the mark is set, else none) and its points, from the local copies (no request). Nothing for a profile that shows
- * nothing (the switch is off, no readable key). The token is a picture only; the points are read out. */
-function ProfileStanding({ profileId }: { profileId: string }) {
-  const ring = useProfileRing(profileId);
-  if (ring.points === null || ring.points === undefined) return null;
-  const kind: SealKind | null = ring.rank ?? (ring.mark ? "early" : null);
-  return (
-    <span className="pf-standing">
-      {kind && <span className="pf-token" aria-hidden="true"><Seal kind={kind} size={16} /></span>}
-      <span className="pf-points">{pointsLabel(ring.points)}</span>
-    </span>
-  );
-}
 
 /** The profile panel, built from A's round 9 panel classes (src/styles/panels.css): identity rows (avatar or photo,
  * name, where it opens), the current one marked only by its trailing accent check; one fade-ended divider; then New
@@ -55,20 +42,30 @@ export function ProfileSwitcher({
   close: () => void;
   /** Opens another popup (View ranks). */
   onOpen?: (kind: string, id?: string) => void;
-  /** Opened from the keyboard: the current profile is the first focused row (the popup moves focus to [data-initial-focus]); a mouse open moves none (the reference design B2, 17 Nov). */
+  /** Opened from the keyboard: the current profile is the first focused row (the popup moves focus to [data-initial-focus]); a mouse open moves none (co-founder B2, 17 Nov). */
   keyboard?: boolean;
 }) {
   const t = useT();
-  // Beta 14: "Your reports" replaces the panel's content in place, with a way back (like a submenu).
+  // Beta 14 E4: "Your reports" replaces the panel's content in place, with a way back (like a submenu).
   const [reports, setReports] = useState(false), root = useRef<HTMLDivElement>(null);
+  // Open profiles, once shown, stays while this menu is open: with one profile, choosing In separate windows removed it under the pointer before the menu closed (try 34).
+  const openShown = useRef(false);
+  if (state.browserProfiles.filter((profile) => !profile.private).length >= 2 || profilesAsSpaces(state)) openShown.current = true;
   useRevealOpenRow(root, "[data-profile-workspace][aria-checked=true]");
+  // What the contributor block's chip shows for this window's profile (the block loads the view; this only reads it). Null when the block draws no chip;
+  // main always names a key for an ordinary window, so "none" there means no answer yet.
+  const contribution = useFeedbackView(null);
+  const inBlock = contribution.privateOrTor || contribution.off ? null : contribution.key === "none" ? "wait" : contribution.points;
   const profiles = state.browserProfiles.filter((profile) => !profile.private);
   const privateHere = state.browserProfiles.some((profile) => profile.private && profile.id === profileId);
+  // This window's profile leads the panel, with the way in while nobody is signed in; the other profiles stand beside each other under it.
+  const account = useAccountView(privateHere ? null : "profile-menu", state.activeBrowserProfileId), here = profiles.find((profile) => profile.id === profileId);
   // With profiles as spaces the profiles are the spaces: no workspaces section under them.
   const workspaces = privateHere || profilesAsSpaces(state) ? [] : windowWorkspaces(state);
-  if (reports) return <div className="pf" role="menu" aria-label={t("profiles.panel")}><MyReports onBack={() => setReports(false)} /></div>;
+  if (reports) return <div className="pf au" role="menu" aria-label={t("profiles.panel")}><MyReports onBack={() => setReports(false)} /></div>;
   return (
-    <div ref={root} className="pf" role="menu" aria-label={t("profiles.panel")}>
+    <div ref={root} className="pf au" role="menu" aria-label={t("profiles.panel")}>
+      <AccountMenuBlock state={state} dispatch={dispatch} close={close} view={account} profile={here} privateWindow={privateHere} keyboard={keyboard} standing={<ProfileStanding profileId={profileId} inBlock={inBlock} />} />
       {privateHere ? (
         <button type="button" role="menuitemradio" aria-checked="true" className="acira-menu-row acira-menu-row-identity" onClick={close}>
           <PrivateGlyph />
@@ -78,8 +75,10 @@ export function ProfileSwitcher({
           <Check className="acira-menu-check" size={16} />
         </button>
       ) : (
-        profiles.map((profile) => {
+        /* The other people of this computer beside each other, a new one last. */
+        <div className="pf-faces" role="presentation">{profiles.map((profile) => {
           const current = profile.id === profileId;
+          if (current && here) return null; // it stands on top
           // Another profile switches this window in place, on the page on screen (founder, 30 Oct); the trailing button still
           // opens it in its own window. The two are siblings: a button never holds another.
           return (
@@ -90,7 +89,7 @@ export function ProfileSwitcher({
               aria-checked={current}
               data-initial-focus={keyboard && current ? "true" : undefined}
               title={profile.email || undefined}
-              className="acira-menu-row acira-menu-row-identity"
+              className="acira-menu-row acira-menu-row-identity pf-face"
               onClick={() => {
                 if (!current) dispatch({ type: "browser.profile.select", id: profile.id, here: true });
                 close();
@@ -98,7 +97,7 @@ export function ProfileSwitcher({
             >
               <ProfileAvatar
                 profileId={profile.id}
-                className="acira-menu-avatar"
+                className="acira-menu-avatar pf-face__picture"
                 name={profile.name}
                 color={profile.color}
                 avatar={profile.avatar}
@@ -107,9 +106,9 @@ export function ProfileSwitcher({
               />
               <span className="acira-menu-title">
                 {profile.name}
-                <span className="acira-menu-sub">{current ? t("profiles.thisWindow") : t("profiles.switchHere")}</span>
+                <span className="acira-menu-sub">{current ? t("profiles.thisWindow") : account.others?.[profile.id] ?? t("profiles.account.localOnly")}</span>
               </span>
-              <span className="pf-trail"><ProfileStanding profileId={profile.id} />{current && <Check className="acira-menu-check" size={16} />}</span>
+              <span className="pf-trail"><ProfileStanding profileId={profile.id} inBlock={current ? inBlock : null} />{current && <Check className="acira-menu-check" size={16} />}</span>
             </button>
             {!current && (
               <button type="button" role="menuitem" className="pf-own-window" aria-label={t("profiles.openOwnWindow", { name: profile.name })} title={t("profiles.opensOwn")}
@@ -119,19 +118,18 @@ export function ProfileSwitcher({
             )}
             </div>
           );
-        })
-      )}
-      {/* Add profile… sits directly under the list it extends and opens Settings with the add form ready (name focused). */}
+        })}
+      {/* Add profile… is the last of them and opens Settings with the add form ready (name focused). */}
       {!privateHere && (
-        <button type="button" role="menuitem" className="acira-menu-row" data-profile-add
+        <button type="button" role="menuitem" className="acira-menu-row pf-face" data-profile-add aria-label={t("profiles.add")}
           onClick={() => { openSettings(state, dispatch, { section: "Profiles", intent: "add-profile" }); close(); }}>
-          <Plus className="acira-menu-icon" size={16} />
-          <span className="acira-menu-title">{t("profiles.add")}</span>
-          <span />
+          <span className="pf-face__plus"><Plus className="acira-menu-icon" size={16} /></span>
+          <span className="acira-menu-title">{t("profiles.new")}</span>
         </button>
+      )}</div>
       )}
       {/* Open profiles (Settings › Profiles › Switch between): In this window or In separate windows, the same segmented control as Settings. With two or more profiles, and while they are spaces so it can be undone. The menu closes a moment after the choice, once the segment has slid. */}
-      {!privateHere && (profiles.length >= 2 || profilesAsSpaces(state)) && (
+      {!privateHere && openShown.current && (
         <>
           <hr className="acira-menu-sep" />
           <div className="pf-open" role="group" aria-label={t("profiles.openProfiles")}>
@@ -157,7 +155,7 @@ export function ProfileSwitcher({
                   <WorkspaceGlyph icon={workspaceIcon(workspace)} />{color && <i className="sb-ws-rail" aria-hidden="true" />}
                 </span>
                 <span className="acira-menu-title">{shownName(workspace)}</span>
-                <span className="ws-menu-trail">{key && <span className="acira-menu-meta">{key}</span>}<span className="ws-menu-mark">{open && <Check className="acira-menu-check" size={16} />}</span></span>
+                <span className="ws-menu-trail">{key && <span className="acira-menu-meta" dir="ltr">{key}</span>}<span className="ws-menu-mark">{open && <Check className="acira-menu-check" size={16} />}</span></span>
               </button>
             );
           })}
@@ -185,7 +183,7 @@ export function ProfileSwitcher({
           >
             <PrivateGlyph />
             <span className="acira-menu-title">{t("profiles.newPrivate")}</span>
-            <span className="acira-menu-meta">{formatShortcut("Ctrl Shift N")}</span>
+            <span className="acira-menu-meta" dir="ltr">{formatShortcut("Ctrl Shift N")}</span>
           </button>
           <button
             type="button"
@@ -201,9 +199,10 @@ export function ProfileSwitcher({
             <span className="acira-menu-title">{t("profiles.manage")}</span>
             <span />
           </button>
+          <AccountMenuSignOut state={state} dispatch={dispatch} close={close} view={account} />
         </>
       )}
-      {/* B2 (the reference design, 17 Nov): the contributor block comes last, after the profiles, Add profile…, Workspaces, New private window and Manage profiles…. It ends with no divider of its own; the one before it is here. */}
+      {/* B2 (co-founder, 17 Nov): the contributor block comes last, after the profiles, Add profile…, Workspaces, New private window and Manage profiles…. It ends with no divider of its own; the one before it is here. */}
       {!privateHere && <ContributorBlock dispatch={dispatch} close={close} onOpen={onOpen} onReports={() => setReports(true)} lead={<hr className="acira-menu-sep" />} />}
     </div>
   );

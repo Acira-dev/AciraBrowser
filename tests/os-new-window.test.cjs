@@ -1,6 +1,7 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.6: "New window" and "New private window" from the operating system's own menu (Windows jump list, macOS Dock menu, Linux launcher actions).
-// A Windows user saw only "Pin to taskbar / End task / Close window" on Acira's taskbar button; another browser shows "New window". Acira set no jump list.
+// A Windows tester saw only "Pin to taskbar / End task / Close window" on Acira's taskbar button; another browser shows "New window". Acira set no jump list.
 // These tests pin: the launch flags (exact words, never mistaken for a web app or the installer's quit), the task list and Dock menu in every language,
 // which window opens for each request (never two, never the wrong profile, private stays private), the wiring in main.cjs, and the Linux .desktop actions.
 const test = require('node:test');
@@ -433,7 +434,7 @@ test('main.cjs: the controller can open a sibling like Ctrl+N, openWindow hands 
 
 test("main.cjs: the OS menus are set once an ordinary window has loaded (its language is known) and again when the language changes", () => {
   assert.match(main, /controller\.ready=start\(\)\.then\(\(\)=>\{if\(!privateMode&&!webApp\)osWindowMenus\.refresh\(\);return true;\}\)\.catch\(/);
-  assert.match(main, /setLanguage\(state\.settings\.language\);if\(previous\.settings\.language!==state\.settings\.language\)osWindowMenus\.refresh\(\);if\(state===previous\)return state;/);
+  assert.match(main, /setLanguage\(state\.settings\.language\);if\(previous\.settings\.language!==state\.settings\.language\)\{osWindowMenus\.refresh\(\);try\{rebuildMacMenu\(\);\}catch\{\}\}if\(state===previous\)return state;/);   // 14.10: the Mac application menu is built again in the new language too
 });
 
 test('the new module keeps to ASCII (the main process script and what it loads stay small)', () => {
@@ -558,10 +559,10 @@ test('Linux AppImage: the builder config puts the same two actions in the .deskt
       packager: { appInfo: { productName: config.productName, sanitizedProductName: config.productName }, executableName: config.executableName, info: { metadata: { desktopName: config.extraMetadata.desktopName } }, fileAssociations: [], config: {}, platformSpecificBuildOptions: config.linux },
       getDescription: () => 'An independent browser',
     };
-    const text = await LinuxTargetHelper.prototype.computeDesktopEntry.call(fake, config.linux, 'AppRun --no-sandbox %U', { 'X-AppImage-Version': '1' });
+    const text = await LinuxTargetHelper.prototype.computeDesktopEntry.call(fake, config.linux, 'AppRun %U', { 'X-AppImage-Version': '1' });
     const groups = parseDesktop(text);
-    checkActions(groups, { exec: value => value.startsWith('AppRun --no-sandbox --acira-new-') });
-    assert.equal(groups.get('Desktop Entry').get('Exec'), 'AppRun --no-sandbox %U', 'the launcher itself is unchanged');
+    checkActions(groups, { exec: value => value.startsWith('AppRun --acira-new-') });
+    assert.equal(groups.get('Desktop Entry').get('Exec'), 'AppRun %U', 'the launcher itself is unchanged');
     assert.equal(groups.get('Desktop Entry').get('MimeType'), 'text/html;x-scheme-handler/http;x-scheme-handler/https;' + (identity === 'qa' ? '' : 'x-scheme-handler/acira;'), 'acira:// (the Insider link) for the real Acira only');
   }
   delete require.cache[require.resolve('../packaging/electron-builder-linux.cjs')];

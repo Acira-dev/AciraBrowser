@@ -6,7 +6,7 @@ const {createArtworkRenditions}=require('./artwork-renditions.cjs');const {creat
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 /* 14.1 (a Discord ask): up to 12 of the person's own pictures per profile (was 5), several chosen at once, the New Tab cycling through them.
  * The profile's 20 MB stays (it is what one profile transfer carries: desktop/transfer/inventory.cjs CAPS.picturesBytes). */
-const MAX_ASSETS=12,MAX_OUTPUT_BYTES=6*1024*1024,MAX_PROFILE_BYTES=20*1024*1024,FULL="Remove a personal image before adding another. You can keep up to 12.";
+const MAX_ASSETS=12,MAX_OUTPUT_BYTES=6*1024*1024,MAX_PROFILE_BYTES=20*1024*1024;const FULL=()=>tm('workspaceArtwork.full');
 /** Settings shows the pictures as cards about 200 px wide: a 480 px JPEG of each, made on first sight and held in memory for the window (artwork-thumbs.cjs does the same for the paintings), so the library never decodes twelve 1920 px pictures for twelve small cards. */
 const THUMB_WIDTH=480,THUMB_QUALITY=78;
 function createWorkspaceArtwork({root,nativeImage,dialog}){
@@ -34,7 +34,7 @@ function createWorkspaceArtwork({root,nativeImage,dialog}){
   const readFile=source=>{const stat=fs.lstatSync(source);if(!stat.isFile()||stat.isSymbolicLink()||stat.size>MAX_INPUT_BYTES)throw Error('Choose a PNG or JPEG file up to 8 MB.');const handle=fs.openSync(source,'r');try{const buffer=Buffer.alloc(MAX_INPUT_BYTES+1),length=fs.readSync(handle,buffer,0,buffer.length,0);return buffer.subarray(0,length);}finally{fs.closeSync(handle);}};
   /** Checks, re-encodes (at most 1920 x 1440) and stores one picture; returns its new id. The stored name is a file name only; the file on disk is named by the id. */
   const addBytes=(bytes,name)=>{
-   check();if(state.assets.size>=MAX_ASSETS)throw Error(FULL);
+   check();if(state.assets.size>=MAX_ASSETS)throw Error(FULL());
    const info=artworkImageInfo(bytes),image=nativeImage.createFromBuffer(bytes);if(image.isEmpty())throw Error('This image could not be decoded.');const actual=image.getSize();if(actual.width!==info.width||actual.height!==info.height)throw Error('This image has inconsistent dimensions.');const ratio=Math.min(1,1920/actual.width,1440/actual.height),resized=ratio<1?image.resize({width:Math.max(1,Math.round(actual.width*ratio)),height:Math.max(1,Math.round(actual.height*ratio)),quality:'best'}):image;const output=info.mime==='image/png'?resized.toPNG():resized.toJPEG(88);if(!output.length||output.length>MAX_OUTPUT_BYTES||[...state.assets.values()].reduce((sum,item)=>sum+item.bytes,output.length)>MAX_PROFILE_BYTES)throw Error('This image exceeds the personal artwork storage limit.');
    check();const id=randomUUID(),size=resized.getSize(),entry={id,name:path.basename(name.replaceAll('\\','/')).replace(/[\u0000-\u001f\u007f]/g,'').slice(0,100)||'Personal image',mime:info.mime,bytes:output.length,width:size.width,height:size.height,sha256:digest(output)};let target;
    if(privateMode)state.memory.set(id,output);else{target=path.join(state.directory,id+(entry.mime==='image/png'?'.png':'.jpg'));fs.writeFileSync(target,output,{flag:'wx'});}state.assets.set(id,entry);try{if(!privateMode)save(state);}catch{state.assets.delete(id);if(target&&fs.existsSync(target))fs.unlinkSync(target);throw Error('The personal image could not be saved.');}
@@ -45,7 +45,7 @@ function createWorkspaceArtwork({root,nativeImage,dialog}){
    videoInfo(){check();return{profileId,private:privateMode,video:privateMode?null:videoView(state.video.info())};},
    /** 14.4: the chooser for ONE video; the file is copied in as pending until the interface has played its first frame (commitVideo). */
    async importVideo(){check();if(privateMode)throw Error('Private windows cannot add a video.');if(busy)throw Error('An artwork chooser is already open.');busy=true;
-    try{const selected=await dialog.showOpenDialog(getWindow(),{title:tm("workspaceArtwork.chooseANewTabVideo"),properties:['openFile'],filters:[{name:'MP4, MOV or WebM videos',extensions:VIDEO_EXTENSIONS}]});check();if(selected.canceled||!selected.filePaths?.length)return{cancelled:true};
+    try{const selected=await dialog.showOpenDialog(getWindow(),{title:tm("workspaceArtwork.chooseANewTabVideo"),properties:['openFile'],filters:[{name:tm('files.videosMp4MovWebm'),extensions:VIDEO_EXTENSIONS}]});check();if(selected.canceled||!selected.filePaths?.length)return{cancelled:true};
      const entry=state.video.add(selected.filePaths[0]);return{pending:{id:entry.id,name:entry.name,codec:entry.codec,mime:entry.mime,bytes:entry.bytes,url:`acira-browser-ui://ui/personal-video/${token}/${entry.id}/file`}};
     }catch(error){throw typeof error?.code==='string'?Error('The video could not be read or copied. Choose the file again.'):error;}finally{busy=false;}},
    commitVideo(details){check();if(privateMode)throw Error('Private windows cannot add a video.');return{video:videoView(state.video.commit(details))};},
@@ -54,11 +54,11 @@ function createWorkspaceArtwork({root,nativeImage,dialog}){
    videoResponse(id,part,range){return privateMode?null:state.video.response(id,part,range);},
    /** The chooser takes several files at once (14.1). Each is checked and re-encoded alone (readFile below); the ones that fit are added in the order chosen, until the
     * profile holds 12 or its 20 MB. One file that is refused gives its own reason, as before; with several, the rest still arrive and `skipped` says how many did not. */
-   async importImage(){check();if(busy)throw Error('An artwork chooser is already open.');if(state.assets.size>=MAX_ASSETS)throw Error(FULL);busy=true;
-    try{const selected=await dialog.showOpenDialog(getWindow(),{title:tm("workspaceArtwork.chooseANewTabImage"),properties:['openFile','multiSelections'],filters:[{name:'PNG or JPEG images',extensions:['png','jpg','jpeg']}]});check();if(selected.canceled||!selected.filePaths?.length)return{...list(),cancelled:true};
+   async importImage(){check();if(busy)throw Error('An artwork chooser is already open.');if(state.assets.size>=MAX_ASSETS)throw Error(FULL());busy=true;
+    try{const selected=await dialog.showOpenDialog(getWindow(),{title:tm("workspaceArtwork.chooseANewTabImage"),properties:['openFile','multiSelections'],filters:[{name:tm('files.imagesPngJpeg'),extensions:['png','jpg','jpeg']}]});check();if(selected.canceled||!selected.filePaths?.length)return{...list(),cancelled:true};
      const files=selected.filePaths.slice(0,64),added=[];let first=null,skipped=0;
      for(const source of files){
-      if(state.assets.size>=MAX_ASSETS){skipped+=files.length-files.indexOf(source);first||=Error(FULL);break;}
+      if(state.assets.size>=MAX_ASSETS){skipped+=files.length-files.indexOf(source);first||=Error(FULL());break;}
       try{added.push(addBytes(readFile(source),path.basename(String(source))));}catch(error){skipped++;first||=typeof error?.code==='string'?Error('The image could not be read or saved. Choose the file again.'):error;}
      }
      if(!added.length)throw first||Error('The image could not be read or saved. Choose the file again.');

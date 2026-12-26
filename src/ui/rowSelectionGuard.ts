@@ -1,4 +1,4 @@
-/** A press-and-drag on a tab row never leaves text selected (coordinator, 27 Oct). Rows in the sidebar (tabs, split cards, group
+/** A press-and-drag on a tab row never leaves text selected (the team, 27 Oct). Rows in the sidebar (tabs, split cards, group
  *  headers, pinned tabs, favourites, bookmarks) and in the horizontal and compact strips are things you grab, not text: from the
  *  pointerdown that lands on one until the pointer is released, the browser may not start a selection, and any selection already
  *  on the page is cleared. Inline rename fields and other real text inputs stay fully selectable. */

@@ -30,6 +30,7 @@ export type SettingsAvailability =
   | 'desktop' // needs the native Electron bridge
   | 'system-theme' // Linux: the desktop gave a theme to match (desktop/linux-theme.cjs)
   | 'touchpad-swipe' // Windows and Linux: Tabs › Swipe between pages with two fingers (a Mac follows the macOS switch)
+  | 'windows-glass' // 14.12: Appearance › Windows glass exists on Windows only (greyed there when the backdrop cannot show)
   | 'website-open' // needs an open website tab in this profile
   | 'appearance-changed' // Reset rows exist only while something differs from the default
   | 'toolbar-changed'
@@ -37,11 +38,14 @@ export type SettingsAvailability =
   | 'stock-search'
   | 'custom-search'
   | 'sidebar-closable' // not Sidebar + address in Full, where the sidebar is held open and "Show sidebar" has nothing to switch (13.5)
-  | 'sidebar-edge' // a closed sidebar comes back from the window's edge here: sidebar tabs, closable, and not Mini (Beta 14: with Mini the rail is what the mouse reaches)
+  | 'sidebar-edge' // a closed sidebar comes back from the window's edge here: sidebar tabs, closable, and not Mini (Beta 14 AJ: with Mini the rail is what the mouse reaches)
   | 'hide-toolbar-row' // tabs in a sidebar with the toolbar over the page (not Sidebar mode, not Seamless): Appearance › Layout › Hide the toolbar
   | 'account-signed-out' // Optional accounts: Settings › Account is offered (runtime/account.ts view.available) and nobody is signed in: Create an account, Sign in
   | 'account-signed-in' // the same, and someone is signed in: Sign out, Change password, Delete account
+  | 'account-password' // Signed in, and the account has a password to change: Change password, Delete account
   | 'account-computers' // Round 4: signed in and main offers "Your computers" (runtime/account.ts view.computers; off in a shipped build)
+  | 'sync-available' // 14.11: signed in and the sync engine is offered: the Sync group's main switch is drawn (account/SyncGroup.tsx)
+  | 'sync-live' // 14.11: the same, sync is on and the first choice is made: Sync now, storage and the folded "What to sync" are drawn
   | 'account-security' // Round 4: signed in and main offers the Security group (view.security: two-step sign-in, the recovery key; off in a shipped build)
   | 'insider-channel' // Beta 14.4: About › Updates › Insider builds is offered to this profile (its row is drawn only then)
   | 'vertical-tabs'; // sidebar-tabs layout only // only the three built-in engines exist; custom engines use the Search engines panel
@@ -54,6 +58,8 @@ export interface SettingsContext {
   systemTheme?: boolean;
   /** Windows and Linux: Settings › Tabs › Swipe between pages with two fingers exists. */
   touchpadSwipe?: boolean;
+  /** Windows: Settings › Appearance › Windows glass exists. */
+  windowsGlass?: boolean;
   websiteOpen: boolean;
   appearanceChanged?: boolean;
   toolbarChanged?: boolean;
@@ -70,10 +76,15 @@ export interface SettingsContext {
   accountAvailable?: boolean;
   /** Someone is signed in to the account on this computer. */
   accountSignedIn?: boolean;
+  /** The account has an Acira password this profile can change (false: signed in through Google, Microsoft or GitHub with none yet, or a profile without Insider). Absent means it has. */
+  accountPassword?: boolean;
   /** Round 4: main offers "Your computers" / the Security group (both absent while their switches are off). */
   accountComputers?: boolean;
   accountSecurity?: boolean;
-  /** Beta 14: the closed sidebar is a Mini rail in this window (runtime/miniSidebar.ts miniRailOn), so the edge-reveal rows are not listed. Absent means it is not. */
+  /** 14.11: the Sync group is drawn (signed in, engine offered), and its rows past the switch are (sync on, first choice made). */
+  syncAvailable?: boolean;
+  syncLive?: boolean;
+  /** Beta 14 AJ: the closed sidebar is a Mini rail in this window (runtime/miniSidebar.ts miniRailOn), so the edge-reveal rows are not listed. Absent means it is not. */
   miniRail?: boolean;
 }
 
@@ -143,6 +154,8 @@ export function isAvailable(entry: SettingsEntry, context: SettingsContext) {
       return Boolean(context.systemTheme);
     case 'touchpad-swipe':
       return Boolean(context.touchpadSwipe);
+    case 'windows-glass':
+      return Boolean(context.windowsGlass);
     case 'website-open':
       return context.websiteOpen;
     case 'appearance-changed':
@@ -161,6 +174,12 @@ export function isAvailable(entry: SettingsEntry, context: SettingsContext) {
       return Boolean(context.accountAvailable) && !context.accountSignedIn;
     case 'account-signed-in':
       return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn);
+    case 'account-password':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && context.accountPassword !== false;
+    case 'sync-available':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && Boolean(context.syncAvailable);
+    case 'sync-live':
+      return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && Boolean(context.syncAvailable) && Boolean(context.syncLive);
     case 'account-computers':
       return Boolean(context.accountAvailable) && Boolean(context.accountSignedIn) && Boolean(context.accountComputers);
     case 'account-security':

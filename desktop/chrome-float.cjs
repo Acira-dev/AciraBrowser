@@ -1,6 +1,6 @@
 'use strict';
 
-// The interface view floated over the page views (R4-24 Seamless peek, Beta 14 Mini sidebar). While it is floated the interface is above every page view and its own page area is a hole, so the sidebar
+// The interface view floated over the page views (R4-24 Seamless peek, Beta 14 AJ Mini sidebar). While it is floated the interface is above every page view and its own page area is a hole, so the sidebar
 // draws over a page that never moves; lowered, it is under them again. Mini's dock ("Keep open") and undock switch the layout while the sidebar is floated, and the page glides to its new place: the
 // interface is then lowered only on the glide's last frame (`lowerAfterGlide`), so no page view is above the floated sidebar at any moment of the slide, and `chrome-lowered` tells the interface it may
 // drop its page cut-out (it keeps it while it is above the page: without it the interface paints an opaque placeholder over the page).

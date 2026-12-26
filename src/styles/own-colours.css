@@ -23,7 +23,7 @@
    (opaque, or its glass tone over the one neutral) read --sidebar-rgb: here it is the foot's colour for that piece alone. */
 :root[data-frame-field][data-frame-field][data-frame-field][data-sidebar-overlay=native] .app.style-acira>.acira-sidebar.is-peek[data-live-glass] { --live-fill:var(--frame-float); }
 :root[data-frame-field][data-desktop-material=ready][data-sidebar-overlay=native] .app.style-acira .sidebar-page-corners.sidebar-page-corners-low { --sidebar-rgb:var(--frame-bottom-rgb); }
-/* 14.3, C (the team's pick: "b tonight then c in 14.3"): two colours or more lie on ONE diagonal field across the window (ui/frameField.ts
+/* 14.3, C (the founder's pick: "b tonight then c in 14.3"): two colours or more lie on ONE diagonal field across the window (ui/frameField.ts
    diagTokens), so a layout with no sidebar shows every colour too. A diagonal is not the same under a sideways slide, as 14.1's top-to-bottom field
    was, so the field is painted ONCE, on the window's own layer, which never moves, and nothing that slides carries it: at every frame of a layout
    switch each point of the frame is the same point of the one field. The direction follows the sidebar's side (to bottom right; the mirror with the
@@ -56,3 +56,13 @@
   linear-gradient(var(--caption-c, transparent), transparent) right 0 top var(--caption-h, 0px) / calc(var(--geometry-caption, 138px) / var(--interface-scale, 1)) 16px no-repeat,
   radial-gradient(circle 16px at 100% 0, var(--caption-c, transparent), transparent) right calc(var(--geometry-caption, 138px) / var(--interface-scale, 1)) top var(--caption-h, 0px) / 16px 16px no-repeat,
   var(--frame-solid); }
+
+/* GROUND (founder 22 Dec: "when people have gradient on and like matching their side bar, the gradient should be there"; the team's choice A, 23 Dec): while the agent's
+   side pane is open (it stands on the right) the window's right half shows the field mirrored about the window's centre (ui/frameField.ts --frame-solid-mirror /
+   --frame-veil-mirror), so the pane shows what the sidebar shows and the frame stays one continuous surface. --frame-mirror moves with the pane, on its own curve and time
+   (desktop/agent/panel.cjs: in 240 ms on the enter curve, out 160 ms on the exit curve, at the speed's pace; none with Reduce motion); it repaints the frame only while it
+   moves (its share and its timing are the pane's: styles/agent-side-pane.css). Closed, nothing applies and the field is today's. With the sidebar on the right the pane already stands on the sidebar's side of the field: nothing changes.
+   Windows without the window material keeps its caption-box field (the rule below it) and is not mirrored; reduced transparency keeps its own flat frame. */
+:root[data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-agent-side]:not([data-sidebar-side=right]):is([data-material=acrylic],[data-material=vibrancy]):not([data-edge-float]):not([data-material=acrylic]:is([data-window-active=false],[data-system-transparency=off])) .app.style-acira:not(.native-layer):not(.opaque-glass) { background: var(--frame-veil-mirror); }
+:root[data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-agent-side]:not([data-sidebar-side=right]):not(:is([data-material=acrylic],[data-material=vibrancy])):not([data-edge-float]):not([data-platform=win32]) .app.style-acira:not(.native-layer):not(.opaque-glass) { background: var(--frame-solid-mirror); }
+:root[data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-agent-side]:not([data-sidebar-side=right])[data-material=acrylic]:is([data-window-active=false],[data-system-transparency=off]):not([data-edge-float]):not([data-platform=win32]) .app.style-acira:not(.native-layer):not(.opaque-glass) { background: var(--frame-solid-mirror); }

@@ -26,7 +26,7 @@ test('the interface offers the report only outside Tor and once this build can s
 test('the Acira menu: "Report a problem…" under Settings only when App hands it the action; Help > Report a Problem opens the menu on the form',()=>{
  const menu=read('src/components/BrowserMenu.tsx'),app=read('src/App.tsx');
  assert.match(menu,/\{row\(t\("browsermenu\.settings"\),Settings2,\(\)=>parts\.navigate\('acira:\/\/settings'\),'Ctrl ,'\)\}\n\s*\{parts\.report&&row\(t\('report\.menuRow'\),MessageSquare,parts\.report\)\}\n\s*<\/>;/,'the last row, the existing row style and the form\'s speech-bubble glyph; nothing else moves');
- // Beta 14: the same row, still only when App hands it the action (canReport). Where the feedback server's addresses are set it opens the report pop-up; where they are not (every 13.x build, and today's
+ // Beta 14 E1: the same row, still only when App hands it the action (canReport). Where the feedback server's addresses are set it opens the report pop-up; where they are not (every 13.x build, and today's
  // Beta 14 until the addresses are given) it opens the in-place form exactly as before. A private window or Tor tab never gets the pop-up.
  assert.match(app,/report: kind === 'menu' && canReport \? \(\) => \(feedbackOn \? onOpen\?\.\('feedback'\) : setReporting\(true\)\) : undefined/);
  assert.match(app,/const feedbackView = useFeedbackView\(kind === 'menu' \? 'menu' : null\), feedbackOn = feedbackView\.available && !feedbackView\.privateOrTor && kind === 'menu';/);
@@ -42,7 +42,8 @@ test('the Acira menu: "Report a problem…" under Settings only when App hands i
 });
 
 test('Up and Down in the note move its caret; elsewhere in a panel they still move between rows',()=>{
- assert.match(read('src/App.tsx'),/if \(kind !== 'tabs' && kind !== 'find' && \['ArrowDown', 'ArrowUp'\]\.includes\(e\.key\) && !\(e\.target instanceof HTMLTextAreaElement\)\) \{/);
+ // REVIEW H17: Home and End joined Up and Down there; a field of several lines still keeps all four for its caret
+ assert.match(read('src/App.tsx'),/if \(kind !== 'tabs' && kind !== 'find' && \(\['ArrowDown', 'ArrowUp'\]\.includes\(e\.key\) \|\| homeEnd\) && !\(e\.target instanceof HTMLTextAreaElement\)\) \{/);
 });
 
 test('every new string is in all 13 catalogs',()=>{

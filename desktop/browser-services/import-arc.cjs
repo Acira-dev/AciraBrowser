@@ -91,6 +91,8 @@ function parseItems(list) {
       createdAt: created(raw.createdAt),
       children: Array.isArray(raw.childrenIds) ? raw.childrenIds.filter((child) => typeof child === 'string') : [],
       container: Boolean(container),
+      // a split view (two or more tabs side by side) has no name of its own: its tabs stand where it stood, as Arc shows them (23 Dec; they came over as a pinned folder called "Folder")
+      split: Boolean(raw.data?.splitView),
     });
   }
   return items;
@@ -108,7 +110,7 @@ function tree(ids, items, seen, depth = 0) {
     if (item.url) {
       const url = webURL(item.url);
       if (url) out.push({ type: 'url', name: (item.title || item.savedTitle || host(url)).slice(0, 2048), url, guid: 'arc-' + id, createdAt: item.createdAt });
-    } else if (item.container) {
+    } else if (item.container || item.split) {
       out.push(...tree(item.children, items, seen, depth + 1));
     } else if (item.children.length) {
       const children = tree(item.children, items, seen, depth + 1);

@@ -14,7 +14,19 @@ const MAX_TAB_ENTRIES=5000;
 const NO_POPUP='Failed to show popup either because there is an existing popup or another error occurred.';
 
 const tabIdOf=value=>(Number.isInteger(value)&&value>=0?value:undefined);
-const manifestAction=extension=>extension?.manifest?.action||extension?.manifest?.browser_action||{};
+const manifestAction=extension=>{const manifest=require('../extension-locale.cjs').localizedManifest(extension);return manifest?.action||manifest?.browser_action||{};};   // __MSG_ titles in the interface language
+
+/** The toolbar button's title in the interface language (14.9). The engine gives an action its manifest's default_title, filled in with its own fixed English, as its global title; a title the extension
+ *  set itself (chrome.action.setTitle, `setValue`: what Acira last saw it set for all tabs) is the extension's and stays. Only a title that IS the engine's default is replaced by the same
+ *  default in the chosen language (browser-services/extension-locale.cjs); with the engine's own language (English) the two are one. */
+function localizeTitle(title,setValue,extension){
+ if(typeof title!=='string'||setValue===title||!extension)return title;
+ try{
+  const named=manifest=>{const action=manifest?.action||manifest?.browser_action;return (typeof action?.default_title==='string'&&action.default_title)||(typeof manifest?.name==='string'?manifest.name:undefined);};
+  const engine=named(extension.manifest),local=named(require('../extension-locale.cjs').localizedManifest(extension));
+  return engine===title&&typeof local==='string'&&local?local:title;
+ }catch{return title;}
+}
 
 /** The state the toolbar needs, with a tab's own values laid over the global ones (the engine's component lets global values win). */
 function reshapeState(state,tabIds=[]){
@@ -39,10 +51,12 @@ function reshapeState(state,tabIds=[]){
 module.exports={
  namespaces:['action'],
  reshapeState,
+ localizeTitle,
  install(api){
   const engine=()=>api.runtime?.api?.browserAction||null;
   const actionOf=id=>{const e=engine();if(!e)throw new Error('The extension toolbar is not available.');return e.getAction(id);};
   let stamp=0;
+  const setForAll=new Map();   // extension id -> the title it set for all tabs itself (the rest are the engine's default)
   const refresh=()=>engine()?.onUpdate?.();
   /** Writes values for one tab (tabId) or for the extension (no tabId). */
   function put(id,tabId,patch){
@@ -72,8 +86,8 @@ module.exports={
   const colorOf=value=>{const color=parseColor(value);if(!color)throw new Error('The color specification could not be parsed.');return color;};
 
   const members={
-   setTitle:(event,details)=>{put(event.extension.id,tabKey(event,detailsOf(details).tabId),{title:String(detailsOf(details).title??'')});},
-   getTitle:(event,details)=>{const id=event.extension.id;return String(read(id,tabKey(event,detailsOf(details).tabId),'title')??manifestAction(event.extension).default_title??'');},
+   setTitle:(event,details)=>{const title=String(detailsOf(details).title??''),tab=tabKey(event,detailsOf(details).tabId);put(event.extension.id,tab,{title});if(tab===undefined)setForAll.set(event.extension.id,title);},
+   getTitle:(event,details)=>{const id=event.extension.id,tab=tabKey(event,detailsOf(details).tabId),own=tab===undefined?undefined:actionOf(id).tabs[tab]?.title;return String(own!==undefined?own:localizeTitle(read(id,undefined,'title'),setForAll.get(id),event.extension)??manifestAction(event.extension).default_title??'');},
    setPopup:(event,details)=>{put(event.extension.id,tabKey(event,detailsOf(details).tabId),{popup:String(detailsOf(details).popup??'')});},
    getPopup:(event,details)=>{const url=engine()?.getPopupUrl?.(event.extension.id,tabKey(event,detailsOf(details).tabId));return url||'';},
    setBadgeText:(event,details)=>{put(event.extension.id,tabKey(event,detailsOf(details).tabId),{text:String(detailsOf(details).text??'')});},
@@ -100,7 +114,14 @@ module.exports={
 
   /** The tabs the engine tracks (Acira's web pages), for per-tab entries in the toolbar's state. */
   const knownTabIds=()=>{try{return [...(api.store()?.tabs||[])].filter(wc=>!wc.isDestroyed?.()).map(wc=>wc.id);}catch{return [];}};
-  api.wrap('browserAction.getState',original=>(event,...args)=>reshapeState(original?original(event,...args):{actions:[]},knownTabIds()));
+  /** The state the toolbar draws from: each action's global title in the interface language unless the extension set it (see localizeTitle). */
+  const titled=state=>{
+   if(!state||!Array.isArray(state.actions))return state;
+   return {...state,actions:state.actions.map(action=>{
+    try{const title=localizeTitle(action.title,setForAll.get(action.id),api.getExtension(action.id));return title===action.title?action:{...action,title};}catch{return action;}
+   })};
+  };
+  api.wrap('browserAction.getState',original=>(event,...args)=>reshapeState(titled(original?original(event,...args):{actions:[]}),knownTabIds()));
 
   const enabledFor=(id,tabId)=>{try{return read(id,tabIdOf(tabId),'enabled')!==false;}catch{return true;}};
 
@@ -204,10 +225,10 @@ module.exports={
   // The pin state changed in Acira (Settings, the extensions panel, the button's menu): action.onUserSettingsChanged.
   const onPinned=({profileId,extensionId,isOnToolbar})=>{if(profileId===api.storeKey)api.emit(extensionId,'action.onUserSettingsChanged',{isOnToolbar});};
   bridge.hub.on('pinned',onPinned);
-  const release=bridge.register(api.session,'action',{reshapeState:state=>reshapeState(state,knownTabIds()),enabledFor,invoke});
+  const release=bridge.register(api.session,'action',{reshapeState:state=>reshapeState(titled(state),knownTabIds()),enabledFor,invoke});
 
   return {
-   forget(id){try{engine()?.removeActions?.(id);}catch{/* gone already */}},
+   forget(id){setForAll.delete(id);try{engine()?.removeActions?.(id);}catch{/* gone already */}},
    dispose(){bridge.hub.off('pinned',onPinned);release();}
   };
  }

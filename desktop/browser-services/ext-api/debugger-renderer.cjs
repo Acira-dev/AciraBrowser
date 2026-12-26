@@ -1,6 +1,6 @@
 'use strict';
 // chrome.debugger for an extension that declares "debugger", in its pages and service worker. Acira does not let extensions debug pages, but
-// the namespace has to exist: an AI assistant extension adds its chrome.debugger.onEvent listener while its scripts load, and without the namespace its service
+// the namespace has to exist: Claude adds its chrome.debugger.onEvent listener while its scripts load, and without the namespace its service
 // worker stopped at that line, so its toolbar button did nothing. Chromium's schema gives the events and the argument checks; the answers:
 //   attach       refused
 //   getTargets   [] (nothing an extension can attach to)

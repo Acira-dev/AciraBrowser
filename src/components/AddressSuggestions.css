@@ -57,6 +57,11 @@
 [data-reduced] .sug-morph .r,[data-reduced] .sug-morph .h1,[data-reduced] .sug-morph .h2,[data-reduced] :where(.sug-swap) svg.sug-glyph,[data-reduced] .sug-end{transition:none}
 @media (prefers-reduced-motion:reduce){.sug-morph .r,.sug-morph .h1,.sug-morph .h2,:where(.sug-swap) svg.sug-glyph{transition:none}}
 
-/* Beta 14: the search engine's suggestions are a group of their own under the person's rows. Its label is quiet: small, muted, no rule and no box, the width of the rows. */
+/* Beta 14 W: the search engine's suggestions are a group of their own under the person's rows. Its label is quiet: small, muted, no rule and no box, the width of the rows. */
 .address-suggestion-group{display:flex;align-items:flex-end;padding:0 10px 4px;font-size:11px;line-height:14px;font-weight:500;letter-spacing:.01em;color:var(--menu-t3,var(--muted));white-space:nowrap;overflow:hidden;cursor:default;user-select:none;list-style:none}
 :where(.address-suggestion-group)>span.address-suggestion-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* DI-3: under the New Tab's Acira box the rows' glyph and text line up with the box's own glyph and text (90-target-design §12). */
+.address-suggestions[data-align=newtab] .address-suggestion{padding-left:15px;gap:12px}
+.address-suggestions[data-align=newtab] .address-suggestion-group{padding-left:47px}
+/* DI-3: the Acira box's keys (Enter, Tab) as keycaps, like the box's own Ctrl+L: Inter 11/500, hairline, radius 3, 18px. */
+.address-suggestions .sug-keys.sug-box-keys{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:3px;background:transparent;box-shadow:inset 0 0 0 1px var(--line-strong,rgb(0 0 0/.14));color:var(--menu-t2,var(--muted));font:500 11px/1 var(--font-ui,'Inter','Segoe UI',sans-serif)}

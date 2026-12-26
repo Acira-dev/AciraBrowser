@@ -63,7 +63,8 @@ function SitePermissions(props: SettingsPanelProps) {
         )}
       </div>
       {error && <p className="nc-message" data-bad role="alert">{error}</p>}
-      <SettingNote>{t("sitePermissions.choicesBelongToThisProfile")}</SettingNote>
+      {/* 22 Dec, as drawn: no note under the card; it is read out */}
+      <p className="sr-only">{t("sitePermissions.choicesBelongToThisProfile")}</p>
     </SettingGroup>
   );
 }

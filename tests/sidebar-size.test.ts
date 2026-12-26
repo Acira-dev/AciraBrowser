@@ -140,14 +140,14 @@ test('the edge: it opens the menu on a right-click and with the menu key, snaps 
   assert.match(layout, /setPreviewedSize\(sizeOf\(width\)\)/, 'the preview publishes the size, not every pixel');
 });
 
-test('Settings: the Width row is gone, "Sidebar size" has three pictures right under Show sidebar, and search finds it by the words people use', () => {
+test('Settings: the Width row is gone, "Sidebar size" is your own window with the three sizes under it, first on the page, and search finds it by the words people use', () => {
   const panel = read('src/features/settings/panels/sidebar.tsx');
   assert.doesNotMatch(panel, /id="sidebar-width"|sidebar\.resetWidth|sidebar\.widthDetail/);
-  assert.ok(panel.indexOf('id="sidebar-visible"') < panel.indexOf('<SidebarSizeRow') && panel.indexOf('<SidebarSizeRow') < panel.indexOf('<SidebarSideRow'), 'Show sidebar, Sidebar size, then the side');
+  assert.ok(panel.indexOf('<SidebarSizeRow') > 0 && panel.indexOf('<SidebarSizeRow') < panel.indexOf('<SidebarSideRow') && panel.indexOf('<SidebarSideRow') < panel.indexOf('id="sidebar-visible"'), 'Sidebar size, the side, then Show sidebar');
   const row = read('src/features/settings/SidebarSizeRow.tsx');
   assert.match(row, /id="sidebar-size"/);
-  assert.match(row, /data-mini-layout="sidebar"/, 'the miniature mirrors with the sidebar on the right (sidebar-right.css)');
-  assert.match(row, /sidebarWidth: SIDEBAR_SIZES\[size\]/);
+  assert.match(row, /right=\{state\.settings\.sidebarSide === 'right'\}/, 'the window has its sidebar where yours is');
+  assert.match(row, /sidebarWidth: SIDEBAR_SIZES\[next\]/);
   const entries = read('src/features/settings/entries/sidebar.ts');
   for (const word of ['narrow', 'wide', 'smaller sidebar', 'thinner sidebar', 'sidebar width', 'sidebar size', 'resize sidebar']) assert.ok(entries.includes(`'${word}'`), word);
   assert.doesNotMatch(entries, /id: 'sidebar-width'/);

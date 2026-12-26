@@ -1,0 +1,21 @@
+{
+  "imported_at": "2026-11-25",
+  "project": "Nanobrowser",
+  "repository": "https://github.com/nanobrowser/nanobrowser",
+  "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f",
+  "license": "Apache-2.0",
+  "scope": "The agent's loop guards, verification debt (completion) and page header, with the two original test files that cover them. Pure functions: nothing here touches a browser or a model.",
+  "files": [
+    { "source_path": "src/agent/guards.ts", "target": "src/agent/guards.ts", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "85c9065f15bcd122620acd0439d2272b9a3f4593bb1fa66833ce942a2f23b398", "sha256": "5b30242c345b39994beab04d2b0936ec1ad99808f97e0054d9d01bbf97817ce2", "license": "Apache-2.0", "adaptations": "4 header lines + 3 import paths (PATCH.md / PATCH.json)" },
+    { "source_path": "src/agent/completion.ts", "target": "src/agent/completion.ts", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "a27cfa819dde8f9588710783c9772fd428a36a7b1e4f42963defd4e0897fd7ab", "sha256": "44c3af87e538f5d9fc3d8986d59dafb70599cbe0bcdb4005acdd8cf38071b28b", "license": "Apache-2.0", "adaptations": "4 header lines + 3 import paths (PATCH.md / PATCH.json)" },
+    { "source_path": "src/agent/header.ts", "target": "src/agent/header.ts", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "bc9071619b27a4c90f18892c5147b81c3684a1b5eb7c99c90ab5fb94113f3d3a", "sha256": "a9ea0bae46bb6078325917a960732fc1ae1ee4969b551da618ef85bf0bf89b2c", "license": "Apache-2.0", "adaptations": "4 header lines + 3 import paths (PATCH.md / PATCH.json)" },
+    { "source_path": "src/agent/__tests__/completion.test.ts", "target": "src/agent/__tests__/completion.test.ts", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "b2558f90528304a858c74d365f9a64174a122df27b26b6cf297ac4e1c12cb923", "sha256": "b2558f90528304a858c74d365f9a64174a122df27b26b6cf297ac4e1c12cb923", "license": "Apache-2.0", "adaptations": "none (byte for byte); not run as a whole: 13 of its 25 tests need Nanobrowser's AgentLoop, see README.md" },
+    { "source_path": "src/agent/__tests__/request.test.ts", "target": "src/agent/__tests__/request.test.ts", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "1eb391eba61109f1a63bb634692f3f0de4d5ac9b51d8237fef7c8375956f6593", "sha256": "1eb391eba61109f1a63bb634692f3f0de4d5ac9b51d8237fef7c8375956f6593", "license": "Apache-2.0", "adaptations": "none (byte for byte); only its first 'page header' test covers these files, the rest needs the loop, see README.md" },
+    { "source_path": "LICENSE", "target": "LICENSE", "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f", "upstream_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4", "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4", "license": "Apache-2.0", "adaptations": "none" }
+  ],
+  "acira_files_not_upstream": [
+    "acira-shim/browser-control.ts (cut types Result / PendingModal / TabsData / ProtocolError and `quote`, from src/browser-control)",
+    "acira-shim/store-types.ts (GuardState, EMPTY_GUARDS, DebtItem, PermissionMode, from src/store/types.ts)",
+    "acira-shim/tools.ts (PAGE_ACTIONS, from src/agent/tools.ts)"
+  ]
+}

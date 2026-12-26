@@ -221,8 +221,12 @@ test('main.cjs wires it: the action, the interface layout with its revision, the
   assert.match(main, /\|\|!!opts\?\.forceChanged/);
   const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'App.tsx'), 'utf8');
   assert.match(app, /const layout: BrowserLayout = \{ views, stateRevision: state\.revision,/, 'the interface stamps its layout with the state it was built from');
+  // the agent's panes ride on the layout from a line of their own right after the browser's line (the browser's line stays as it is: tests/agent-off-is-14-9.test.cjs)
+  assert.match(app, /\n\s*if \(agentPanes\.length\) layout\.agentPanes = agentPanes;\n\s*liveLayout\.current = layout;/, 'the chat page\'s panes are added to the layout before it is kept and sent');
+  // agentPanes holds the panes of the agent's chat page only, so a window without one sends the layout it always sent
+  assert.match(app, /const agentPanes = splitPreview \? \[\] : visibleTabs\.length < 2 \? \(visibleTabs\[0\]\?\.url\.startsWith\('acira:\/\/chat'\)[^\n]*: visibleTabs\.flatMap\(\(item, index\) => item\.url\.startsWith\('acira:\/\/chat'\) && /);
   const validation = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'validation.cjs'), 'utf8');
-  assert.match(validation, /'pageDragging','stateRevision'\],'Browser layout'/);
+  assert.match(validation, /'pageDragging','stateRevision','agentPanes'\],'Browser layout'/);
   assert.match(validation, /number\(value\.stateRevision,0,Number\.MAX_SAFE_INTEGER,'State revision'\)/);
 });
 

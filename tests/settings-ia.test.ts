@@ -78,21 +78,23 @@ test('Also-in links point at real settings in the section they name', () => {
     assert.ok(byId(to), `link target ${to} is registered`);
     assert.equal(byId(to)!.section, section, `${to} lives in ${section}`);
   }
-  // Beta 14.4: where people look first for something whose home is elsewhere: the wallpaper from Appearance, tab size from Tabs and Appearance, transparency from Accessibility.
-  for (const to of ['newtab-art', 'tab-size', 'sidebar-only-tabs', 'reduce-transparency', 'animation-speed']) assert.ok(links.some(([, target]) => target === to), `a link to ${to}`);
+  // Beta 14.4: where people look first for something whose home is elsewhere: the wallpaper from Appearance, tab size from Tabs and Appearance, interface size from Accessibility (which switches transparency itself).
+  for (const to of ['newtab-art', 'tab-size', 'sidebar-only-tabs', 'interface-size']) assert.ok(links.some(([, target]) => target === to), `a link to ${to}`);
+  // 22 Dec, as drawn: Accessibility has Animation speed itself (the same setting as on Appearance, which keeps its own)
+  assert.match(source, /<SettingRow id="a11y-animation-speed"/, 'Animation speed on Accessibility');
   // A link is a pointer, never a second control: its line names the setting's home from the registry (controls.tsx SettingsHomeContext).
   assert.match(fs.readFileSync(path.join(root, 'src/features/settings/controls.tsx'), 'utf8'), /useContext\(SettingsHomeContext\)\(to\) \?\? section/);
 });
 
 test('the new tab settings split by part, and every part keeps its anchors', () => {
   const source = fs.readFileSync(path.join(root, 'src/features/NewTabSettings.tsx'), 'utf8');
-  assert.match(source, /part: 'layout' \| 'background'/);
+  assert.match(source, /part: 'layout' \| 'background' \| 'shortcuts' \| 'paintings' \| 'change' \| 'mine'/);
   for (const id of ['newtab-art-style', 'newtab-collection', 'newtab-artwork', 'newtab-daily', 'newtab-caption', 'newtab-personal-image', 'newtab-frequent', 'newtab-reset', 'newtab-shortcut-editor']) {
     assert.ok(source.includes(id), id);
   }
   const settings = fs.readFileSync(path.join(root, 'src/features/BrowserSettings.tsx'), 'utf8');
-  assert.match(settings, /<NewTabSettings profile=\{profile\} part="background" \/>/);
-  assert.match(settings, /<NewTabSettings profile=\{profile\} part="layout" \/>/);
+  // 22 Dec, as drawn: the background is three rows of its own (Paintings, Change artwork, My artworks and video); the page's own rows are with Shortcuts
+  for (const part of ['paintings', 'change', 'mine', 'shortcuts']) assert.match(settings, new RegExp(`<NewTabSettings profile=\\{profile\\} part="${part}" />`), part);
 });
 
 test('secure DNS and the proxy render in Connection, Global Privacy Control in Protection (with Anti-tracking)', () => {
@@ -101,7 +103,7 @@ test('secure DNS and the proxy render in Connection, Global Privacy Control in P
   assert.match(panel('secure-dns.tsx'), /section: 'Connection'/);
   assert.match(panel('secure-dns.tsx'), /part="dns"/);
   assert.doesNotMatch(panel('privacy.tsx'), /<Connection disabled/);
-  assert.match(fs.readFileSync(path.join(root, 'src/features/BrowserSettings.tsx'), 'utf8'), /<NativeNetworkSettings part="gpc" bare>/);
+  assert.match(fs.readFileSync(path.join(root, 'src/features/BrowserSettings.tsx'), 'utf8'), /<NativeNetworkSettings part="gpc" bare plain \/>/);
 });
 
 // R4-56: "I can't find where to set a sidebar view or only a toolbar view." Beta 14.4: they have a page of their own, Layout, named like the Acira menu's Layout rows:
@@ -155,8 +157,8 @@ test('the rows the registry names exist on the Sidebar page, and no other page r
   const panel = read('src/features/settings/panels/sidebar.tsx'), settings = read('src/features/BrowserSettings.tsx'), rows = read('src/features/settings/SidebarRows.tsx');
   for (const id of ['sidebar-peek', 'seamless-edge-side', 'sidebar-visible', 'sidebar-apps', 'sidebar-customize']) assert.ok(`${panel}${rows}`.includes(`id="${id}"`), id);
   assert.match(settings, /\{section === "Sidebar" && <SidebarGroups state=\{state\} dispatch=\{dispatch\} \/>\}/);
-  assert.match(panel, /id="sidebar-sections" bodyRef=\{sections\} fold foldDetail=\{t\("sidebar\.showHideAndReorderTabs"\)\}/);
-  assert.match(panel, /<SettingGroup title=\{t\("acirasidebar\.favorites"\)\} id="favorites">/);
+  assert.match(panel, /id="sidebar-sections" bodyRef=\{sections\} fold foldValue=/, 'as drawn: the sections it shows, beside its name');
+  assert.match(panel, /<SettingGroup title=\{t\("acirasidebar\.favorites"\)\} id="favorites" foldValue=/);
   // The peek row is on Sidebar, the Seamless edge row is under Window view on Layout: each control in one place.
   assert.match(panel, /<SidebarPeekRow state=\{state\} dispatch=\{dispatch\} \/>/);
   assert.equal([...settings.matchAll(/<SeamlessSideRow /g)].length, 1);
@@ -166,7 +168,7 @@ test('the rows the registry names exist on the Sidebar page, and no other page r
 test('Layout: the Tabs card, then Window view with its edge rows; the Tabs page only points at the card, one writer', () => {
   const source = fs.readFileSync(path.join(root, 'src/features/BrowserSettings.tsx'), 'utf8');
   const layout = source.slice(source.indexOf('{section === "Layout" &&'), source.indexOf('{section === "Sidebar" &&'));
-  assert.ok(layout.indexOf('<TabLayoutRow') > 0 && layout.indexOf('<TabLayoutRow') < layout.indexOf('id="tab-size"') && layout.indexOf('id="tab-size"') < layout.indexOf('id="window-view"'), 'the Tabs card and Tab size, then Window view');
+  assert.ok(layout.indexOf('<TabLayoutRow') > 0 && layout.indexOf('<TabLayoutRow') < layout.indexOf('id="window-view"') && layout.indexOf('id="window-view"') < layout.indexOf('id="tab-size"'), 'as drawn: the Tabs card, Window view, then Tab size');
   assert.ok(layout.indexOf('id="window-view"') < layout.indexOf('id="hide-toolbar"') && layout.indexOf('id="hide-toolbar"') < layout.indexOf('id="seamless-edge-top"') && layout.indexOf('id="seamless-edge-top"') < layout.indexOf('<SeamlessSideRow'), 'Hide the toolbar and the Seamless rows directly under Window view');
   const appearance = source.slice(source.indexOf('{section === "Appearance" &&'), source.indexOf('{section === "Layout" &&'));
   assert.ok(!appearance.includes('<TabLayoutRow') && !appearance.includes('id="window-view"'), 'Appearance is how it looks');

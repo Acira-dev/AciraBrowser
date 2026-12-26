@@ -1,5 +1,5 @@
 'use strict';
-// Updates that always get through (beta.14, item 14). Whatever a person does and whatever fails, the next try
+// Updates that always get through (beta.14, item 14; the design notes). Whatever a person does and whatever fails, the next try
 // completes: a pause is not for good, a manual check breaks a stuck state, an Install now whose quit never came can be pressed again, a bad file is thrown
 // away and not fetched for ever, a full disk or a portal page fails early with plain words, repeated trouble offers the download page, and installs that did
 // not take change what is tried next. One test per row of the map; every feed is local (127.0.0.1) and every clock is the test's own.
@@ -292,7 +292,7 @@ test('main passes a person\'s check as a manual one, and the route\'s refusal ca
  assert.equal((route.match(/code:'ERR_UPDATE_ROUTE'/g)||[]).length,2);
 });
 
-// 13.5, update bugs.
+// 13.5, update bugs (review C, G and B).
 /** electron-updater's BaseUpdater (Windows, Linux): a quitAndInstall made while its own flag is set is ignored, and resets the flag ("install call ignored"). */
 function realLikeInstall(lite){
  lite.ignored=0;lite.quitAndInstallCalled=false;

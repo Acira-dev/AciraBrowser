@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* R101 UI-14 (founder, 22 Nov): the New Tab box in Ask Acira is a two-row composer. R101 W-GLIDE (founder W15): going into it and back out is ONE motion, the box's height; nothing fades.
+   The SAME box (.nt-search) grows to two rows inside its own border: the words on top (the lead glyph and the text stay exactly where the 48px box has them, so entering the mode moves no word
+   and the row of words is never squeezed: its height is --nt-row1, set by NewTabPage.tsx from the lines, a registered property that moves with the box's height), the controls row under them:
+   [+] [which AI] [how much to ask], and the send square at the right. The controls sit in a drawer under the words (.nt-cb-drawer): the box's own bottom edge reveals it as it drops and covers it as it
+   rises, like a curtain, and the send square rides that same edge. No opacity changes, no second animation. The rows' anatomy is the side panel's composer (agent-panel chat/composer.css): 28px controls,
+   radius 4, the quiet chip, 8px under the row. The border is the person's Active border (active-border.css), unchanged: this is still .nt-search. One text edge (the lead glyph's column above the +, the
+   words at x=47 as in Search) and one trailing edge (the send square). Search mode is untouched: every box rule below needs [data-composer]. BOX_MS (composerGeometry.ts) is the 180ms below. */
+@property --nt-row1 { syntax: '<length>'; inherits: true; initial-value: 50px; }
+/* The box's height and its row of words are CSS transitions in every phase (a one-line search box never changes either, so Search is as it was): the box grows into the composer and folds back out of it with the same motion. */
+.app.style-acira .nt-page .nt-search:where(.acira-box, .nt-glide) { transition: border-color 140ms var(--nt-ease), height calc(460ms * var(--motion-pace, 1)) cubic-bezier(.32, .72, 0, 1), --nt-row1 calc(460ms * var(--motion-pace, 1)) cubic-bezier(.32, .72, 0, 1), margin-bottom calc(460ms * var(--motion-pace, 1)) cubic-bezier(.32, .72, 0, 1); }
+.app.style-acira .nt-page .nt-search[data-composer] {
+  box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--nt-row1); align-content: start; align-items: stretch; column-gap: 0;
+  padding: 0 12px; z-index: 6;
+}
+.app.style-acira .nt-page .nt-search[data-composer] > .nt-box-lead { display: none; } /* the new design has no glyph before the words */
+.app.style-acira .nt-page .nt-search[data-composer] > .address-field { grid-area: 1 / 1; position: relative; display: block; min-width: 0; height: 100%; }
+.app.style-acira .nt-page .nt-search[data-composer] > .nt-box-word, .app.style-acira .nt-page .nt-search[data-composer] > .nt-hint { display: none; }
+/* the send square rides the box's bottom edge from the first frame to the last: where the 48px box has it (10px under the top) it is 9px up from the bottom, in the composer 8px; the fold ends on 9 */
+.app.style-acira .nt-page .nt-search[data-composer] > .nt-submit { position: absolute; z-index: 2; inset-inline-end: 12px; top: var(--nt-row1); }
+.app.style-acira .nt-page .nt-search[data-composer=folding] > .nt-submit { top: 4px; transition: top calc(460ms * var(--motion-pace, 1)) cubic-bezier(.32, .72, 0, 1); }
+/* the words: the textarea fills row one; the mirror (the same box, never seen) tells how many lines the words need */
+.nt-search .address-field .nt-cb-text, .nt-search .address-mirror { box-sizing: border-box; display: block; width: 100%; margin: 0; padding: 18px 0 8px; padding-inline: 12px 8px; border: 0; border-radius: 0; font-family: inherit; font-size: 17px; font-weight: 400; line-height: 24px; letter-spacing: inherit; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; }
+.app.style-acira .nt-page .nt-search .address-field .nt-cb-text { position: absolute; inset: 0; height: 100%; resize: none; overflow-y: auto; background: transparent; box-shadow: none; outline: none; color: var(--text-primary); scrollbar-width: none; text-align: start; }
+.app.style-acira .nt-page .nt-search .address-field .nt-cb-text::placeholder { color: var(--au-3, var(--text-placeholder)); opacity: 1; font-size: 17px; }
+.nt-search .address-mirror { position: absolute; inset-inline-start: 0; top: 0; visibility: hidden; pointer-events: none; padding-top: 0; padding-bottom: 0; }
+/* once the box is as tall as it may be the words scroll inside it, with the shared agent scroller's edge fade (agent-panel r101-edges.css) */
+.app.style-acira .nt-page .nt-search[data-scrolls] .address-field .nt-cb-text { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
+/* The controls row and, under it, the open menu: a drawer that fills the box and is cut by its edge, so what is past the box's moving bottom edge is not drawn. The row stands under the words' row and never moves for a menu; the box grows downwards
+   (NewTabPage.tsx: height and an equal negative margin, so nothing on the page under it moves). The host is an `.au-box` for the shared movement only (features/agent-ui/motion.ts measures it): the glass is the box itself, there is no second surface. */
+.nt-cb-drawer { position: absolute; z-index: 1; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.app.style-acira .nt-page .nt-cb-host.nt-cb-host { position: absolute; inset: 0 0 auto; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.app.style-acira .nt-page .nt-cb-host.nt-cb-host::after { content: none; }
+.nt-cb-in.nt-cb-in { padding: 0; }
+/* The keys are the chat box's own (parts.css .au-ib, .au-tb: 28 high, corner 8, 13px words; the AI shows its short name beside its logo, as the mode shows "Ask first"): nothing here resizes them, so the two boxes are
+   one thing and the hand-off lands on the same keys (24 Dec, the founder: "the chat looks way smoother"; they were 40 high, corner 14, 15px, and the send key 28 beside them). The + glyph starts on the words' edge. */
+.nt-cb-row { display: flex; align-items: flex-start; gap: 4px; box-sizing: border-box; height: 40px; margin-top: var(--nt-row1); padding: 0 56px 0 17px; }
+[dir='rtl'] .nt-cb-row { padding: 0 17px 0 56px; }
+.nt-cb-row > :is(.au-ib, .au-tb), .nt-cb-sheet { pointer-events: auto; }
+.nt-cb-row > .ap-aibtn > .ap-brand { width: 16px; height: 16px; }
+.nt-cb-row > .ap-aibtn > .au-tb__word { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-cb-sheet { box-sizing: border-box; max-height: var(--au-room, none); padding: 0 12px 12px; overflow-y: auto; scrollbar-width: none; }
+.nt-cb-none { margin: 0; padding: 4px 12px 14px; color: var(--au-2); }
+.nt-cb-sheet .ap-modes { display: grid; gap: 1px; }
+/* the AI picker keeps its drawn width in the wider box */
+.nt-cb-sheet[data-kind=model] > .au-ai { max-width: 480px; margin-inline: auto; }
+/* an AI without a logo of its own shows the browser's neutral glyph: at the ring's size too */
+.app.style-acira .nt-page .nt-cb-sheet .au-ring__mark.ed-editor-icon { width: 44px; height: 44px; margin: 6px; }
+
+/* the picture under the box: the stack keeps the width it had at rest (NewTabPage.tsx: --nt-frame-height stays the resting room), so the box and the tiles never narrow; only the picture takes the squeeze */
+.nt-page[data-composer][data-style=framed] .nt-frame-wrap { max-width: min(100%, 640px, max(96px, calc(var(--nt-pic-h, 999px) * 16 / 9))); }
+
+/* ---- R101 W-GLIDE: the hand-off from the box to the chat page (boxGlide.ts) ----
+   The twin is the box the person typed in, glided to where the chat page's composer is. It keeps its controls (the drawer and the send square ride its bottom edge: nothing fades out here and back in when
+   the agent view lands, its composer has the same row), and only the words and the lead glyph leave it. Nothing in the layer plays a keyframe animation of its own: the layer is moved by ONE set of animations,
+   started once (boxGlide.ts), and it is never moved in the document. */
+.app.style-acira .nt-page .nt-search.nt-glide[data-composer] > .nt-cb-drawer { top: auto; height: 40px; }
+.nt-glide .nt-cb-row { margin-top: 0; }
+.app.style-acira .nt-page .nt-search.nt-glide > .nt-submit { position: absolute; inset-inline-end: 12px; top: auto; bottom: 4px; margin: 0; }
+.app.style-acira .nt-page .nt-search.nt-glide[data-composer] > .nt-submit { bottom: 12px; }
+.nt-handoff .acira-button, .nt-handoff .nt-box-word, .nt-handoff .nt-box-word-text, .nt-handoff .nt-glow, .nt-handoff .nt-box-label, .nt-handoff .nt-box-lead-layer { animation: none; }
+/* The message and the live line are drawn in the chat's own type (no stylistic sets), so the words are the same width to the pixel as the agent view's: the page's own sets (cv11, ss03) are not inherited into them. */
+.app.style-acira .nt-page .nt-handoff-bubble, .app.style-acira .nt-page .nt-handoff-words, .app.style-acira .nt-page .nt-handoff-live, .app.style-acira .nt-page .nt-handoff-live-text { font-feature-settings: normal; }
+
+/* ---- The new design (founder, 21 Dec 2026; flat since the co-founder's notes, 22 Dec): the box is the agent's message box, only bigger: corner 24, the soft glass (--soft2 under one blur) with no gradient, no rim, no edge light and no drop. Glass only where the person's material is Glass
+   (NewTabPage: data-glass); Matte, Glossy and theme packs wear the same shape solid, mixed from the theme's own colour. Nothing animates at rest; the one live blur is this box's. ---- */
+.app.style-acira .nt-page .nt-search.au[data-composer] { border: 0; border-radius: 24px; background: var(--au-box); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--au-1); }
+.app.style-acira .nt-page .nt-search.au[data-composer][data-glass] { background: var(--au-glass); -webkit-backdrop-filter: var(--au-glass-filter); backdrop-filter: var(--au-glass-filter); box-shadow: var(--au-glass-rim); --au-2: rgb(var(--ink) / .88); --au-3: rgb(var(--ink) / .82); } /* the soft glass tokens of parts.css (light and dark set there): no slab, no rim, no drop; on glass the second and third inks are the chat box's firmer ones (.88, .82), as the colour behind comes through */
+/* light (the founder's team, 24 Dec: "a solid white slab, whiter than before, while the chat's box beside it lets the page through"): the panel's light glass lifts what is behind it by 1.32
+   (parts.css), which on the New Tab's own light ground ends in white. Here the box keeps the chat box's white veil over the page blurred and saturated, without the lift, so the page's colour runs
+   through it as it runs through the chat's box; words keep 4.5:1 and more (measured on the rig's light desktop). Over a picture the floor stays (agent-soft-look.css). */
+.app.style-acira[data-theme='light'] .nt-page .nt-search.au[data-composer][data-glass] { --au-glass: rgb(255 255 255 / .3); --au-glass-filter: blur(30px) saturate(1.6); }
+.app.style-acira.opaque-glass .nt-page .nt-search.au[data-composer][data-glass] { background: var(--au-box); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .app.style-acira .nt-page .nt-search.au[data-composer][data-glass] { background: var(--au-box); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+/* Send: the chat box's own send key (parts.css .au-send, .au-key[data-kind=main]): 28 x 28, corner 8, level with the keys of the row; the main key as soon as there are words (the one solid fill of the view), under the
+   pointer and pressed its fill a little stronger (flat, the co-founder's notes 22 Dec 2026: no pressed edge, nothing moves); while there are none the quiet key with the quiet ink, so an empty box does not look ready to send */
+.app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; background: var(--au-main); color: var(--au-on-main); box-shadow: none; scale: 1; opacity: 1; transition: background-color .12s, color .12s; }
+.app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit:hover:not(:disabled) { background: color-mix(in srgb, var(--au-main), rgb(var(--ink)) 8%); }
+.app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit:active:not(:disabled) { background: color-mix(in srgb, var(--au-main), rgb(var(--ink)) 14%); box-shadow: none; scale: 1; opacity: 1; }
+.app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit:disabled { background: var(--au-key); color: var(--au-3); box-shadow: none; opacity: 1; }
+/* a menu that reaches lower than what the page holds gives the page nothing to scroll: the title and the box stay where they are */
+html .nt-page[data-menu][data-ai][data-style=framed] .nt-scroll { overflow: clip; }
+/* an empty field (dir=auto) counts as left to right: its hint starts where the language starts */
+[dir='rtl'] .nt-page .nt-cb-text:placeholder-shown { direction: rtl; }
+@media (forced-colors: active) { .app.style-acira .nt-page .nt-search.au[data-composer] { border: 1px solid CanvasText; background: Canvas; box-shadow: none; } }

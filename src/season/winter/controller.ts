@@ -6,6 +6,8 @@
  *  - The SIDEBAR's snow canvas is the bottom-most thing in the sidebar; it exists only while something is in the air. The DRIFT along its foot is its own small picture, drawn when it changes.
  *  - ONE frame loop (30 fps, 24 on a low battery) runs only while something moves: it starts on an input, a shake, a tab drag or a glide, and stops the frame nothing moves.
  *    It rests 10 s after the last input (`data-input-idle`, desktop/input-rest.cjs), and pauses for the length of any sidebar or layout motion (edgeBreath.ts MOTION_FLAGS).
+ *    It also holds where it is while the window is not on screen (`data-window-shown`, desktop/composition.cjs: minimised, hidden, or covered on a Mac): a page is not always told
+ *    that it is hidden when its window is, and with Keep snowing on the snow went on falling for nobody (about 18 ms of graphics time a second, 14 Dec).
  */
 import { MOTION_FLAGS, batterySaverOn } from '../../ui/edgeBreath';
 import { shakeGlobe as globeShake, CLASSES, CUSHION_LOW, CUSHION_PAD, DRIFT_PICTURE, INSIDE_NTP, INSIDE_Y, STICK, brushAt, createLedge, createWorld, deposit, disturb, dragDrop, dragLift, dragMove, dropAll, fastForward, meanOf, platePush, resizeLedge, seedField, settleBack, settleLedges, startFlurry, step, sweepAlong, type Ledge, type LedgeId, type Placed, type World } from './engine';
@@ -16,7 +18,7 @@ import type { NoelSnow } from '../noelSettings';
 export interface NoelConfig { on: boolean; snow: NoelSnow; dark: boolean; reduced: boolean; keep?: boolean }
 /** A cap's picture and where its snow lies on its own plate (`geo`): one ledge of snow can have several pictures at once (the selected row and the strip's pill while a
  *  layout switch shows both, the row and its gliding card), and each is drawn with its own plate's line, ends and corner, never with another's (D165). */
-interface Geo { y: number; rad: number; x0: number; x1: number }
+interface Geo { y: number; rad: number; x0: number; x1: number; inside: boolean }
 interface Target { canvas: HTMLCanvasElement; host: HTMLElement; kind: 'row' | 'card'; geo?: Geo }
 interface Slot { ledge: Ledge | null; targets: Set<Target> }
 const IDS: LedgeId[] = ['sel', 'addr', 'ntp'];
@@ -29,7 +31,7 @@ const S = {
   slots: { sel: { ledge: null, targets: new Set() }, addr: { ledge: null, targets: new Set() }, ntp: { ledge: null, targets: new Set() } } as Record<LedgeId, Slot>,
   sidebar: null as null | { aside: HTMLElement; snow: HTMLCanvasElement; drift: HTMLCanvasElement },
   sprites: null as null | { dark: boolean; set: SpriteSet },
-  loop: 0, lastDraw: 0, battery: false, idle: false, moving: false, away: false,
+  loop: 0, lastDraw: 0, battery: false, idle: false, moving: false, away: false, unseen: false,
   /** Elements whose own motion drives the selected cushion's weight (a gliding card, a dragged row): read each frame. */
   follow: new Map<HTMLElement, (() => void) | undefined>(),
   sweep: null as null | { id: LedgeId; t0: number; dur: number },
@@ -71,7 +73,7 @@ function teardown(): void {
   if (S.sidebar) { freeSnowCanvas(); clearCanvas(S.sidebar.drift); }
   S.follow.clear(); S.sweep = null; S.settling = false; S.driftLit = false;
 }
-/** D176 (reported 24 Nov; the team's pick between the team's two outcomes, a nice pile or no precipitation): nothing settles at the sidebar's foot. The drift that stood there read as a flat white line along the window's
+/** D176 (founder 24 Nov; the team's pick between the founder's two outcomes, a nice pile or no precipitation): nothing settles at the sidebar's foot. The drift that stood there read as a flat white line along the window's
  *  bottom edge; it is no longer built, and a flake melts away over the last FOOT_MELT px instead (engine.ts footMelt). Kept as a function so its callers stay as they were. */
 function ensureDrift(): void { if (S.w.drift) { S.w.drift = null; drawDriftPicture(); } }
 
@@ -92,7 +94,7 @@ function ensureLedge(id: LedgeId, t: Target): Ledge | null {
   // an inside cap's line runs the plate's outline inset by `y` (its ends start `y` in from the sides, its corners curve with the plate's radius less `y`): concentric with the rim
   const inside = isInside(id, t), R = plateRadius(t), y = inside ? (id === 'ntp' ? INSIDE_NTP : INSIDE_Y) : CUSHION_PAD, rad = inside ? Math.max(0, R - y) : R, e = slot.ledge;
   const x0 = inside ? y : .5, x1 = width - x0, g = t.geo;
-  if (!g || g.y !== y || g.rad !== rad || g.x0 !== x0 || g.x1 !== x1) { t.geo = { y, rad, x0, x1 }; e.dirty = true; }
+  if (!g || g.y !== y || g.rad !== rad || g.x0 !== x0 || g.x1 !== x1 || g.inside !== inside) { t.geo = { y, rad, x0, x1, inside }; e.dirty = true; }
   // the ledge's own geometry (what the engine's deposits and brush read) is its one picture's, or stays as it was while there are several
   if (connectedTargets(id) <= 1 && (e.y !== y || e.rad !== rad || e.x0 !== x0 || e.x1 !== x1)) { e.y = y; e.rad = rad; e.x0 = x0; e.x1 = x1; e.dirty = true; }
   return e;
@@ -115,10 +117,12 @@ const plateOf = (t: Target): HTMLElement | null => t.host.parentElement;
 function plateRadius(t: Target): number { const p = plateOf(t); return p ? parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0 : 0; }
 function ringInset(t: Target): number { const p = plateOf(t); if (!p) return 0; const v = parseFloat(getComputedStyle(p).getPropertyValue('--ab-inset')); return Math.max(0, (Number.isFinite(v) ? v : 0) + 1); }
 function sizeCushionCanvas(c: HTMLCanvasElement, width: number, e: Ledge, t: Target, id: LedgeId): void {   // `e`: the picture's view (viewOf)
-  const k = dpr(), h = e.y + CUSHION_LOW, W = Math.round(width * k), H = Math.round(h * k);
+  // an inside cap's picture starts at the plate's top edge (its snow lies below it) and is clipped to the plate's outline (noel.css: --noel-r, and --noel-ring while it has focus).
+  // CORNERS: it is at least as tall as the plate's corner, so the clip can carry that corner whole (a shorter picture made CSS shrink a 24 px corner to about 5 px)
+  const inside = isInside(id, t);
+  const k = dpr(), h = inside ? Math.max(e.y + CUSHION_LOW, plateRadius(t) + 1) : e.y + CUSHION_LOW, W = Math.round(width * k), H = Math.round(h * k);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  // an inside cap's picture starts at the plate's top edge (its snow lies below it) and is clipped to the plate's outline (noel.css: --noel-r, and --noel-ring while it has focus)
-  const inside = isInside(id, t), top = inside ? '0px' : `${-e.y}px`, ht = `${h}px`; if (c.style.top !== top || c.style.height !== ht) { c.style.top = top; c.style.height = ht; }
+  const top = inside ? '0px' : `${-e.y}px`, ht = `${h}px`; if (c.style.top !== top || c.style.height !== ht) { c.style.top = top; c.style.height = ht; }
   if (inside) { const r = `${plateRadius(t)}px`, ring = `${ringInset(t)}px`; if (c.style.getPropertyValue('--noel-r') !== r) c.style.setProperty('--noel-r', r); if (c.style.getPropertyValue('--noel-ring-w') !== ring) c.style.setProperty('--noel-ring-w', ring); if (!c.hasAttribute('data-clip')) c.setAttribute('data-clip', ''); }
   else if (c.hasAttribute('data-clip')) { c.removeAttribute('data-clip'); c.style.removeProperty('--noel-r'); c.style.removeProperty('--noel-ring-w'); }
 }
@@ -194,11 +198,11 @@ function snowGraphics(): { g: CanvasRenderingContext2D; sp: SpriteSet } | null {
 
 /* ---------- the loop ---------- */
 function cancelLoop(): void { if (S.loop) { cancelAnimationFrame(S.loop); S.loop = 0; } S.lastDraw = 0; }
-export function kick(): void { if (S.loop || !S.cfg.on || S.moving) return; S.loop = requestAnimationFrame(frame); }
+export function kick(): void { if (S.loop || !S.cfg.on || S.moving || S.unseen) return; S.loop = requestAnimationFrame(frame); }
 const busy = (): boolean => { const w = S.w; return w.flakes.length > 0 || w.clumps.length > 0 || w.puffs.length > 0 || w.weightActive || S.follow.size > 0 || S.settling || !!S.sweep || S.dragging || w.flurry > 0 || (eligible() && !resting() && S.cfg.snow !== 'off' && !!S.sidebar); };
 function frame(ts: number): void {
   S.loop = 0; if (!S.cfg.on) return;
-  if (S.moving) { S.lastDraw = 0; return; }                  // a sidebar or layout motion runs: the snow holds where it is and goes on after it
+  if (S.moving || S.unseen) { S.lastDraw = 0; return; }      // a sidebar or layout motion runs, or nobody can see the window: the snow holds where it is and goes on after it
   // the snowfall draws at 30 fps (24 on a low battery): its flakes move little per frame. A plate that is on the move (a glide, a drag) and the snow's weight on it follow every frame of the display.
   const fast = S.follow.size > 0 || !!S.sweep || S.dragging || S.w.weightActive || S.w.globe > 0, gap = fast ? 0 : S.battery ? FRAME_MS_BATTERY : FRAME_MS;
   if (gap && S.lastDraw && ts - S.lastDraw < gap - 3) { S.loop = requestAnimationFrame(frame); return; }
@@ -244,12 +248,12 @@ function onRoot(): void {
   const root = document.documentElement;
   const idle = root.hasAttribute('data-input-idle'), away = root.getAttribute('data-window-active') === 'false';
   const moving = MOTION_FLAGS.some(n => root.hasAttribute(n) && !(n === 'data-mode-switch' && root.getAttribute(n) === 'appearance'));
-  const woke = S.idle && !idle, wasMoving = S.moving;
-  S.idle = idle; S.away = away; S.moving = moving; syncWorld();
+  const woke = S.idle && !idle, wasMoving = S.moving, unseen = root.getAttribute('data-window-shown') === 'false', back = S.unseen && !unseen;
+  S.idle = idle; S.away = away; S.moving = moving; S.unseen = unseen; syncWorld();
   if (woke && eligible()) { S.w.rampT0 = performance.now(); }
   if (idle || away) S.w.flurry = idle ? S.w.flurry : 0;
   if (wasMoving && !moving) releaseHeld();
-  if ((woke || (wasMoving && !moving) || !away) && S.cfg.on) kick();
+  if ((woke || back || (wasMoving && !moving) || !away) && S.cfg.on) kick();
 }
 /** D168: the move ended: what changed size while it ran is measured and drawn once. */
 function releaseHeld(): void {
@@ -262,10 +266,10 @@ function releaseHeld(): void {
 function start(): void {
   if (S.started || !S.cfg.on || typeof document === 'undefined') return; S.started = true;
   const root = document.documentElement;
-  S.mo = new MutationObserver(onRoot); S.mo.observe(root, { attributes: true, attributeFilter: ['data-input-idle', 'data-window-active', ...MOTION_FLAGS] });
+  S.mo = new MutationObserver(onRoot); S.mo.observe(root, { attributes: true, attributeFilter: ['data-input-idle', 'data-window-active', 'data-window-shown', ...MOTION_FLAGS] });
   S.ro = new ResizeObserver(entries => {
     let sidebar = false; const hosts = new Set<Element>(entries.map(e => e.target));
-    // D168 (reported 24 Nov: the Sidebar <-> Mini move "is now glitchy when it's snowy"): while a move runs, a cap's plate changes size every frame; measuring and
+    // D168 (founder 24 Nov: the Sidebar <-> Mini move "is now glitchy when it's snowy"): while a move runs, a cap's plate changes size every frame; measuring and
     // redrawing the cap each frame cost the move ~30 ms of script and ~30 ms of style over 600 ms. It is held instead: its picture rides the plate as it is, and it is
     // measured and drawn once when the move ends (releaseHeld). The sidebar's own first measure is never held.
     // Only the sidebar's own cap (the open tab's) is held: the address field's and New Tab's search box sit outside the moving sidebar and change size at most once in a

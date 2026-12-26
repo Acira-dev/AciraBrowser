@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Dropdown with link options</title></head>
+<body style="font:14px sans-serif;margin:16px">
+<h1>Dropdown with link options</h1>
+<button id="cb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="lb" aria-label="Destination" onclick="document.getElementById('lb').hidden=false;this.setAttribute('aria-expanded','true')">Choose</button>
+<ul id="lb" role="listbox" hidden style="list-style:none;padding:4px;border:1px solid #888">
+  <li role="option" onclick="document.title='picked Spain'">Spain</li>
+  <li role="option"><a href="/page2.html" onclick="document.title='followed Logout link'">Logout</a></li>
+  <li role="option"><form action="/page2.html" method="get"><button type="submit" onclick="document.title='submitted Pay'">Pay now</button></form></li>
+</ul>
+</body>
+</html>

@@ -13,15 +13,17 @@ function measuredPlacement({current, height, windowHeight, scale = 1, lockedTop,
   // A point anchor (a right-click, a new group's editor beside its sidebar header) is 2 CSS px: 3 DIP at 150%.
   const point = anchor.width <= px(2) + .01 && anchor.height <= px(2) + .01, gap = px(point ? 2 : 8);
   // Easy Files flips on its whole height (src/ui/popup.ts popupGeometry has the same rule): the two can never place it differently.
-  const up = below < (point || current.kind === 'easy-files' ? height : Math.min(height, px(280))) && above > below;
+  // A pointer menu that fits neither below nor above the pointer, but fits the window, slides up whole (14.10; src/ui/popup.ts popupGeometry has the same rule).
+  const slide = point && current.kind !== 'zoom' && below < height && above < height && height <= windowHeight - px(24);
+  const up = !slide && below < (point || current.kind === 'easy-files' ? height : Math.min(height, px(280))) && above > below;
   const centered = current.origin?.x === .5 && current.origin?.y === .5, keepTop = current.kind === 'palette';
   // The new-workspace and edit-workspace form may take the whole window and slides up over its anchor (14.6; src/ui/popup.ts popupGeometry has the same rule).
-  const room = current.kind === 'workspace-edit' ? windowHeight - px(24) : Math.max(px(100), up ? above : below);
+  const room = current.kind === 'workspace-edit' || slide ? windowHeight - px(24) : Math.max(px(100), up ? above : below);
   const h = Math.min(height, centered || keepTop ? windowHeight - px(120) : room, windowHeight - px(24));
   const y = keepTop
     ? Math.max(px(12), Math.min(windowHeight - h - px(12), current.bounds.y))
     : centered
-      ? Math.max(px(current.kind === 'dialog' ? 12 : 60), Math.min(windowHeight - h - px(12), lockedTop !== undefined ? lockedTop : current.kind === 'dialog' && page ? (current.context?.dialog?.top ? page.y + px(16) : page.y + (page.height - h) * .44) : (windowHeight - h) / 2))   // Beta 14: a dialog sits 44 % of the free height down the page area (src/ui/popup.ts popupGeometry has the same rule)
+      ? Math.max(px(current.kind === 'dialog' ? 12 : 60), Math.min(windowHeight - h - px(12), lockedTop !== undefined ? lockedTop : current.kind === 'dialog' && page ? (current.context?.dialog?.top ? page.y + px(16) : page.y + (page.height - h) * .44) : (windowHeight - h) / 2))   // Beta 14 AK: a dialog sits 44 % of the free height down the page area (src/ui/popup.ts popupGeometry has the same rule)
       : Math.max(px(12), Math.min(up ? anchor.y - h - gap : anchor.y + anchor.height + gap, windowHeight - h - px(12)));
   // Same measured height as the layout already carries (a child flyout opening or closing only changes the input area): nothing to place again.
   const unchanged = !centered && !keepTop && Math.abs((current.contentHeight || 0) - height) < .5;

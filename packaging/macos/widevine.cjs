@@ -22,7 +22,7 @@ async function signingTargets(application){
 }
 async function sealAsar(application){
  const resources=path.join(application,'Contents/Resources'),source=path.join(resources,'app'),archive=path.join(resources,'app.asar');
- await asar.createPackageWithOptions(source,archive,{unpack:'**/*.node'});
+ await require('../asar-whole.cjs').packWholeAsar(source,archive,{unpack:'**/*.node'},{asar}); // the pack, and the archive whole on disk before its header is hashed and the bundle is signed (asar-whole.cjs)
  const header=asar.getRawHeader(archive).headerString;
  const integrity={'Resources/app.asar':{algorithm:'SHA256',hash:createHash('sha256').update(header).digest('hex')}};
  const file=path.join(application,'Contents/Info.plist'),info=plist.parse(await fs.readFile(file,'utf8'));

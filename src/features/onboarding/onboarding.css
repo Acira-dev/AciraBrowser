@@ -18,7 +18,7 @@
   --fr-glass: 17 14 16;
   --fr-text: #ededef;
   --fr-text-2: rgb(237 237 239 / 0.84);
-  --fr-text-3: rgb(237 237 239 / 0.66);
+  --fr-text-3: rgb(237 237 239 / 0.7);
   --fr-text-4: rgb(237 237 239 / 0.32);
   --fr-line: rgb(255 255 255 / 0.08);
   --fr-line-2: rgb(255 255 255 / 0.14);
@@ -50,7 +50,7 @@
   --fr-glass: 20 20 23;
   --fr-text: #ededef;
   --fr-text-2: rgb(237 237 239 / 0.84);
-  --fr-text-3: rgb(237 237 239 / 0.66);
+  --fr-text-3: rgb(237 237 239 / 0.7);
   --fr-text-4: rgb(237 237 239 / 0.32);
   --fr-line: rgb(255 255 255 / 0.08);
   --fr-line-2: rgb(255 255 255 / 0.14);
@@ -602,20 +602,7 @@
 
 /* ── Reduced motion, small windows, forced colors ───────────────────── */
 
-.fr-stage[data-reduced-motion] .fr-stage-light,
-/* Skip setup sits near the dark scene's light source, where a beam can pass right behind it (longer in German and
-   French): a soft dark halo keeps it legible there and is invisible over the dark. */
-.fr-stage[data-tone="dark"] .fr-skip,
-.fr-stage[data-tone="dark"] .fr-w-lang-button {
-  text-shadow:
-    0 0 1px rgb(0 0 0 / 0.5),
-    0 0 12px rgb(0 0 0 / 0.6);
-}
-/* Keep the existing local halo opaque enough where the upper source crosses Skip setup. */
-.fr-stage[data-tone="dark"] .fr-skip,
-.fr-stage[data-tone="dark"] .fr-w-beta {
-  text-shadow: 0 0 2px var(--fr-bg), 0 0 6px var(--fr-bg), 0 0 12px var(--fr-bg);
-}
+/* Skip setup, the Beta and the language stand on the light itself: the scene holds its brightness down there (data-prism-quiet, prismQuiet.ts), so they need no halo. */
 .fr-stage[data-reduced-motion] .fr-skip {
   animation: none;
 }
@@ -947,9 +934,9 @@
 .fr-row.fr-noicon {
   grid-template-columns: minmax(0, 1fr) auto;
 }
-/* Read-only facts are a little tighter (36px) so Privacy's five fit the fixed card with air above the footer. */
+/* Read-only facts are a little tighter (36px) so Privacy's five fit the fixed card with air above the footer, and the last screen's seven (the agent's row joined the list) with its note above the rule. */
 .fr-row.fr-fact {
-  min-height: 40px;
+  min-height: 36px;
 }
 /* One rule for every list card, on every step: between rows, a hairline across the card's full width from its left
    edge, fading in and out at both ends (the panels.css separator: in to 16%, out from 84%). Hover and the chosen row are
@@ -2113,6 +2100,8 @@
   font: 500 12px/16px var(--font-ui, Inter, sans-serif);
 }
 .fr-yours-panel {
+  /* review N10: the Done key is one flat fill like every other main key */
+  --btn-primary-sheen: none; --btn-primary-shadow: none; --btn-primary-shadow-hover: none;
   position: absolute;
   left: calc(50% - 280px);
   bottom: 32px;
@@ -2376,3 +2365,20 @@
   width: fit-content;
   margin: 6px auto 0;
 }
+
+/* build 36 (the founder: the welcome still had the old shiny buttons): the welcome in the look the rest has. Look only: every step, word, choice and order stay.
+   Keys: one flat fill, no sheen, no drop, 600 words; hover and press change the fill only, nothing moves. Cards and panels: the glass from what lies behind
+   stays (its blur), with no rim, no top highlight and no drop. Lines between rows become space. Forced colours keep their outlines (rules above). */
+:root:root:root :is(.fr-stage, .fr-yours) {
+  --btn-primary-sheen: none; --btn-primary-shadow: none; --btn-primary-shadow-hover: none; --btn-glass-shadow: none;
+  --fr-sep-line: transparent; --fr-sep: none; --fr-rule: none; --fr-rule-v: none;
+}
+:root:root:root :is(.fr-stage, .fr-yours) :is(.fr-btn, .fr-primary, .fr-secondary, .acira-button) { font-weight: 600; box-shadow: none; translate: none; scale: none; }
+:root:root:root :is(.fr-stage, .fr-yours) :is(.fr-btn, .fr-primary, .fr-secondary, .acira-button):is(:hover, :active) { translate: none; scale: none; }
+:root:root:root :is(.fr-stage, .fr-yours) :is(.fr-btn, .fr-primary, .fr-secondary, .acira-button):active:not(:disabled) { filter: brightness(.94); }
+.fr-stage .fr-card, .fr-stage[data-tone="light"] .fr-card, .fr-yours .fr-yours-panel, .fr-yours[data-tone="light"] .fr-yours-panel, .fr-stage[data-tone="light"] .fr-group { box-shadow: none; }
+.fr-stage .fr-cp-chrome { border-bottom-color: transparent; }
+.fr-stage .fr-foot::before { background: none; }   /* the line above the footer: space only */
+@media (forced-colors: active) { .fr-stage .fr-card, .fr-yours .fr-yours-panel { box-shadow: inset 0 0 0 1px CanvasText; } }
+/* light: a secondary key ("Use defaults") had only its edge for a shape; now the house's soft plate, white .86 with the dark words (far above 4.5:1 on the bright backdrop) */
+:root:root:root :is(.fr-stage, .fr-yours)[data-tone='light'] { --btn-glass-fill: rgb(255 255 255 / .86); --btn-glass-fill-hover: rgb(255 255 255 / .96); --btn-glass-ink: #16181c; }

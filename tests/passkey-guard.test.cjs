@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Passkey guard (R3-37, P0 28 Oct; off by default): with "Passkeys and security keys" off no passkey request reaches Windows at all; with it on,
 // Windows' passkey dialog only opens after a fresh press on the page that asks for it, and background and conditional (autofill) requests are
 // answered quietly the way Chrome answers them with no passkey to offer. Passwords are untouched. The switch is read at every call (live).
@@ -22,7 +23,15 @@ var navigator = { userActivation: { isActive: false }, credentials: new Credenti
 var location = { href: HREF };
 function addEventListener(type, listener) { (listeners[type] = listeners[type] || []).push(listener); }
 function dispatch(type, isTrusted) { for (const listener of listeners[type] || []) listener({ type, isTrusted }); }
-function press() { dispatch('pointerdown', true); dispatch('click', true); navigator.userActivation.isActive = true; }
+// The page's document: a press focuses it (Beta 15: a press only counts while the page has the focus and is on screen).
+var screen = { focused: true, visible: 'visible' };
+function Document() {}
+Document.prototype.hasFocus = function hasFocus() { return screen.focused; };
+Object.defineProperty(Document.prototype, 'visibilityState', { get() { return screen.visible; }, configurable: true, enumerable: true });
+var document = new Document();
+function press() { dispatch('pointerdown', true); dispatch('click', true); navigator.userActivation.isActive = true; screen.focused = true; }
+function blur() { screen.focused = false; }
+function hide() { screen.visible = 'hidden'; screen.focused = false; }
 function lapse() { navigator.userActivation.isActive = false; }
 var window = globalThis, top = globalThis;
 function HTMLIFrameElement(child) { this.child = child; }
@@ -223,10 +232,48 @@ test('macOS: the actual preload asks main from the top frame only, again until m
  assert.deepEqual(key.notices,[]);
 });
 
-test('Windows: the refusal keeps its words and never asks for the Mac notice',async()=>{
- const p=preloadedPage('win32');
- assert.equal(await outcome(p.run('navigator.credentials.get({publicKey:{challenge:new Uint8Array(1)}})')),'NotAllowedError: The operation either timed out or was not allowed.');
- await tick();assert.deepEqual(p.notices,[]);assert.deepEqual(p.asked,['acira:passkeys-allowed']);
+test('Windows, passkeys turned off (Beta 15): the refusal keeps its words and asks main for the notice from the top frame, once shown never again in that page load',async()=>{
+ const get='navigator.credentials.get({publicKey:{challenge:new Uint8Array(1)}})',create='navigator.credentials.create({publicKey:{challenge:new Uint8Array(1)}})';
+ const p=preloadedPage('win32','https://accounts.example/',false,{answers:[false,true]});
+ assert.equal(await outcome(p.run(get)),ENGINE_REFUSAL);
+ await tick();assert.deepEqual(p.notices,['acira:passkey-refused']);assert.deepEqual(p.asked,['acira:passkeys-allowed']);
+ await outcome(p.run(create));await tick();
+ assert.equal(p.notices.length,2,'not shown the first time (the page was not on screen): the next refusal asks again');
+ await outcome(p.run(get));await outcome(p.run(create));await tick();
+ assert.equal(p.notices.length,2,'shown: this page load never asks again');
+ // Autofill (conditional), a quiet immediate sign-in and a child frame never ask.
+ const quiet=preloadedPage('win32','https://accounts.example/',false,{answers:[true]});
+ const waiting=new (quiet.run('AbortController'))();
+ void outcome(quiet.run('navigator.credentials').get({mediation:'conditional',publicKey:{challenge:new Uint8Array(1)},signal:waiting.signal}));
+ await outcome(quiet.run('navigator.credentials.get({mediation:"immediate",publicKey:{challenge:new Uint8Array(1)}})'));
+ await outcome(quiet.run('navigator.credentials.create({mediation:"conditional",publicKey:{challenge:new Uint8Array(1)}})'));
+ await tick();waiting.abort();
+ assert.deepEqual(quiet.notices,[],'only a request the page itself made asks');
+ const child=preloadedPage('win32','https://accounts.example/frame',false,{child:true,answers:[true]});
+ await outcome(child.run(get));await tick();
+ assert.deepEqual(child.notices,[]);
+ // Passkeys on: a request without a press is refused in its own words and never asks for the notice (the site shows its button).
+ const on=preloadedPage('win32','https://accounts.example/',true,{answers:[true]});
+ assert.equal(await outcome(on.run(get)),ENGINE_REFUSAL,'a request nobody pressed for gets the engine\'s own refusal (Beta 15)');
+ await tick();assert.deepEqual(on.notices,[]);
+});
+
+test('Windows notice (main): the toast says passkeys are off in Acira and its action lands on the switch in Settings',()=>{
+ const {createPasskeyNotice,NOTICE_OFF}=require('../desktop/browser-services/passkey-notice.cjs');
+ const shown=[],wc={isDestroyed:()=>false},c={state:{activeBrowserProfileId:'p'},pages:new Map([['t',{view:{webContents:wc,getVisible:()=>true},tabProfileId:'p'}]]),toast:(text,options)=>shown.push({text,options})};
+ const notice=createPasskeyNotice({controllers:new Set([c]),tm:id=>'['+id+']',platform:'win32'});
+ assert.equal(NOTICE_OFF,'main.passkeysOffWindows');
+ assert.equal(notice({sender:wc,senderFrame:{parent:null,url:'https://accounts.example/'}}),true);
+ assert.deepEqual(shown,[{text:'[main.passkeysOffWindows]',options:{i18n:{id:'main.passkeysOffWindows'},tone:'info',action:{labelId:'browsermenu.settings',command:{type:'tab.new',url:'acira://settings'},settings:'passkeys',label:'[browsermenu.settings]'}}}]);
+ assert.equal(notice({sender:wc,senderFrame:{parent:{},url:'https://ads.example/'}}),false,'never for an iframe');
+ const {validateAction}=require('../desktop/validation.cjs');
+ assert.doesNotThrow(()=>validateAction({type:'toast',text:shown[0].text,...shown[0].options},{tabs:[],tabGroups:[],workspaces:[]}),'main takes the toast as it is');
+ const main=fs.readFileSync(path.join(__dirname,'..','desktop','main.cjs'),'utf8');
+ assert.match(main,/else if\(process\.platform==='win32'\)ipcMain\.handle\('acira:passkey-refused',require\('\.\/browser-services\/passkey-notice\.cjs'\)\.createPasskeyNotice\(\{controllers,tm\}\)\);/);
+ for(const file of fs.readdirSync(path.join(__dirname,'..','src','i18n')).filter(name=>/^[a-zA-Z-]+\.json$/.test(name)&&name!=='converted.json')){
+  const words=JSON.parse(fs.readFileSync(path.join(__dirname,'..','src','i18n',file),'utf8'))['main.passkeysOffWindows'];
+  assert.ok(typeof words==='string'&&words.trim(),file+' has the notice');
+ }
 });
 
 test('macOS notice (main): a toast for the top frame of a website tab on screen, in its own space; nothing for iframes, other pages, background tabs, other spaces or closing windows',()=>{
@@ -252,10 +299,10 @@ test('macOS notice (main): a toast for the top frame of a website tab on screen,
  assert.deepEqual(shown,[],'no toast in any of those');
 });
 
-test('macOS notice: main answers the guard on a Mac only, and every catalog has the words',()=>{
+test('macOS notice: main answers the guard on a Mac (and, Beta 15, on Windows with its own words), and every catalog has the words',()=>{
  const main=fs.readFileSync(path.join(__dirname,'..','desktop','main.cjs'),'utf8');
  assert.match(main,/if\(process\.platform==='darwin'\)\{macPasskeys=[^\n]*ipcMain\.handle\('acira:passkey-refused',require\('\.\/browser-services\/passkey-notice\.cjs'\)\.createPasskeyNotice\(\{controllers,tm\}\)\);\}/);
- assert.equal((main.match(/acira:passkey-refused/g)||[]).length,1);
+ assert.equal((main.match(/acira:passkey-refused/g)||[]).length,2,'the Mac and Windows; Linux keeps its own WebAuthn answers');
  const {NOTICE}=require('../desktop/browser-services/passkey-notice.cjs'),dir=path.join(__dirname,'..','src','i18n');
  const english=JSON.parse(fs.readFileSync(path.join(dir,'en.json'),'utf8'));
  assert.equal(english[NOTICE],'Acira can’t use passkeys on this Mac yet. Choose another way to sign in, like your password.');
@@ -303,9 +350,9 @@ test('a conditional (autofill) sign-in never reaches Windows: it waits until the
 
 test('a passkey sign-in or creation with no fresh press is refused like a cancelled dialog',async()=>{
  const p=page();
- assert.match(await outcome(p.get({publicKey})),/^NotAllowedError: Signing in with a passkey needs a click or tap/);
+ assert.equal(await outcome(p.get({publicKey})),ENGINE_REFUSAL);
  assert.match(await outcome(p.get({mediation:'optional',publicKey})),/^NotAllowedError/);
- assert.match(await outcome(p.create({publicKey})),/^NotAllowedError: Creating a passkey needs a click or tap/);
+ assert.equal(await outcome(p.create({publicKey})),ENGINE_REFUSAL);
  p.run('dispatch("click", false); dispatch("keydown", false)');
  assert.match(await outcome(p.get({publicKey})),/^NotAllowedError/,'events the page makes itself are not presses');
  assert.deepEqual(p.calls(),[]);
@@ -444,7 +491,7 @@ test('the Windows guard covers every website frame, never needs another file (sa
  assert.doesNotMatch(source,/process\.isMainFrame/,'iframes are guarded too (Google sign-in widgets live in iframes)');
  assert.match(source,/about:srcdoc/);
  assert.doesNotMatch(GUARD,/`|\$\{|require\(|ipcRenderer/,'the serialised function has no closure over the preload: only the bridged answer');
- assert.match(source,/executeInMainWorld\(\{func:guard,args:\[allowed\]\}\)/);assert.match(source,/sendSync\('acira:passkeys-allowed'\)===true/,'a failed or missing answer reads as off');
+ assert.match(source,/executeInMainWorld\(\{func:guard,args:\[allowed,false,refused\]\}\)/);assert.match(source,/sendSync\('acira:passkeys-allowed'\)===true/,'a failed or missing answer reads as off');
  const blocking=fs.readFileSync(path.join(__dirname,'..','desktop','content-blocking.cjs'),'utf8');
  // 14.6 (RAM): the guard is a script of the ONE frame-start preload (browser-services/frame-start-preload-entry.cjs), registered by attach() on every session.
  assert.match(blocking,/for\(const filePath of frameStartPreloads\(\)\)session\.registerPreloadScript\(\{type:'frame',filePath\}\)/);
@@ -508,13 +555,21 @@ test('Chromium: without a press, autofill is unavailable, conditional sign-in wa
  assert.equal(without.conditionalAvailable,false);
  assert.equal(without.conditionalGet,'AbortError');
  assert.match(without.conditionalCreate,/^NotAllowedError/);
- assert.match(without.publicKey,/^NotAllowedError: Signing in with a passkey needs a click or tap/);
+ assert.equal(without.publicKey,ENGINE_REFUSAL);
  assert.equal(without.password,'CREATED');assert.equal(without.noOptions,'CREATED');assert.equal(without.passwordGet,'GOT');
  assert.deepEqual(without.calls,['create','create','get'],'only the password and empty calls reached the browser');
  assert.equal(without.name,'get');assert.equal(without.createName,'create');assert.match(without.text,/\[native code\]/);
 });
+test('Chromium (Beta 15): a press in a page that does not have the focus (a background tab, the other half of a split, after a tab switch) never reaches the browser',{skip},()=>{
+ const {unfocused}=result;
+ assert.equal(unfocused.activeAtStart,true,'the press is there');
+ assert.equal(unfocused.screen.focused,false,'but the page is not the one in front');
+ assert.equal(unfocused.publicKey,ENGINE_REFUSAL);
+ assert.deepEqual(unfocused.calls,['create','create','get'],'only the password and empty calls reached the browser, as without a press');
+});
 test('Chromium: with a press the passkey sign-in reaches the browser; conditional requests still never do',{skip},()=>{
  const {withGesture}=result;
+ assert.equal(withGesture.screen.focused,true,'the page in front (focus emulation)');
  assert.equal(withGesture.activeAtStart,true);
  assert.equal(withGesture.publicKey,'GOT');
  assert.equal(withGesture.conditionalGet,'AbortError');assert.match(withGesture.conditionalCreate,/^NotAllowedError/);
@@ -535,4 +590,62 @@ test('Chromium: switched off while the page is open, even a click gets NotAllowe
  assert.equal(off.password,'CREATED');assert.equal(off.passwordGet,'GOT');
  assert.deepEqual(off.calls,['create','create','get'],'only the password and empty calls reached the browser');
  assert.equal(withGesture.publicKey,'GOT','the same page, switched on, still reaches the browser with a click');
+});
+
+// Beta 15: passkeys are on for Windows unless the person turned them off, so the reason they were off (28 Oct: Windows' dialog opened on load, on
+// focus and whenever Google's sign-in re-armed its request) must stay solved. Google's sign-in page is the model, as a local stand-in run through
+// the real preload on Windows with passkeys on: it asks for autofill on load, probes the capabilities, asks again on focus and from a frame, and a
+// press on "Use your passkey" asks for real. Only that press, on the page in front of the person, may reach Windows; everything else gets the
+// engine's own refusal (or waits, for autofill) and never a notice: nobody asked.
+const GOOGLE='https://accounts.google.com/v3/signin/challenge/pk';
+const googleGet='navigator.credentials.get({publicKey:{challenge:new Uint8Array(32),rpId:"google.com",allowCredentials:[{type:"public-key",id:new Uint8Array([1]),transports:["internal","hybrid"]}]}})';
+const onWindows=(options={})=>preloadedPage('win32',GOOGLE,true,options);
+const attempt=promise=>promise.then(String,error=>error.name+': '+error.message);
+
+test('Beta 15, Google model on Windows with passkeys on: on load, on focus and from a frame nothing reaches Windows, quietly',async()=>{
+ const p=onWindows();
+ assert.equal(await attempt(p.run(googleGet)),ENGINE_REFUSAL,'on load (no press in this document)');
+ p.run('dispatch("focus", true); dispatch("visibilitychange", true)');
+ assert.equal(await attempt(p.run(googleGet)),ENGINE_REFUSAL,'on focus: focus is no press');
+ assert.equal(await attempt(p.run(googleGet.replace('get({','get({mediation:"immediate",'))),ENGINE_REFUSAL,'a quiet immediate sign-in');
+ const child=onWindows({child:true});child.run('press()');child.run('navigator.userActivation.isActive = false');
+ assert.equal(await attempt(child.run(googleGet)),ENGINE_REFUSAL,'a frame whose own document had no press now');
+ assert.deepEqual(p.calls(),[],'nothing reached the engine (Windows)');assert.deepEqual(child.calls(),[]);
+ assert.deepEqual(p.notices,[],'no notice for a request nobody made');assert.deepEqual(child.notices,[]);
+});
+
+test('Beta 15, Google model on Windows: autofill and the capabilities say what is true, so the site never waits for a list that never comes',async()=>{
+ const p=onWindows();
+ assert.equal(await p.run('PublicKeyCredential.isConditionalMediationAvailable()'),false,'no autofill list on Windows');
+ const caps=await p.run('PublicKeyCredential.getClientCapabilities()');
+ assert.equal(caps.conditionalGet,false);assert.equal(caps.conditionalCreate,false);assert.equal(caps.immediateGet,false,'nothing is answered without the dialog');
+ assert.equal(caps.passkeyPlatformAuthenticator,true,'Windows Hello is there (the dialog after a press)');
+ const controller=p.run('new AbortController()'),pending=attempt(p.run('(signal => navigator.credentials.get({mediation:"conditional",signal,publicKey:{challenge:new Uint8Array(32)}}))')(controller.signal));
+ assert.equal(await settledWithin(pending,60),'pending','an autofill request the page made anyway waits, as Chrome with nothing to offer');
+ controller.abort();assert.match(await pending,/Abort/);
+ assert.deepEqual(p.calls(),[]);assert.deepEqual(p.notices,[]);
+});
+
+test('Beta 15, Google model on Windows: a press counts only on the page in front: a split pane, a background tab, a tab switch',async()=>{
+ const split=onWindows();split.run('press()');split.run('blur()');
+ assert.equal(await attempt(split.run(googleGet)),ENGINE_REFUSAL,'pressed, then the other half of the split took the focus: within the 5 s, nothing');
+ const background=onWindows();background.run('press()');background.run('hide()');
+ assert.equal(await attempt(background.run(googleGet)),ENGINE_REFUSAL,'pressed, then the tab went to the background');
+ const switched=onWindows();switched.run('press()');switched.run('blur()');
+ assert.equal(await attempt(switched.run(googleGet)),ENGINE_REFUSAL,'pressed, then the interface took the focus (a tab switch)');
+ for(const p of [split,background,switched]){assert.deepEqual(p.calls(),[]);assert.deepEqual(p.notices,[]);}
+ // The person comes back and presses "Use your passkey": that press, on the page in front, reaches Windows once.
+ switched.run('screen.visible = "visible"');switched.run('press()');
+ assert.equal(await attempt(switched.run(googleGet)),'GOT');
+ assert.equal(await attempt(switched.run(googleGet)),ENGINE_REFUSAL,'one dialog per press');
+ assert.deepEqual(switched.calls(),['get']);assert.deepEqual(switched.notices,[]);
+});
+
+test('Beta 15 (PK-2): a frame needs a press of its own; an activation it did not get from a press in it (focus moved by script, a press above) never counts', async () => {
+ const p = page(GOOGLE);
+ p.run('navigator.userActivation.isActive = true');
+ assert.equal(await attempt(p.get({publicKey})), ENGINE_REFUSAL, 'active but no press counted in this frame: refused');
+ p.press();
+ assert.equal(await attempt(p.get({publicKey})), 'GOT', 'its own press: one request');
+ assert.equal(await attempt(p.get({publicKey})), ENGINE_REFUSAL, 'one per press');
 });

@@ -1,3 +1,4 @@
+import { Headline } from '../look/Look';
 import { isWindows } from '../../../ui/platform';
 import './privacy.css';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -5,13 +6,17 @@ import { runtime } from '../../../runtime/client';
 import type { BrowsingDataCategory, BrowsingDataRange, BrowsingDataStatus, HttpsOnlyStatus, ProtectionRow, ProxyChoice, ProxyStatus } from '../../../runtime/nativeNetwork';
 import type { NativeNetworkStatus } from '../../../runtime/nativeNetwork';
 import { useConnection } from '../../connection/useConnection';
-import { useT, t as tr } from '../../../i18n';
+import { useVpn } from '../../connection/useVpn';
+import { currentLocale, useT, t as tr } from '../../../i18n';
 import { USAGE_COPY, useMetrics } from '../../metrics/useMetrics';
 import {UsageOffNotice} from '../../metrics/UsageOffNotice';
 import {UsageSent} from '../../metrics/UsageSent';
 import { Select, SettingCrossLink, SettingGroup, SettingNote, SettingRow, Switch } from '../controls';
 import { SecuredSettings } from '../../workspaces/SecuredSettings';
 import type { SettingsPanel, SettingsPanelProps } from '../panels';
+import { Behind, Hero, HeroName, Inside, Picks } from '../look/Look';
+import { ConnectionPicture } from '../look/Pictures';
+import { Segmented } from '../../../components/Segmented';
 
 /** Privacy panels backed by the native protection services. Every row shows what the running browser really does. */
 
@@ -34,7 +39,17 @@ function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
 export function Overview({ bare }: { bare?: boolean } = {}) {
   const { value, error } = useAsync(async () => (await runtime.service({ type: 'protection.status' })).protection, []);
   const active = value?.rows.filter((row) => row.state === 'on').length ?? 0;
-  const row = <SettingRow id="protection-overview" title={value ? (active ? tr("privacy.protectionIsOn") : tr("privacy.protectionIsOff")) : tr("privacy.protection")} detail={error || (value ? tr("privacy.protectionsActive", { count: active }) : tr("privacy.readingProtection"))} />;
+  // Linux without Chromium's page sandbox (the system cannot start it): one plain sentence here, where Protection stands; it is not a pop-up at start.
+  const sandbox = value?.rows.find((item) => item.id === 'page-sandbox' && item.state === 'off');
+  // Design audit A3-40 (25 Dec): "Each one has its own switch below", so the number is the switches drawn in this card that are on, and it follows every press (it was the engine's 13 over 9 switches).
+  const [drawn, setDrawn] = useState<number | null>(null);
+  useEffect(() => {
+    const box = document.querySelector<HTMLElement>('.st-row[data-setting="protection-overview"]')?.closest<HTMLElement>('.sx-hero'); if (!box) { setDrawn(null); return; }
+    const count = () => setDrawn(box.querySelectorAll('[role=switch][aria-checked="true"]').length);
+    count(); const observer = new MutationObserver(count); observer.observe(box, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-checked'] });
+    return () => observer.disconnect();
+  }, [bare, value]);
+  const row = <><SettingRow id="protection-overview" title={value ? ((drawn ?? active) ? tr("privacy.protectionIsOn") : tr("privacy.protectionIsOff")) : tr("privacy.protection")} say={error || (value ? tr("privacy.protectionsActive", { count: drawn ?? active }) : tr("privacy.readingProtection"))} />{sandbox && <SettingNote>{sandbox.detail}</SettingNote>}</>;
   // Beta 14.4: `bare` puts the row in Privacy › Protection, under Block ads and trackers (it was an untitled block of its own).
   return bare ? row : <SettingGroup>{row}</SettingGroup>;
 }
@@ -55,8 +70,8 @@ export function Cookies({ disabled, children }: { disabled: boolean; children?: 
   const running = value?.engine?.thirdPartyCookies;
   return (
     <SettingGroup title={tr("settings.cookiesBannersGroup")}>
-      <SettingRow id="third-party-cookies" title={tr("protection.cookies.title")} detail={tr("privacy.cookiesDetail")}>
-        <Select label={tr("protection.cookies.title")} value={mode} disabled={disabled || !value} onChange={(next) => void change(next)} options={[{ value: 'block', label: tr("permission.block") }, { value: 'allow', label: tr("permission.allow") }]} />
+      <SettingRow id="third-party-cookies" title={tr("privacy.cookiesOtherSites")} detail={tr("privacy.cookiesDetail")}>
+        <Segmented<'block' | 'allow'> label={tr("privacy.cookiesOtherSites")} value={mode} off={disabled || !value ? ['block', 'allow'] : undefined} onChange={(next) => void change(next)} options={[['block', tr("permission.block")], ['allow', tr("permission.allow")]] as const} />
       </SettingRow>
       {(error || problem) && <SettingNote>{error || problem}</SettingNote>}
       {value && running && running !== mode && <SettingNote>{tr(running === 'block' ? "privacy.restartCookiesBlocked" : "privacy.restartCookiesAllowed")}</SettingNote>}
@@ -103,16 +118,20 @@ export function Https({ disabled }: { disabled: boolean }) {
 
 /** The proxy / VPN-app choice. Its home is Settings › Connection (panels/proxy.tsx renders it: R3-74); the code stays with the other native network panels. */
 export function ProxySettings({ disabled: profileLocked }: { disabled: boolean }) {
-  const c = useConnection();
-  const root=useRef<HTMLDivElement>(null),retrying=useRef(false);
-  useEffect(()=>{if(c.ready&&retrying.current){retrying.current=false;if(document.activeElement===document.body)root.current?.querySelector<HTMLElement>('button:not([disabled]),select:not([disabled])')?.focus({preventScroll:true});}},[c.ready]);
+  const c = useConnection(), vpn = useVpn();
+  const retrying=useRef(false);
+  useEffect(()=>{if(c.ready&&retrying.current){retrying.current=false;if(document.activeElement===document.body)document.querySelector('[data-setting="connection"]')?.querySelector<HTMLElement>('button:not([disabled]),select:not([disabled])')?.focus({preventScroll:true});}},[c.ready]);
   const proxy = c.mode === 'proxy';
   // An extension that holds the profile's proxy (chrome.proxy.settings) wins over the person's choice until it lets go; the choice below stays saved.
   const held = c.controlledBy;
   const disabled = profileLocked || Boolean(held);
   const heldMode = held ? { direct: tr("connection.controlled.mode.direct"), system: tr("connection.controlled.mode.system"), auto_detect: tr("connection.controlled.mode.auto_detect"), pac_script: tr("connection.controlled.mode.pac_script"), fixed_servers: tr("connection.controlled.mode.fixed_servers") }[held.mode] : '';
   return (
-    <div ref={root} style={{display:'contents'}}><SettingGroup title={tr("connection.proxyGroup")}>
+    <><Hero id="connection" label={tr("connection.proxyGroup")}>
+      <ConnectionPicture proxy={proxy} />
+      <HeroName name={tr("privacy.howThisProfileConnects")} line={tr(proxy ? "privacy.proxyOnDetail" : "privacy.proxyVpnDetail")} />
+      <div className="sx-mode" data-setting="proxy"><Segmented label={tr("privacy.connection")} value={c.mode} off={disabled || !c.ready ? ['vpn', 'proxy'] : undefined} onChange={c.setMode} options={[['vpn', tr("privacy.useMyVpnApp")], ['proxy', tr("connection.proxyGroup")]] as const} /></div>
+      <Inside><SettingGroup title={tr("connection.proxyGroup")}>
       {!c.ready&&c.loading&&!c.problem&&<SettingNote><span role="status">{tr("local.loadingConnection")}</span></SettingNote>}
       {!c.ready&&c.problem&&<SettingNote><span role="alert">{c.problem}</span> <button type="button" className="st-button" disabled={disabled} aria-disabled={c.loading} aria-busy={c.loading} onClick={()=>{if(!c.loading){retrying.current=true;c.reload();}}}>{c.loading?tr("cleanup.checking"):tr("ne.tryAgain")}</button></SettingNote>}
       {held && (
@@ -120,11 +139,7 @@ export function ProxySettings({ disabled: profileLocked }: { disabled: boolean }
           <button type="button" className="st-button primary" disabled={profileLocked || c.busy} onClick={() => void c.takeBack()}>{tr("connection.controlled.takeBack")}</button>
         </SettingRow>
       )}
-      <SettingNote>{tr("privacy.aVpnOrProxyHides")}</SettingNote>
       {c.detected.length > 0 && <SettingNote>{tr("privacy.vpnDetected", { count: c.detected.length, names: c.detected.map((item) => item.name).join(' / ') })}</SettingNote>}
-      <SettingRow id="proxy" title={tr("privacy.howThisProfileConnects")} detail={tr(proxy ? "privacy.proxyOnDetail" : "privacy.proxyVpnDetail")}>
-        <Select label={tr("privacy.connection")} value={c.mode} disabled={disabled || !c.ready} onChange={c.setMode} options={[{ value: 'vpn', label: tr("privacy.useMyVpnApp") }, { value: 'proxy', label: tr("privacy.setUpAProxy") }]} />
-      </SettingRow>
       {proxy && (
         <>
           <SettingRow title={tr("privacy.proxyType")} detail={tr("privacy.proxyTypeDetail")}>
@@ -140,19 +155,23 @@ export function ProxySettings({ disabled: profileLocked }: { disabled: boolean }
           {c.test && <SettingNote>{c.test.ok ? tr("privacy.works") : tr("privacy.problem")}{c.test.message}</SettingNote>}
         </>
       )}
-      <SettingRow title={tr("privacy.apply2")} detail={c.status?.applied === false ? tr("privacy.applyDetail") : undefined}>
-        <button type="button" className="st-button primary" disabled={disabled || c.busy || !c.ready || !c.valid} onClick={() => void c.apply()}>{tr("privacy.apply")}</button>
-      </SettingRow>
+      {/* the key says what it does, so the row has no name of its own; only an unconfirmed route is said beside it */}
+      {/* always there, as in 14.11 (Save network preferences): it also re-applies a route the system dropped */}
+      <div className="st-row" data-key-only><div className="st-copy">{c.status?.applied === false && <p>{tr("privacy.applyDetail")}</p>}</div>
+        <div className="st-control"><button type="button" className="st-button primary" disabled={disabled || c.busy || !c.ready || !c.valid} onClick={() => void c.apply()}>{tr("privacy.apply")}</button></div>
+      </div>
       {((c.ready&&c.problem) || c.done) && <SettingNote>{c.problem || c.done}</SettingNote>}
-      {c.providers.length > 0 && (
-        <SettingRow title={tr("privacy.getAVpnApp")} detail={tr("privacy.vpnProvidersDetail")} stacked>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
-            {c.providers.map((provider) => <button key={provider.id} type="button" className="st-button" style={{ justifyContent: 'space-between', textAlign: 'left', whiteSpace: 'normal', height: 'auto', padding: '6px 10px' }} onClick={() => c.openProvider(provider.url)}><span><strong>{provider.name}</strong> · {provider.note}</span></button>)}
-          </div>
-        </SettingRow>
-      )}
-      <SettingNote>{tr(isWindows()?"privacy.forAnonymityRatherThanA":"local.proxyVisibility")}</SettingNote>
-    </SettingGroup></div>
+      </SettingGroup></Inside></Hero>
+      {c.providers.length > 0 && <SettingGroup title={tr("privacy.getAVpnApp")} id="vpn-apps" foldValue={c.providers.map((provider) => provider.name).slice(0, 3).join(', ')}>
+        {/* one row per app: its name and what it is, then two flat keys, Get it (the app's site) and Help (its help page), as 14.11 had (back on the team's word, 23 Dec) */}
+        {c.providers.map((provider) => { const help = vpn.status?.providers.find((item) => item.id === provider.id)?.help; return (
+          <SettingRow key={provider.id} id={`vpn-app-${provider.id}`} title={provider.name} say={provider.note}>
+            <button type="button" className="st-button" aria-label={`${tr('setup.vpn.get')}: ${provider.name}`} onClick={() => c.openProvider(provider.url)}>{tr('setup.vpn.get')}</button>
+            {help && <button type="button" className="st-button" aria-label={`${tr('vpn.control.help')}: ${provider.name}`} onClick={() => void runtime.dispatch({ type: 'tab.new', url: help })}>{tr('vpn.control.help')}</button>}
+          </SettingRow>
+        ); })}
+      </SettingGroup>}
+    </>
   );
 }
 
@@ -188,20 +207,19 @@ export function ClearData({ disabled }: { disabled: boolean }) {
   };
   return (
     <SettingGroup title={tr("privacy.clearBrowsingData")} id="clear-browsing-data-group">
-      <SettingRow id="clear-browsing-data" title={tr("privacy.whatToClear")} detail={tr("privacy.clearNote")} />
-      {CATEGORIES.map((category) => (
-        <SettingRow key={category.id} title={category.title} detail={category.detail}>
-          <Switch label={category.title} checked={picked.has(category.id)} disabled={disabled || !value} onChange={(on) => flip(category.id, on)} />
-        </SettingRow>
-      ))}
+      {/* 22 Dec, as drawn: the box's heading and its line, the check boxes, then Time range with Clear data… beside it */}
+      <Headline id="clear-browsing-data" title={tr("privacy.clearBrowsingData")} line={tr("privacy.clearNote")} />
+      <Picks label={tr("privacy.whatToClear")} picks={CATEGORIES.map((category) => ({ id: `clear-${category.id}`, title: category.title, detail: category.detail, on: picked.has(category.id), disabled: disabled || !value, onChange: (on: boolean) => flip(category.id, on) }))} />
       <SettingRow id="clear-browsing-data-range" title={tr("privacy.timeRange")} detail={tr(allTimeOnly ? "privacy.timeRangeAllOnly" : "privacy.timeRangeShort")}>
         <Select label={tr("privacy.timeRange")} value={effective} disabled={disabled || !value || allTimeOnly} onChange={(next) => { setRange(next); setConfirming(false); }} options={RANGES} />
+        {!confirming && <button type="button" className="st-button" disabled={disabled || busy || !chosen.length} onClick={() => setConfirming(true)}>{tr("privacy.clearData")}</button>}
       </SettingRow>
       <SettingCrossLink to="rewind-clear" section="Tabs" title={tr("rewind.deleteHistory")} />
-      <SettingRow title={confirming ? tr("privacy.clearTheseNowThisCannot") : tr("privacy.clear")}>
-        {confirming && <button type="button" className="st-button" disabled={busy} onClick={() => setConfirming(false)}>{tr("dialog.cancel")}</button>}
-        <button type="button" className="st-button primary" style={{ marginLeft: confirming ? 8 : 0 }} disabled={disabled || busy || !chosen.length} onClick={() => (confirming ? void clear() : setConfirming(true))}>{confirming ? tr("privacy.clearData2") : tr("privacy.clearData")}</button>
-      </SettingRow>
+      {/* the press asks once more, in place: what goes, and that it cannot be undone */}
+      {confirming && <SettingRow title={tr("privacy.clearTheseNowThisCannot")}>
+        <button type="button" className="st-button" disabled={busy} onClick={() => setConfirming(false)}>{tr("dialog.cancel")}</button>
+        <button type="button" className="st-button primary" style={{ marginLeft: 8 }} disabled={disabled || busy || !chosen.length} onClick={() => void clear()}>{tr("privacy.clearData2")}</button>
+      </SettingRow>}
       {result && <SettingNote>{result}</SettingNote>}
     </SettingGroup>
   );
@@ -212,8 +230,8 @@ export function Usage({ disabled, dispatch }: { disabled: boolean; dispatch: Set
   const t = useT();
   const m = useMetrics();
   const lastSentAt = m.status?.lastSentAt || 0;
-  const lastSent = lastSentAt ? t('usage.settings.lastSent', { when: new Date(lastSentAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) }) : t('usage.settings.neverSent');
-  const openPage = () => { void runtime.service({ type: 'metrics.notice', act: 'link' }).catch(() => undefined); dispatch({ type: 'tab.new', url: 'acira://usage' }); };
+  const lastSent = lastSentAt ? t('usage.settings.lastSent', { when: new Date(lastSentAt).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' }) }) : t('usage.settings.neverSent');
+  const openPage = () => dispatch({ type: 'tab.new', url: 'acira://usage' });
   return (
     <SettingGroup title={t('usage.title')} fold>
       <SettingRow id="usage-metrics" title={t('usage.switchLabel')} detail={m.enabled ? t('usage.settings.detail') : t('usage.offDetail')} info={t('help.usage')}>

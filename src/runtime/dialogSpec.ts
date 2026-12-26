@@ -1,4 +1,4 @@
-/** Beta 14: what a question to the person looks like when it travels from main (desktop/site-prompt.cjs `describe`, plus the icons it looks up) to the interface and the overlay that draws it as frosted glass. */
+/** Beta 14 AK: what a question to the person looks like when it travels from main (desktop/site-prompt.cjs `describe`, plus the icons it looks up) to the interface and the overlay that draws it as frosted glass. */
 export type DialogButton={index:number;label:string;role:'primary'|'danger'|'secondary'};
 export type DialogIcon={host:string;favicon:string;glyph?:unknown[]};
 export type DialogIcons={items:DialogIcon[];more:number;moreLabel:string}|null;
@@ -22,7 +22,7 @@ export interface DialogSpec{
   input:{value:string}|null;mute:{label:string}|null;manage:{label:string}|null;note:string;closeLabel:string;
   /** The app's mark for the close card (a data URL main reads once). */
   appIcon?:string;
-  /** Beta 14 (toolbar prompts): which prompt this is, so the card draws the sample's layout for it: a site's permission (the default), "Open an app?", "Save / Update password?". */
+  /** Beta 14 AK (toolbar prompts): which prompt this is, so the card draws the sample's layout for it: a site's permission (the default), "Open an app?", "Save / Update password?". */
   prompt?:'perm'|'extapp'|'savepw';
   /** Where an anchored prompt hangs: under the site-identity icon (a permission, open an app; the default) or at the right end of the address field (save password), as in the sample. */
   place?:'identity'|'field';

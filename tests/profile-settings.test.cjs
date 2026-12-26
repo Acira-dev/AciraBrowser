@@ -85,7 +85,7 @@ test('stored profile settings survive a restart, cleaned; private profiles and b
 
 // ---- 13.6: "Applies to: This profile" covers the Finish and the custom window colours too ------------------------------
 
-test('a Finish chosen in a profile on "This profile" stays with that profile (the reported case)', () => {
+test('a Finish chosen in a profile on "This profile" stays with that profile (the tester\'s report)', () => {
   let s = workOwnsItsLook();
   const before = finishOf(s, 'profile-personal');
   s = reduceBrowser(asWork(s), { type: 'settings.update', patch: BURGUNDY });

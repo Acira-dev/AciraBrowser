@@ -1,6 +1,7 @@
-import {useEffect,useRef,useState,type KeyboardEvent} from 'react';
+import {useEffect,useRef,useState,type KeyboardEvent,type ReactNode} from 'react';
 import {useOwnVideo} from '../ui/ownVideo';
 import {Check} from './AppIcons';
+import {Select} from './ChoiceSelect';
 import {useNewTabPreferences,selectedArtwork,artworkCatalog as workspaceCovers,type CatalogArtwork} from '../ui/newTabPreferences';
 import {usePersonalArtwork} from '../ui/usePersonalArtwork';
 import {useArtworkDay} from '../ui/useArtworkDay';
@@ -16,7 +17,7 @@ import './WorkspaceCoverPicker.css';
 /** Settings › Accessibility › reduce motion, as the app root carries it (this picker also lives in the overlay, outside App's state). */
 const reducedMotion=()=>document.querySelector('.app')?.getAttribute('data-reduced-motion')==='true';
 
-export function WorkspaceCoverPicker({profileId,privateMode=false,compact=false,showVisibility=true,personalAssets,personalPending=false}:{profileId:string;privateMode?:boolean;compact?:boolean;showVisibility?:boolean;personalAssets?:PersonalArtwork[];personalPending?:boolean}){
+export function WorkspaceCoverPicker({profileId,privateMode=false,compact=false,showVisibility=true,personalAssets,personalPending=false,pick}:{profileId:string;privateMode?:boolean;compact?:boolean;showVisibility?:boolean;personalAssets?:PersonalArtwork[];personalPending?:boolean;/** Settings (22 Dec, the premium bar: no native select in its pages): draws the collection choice with its own control */pick?:(choice:{label:string;value:string;options:{value:string;label:string}[];onChange:(value:string)=>void})=>ReactNode}){
  const grid=useRef<HTMLDivElement>(null);
  const [prefs,update]=useNewTabPreferences(profileId,privateMode),visible=prefs.modules.artwork;
  const personal=usePersonalArtwork(profileId,privateMode,personalAssets===undefined&&Boolean(runtime.platform)),assets=personalAssets??personal.assets;
@@ -45,7 +46,7 @@ export function WorkspaceCoverPicker({profileId,privateMode=false,compact=false,
   setImage(choices[next].id);buttons[next]?.focus();
  };
  return <div className={`workspace-cover-picker${compact?' is-compact':''}`}>
-  <label className="workspace-cover-collection"><span>{t('ntp.collection')}</span><select aria-label={t('ntp.collection')} value={view} onChange={event=>choose(event.target.value as CoverView)}>{options.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+  <div className="workspace-cover-collection"><span>{t('ntp.collection')}</span>{pick?pick({label:t('ntp.collection'),value:view,options:options.map(option=>({value:option.value,label:option.label})),onChange:value=>choose(value as CoverView)}):<Select<CoverView> className="workspace-cover-select" wide label={t('ntp.collection')} value={view} options={options} onChange={choose}/>}</div>
   {ownVideo&&!privateMode&&<label className="workspace-cover-visibility" data-own-video=""><span>{t('ntp.video')}</span><input className="popup-check" type="checkbox" checked={prefs.ownVideo} onChange={event=>update({ownVideo:event.target.checked,modules:{...prefs.modules,artwork:true}})}/></label>}
   {showVisibility&&<label className="workspace-cover-visibility"><span>{t('local.showWorkspaceCover')}</span><input className="popup-check" type="checkbox" checked={visible} onChange={event=>setVisible(event.target.checked)}/></label>}
   {view==='built-in'||view==='personal'?<div ref={grid} className="workspace-cover-grid" role="radiogroup" aria-label={t('local.workspaceCover')} onKeyDown={keyboard}>

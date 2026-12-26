@@ -6,7 +6,7 @@ import {formatCardNumber} from '../memberCard/cardData';
  * with the member's own number) and shown as a picture framed exactly like the stills (a PNG data URL: the interface's policy allows pictures from its own files and data: URLs, not blob: ones). It is made in a throw-away invisible iframe of this page: the iframe has its own copy of the coin's modules (one lettering per
  * member number, whatever else this page showed) and removing it frees the WebGL context, the ink canvases and three.js at once, so nothing stays in memory when the seal is not on screen. The picture is a string held by the seal
  * that shows it, gone with it. Nothing is made for a seal that is not shown. */
-export type RestKind='insider'|'founding';
+export type RestKind='insider'|'founding'|'early';
 /** The iframe's sandbox: scripts only. Without `allow-same-origin` its page has an opaque origin and cannot reach this interface at all; the picture comes back as a message. */
 export const REST_SANDBOX='allow-scripts';
 const TIMEOUT_MS=20000;

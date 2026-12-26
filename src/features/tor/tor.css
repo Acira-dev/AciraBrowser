@@ -31,6 +31,7 @@
 .tor-chip .tor-onion{flex:none}
 .tor-page .display-page{margin:0}
 .tor-lede{margin:14px 0 0}
+.tor-page>.tor-column>.tor-lede{margin:14px 0 0}/* review N12: the lede keeps its room under the heading (a later .lede rule took it away) */
 .tor-progress{height:2px;margin:12px 0 0;border-radius:1px;background:var(--tor-line);overflow:hidden}
 .tor-progress>span{display:block;height:100%;background:var(--tor-ink);transform-origin:left center;transform:scaleX(var(--tor-progress,0));transition:transform .22s cubic-bezier(.23,1,.32,1)}
 

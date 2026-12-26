@@ -1,11 +1,13 @@
 import { noteStartTabs } from '../ui/startTabs';
 import {overlayHolds,settingsKeyOf} from '../ui/overlayHold';
-import { useEffect,useRef,useState } from 'react';
+import { useEffect,useMemo,useRef,useState,useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 import { createInitialState,effectiveView,hideToolbarOn,persistedSnapshot,reduceBrowser,restoreSnapshot,viewForFocus } from './core';
+import { drawLeaving,leavingDrawn,leavingVersion,onLeaving,sendTabTo } from './personLeave';
 import { patchKeepingSidebarOpen } from './windowView';
 import { scopeToWorkspace,workspaceHasTabs } from './workspaces';
 import { isGroupFold } from './tabGroups';
+import { isThemeChoice } from './themeChoice';
 import { startWorkspaceTransition,workspaceSwitched } from '../ui/workspaceMotion';
 import type { BrowserAction,BrowserEvent,BrowserLayout,BrowserRuntime,BrowserSnapshot } from './types';
 import { undoImportBatches } from '../ui/importedFavorites';
@@ -67,6 +69,8 @@ const morphOf=(previous:BrowserSnapshot,next:BrowserSnapshot)=>{const direction=
 /** The profile's own tabs switch is drawn from the setting a round trip later; in a morph it goes in the same render, or the strip would be taken down before the sidebar is there. */
 const syncRail=(next:BrowserSnapshot)=>{const tab=next.tabs.find(item=>item.id===next.activeTabId)||next.tabs[0];if(!tab)return;setRailPrefs({tabs:!!next.settings.verticalTabs},tab.browserProfileId,!!next.browserProfiles.find(profile=>profile.id===tab.browserProfileId)?.private);};
 const OPTIMISTIC=new Set<string>(['tab.select','tab.new','tab.close','workspace.select','split.resize','sidebar.mode']);
+// A theme chosen or taken off, a shop theme or one of your own looks (runtime/themeChoice.ts), is drawn on the press frame too: the theme's reveal (the shop's morph) turns it on
+// inside its view transition, and a wait for main's answer there was a quarter second of a still screen (art lead, MORPH round 1). Refused by main: main's state at once.
 // A group's fold or unfold (tab.group.update with only `collapsed`, isGroupFold) is optimistic too: the header's click draws it on its own frame instead of after main's answer.
 /** The tab main most recently said is active. A snapshot is painted a frame later (a window that draws no frames, up to 100 ms), so a
  * key that arrives in between (Ctrl+T, then Ctrl+L and typing at once) is meant for this tab while the chrome still shows the last one. */
@@ -78,13 +82,18 @@ let knownHistory:BrowserSnapshot['browsingHistory']|undefined=native?.initialSna
 const ownTitle=(tab:{url:string;title:string})=>tab.url.startsWith('acira://')?translateText(tab.title):tab.title;
 const localizeTitles=(next:BrowserSnapshot):BrowserSnapshot=>{if(!next||!Array.isArray(next.tabs)||currentLocale()==='en')return next;let changed=false;const tabs=next.tabs.map(tab=>{const title=ownTitle(tab);if(title===tab.title)return tab;changed=true;return {...tab,title};});return changed?{...next,tabs}:next;};
 const complete=(next:BrowserSnapshot):BrowserSnapshot=>{const patched=next as BrowserSnapshot&{__omitHistory?:boolean};if(patched&&patched.__omitHistory){delete patched.__omitHistory;if(knownHistory)patched.browsingHistory=knownHistory;}else if(next&&Array.isArray(next.browsingHistory))knownHistory=next.browsingHistory;return localizeTitles(next);};
+/** 14.11 prototype (ui/workspaceSwipe.ts): the whole state last drawn, every workspace's tabs, so the sidebar can draw the workspace a swipe brings in as the switch will give it. */
+let shownFull:BrowserSnapshot|null=null;
+export const fullSnapshotShown=():BrowserSnapshot|null=>shownFull;
+/** The window as it will be once workspace `id` is open: the switch's own reducer and scope, run ahead (nothing is dispatched). */
+export const workspaceAhead=(id:string):BrowserSnapshot|null=>{const full=shownFull;if(!full)return null;try{return scopeToWorkspace(reduceBrowser(full,{type:'workspace.select',id}));}catch{return null;}};
 export function useBrowser(){
  const [snapshot,setState]=useState(()=>{noteStartTabs(native?.initialSnapshot?.tabs);return localizeTitles(native?.initialSnapshot||state);});
  // Optimistic actions: the interface applies the same reducer at once (the first frame already shows the new tab or the chosen one) and main's
  // authoritative snapshot, which carries a higher revision, replaces it. Snapshots older than the pending actions are ignored; if main never
  // answers (it refused the action) the interface re-reads the state after a moment.
  const latest=useRef(snapshot),optimistic=useRef<{base:number;count:number;timer:ReturnType<typeof setTimeout>}|null>(null);latest.current=snapshot;
- useEffect(()=>{let shown:BrowserSnapshot|null=null;const apply=(next:BrowserSnapshot)=>{if(!next)return;noteStartTabs(next.tabs);const wait=optimistic.current;if(wait){if(next.revision<wait.base+wait.count)return;clearTimeout(wait.timer);optimistic.current=null;}if(!shown||next.revision>=shown.revision||wait)shown=next;setState(previous=>next.revision>=previous.revision||wait?next:previous);};
+ useEffect(()=>{let shown:BrowserSnapshot|null=null;const apply=(next:BrowserSnapshot)=>{if(!next)return;noteStartTabs(next.tabs);const wait=optimistic.current;if(wait){if(next.revision<wait.base+wait.count)return;clearTimeout(wait.timer);optimistic.current=null;}if(!shown||next.revision>=shown.revision||wait)shown=next;leavingDrawn(next);setState(previous=>next.revision>=previous.revision||wait?next:previous);};
   // Main broadcasts a full snapshot per change, often several per frame while pages load: render the newest once per
   // frame, before that frame paints. The overlay layer has no frames while hidden, so it applies each one at once.
   const batch=!location.search.includes('view=overlay');let pending:BrowserSnapshot|null=null,frame=0,timer:ReturnType<typeof setTimeout>|undefined;
@@ -111,17 +120,19 @@ export function useBrowser(){
   // Undo of Hide this section (ui/sidebarSections.ts): the section is shown again, from whichever view shows the toast.
   if(action.type==='sidebar.section.restore'){restoreHiddenSection(action.token);return;}
   if(action.type==='favorite.restore'){restoreSidebarApp(action.token,(appId,tabIds)=>{const tab=latest.current.tabs.find(tab=>tabIds.includes(tab.id)&&!tab.favoriteId);if(tab)dispatch({type:'tab.favorite',id:tab.id,favoriteId:appId});});return;}
+  // The person sends a payment or sign-in tab on to a page of their own: that page starts afresh (personLeave.ts). Every other navigation goes to main as it is.
+  if(action.type==='tab.navigate'){sendTabTo(runtime,latest.current,action,location.search.includes('view=overlay'));return;}
   // Opening or closing the sidebar shows on the input frame (G, Round 2); main's snapshot confirms it a frame later.
   if(opensOrClosesSidebar(action)&&action.type==='ui.update'){const patch=action.patch,hint=()=>sidebarCloses(latest.current,{...latest.current.windowUi,...patch},latest.current.activeTabId)?'out' as const:undefined;modeSwitch(()=>flushSync(()=>setState(previous=>{const own=Object.hasOwn(patch,'view')?patch.view??undefined:Object.hasOwn(patch,'focusMode')?viewForFocus(previous.settings,previous.windowUi,patch.focusMode===true)??undefined:previous.windowUi.view;return {...previous,windowUi:{...previous.windowUi,...patch,view:own,focusMode:own==='focus'}};})),'layout',hint);}
   let sent=action,dispatched=false;
   // A workspace with no tab here gets a new one with a fresh id: only main may make that, so its switch is not optimistic.
   /* 17 Nov: the LAST tab's close is not drawn ahead of main: the reducer would make a replacement New Tab with an id main never has, drawn over a page that may refuse to close (unsaved work: main asks first, and the card stood over a New Tab for a moment, with the popup naming a tab main does not know). It waits the one round trip. */const lastTabClose=action.type==='tab.close'&&latest.current.tabs.length<=1;
-  if(native&&!lastTabClose&&(OPTIMISTIC.has(action.type)||isGroupFold(latest.current,action))&&!location.search.includes('view=overlay')&&(action.type!=='workspace.select'||workspaceHasTabs(latest.current,action.id))){
+  if(native&&!lastTabClose&&(OPTIMISTIC.has(action.type)||isGroupFold(latest.current,action)||isThemeChoice(action))&&!location.search.includes('view=overlay')&&(action.type!=='workspace.select'||workspaceHasTabs(latest.current,action.id))){
    if(action.type==='tab.new'&&!action.id)sent={...action,id:'tab-'+crypto.randomUUID()};
    /* 13.7: the interface draws a tab switch itself, on this frame, before main answers: main must not show the page ahead of it (desktop/fast-switch.cjs, `optimistic`) */if(action.type==='tab.select')sent={...action,optimistic:true};
    // Main hears of the action before this frame is drawn, so a still it lays over the page area (a new tab page leaving) lands on the same frame.
    // Its answer is a later task, so it can never arrive before the optimistic state below is in place.
-   void runtime.dispatch(sent).catch(error=>console.error('Browser action failed',error));dispatched=true;
+   void runtime.dispatch(sent).catch(error=>{console.error('Browser action failed',error);/* a theme choice main refused: main's state at once (not after the optimistic wait), so the look shown is never one main does not have */if(isThemeChoice(sent)){const wait=optimistic.current;if(wait)clearTimeout(wait.timer);optimistic.current=null;void runtime.getSnapshot().then(real=>{if(real){const full=complete(real);latest.current=full;setState(full);}});}});dispatched=true;
    try{const base=latest.current,started=performance.now(),next=reduceBrowser(base,sent),reduced=performance.now();
     if(next!==base){const wait=optimistic.current;if(wait)clearTimeout(wait.timer);const count=(wait?.count??0)+1,baseRevision=wait?.base??base.revision,timer=setTimeout(()=>{optimistic.current=null;void runtime.getSnapshot().then(real=>real&&setState(complete(real)));},900);optimistic.current={base:baseRevision,count,timer};const shown={...next,revision:base.revision};latest.current=shown;if(workspaceSwitched(base,next))modeSwitch(()=>flushSync(()=>setState(shown)),'workspace');else{/* Sidebar mode plays on the press frame as its morph; main's snapshot, a moment later, finds nothing left to change */const direction=action.type==='sidebar.mode'?morphOf(base,next):null;if(!(direction&&startSidebarMorph(()=>flushSync(()=>{setState(shown);syncRail(next);}),direction))){const settle=()=>flushSync(()=>{setState(shown);if(action.type==='sidebar.mode')syncRail(next);});if((action.type==='sidebar.mode'&&(direction||sidebarLayoutChanged(base,next)))||(action.type==='settings.update'&&toolbarHidesOrReturns(base,next)))modeSwitch(settle,'layout');else settle();}}const rendered=performance.now();(window as unknown as {__optimistic?:object}).__optimistic={action:action.type,reduceMs:+(reduced-started).toFixed(2),renderMs:+(rendered-reduced).toFixed(2)};}
    }catch(error){console.warn('Optimistic update skipped',error);}
@@ -129,5 +140,7 @@ export function useBrowser(){
   if(!dispatched)void runtime.dispatch(sent).catch(error=>console.error('Browser action failed',error));};
  if(import.meta.env.DEV||location.search.includes('qa=1'))window.__acira={getState:()=>snapshot,dispatch};
  // R3-57: a window with several workspaces shows the open one's tabs, groups and splits; actions still reach the whole state (workspaces.ts).
- return {state:scopeToWorkspace(snapshot),dispatch};
+ shownFull=snapshot;
+ /* a payment or sign-in tab the person sends to another address: drawn as any other navigation while its page goes (personLeave.ts) */const leaving=useSyncExternalStore(onLeaving,leavingVersion,leavingVersion),drawn=useMemo(()=>drawLeaving(snapshot),[snapshot,leaving]);
+ return {state:scopeToWorkspace(drawn),dispatch};
 }

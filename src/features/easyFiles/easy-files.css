@@ -1,4 +1,4 @@
-/* Easy Files (Beta 14; the grid of 14.6): the panel system's rows and tokens (src/styles/panels.css). Every height is fixed (layout.ts EF), so the pop-up opens at its final size. */
+/* Easy Files (Beta 14 AB; the grid of 14.6): the panel system's rows and tokens (src/styles/panels.css). Every height is fixed (layout.ts EF), so the pop-up opens at its final size. */
 .easy-files { display: flex; flex-direction: column; min-width: 0; min-height: 0; --ef-tile-h: 96px; }
 /* The body stays inside the pop-up and "Browse all files" on screen (only a window smaller than Acira allows would make it scroll). Never while the pop-up is being measured: its
    measure is the natural height. */

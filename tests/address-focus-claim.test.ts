@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import test from 'node:test';
 import { addressRequestIsCurrent, carriesAddressDraft, releaseFocusClaim, takeFocusClaim } from '../src/ui/addressFocusClaim';
 
@@ -23,7 +24,9 @@ test('the shell takes the field for the tab main reports active, and keeps the d
   const app = fs.readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /addressTakenFor\.current = newestActiveTabId\(\) \?\? tab\.id;/);
   assert.match(app, /if \(draft\) \{ addressCarried\.current = tab\.id; setAddressEditTab\(tab\.id\); \} else if \(previous\.id !== tab\.id\) \{/);
-  assert.match(app, /if \(addressCarried\.current === tab\.id\) \{ addressCarried\.current = null; return; \}/);
+  assert.match(app, /if \(addressCarried\.current === tab\.id\) \{ addressCarried\.current = null; if \(!arrivedAtChat \|\| address\.trim\(\)\) return; \}/);
+  // the one case that goes on is a tab that has just arrived at the agent's chat page: for every other address the claim ends the effect there
+  assert.match(app, /const arrivedAtChat = isChatPageUrl\(tab\.url\) && \(chatSeen\.current\.id !== tab\.id \|\| chatSeen\.current\.url !== tab\.url\);/);
 });
 
 // Live finding (d-shortcuts, Round 3 source re-run): Ctrl+L on a fresh new tab, then typing at once, lost the first letters. The new
@@ -68,5 +71,8 @@ test('the hook releases the claim on Ctrl+L, the command bar, Esc and on typing 
 // left "some draft" in the field, focused, with its suggestion list open, over the page it had just opened.
 test('Paste and go commits the address like Enter: main tells the field to let go', () => {
   const main = fs.readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8');
-  assert.match(main, /createChromeEditMenu\(\{[^]*?navigate:\(tabId,url\)=>\{dispatch\(\{type:'tab\.navigate',tabId,url\}\);[^]*?emitBrowser\(\{type:'ui',action:'address-commit'\}\);[^]*?browserCommand\(\{type:'focus',tabId\}\)[^]*?\}\}\);/);
+  assert.match(main, /createChromeEditMenu\(\{[^]*?navigate:require\('\.\/chrome-edit-menu\.cjs'\)\.createPasteAndGo\(\{getTab:[^]*?dispatch,emit:emitBrowser,focus:tabId=>void Promise\.resolve\(browserCommand\(\{type:'focus',tabId\}\)\)/);
+  const { createPasteAndGo } = createRequire(import.meta.url)('../desktop/chrome-edit-menu.cjs'), told: unknown[] = [];
+  createPasteAndGo({ getTab: () => ({ contentKind: 'web' }), dispatch: (action: unknown) => told.push(action), emit: (event: unknown) => told.push(event), focus: (tabId: string) => told.push(tabId) })('t', 'example.com');
+  assert.deepEqual(told, [{ type: 'tab.navigate', tabId: 't', url: 'example.com' }, { type: 'ui', action: 'address-commit' }, 't'], 'the address, then the field, then the page has the keyboard (a payment tab: person-leave.test.ts)');
 });

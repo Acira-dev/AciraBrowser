@@ -419,7 +419,7 @@ test('second review 1: a parked transfer that can\'t be resumed (size unknown) i
 });
 
 test('second review 1: main.cjs tells the engine about rows taken off the list (Remove, Clear browsing data, an extension\'s erase)', () => {
-  const main = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8'), at = main.indexOf('function commitAction(action)'), body = main.slice(at, at + 1500);
+  const main = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8'), at = main.indexOf('function commitAction(action)'), body = main.slice(at, at + 2500);
   assert.match(body, /action\.type==='downloads\.remove'\|\|action\.type==='downloads\.clear'\|\|action\.type==='downloads\.erase'/);
   assert.match(body, /downloads\?\.forget\(previous\.downloads\.filter\(item=>!kept\.has\(item\.id\)\)\.map\(item=>item\.id\)\)/);
 });
@@ -536,7 +536,7 @@ test('second review 6: a held transfer whose bytes had all arrived when Acira st
   }
 });
 
-// 13.5: a clean quit keeps a running transfer's bytes (download-engine.cjs keepForQuit); the parked ("Ask where") ones too, once the person has answered.
+// 13.5 (review C A): a clean quit keeps a running transfer's bytes (download-engine.cjs keepForQuit); the parked ("Ask where") ones too, once the person has answered.
 test('13.5 an "Ask where" transfer that was answered and is running at a clean quit comes back resumable, to the name the person chose', async () => {
   const f = setup({askWhere: true});
   try {

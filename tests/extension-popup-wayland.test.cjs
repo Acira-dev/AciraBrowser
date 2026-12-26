@@ -1,5 +1,5 @@
 'use strict';
-// A Linux user (CachyOS, KDE, 9 Nov 2026, 0.1.0-beta.13.4) opened Proton Pass from Settings > Extensions: the popup came up not under its icon but at a
+// A Linux tester (CachyOS, KDE, 9 Nov 2026, 0.1.0-beta.13.4) opened Proton Pass from Settings > Extensions: the popup came up not under its icon but at a
 // fixed place to the left and below it, the same top-left corner for a 27 x 100 window and for a 600 x 430 one. A toolbar popup is a window of its own
 // (desktop/browser-services/extension-popup-window.cjs) that is put where its icon is with setBounds({x, y}) from a window origin read with
 // getContentBounds(). Electron 44's own documentation: "On Wayland, getBounds() returns { x: 0, y: 0, ... } as introspecting or programmatically
@@ -32,7 +32,7 @@ class WaylandWindow extends EventEmitter {
     super();
     this.options = options; this.size = {width: options.width || 0, height: options.height || 0}; this.visible = false; this.destroyed = false;
     this.parentWindow = options.parent || null; this.focused = !options.parent; this.contentView = {children: [], addChildView: view => { const at = this.contentView.children.indexOf(view); if (at >= 0) this.contentView.children.splice(at, 1); this.contentView.children.push(view); }, removeChildView: view => { const at = this.contentView.children.indexOf(view); if (at >= 0) this.contentView.children.splice(at, 1); }};
-    this.compositorSpot = {x: 66, y: 426};   // where the compositor put the reported popup, whatever the app asked for
+    this.compositorSpot = {x: 66, y: 426};   // where the compositor put the tester's popup, whatever the app asked for
     this.requests = [];
     WaylandWindow.all.push(this);
   }

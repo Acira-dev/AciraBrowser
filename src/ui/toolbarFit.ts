@@ -16,12 +16,14 @@ export const fitMetrics = {
   actionGap: 4,
   /** The address field never gets narrower than this while an action can still make room for it. */
   addressMin: 140,
-  /** Beta 14: while extension buttons share the row with the address field, the field keeps this much room (a short address and a little to spare: "github.com/acira-dev/browser"), and the buttons give way for it before
+  /** Beta 14 AD3: while extension buttons share the row with the address field, the field keeps this much room (a short address and a little to spare: "github.com/acira-dev/browser"), and the buttons give way for it before
    * anything else does: one at a time from the end of the pinned list, the rest behind the "more" button. Below the pinned buttons the old floor (`addressMin`) rules again. */
   addressComfort: 220,
   /** An extension button in the toolbar and its gap (extension-actions.css; the engine's own gap between its buttons). The "more" button is one more of them. */
   extensionButton: 30,
   extensionGap: 5,
+  /** Round 101 (N1): the labelled Agent button without its word: the 1 px outline twice, padding 10 + 12, the 16 px glyph box and the 6 px gap (styles/agent-presence.css). */
+  agentFixed: 46,
   /** Kept free at the row's end so fractional widths never push the menu under the caption buttons. */
   slack: 1,
   /** Native Windows caption buttons, in DIPs; divide by the interface scale for CSS px. */
@@ -49,7 +51,7 @@ export interface FitItem {
   parts?: { count: number };
   /** The room the address field keeps before this item leaves the row (default `addressMin`). The pinned extension buttons say `addressComfort`: they leave first, and for the field's comfort. */
   room?: number;
-  /** Beta 14: the side panel sites' icons in the top-tabs toolbar: a group of `count` equal controls (the sites, then a "+" while there is room for one more) the fit takes off the END one at a time, the "+" first. Each icon that leaves is
+  /** Beta 14 AF: the side panel sites' icons in the top-tabs toolbar: a group of `count` equal controls (the sites, then a "+" while there is room for one more) the fit takes off the END one at a time, the "+" first. Each icon that leaves is
    * listed in the » menu (ui/toolbarOverflow.ts); with none left the group is hidden as a whole. They leave before the pinned extension buttons, for the field's comfort (`room`). */
   slots?: { count: number; /** The last slot is the "+" (it has no row in the » menu, so it leaves without needing the » button). */ plus?: boolean };
 }
@@ -78,6 +80,8 @@ export interface FitInput {
   items: readonly FitItem[];
   /** Controls that never leave the row, left to right: the Acira menu, a private-window chip, the AI-free control. */
   fixed: readonly number[];
+  /** Round 101 (N1): the labelled Agent button: its width with the word (`full`) and as the glyph button alone (`collapsed`). It is not in `fixed`. When the row is too tight for everything, the word goes FIRST (the button keeps its place), before any action leaves the row or the address field is squeezed. */
+  agent?: { full: number; collapsed: number; /** R101 final (QA, founder rule "the word folds FIRST"): an action has already left the row by a width rule the model cannot see (the browser's own narrow-window rule hides every toolbar action but the last below 1000 px, frost-preview.css). The row is tight whatever the model's own arithmetic says, so the word is already gone. */ tight?: boolean };
 }
 
 export interface FitResult {
@@ -93,11 +97,23 @@ export interface FitResult {
   pinned: { visible: number; more: boolean } | null;
   /** AF: how many of the side panel sites' slots stay in the row (from the start of the group), of `count`. Null when no group of sites was given; `visible: 0` when the whole group left. */
   sites: { visible: number; count: number } | null;
+  /** The Agent button's word is dropped (it is the glyph button). False when it fits with the word, or there is no such button. */
+  labelCollapsed: boolean;
 }
 
 const rank = (id: string) => { const at = hideOrder.indexOf(id); return at < 0 ? -1 : at; };
 
+/** The row's answer: the Agent button keeps its word while everything else fits; when something would have to leave (an action, the tab viewer, a pinned or site button) or the field be squeezed, the word goes first and the answer is worked out again. */
 export function fitToolbar(input: FitInput): FitResult {
+  const { agent } = input;
+  if (!agent) return { ...fitCore(input), labelCollapsed: false };
+  const roomy = fitCore({ ...input, fixed: [...input.fixed, agent.full] });
+  const tight = agent.tight === true || roomy.hidden.length > 0 || roomy.dropTabViewer || (roomy.pinned !== null && (roomy.pinned.more || roomy.pinned.visible === 0)) || (roomy.sites !== null && roomy.sites.visible < roomy.sites.count) || roomy.address < fitMetrics.addressComfort;
+  if (!tight || agent.collapsed >= agent.full) return { ...roomy, labelCollapsed: false };
+  return { ...fitCore({ ...input, fixed: [...input.fixed, agent.collapsed] }), labelCollapsed: true };
+}
+
+function fitCore(input: FitInput): Omit<FitResult, 'labelCollapsed'> {
   const { inner, caption, gap, leading, tabViewer, fixed, home = 0 } = input;
   const order = [...input.items, ...(home > 0 ? [{ id: 'home', width: home }] : [])].sort((a, b) => rank(a.id) - rank(b.id));
   const group = order.find(item => item.id === 'pinned' && item.parts && item.parts.count > 0);

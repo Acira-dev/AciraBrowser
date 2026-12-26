@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: picture in picture over a fullscreen Space (macOS). The team, in a fullscreen Acira window on the Mac, pressed YouTube's picture-in-picture button and saw nothing until he left
+// Beta 14: picture in picture over a fullscreen Space (macOS). The founder, in a fullscreen Acira window on the Mac, pressed YouTube's picture-in-picture button and saw nothing until he left
 // fullscreen: Chromium's small video window belongs to the desktop Space unless its AppKit collection behaviour says otherwise (CanJoinAllSpaces, FullScreenAuxiliary), and in Electron it is not
 // a BrowserWindow, so setVisibleOnAllWorkspaces cannot reach it. Two things tell main that a video went into picture in picture: a page's `enterpictureinpicture` event
 // (browser-services/pip-signal-preload.cjs, every frame of every session, Tor and private ones too: a plain listener in the preload's own world, nothing wrapped) and Acira's own pop-outs

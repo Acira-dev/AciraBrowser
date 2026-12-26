@@ -1,4 +1,4 @@
-/* Beta 14: the rank seals are plain pictures. Nothing here recolours, outlines, glows or plates them: the render is the seal. */
+/* Beta 14 AI: the rank seals are plain pictures. Nothing here recolours, outlines, glows or plates them: the render is the seal. */
 .seal { display: block; flex: none; object-fit: contain; user-select: none; -webkit-user-drag: none; pointer-events: none; background: none; border: 0; box-shadow: none; filter: none; }
 
 /* Beta 14.2 (D127): above the rendered range the seal is drawn by the live coin (sealRest.ts): the box is kept and nothing shows until the picture is ready, which then fades in; a seal of a file shows at once. */

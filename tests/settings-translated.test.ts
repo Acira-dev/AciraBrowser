@@ -69,7 +69,9 @@ test('every message Settings uses is translated in every language', () => {
 
 // Names and data that read the same in every language: products, people's profile names and the museum's titles of paintings.
 const NAMES = new Set(['Personal', 'Work', 'Google', 'Bing', 'DuckDuckGo', 'Brave', 'Google Search', 'Brave Search', 'Bitwarden', '1Password', 'Proton Pass',
-  'Mullvad VPN', 'Proton VPN', 'IVPN', 'Chrome', 'Edge', 'Firefox', 'Arc', 'Zen', 'Safari', 'Opera', 'Vivaldi', 'Snowflake', 'obfs4', 'meek', 'Page Up', 'Page Down', 'Del', 'Tab', 'Win']);
+  'Mullvad VPN', 'Proton VPN', 'IVPN', 'Chrome', 'Edge', 'Firefox', 'Arc', 'Zen', 'Safari', 'Opera', 'Vivaldi', 'Snowflake', 'obfs4', 'meek', 'Page Up', 'Page Down', 'Del', 'Tab', 'Win',
+  // the sites open in the colour editor's preview of Acira (settings/colourEditor/LookPreview.tsx): sites' own names
+  'Harbor Docs', 'Atlas', 'Field Notes', 'Tiny Type']);
 const paintings = (JSON.parse(fs.readFileSync(path.join(root, 'public/artwork/catalog-v2/catalog.json'), 'utf8')).paintings as { name: string; artist?: string; date?: string; alt?: string; provider?: string }[]);
 const data = new Set(paintings.flatMap(item => [item.name, item.alt, item.artist, item.provider, item.artist && item.date ? `${item.artist}, ${item.date}` : '', item.artist && item.date ? `${item.name} · ${item.artist}, ${item.date}` : ''].filter(Boolean) as string[]));
 // The release's name ("Acira 0.1", "Acira Beta 12", with " (Chromium 152)" after it) is a name, the same in every language.
@@ -107,7 +109,9 @@ test('every Settings section, in every language, shows no English the catalog do
     for (const [lang, id] of HOMOGRAPHS) if (lang === code && messages[id]) kept.add(messages[id]);
     const shown = Object.entries(results[code].sections).flatMap(([section, lines]) => lines.map(line => [section, line])).concat(results[code].registry.map(line => ['search', line]));
     for (const [section, line] of shown) {
-      if (!english.has(line) || !/[A-Za-z]{3}/.test(line) || kept.has(line) || NAMES.has(line) || data.has(line) || looksLikeData(line)) continue;
+      const fine = (text: string) => !/[A-Za-z]{3}/.test(text) || kept.has(text) || NAMES.has(text) || data.has(text) || looksLikeData(text);
+      // A folded group's value puts a few kept words together ("100%, Premium"): each of them is kept.
+      if (!english.has(line) || fine(line) || (line.includes(', ') && line.split(', ').every(fine))) continue;
       problems.push(`${code} ${section}: ${line}`);
     }
   }

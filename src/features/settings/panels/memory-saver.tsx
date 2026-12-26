@@ -19,8 +19,8 @@ function MemorySaver({ state, dispatch }: SettingsPanelProps) {
   const pick = (idleMinutes: number) => dispatch({ type: 'settings.update', patch: { memorySaver: { ...saved, idleMinutes }, memorySaverChosen: true } });
   const options = MINUTES.includes(minutes as (typeof MINUTES)[number]) ? MINUTES : [...MINUTES, minutes].sort((a, b) => a - b);
   return (
-    <SettingGroup title={t("memorySaver.memorySaver")} id="memory-saver">
-      <SettingRow id="memory-saver-enabled" title={t("nativeCore.putUnusedTabsToSleep")} detail={t("memorySaver.enabledDetail")}>
+    <SettingGroup title={t("nativeCore.putUnusedTabsToSleep")} id="memory-saver" foldValue={saved.enabled ? t("memorySaver.afterValue", { time: label(minutes) }) : t("usage.off")}>
+      <SettingRow id="memory-saver-enabled" title={t("memorySaver.memorySaver")} detail={t("memorySaver.enabledDetail")}>
         <Switch label={t("nativeCore.putUnusedTabsToSleep")} checked={saved.enabled} onChange={(enabled) => save({ enabled })} />
       </SettingRow>
       <SettingRow id="memory-saver-after" title={t("nativeCore.sleepAfter")} detail={t("nativeCore.howLongATabCan")}>

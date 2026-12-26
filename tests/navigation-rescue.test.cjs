@@ -56,7 +56,10 @@ test('wired in: the download engine asks before anything else, the Save commands
   assert.match(head, /rescue\.shouldRescue\(\{url,mime:read\(item,'getMimeType',''\),disposition:read\(item,'getContentDisposition',''\),tabUrl,wcId:wc\.id\}\)\)\{event\.preventDefault\(\);/);
   assert.match(engine, /rescue=require\('\.\/navigation-rescue\.cjs'\)\.shared/);
   const commands = fs.readFileSync(path.join(root, 'desktop/browser-services/context-commands.cjs'), 'utf8');
-  assert.match(commands, /const download=url=>\{const rescue=require\('\.\/navigation-rescue\.cjs'\)\.shared;rescue\.expectSave\(url\);rescue\.markSaveAs\(url\);[^\n]*if\(typeof owner\.downloadURL==='function'\)owner\.downloadURL\(url\);else wc\.downloadURL\(url\);\};/);
+  // 14.9: a Save may carry the name Chromium gives a file Acira makes from the page (a video frame); it is marked with the address
+  // 14.9: the request also carries the page's Referer (and the image Accept header for a picture), as Chromium's save does
+  assert.match(commands, /const download=\(url,name,\{image=false\}=\{\}\)=>\{const rescue=require\('\.\/navigation-rescue\.cjs'\)\.shared;rescue\.expectSave\(url\);rescue\.markSaveAs\(url,name\);/);
+  assert.match(commands, /if\(typeof owner\.downloadURL==='function'\)\{if\(options\)owner\.downloadURL\(url,options\);else owner\.downloadURL\(url\);\}else if\(options\)wc\.downloadURL\(url,options\);else wc\.downloadURL\(url\);\};/);
   const main = fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8');
   assert.match(main, /navigation-rescue\.cjs'\)\.shared\.setRecorder\(\(kind,error\)=>processErrors\.record\(kind,error\)\)/);
   assert.match(main, /shared\.expectSave\(url\);wc\.downloadURL\(url\);/, "the link preview's Download is a save too");

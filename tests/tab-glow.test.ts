@@ -1,4 +1,4 @@
-// Item 11 (team-approved 7 Nov 2026): tab rows take 8px corners and a soft glow in the site's colour.
+// Item 11 (founder-approved 7 Nov 2026): tab rows take 8px corners and a soft glow in the site's colour.
 // The colour is the site icon's hue and chroma (ui/siteIconColor.ts: ONE reader and cache, shared with the Favorites ring) drawn at one lightness;
 // Settings › Appearance › Site colour (:root[data-site-color]) is Off / Soft (default) / Rich.
 import test from 'node:test';

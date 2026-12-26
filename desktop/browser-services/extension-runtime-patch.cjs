@@ -57,6 +57,9 @@ const EDITS=[
  // Error: " prefix removed), which the main world below turns into a rejection or lastError.
  [new RegExp('catch \\(e\\)'+WS+'\\{'+WS+'console\\.error\\(e\\);'+WS+'result = void 0;'+WS+'\\}'),
   ()=>'catch (e) {\n        result = { __acira_error: String(e && e.message || e).replace(/^Error invoking remote method \'[^\']*\': (?:[A-Za-z]*Error: )?/, "") };\n      }'],
+ // The interface language for extension pages and workers (ext-api/locale-renderer.cjs, extension-locale.cjs): one synchronous question to the main process.
+ [new RegExp('const electronContext = \\{'+WS+'invokeExtension,'),
+  ()=>'const electronContext = {\n      i18nPayload: () => (typeof document === "undefined" ? null : import_electron2.ipcRenderer.sendSync("acira:extension-i18n")),\n      invokeExtension,'],
  // The engine's development logging of every call, argument list, result and event (Chrome logs none of it).
  [new RegExp('if \\(true\\)'+WS+'\\{'+WS+'console\\.log\\(name, "\\(result\\)", \\.\\.\\.args\\);'+WS+'\\}'),()=>'/* no per-event log */'],
  [new RegExp('if \\(true\\)'+WS+'\\{'+WS+'console\\.log\\(fnName, args\\);'+WS+'\\}'),()=>'/* no per-call log */'],
@@ -101,7 +104,7 @@ function frameLoader(hash){
 })();
 `;
 }
-// The loader also runs in Chromium's own offscreen documents (an AI assistant's, Bitwarden's, ...): they run the preload in the page's own world with the extension's
+// The loader also runs in Chromium's own offscreen documents (Claude's, Bitwarden's, ...): they run the preload in the page's own world with the extension's
 // default CSP (no unsafe-eval), which refuses new Function. There is nothing for the preload to add to such a page (Chrome gives an offscreen document only
 // chrome.runtime, which is Chromium's own), so the loader ends there without an error. Any other error still surfaces.
 let channel=false;
@@ -112,6 +115,7 @@ function listen(){
  // Only preloads can send on it (pages have no ipcRenderer) and the loader asks only on extension pages; the answer is the same public
  // code the service-worker file holds.
  ipcMain.on(LOADER_CHANNEL,(event,hash)=>{event.returnValue=texts.get(hash)||[...texts.values()].pop()||null;});
+ try{require('./extension-locale.cjs').listen(ipcMain);}catch{}   // the interface language an extension page or worker asks for (ext-api/locale-renderer.cjs)
 }
 
 /** Writes the patched preload next to the profile and swaps it in for this session's runtime. Returns true when patched.

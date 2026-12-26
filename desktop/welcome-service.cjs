@@ -2,7 +2,7 @@
 // The main-process half of the one-time "Welcome to Beta 14" screen (brief section AL): what the welcome's own page asks of main, through the one channel 'acira:welcome'
 // (window.acira.welcome), and what main tells it back through 'acira:welcome-event' (window.acira.subscribeWelcome). Every dependency is injected (the frost), so the tests use fakes
 // and a real window is never needed; main.cjs only wires it.
-// The card the welcome shows is the member card (src/features/memberCard, Beta 14): its Copy image, Save picture and Save video go through desktop/member-card-share.cjs
+// The card the welcome shows is the member card (src/features/memberCard, Beta 14 AN): its Copy image, Save picture and Save video go through desktop/member-card-share.cjs
 // (the real clipboard and the download engine), not through this service.
 //
 // Requests (the page -> main). Every request is a plain object with exactly the listed fields; anything else is refused (the call throws).

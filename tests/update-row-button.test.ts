@@ -5,7 +5,7 @@ import type { UpdateStatus } from '../src/runtime/nativeNetwork';
 import { describe, rowAction } from '../src/features/settings/updateRow';
 
 // Settings > About > Check for updates looked wrong when pressed: the button turned into "Checking…" (a third narrower, so it jumped), kept that
-// word through the whole download, and on a Mac a failed check put the updater's 200-character HttpError under the title, five lines that pushed
+// word through the whole download, and on a Mac a failed check put the updater’s 200-character HttpError under the title, five lines that pushed
 // the button down. The button now keeps its words while it waits and the line under the title stays one sentence.
 const status = (patch: Partial<UpdateStatus>): UpdateStatus => ({ status: 'idle', version: '0.1.0-beta.8', available: null, progress: null, transferred: null, total: null, speed: null, notes: '', lastChecked: null, error: null, autoDownload: true, channel: 'beta', supported: true, reason: null, ...patch } as UpdateStatus);
 
@@ -24,7 +24,7 @@ test('the button keeps its words while it waits, so it never changes width under
   assert.doesNotMatch(source, /cleanup\.checking/, 'no "Checking…" label on the button');
 });
 
-test('a failed check is one sentence under the title; the updater\'s own words go in the note below the group', () => {
+test('a failed check is one sentence under the title; the updater’s own words go in the note below the group', () => {
   const long = 'Cannot find channel "beta-mac.yml" update info: HttpError: 404 "method: GET url: https://github.com/example/releases/download/v0.1.0-beta.8/beta-mac.yml';
   assert.equal(describe(status({ status: 'error', error: long })), 'Could not check for updates.');
   assert.equal(describe(status({ status: 'checking' })), 'Checking for updates…');
@@ -46,23 +46,23 @@ const stopped = (patch: Record<string, unknown>) => status({ status: 'error', av
 test('a failed check keeps its sentence; a download that stopped names its version and when Acira tries again; a file that failed its check says it was not installed', () => {
   const now = 1_000_000_000_000;
   assert.equal(describe(status({ status: 'error', error: 'net::ERR_INTERNET_DISCONNECTED' }), now), 'Could not check for updates.', 'nothing known: a failed check');
-  assert.match(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 1, at: now + 2 * 60_000 } }), now), /^Version 0\.1\.0-beta\.14 didn't download\. Acira tries again in 2\s?min/);
+  assert.match(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 1, at: now + 2 * 60_000 } }), now), /^Version 0\.1\.0-beta\.14 didn’t download\. Acira tries again in 2\s?min/);
   assert.match(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 2, at: now + 90_000 } }), now), /in 2\s?min/, 'rounded up to a whole minute');
   assert.match(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 1, at: now + 5_000 } }), now), /in 1\s?min/, 'never "in 0 min"');
-  assert.equal(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 4, at: null } }), now), "Version 0.1.0-beta.14 didn't download. Acira tries again later.", 'the ladder is used up: the regular round');
-  assert.equal(describe(stopped({ interrupted: true, cause: 'other', retry: { failures: 1, at: null } }), now), "Version 0.1.0-beta.14 didn't download. Acira tries again later.", 'a full disk is a download that did not happen too');
-  assert.equal(describe(stopped({ interrupted: true, cause: 'file', retry: { failures: 2, at: null } }), now), "This update couldn't be verified, so it wasn't installed.", 'damaged or refused (hash, signature)');
+  assert.equal(describe(stopped({ interrupted: true, cause: 'network', retry: { failures: 4, at: null } }), now), "Version 0.1.0-beta.14 didn’t download. Acira tries again later.", 'the ladder is used up: the regular round');
+  assert.equal(describe(stopped({ interrupted: true, cause: 'other', retry: { failures: 1, at: null } }), now), "Version 0.1.0-beta.14 didn’t download. Acira tries again later.", 'a full disk is a download that did not happen too');
+  assert.equal(describe(stopped({ interrupted: true, cause: 'file', retry: { failures: 2, at: null } }), now), "This update couldn’t be verified, so it wasn’t installed.", 'damaged or refused (hash, signature)');
   assert.equal(describe(stopped({ interrupted: false, cause: 'network' }), now), 'Could not check for updates.', 'an old updater that does not say (no interrupted flag) reads as before');
 });
 
 // D141 (22 Nov 2026): an error that arrives while Install now is under way (the setup could not be started) left the row saying the version
-// "didn't download", with the file whole on disk. The updater says which it was (installFailed) and the row has a sentence for it.
+// "didn’t download", with the file whole on disk. The updater says which it was (installFailed) and the row has a sentence for it.
 test('a setup that could not be started is not a download that failed: its own sentence, the same retry and the same Try again', () => {
   const now = 1_000_000_000_000;
   assert.match(describe(stopped({ installFailed: true, interrupted: true, cause: 'other', retry: { failures: 1, at: now + 2 * 60_000 } }), now), /^Version 0\.1\.0-beta\.14 is downloaded but could not be installed\. Acira tries again in 2\s?min/);
   assert.equal(describe(stopped({ installFailed: true, interrupted: true, cause: 'other', retry: { failures: 4, at: null } }), now), 'Version 0.1.0-beta.14 is downloaded but could not be installed. Acira tries again later.');
-  assert.equal(describe(stopped({ installFailed: true, interrupted: true, cause: 'file', retry: { failures: 1, at: null } }), now), "This update couldn't be verified, so it wasn't installed.", 'a refused file keeps its own sentence');
-  assert.match(describe(stopped({ installFailed: false, interrupted: true, cause: 'network', retry: { failures: 1, at: now + 60_000 } }), now), /didn't download/, 'a download that stopped is still a download that stopped');
+  assert.equal(describe(stopped({ installFailed: true, interrupted: true, cause: 'file', retry: { failures: 1, at: null } }), now), "This update couldn’t be verified, so it wasn’t installed.", 'a refused file keeps its own sentence');
+  assert.match(describe(stopped({ installFailed: false, interrupted: true, cause: 'network', retry: { failures: 1, at: now + 60_000 } }), now), /didn’t download/, 'a download that stopped is still a download that stopped');
   assert.equal(describe(status({ status: 'error', error: 'x', installFailed: true } as Partial<UpdateStatus>), now), 'Could not check for updates.', 'no version known: nothing to name');
   assert.deepEqual(rowAction(stopped({ installFailed: true, interrupted: true, cause: 'other' })), { action: 'update.check', disabled: false, retry: true });
   const read = (locale: string) => JSON.parse(readFileSync(`src/i18n/${locale}.json`, 'utf8')) as Record<string, string>;

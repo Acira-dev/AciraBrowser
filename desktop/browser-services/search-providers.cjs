@@ -6,7 +6,7 @@ function searchTemplate(value){
  let url;try{url=new URL(value.replace('%s',MARKER));}catch{throw new Error('Enter a valid HTTPS search template.');}if(url.protocol!=='https:'||url.username||url.password||url.origin.toLowerCase().includes(MARKER.toLowerCase()))throw new Error('Search templates need a fixed HTTPS origin without credentials.');
  if(![url.pathname,url.search,url.hash].some(part=>part.includes(MARKER)))throw new Error('Place %s in the search path, query or fragment.');return url.href.replace(MARKER,'%s');
 }
-/** Beta 14: an engine's optional suggestion address. Like a search address (one %s, https, a fixed origin) but %s must be where text is SENT: the path or the query, never only the fragment. */
+/** Beta 14 W: an engine's optional suggestion address. Like a search address (one %s, https, a fixed origin) but %s must be where text is SENT: the path or the query, never only the fragment. */
 function suggestTemplate(value){
  const template=searchTemplate(value),url=new URL(template.replace('%s',MARKER));
  if(![url.pathname,url.search].some(part=>part.includes(MARKER)))throw new Error('Place %s in the suggestion address path or query.');

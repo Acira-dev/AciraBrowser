@@ -56,6 +56,8 @@ function createTabIcons({ timeoutMs = 15000, nativeImage = null } = {}) {
   async function resolvePageIcon(contents, { announced = [], pageUrl = '', need = needFor(2), deliver, current = () => true, quickMs = 300, readLinks = readPageLinks } = {}) {
     try {
       const session = contents.session, reading = readLinks(contents, { timeoutMs: 4000 });
+      // the agent (when it runs) is told which icon addresses this tab's page declared, so these fetches are judged as the page's requests; no handle: nothing, counted as before
+      try { const own = globalThis[Symbol.for('acira.agent.ownRequests')]; if (own) for (const { url } of candidatesFrom({ announced, pageUrl }).slice(0, 6)) own.note(url, { tabId: contents.id, origin: pageUrl, ttlMs: 15000 }); } catch { /* agent off */ }
       let timer;
       const early = await Promise.race([reading, new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), quickMs); })]);
       clearTimeout(timer);

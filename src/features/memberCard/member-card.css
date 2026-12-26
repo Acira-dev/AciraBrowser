@@ -1,4 +1,4 @@
-/* Beta 14: the member card (./MemberCard.tsx). The canvas is 2x the card (CARD_MARGIN in cardData.ts) so the card's shadow is drawn inside it, never cut (Rule 12): keep ancestors overflow:visible around a card. */
+/* Beta 14 AN: the member card (./MemberCard.tsx). The canvas is 2x the card (CARD_MARGIN in cardData.ts) so the card's shadow is drawn inside it, never cut (Rule 12): keep ancestors overflow:visible around a card. */
 .mc{position:relative;display:block;width:var(--mc-w,320px);aspect-ratio:2/3;flex:none;-webkit-user-select:none;user-select:none}
 .mc-still{position:absolute;inset:0;border-radius:calc(var(--mc-w,320px)*.059);background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.10),0 14px 34px -10px rgb(0 0 0/.30);transition:opacity .2s cubic-bezier(.2,0,0,1)}
 .mc[data-rank=trusted] .mc-still{background:#1d3270}

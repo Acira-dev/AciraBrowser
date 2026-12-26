@@ -1,6 +1,6 @@
 import { LineIcon, type LineIconName } from '../LineIcon';
 
-/** The now-playing card's icons (Beta 14): the shared single-line set (section G, earlier work: components/LineIcon). Every button in
+/** The now-playing card's icons (Beta 14 N): the shared single-line set (section G, an earlier pass: components/LineIcon). Every button in
  * NowPlaying.tsx names an icon from this file, never a path, so the set can change without touching the card. The set draws
  * itself: Previous / Next nudge on a press, the close cross redraws, Play and Pause morph into each other (same element), and
  * Volume and Muted morph the same way; Fast / Premium / Off are followed there. */

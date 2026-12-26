@@ -21,7 +21,7 @@ export function SplitMorphLayer({ run, live, done, tabs, renderIcon, onDone }: {
   // When the boxes have settled the layer fades out over the pages coming back (the native views take a frame or two to return).
   return <div key={run.key} className="split-picker-layer split-morph-layer" aria-hidden="true" style={{ opacity: done ? 0 : 1, transition: `opacity ${Math.round(140 * Math.max(.4, run.scale))}ms ease-out` }}>
     {run.items.map(item => <Fragment key={item.tabId}>
-      {/* D191 (reported 24 Nov: two empty grey panes for half a second after a drop): a page that arrives has its pane's box covered from the first frame, by its picture or, when it has none (a tab that was never on screen), by its title on a glass wash, while the small tile flies in over it. */}
+      {/* D191 (founder, 24 Nov: two empty grey panes for half a second after a drop): a page that arrives has its pane's box covered from the first frame, by its picture or, when it has none (a tab that was never on screen), by its title on a glass wash, while the small tile flies in over it. */}
       {item.kind === 'enter' && <div className="split-morph-box split-morph-backing" data-backing={item.tabId} style={{ width: item.to.width, height: item.to.height, transform: `translate(${item.to.x}px, ${item.to.y}px)` }}>
         <div className="split-morph-tile" style={{ width: '100%', height: '100%' }}>
           {run.stills[item.tabId] && <img className="split-morph-still" src={run.stills[item.tabId]} alt="" draggable={false} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}/>}

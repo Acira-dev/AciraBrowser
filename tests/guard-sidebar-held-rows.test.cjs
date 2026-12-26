@@ -1,5 +1,5 @@
 'use strict';
-// 13.5 retargeted the guard's rows for the closed Sidebar-mode sidebar (c1 sidebarmode-full/compact, c3 "bare" reveal, c4 bare popups) because Sidebar + address held its sidebar open. Beta 14 dropped that rule: c3 and
+// 13.5 retargeted the guard's rows for the closed Sidebar-mode sidebar (c1 sidebarmode-full/compact, c3 "bare" reveal, c4 bare popups) because Sidebar + address held its sidebar open. Beta 14 F2 dropped that rule: c3 and
 // c4 are measuring the bare state again (pinned below, with the controls that can fail); c1's two closed Full/Compact Sidebar-mode rows were not restored (c1 still passes without them).
 const test = require('node:test');
 const assert = require('node:assert/strict');

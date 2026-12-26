@@ -43,6 +43,15 @@ test('main applies it to the window start-up status and to every setup command',
   assert.match(main, /const syncOnboarding=r=>\{const patch=require\('\.\/accounts\/onboarding-flag\.cjs'\)\.onboardingPatch\(r,state\.settings\);if\(patch\)dispatch\(\{type:'settings\.update',patch\}\);[^]*?if\(setupFinished\(r\)\)setupGate\.release\(\);return r;\};/);
   assert.match(main, /\.then\(r=>\{const pending=setupPending\(syncOnboarding\(r\)\);if\(!pending\)setupGate\.release\(\);decide\(pending\);\},\(\)=>\{setupGate\.release\(\);decide\(false\);\}\)/, 'start-up status');
   assert.match(main, /return created\.id;\}\}\)\.then\(syncOnboarding\);\}\);/, 'the acira:setup bridge');
+  // 25 Dec: the window starts from the same flag. The setup layer used to stand until main had answered, so every start drew "Opening Acira..." in the corner and no sidebar first.
+  const app = fs.readFileSync(path.join(__dirname, '../src/App.tsx'), 'utf8');
+  assert.match(app, /\[setupVisible,setSetupVisible\]=useState\(Boolean\(window\.acira\?\.setup\)&&!state\.settings\.onboardingComplete&&!isPrivate&&/, 'a browser that is set up starts as the browser');
+  assert.match(app, /setSetupVisible\(result\.ok&&\(result\.progress\?\.complete===false\|\|result\.progress\?\.pendingSetup===true\)\)/, 'and main\'s own answer still decides');
+  assert.equal(app.split('hold={!setupReady||setupVisible||authVisible||cleanupHeld}').length - 1, 2, 'Welcome and the Insider steps wait for that answer: neither opens ahead of a setup main still asks for');
+  // With the sidebar in the first frame, the marks its look hangs on (the look, the side, a theme's sheet) must not be faded to: no transition runs from the first render to the second frame.
+  assert.match(app, /\n useState\(\(\)=>\{document\.documentElement\.dataset\.themeSettle='';\}\);\n/, 'the first frame is drawn at rest');
+  assert.ok(app.includes("rest=()=>{if(root.hasAttribute('data-mode-switch'))frame=requestAnimationFrame(rest);else delete root.dataset.themeSettle;};let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(rest);});"), 'and motion is back with the second one, or as soon as a layout switch that runs then is over');
+  assert.match(fs.readFileSync(path.join(__dirname, '../src/styles/transient.css'), 'utf8'), /:root\[data-theme-settle\] \*,[^{]*\{ transition: none !important; \}/);
   // The card's own rules are untouched: it still asks for the flag and the quiet moment.
   const moment = fs.readFileSync(path.join(__dirname, '../src/features/metrics/ratingMoment.ts'), 'utf8');
   assert.match(moment, /if \(privateWindow \|\| !state\.settings\.onboardingComplete\) return false;/);

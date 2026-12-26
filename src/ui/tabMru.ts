@@ -1,7 +1,7 @@
 /** Recently-used tab order for the Ctrl+Tab switcher. Activation times live in localStorage so the chrome view (which
  * records them) and the popup overlay view (which shows the switcher) share them; only random tab ids and times are
  * kept, never URLs or titles, and closed tabs are pruned. */
-/** What Ctrl+Tab does (reported 24 Oct): the next tab in order like Chrome (default), the recently used tab with a
+/** What Ctrl+Tab does (founder, 24 Oct): the next tab in order like Chrome (default), the recently used tab with a
  * switcher while Ctrl is held, or the tab viewer. */
 export type CtrlTabMode = 'next' | 'recent' | 'viewer';
 const STAMPS = 'acira-tab-mru', MODE = 'acira-ctrl-tab-mode', SHOW = 'acira-ctrl-tab-show', LEGACY_ORDER = 'acira-tab-switcher-order', OPEN = 'acira-tab-switcher-open', RELEASED = 'acira-tab-switcher-released';
@@ -10,7 +10,7 @@ const STAMPS = 'acira-tab-mru', MODE = 'acira-ctrl-tab-mode', SHOW = 'acira-ctrl
  * existing profile moves to the new default. Pure. */
 export const ctrlTabModeFrom = (stored: unknown): CtrlTabMode => stored === 'recent' || stored === 'viewer' ? stored : 'next';
 
-/** What shows while Ctrl is held after a Ctrl+Tab (Beta 14, the team 13 Nov: on by default, "nobody would find it behind a setting"): the viewer with page pictures, the plain list of
+/** What shows while Ctrl is held after a Ctrl+Tab (Beta 14 AG, founder 13 Nov: on by default, "nobody would find it behind a setting"): the viewer with page pictures, the plain list of
  *  names, or nothing at all (Ctrl+Tab just switches). A quick tap shows nothing in any case. The default is this one constant; nobody had a choice before, so every profile gets it. */
 export type CtrlTabShow = 'pictures' | 'names' | 'nothing';
 export const CTRL_TAB_SHOW_DEFAULT: CtrlTabShow = 'pictures';

@@ -1,0 +1,6 @@
+/* RULED 14 Dec 2026 (founder: too much jargon, fold it): the running view's one quiet line of safety notes. It reuses the work log's own toggle (.ap-log__toggle) and the
+   quarantine rows' look; only the fold's chevron and its body are its own (the log's chevron turns with ITS open state, this one with its own). */
+.ap-protect { display: flex; flex-direction: column; gap: 6px; }
+.ap-protect__n { color: var(--text-3); }
+.ap-protect__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 2px 0 4px; padding-inline-start: 33px; }
+.ap-log__alerts { margin-top: 0; }

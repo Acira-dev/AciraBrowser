@@ -73,8 +73,16 @@
 }
 .app .acira-popup-surface:is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-backdrop-tint{
  z-index:1;pointer-events:none;
- background:rgb(var(--native-material-tint-rgb) / var(--popup-material-opacity,var(--material-opacity)));
+ /* the soft glass's floor (22 Dec 2026, the design notes): never under .62, so the words stay at 4.5:1 or more over any page */
+ background:rgb(var(--native-material-tint-rgb) / max(.62,var(--popup-material-opacity,var(--material-opacity))));
 }
+/* The New Tab box's list of suggestions is the box's own glass, so box and list read as one piece (build 36; it was the menus' .9 white plate under a see-through box in Light):
+   in Light a white veil over the page blurred and saturated 1.6, as the box (composer-box.css), at .5 where the box has .3: the list hangs over the framed picture's top, and .5 keeps its
+   words at 5.3:1 over the darkest painting (.3 gave 2.9); over the picture as the page (data-picture) the box's floor (agent-soft-look.css --nt-float). Dark keeps the menus' dark floor, the box's dim tint. The base stays where nothing was captured. */
+.app[data-theme='light'] .acira-popup-surface:has(.address-suggestions[data-align=newtab]:not([data-picture])):is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-backdrop-tint{background:rgb(255 255 255 / .5)}
+:root:root:root .app[data-theme='light'] .acira-popup-surface:has(.address-suggestions[data-align=newtab]:not([data-picture])):is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-backdrop-sources{filter:blur(var(--frost-blur,32px)) saturate(1.6)}
+.app[data-theme='light'] .acira-popup-surface:has(.address-suggestions[data-align=newtab][data-picture]):is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-backdrop-tint{background:rgb(242 242 244 / .66)}
+.app:not([data-theme='light']) .acira-popup-surface:has(.address-suggestions[data-align=newtab][data-picture]):is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-backdrop-tint{background:rgb(37 38 43 / .67)}
 /* The safe base never changes alpha while a complete captured glass layer
    fades over it. Cold glass sheets stay hidden until that layer is decoded. */
 .app .acira-popup-surface .popup-backdrop-base{background:color-mix(in srgb,rgb(var(--native-material-tint-rgb)) calc(var(--popup-material-opacity,var(--material-opacity,.9)) * 100%),rgb(128 128 128))}

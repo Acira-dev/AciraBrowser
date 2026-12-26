@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: when the aura may play, and when it must draw back. One pure function, so every rule has a test (tests/feedback-aura-conditions.test.cjs).
+// Beta 14 E5: when the aura may play, and when it must draw back. One pure function, so every rule has a test (tests/feedback-aura-conditions.test.cjs).
 //
 // Never plays (the brief): in a private window or a Tor window, over fullscreen, while a pop-up or the setup is open, when the window is not focused, during
 // screen sharing, or twice for the same mark. Also never when the person turned the points, ranks and aura off in Settings, never in a window that is

@@ -17,7 +17,7 @@ const { updateCaption } = require('../desktop/platform.cjs');
 const { watchChromeEdges } = require('../desktop/edge-reveal.cjs');
 const { realMainCaption, seen, alpha } = require('./caption-main-vm.cjs');
 
-const NOTCH_HEIGHT = 34;
+const NOTCH_HEIGHT = 24;   // 14.9: the slim row (it was 34)
 const SHOWN = { color: 'rgba(238,240,242,1)', symbolColor: '#26282b', height: NOTCH_HEIGHT, background: '#eef0f2' };
 const { HIDDEN_OVERLAY_HEIGHT } = require('../desktop/caption-guard.cjs');
 const HIDDEN = { color: '#00000000', symbolColor: '#00000000', height: HIDDEN_OVERLAY_HEIGHT, background: '#eef0f2' }; // D187 (Windows): a few DIP tall while hidden
@@ -165,6 +165,7 @@ test('negative control: beta.13\'s order (colours now, buttons 200 ms later) sho
   assert.throws(() => nothingOrFullBox(state.states, 'legacy'), /visible overlay had/);
 });
 
+// OLD RULE this test pinned (14.5 to 14.8): the overlay heights of hidden, shown, hidden were 2, 34, 2 ("a few DIP while hidden, the notch's 34 in the very call that shows the buttons"). Now: 24, 24, 24, so a reveal changes colours only.
 test('main.cjs\'s real setCaption: the notch layout starts hidden, a reveal is the four calls in one tick, a hide is the four back, and a repeat is silent', () => {
   const { api, state } = realMainCaption();
   api.setCaption();
@@ -182,10 +183,11 @@ test('main.cjs\'s real setCaption: the notch layout starts hidden, a reveal is t
   api.notchShown(false);
   assert.deepEqual(state.calls, ['overlay(transparent)', 'background(#00000000)', 'setMinimizable(false)', 'setMaximizable(false)', 'overlay(transparent)', 'background(#00000000)']);
   nothingOrFullBox(state.states, 'real setCaption');
-  // The backdrop and the bounds: one overlay per change; the box is the same height (the notch's 34) whether shown or hidden, so only its colours change, in one call;
+  // The backdrop and the bounds: one overlay per change; the row is the same height (the notch's slim 24) whether shown or hidden, so only its colours change, in one call;
   // the shown backdrop is opaque (the frame colour at alpha 1) with the symbol colour on, the hidden one is transparent on both.
   assert.equal(state.overlays.length, 5, 'hidden at the start (twice: after the buttons changed), shown, hidden (twice): no more');
-  assert.deepEqual(state.overlays.map(o => o.height), [HIDDEN_OVERLAY_HEIGHT, HIDDEN_OVERLAY_HEIGHT, NOTCH_HEIGHT, HIDDEN_OVERLAY_HEIGHT, HIDDEN_OVERLAY_HEIGHT], 'D187: a few DIP while hidden, the notch\'s 34 in the very call that shows the buttons');
+  assert.deepEqual(state.overlays.map(o => o.height), [HIDDEN_OVERLAY_HEIGHT, HIDDEN_OVERLAY_HEIGHT, NOTCH_HEIGHT, HIDDEN_OVERLAY_HEIGHT, HIDDEN_OVERLAY_HEIGHT], '14.9: the same slim row hidden and shown (D187 asked for 2 DIP while hidden, which the engine ignores: caption-guard.cjs)');
+  assert.equal(HIDDEN_OVERLAY_HEIGHT, NOTCH_HEIGHT, 'the smallest height the engine honours is also the alone-standing row\'s: a reveal never re-lays the row out');
   assert.deepEqual(state.overlays.map(o => [alpha(o.color), alpha(o.symbolColor)]), [[0, 0], [0, 0], [0, 1], [0, 0], [0, 0]], 'the glyphs go on and off in the one call; the overlay stays clear (13.7: the box behind them is the rounded view, caption-backing.cjs)');
   assert.deepEqual(Object.keys(state.overlays[1]).sort(), ['color', 'height', 'symbolColor'], 'the overlay carries colours and height only (Windows owns the buttons\' width)');
 });

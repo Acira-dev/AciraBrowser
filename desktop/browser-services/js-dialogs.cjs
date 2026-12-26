@@ -6,7 +6,7 @@
 const MUTE_AFTER=2,WINDOW_MS=10000,MAX_MESSAGE=2000,MAX_INITIAL=1000;
 const hostOf=value=>{try{const url=new URL(value);return /^https?:$/.test(url.protocol)?url.host:'';}catch{return '';}};
 
-function createJsDialogs({controllers,t,now=()=>Date.now()}){
+function createJsDialogs({controllers,t,now=()=>Date.now(),agentDialog=()=>null}){
  const seen=new WeakMap(),open=new WeakMap();
  function ownerOf(wc){
   for(const controller of controllers){
@@ -34,6 +34,21 @@ function createJsDialogs({controllers,t,now=()=>Date.now()}){
    const owner=wc&&!wc.isDestroyed()?ownerOf(wc):null;
    if(!owner||!owner.controller.sitePrompt.enabled()){reply({native:true});return;}
    const kind=payload.kind,defaults=kind==='alert'?{ok:true}:kind==='confirm'?{value:false}:{value:null};
+   // A page an agent run is driving right now (its click just opened this dialog): the dialog goes to the agent, as a native one would (the run's dialog gate holds it: accepting asks
+   // the person, a dismissal answers confirmed:false), instead of the card below, which the agent could neither see nor answer. The page waits for the agent's answer, as it would for the card.
+   try{
+    const held=agentDialog(wc,{kind:payload.kind,message:payload.message.slice(0,MAX_MESSAGE),initial:String(payload.initial||'').slice(0,MAX_INITIAL)});
+    if(held&&typeof held.then==='function'){
+     counted=wc;open.set(wc,(open.get(wc)||0)+1);
+     held.then(answer=>{
+      if(!answer)reply(defaults);
+      else if(kind==='alert')reply({ok:true});
+      else if(kind==='confirm')reply({value:answer.accept===true});
+      else reply({value:answer.accept===true?String(answer.text??payload.initial??''):null});
+     },()=>reply(defaults));
+     return;
+    }
+   }catch{/* no agent: the card */}
    const record=history(wc);
    if(record.muted){reply(defaults);return;}
    const host=hostOf(event.senderFrame?.url||wc.getURL())||hostOf(wc.getURL());

@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* R101 W-UX (founder W14): ONE "waiting for you" look for every unit that needs the person's OK: the docked approval (card + reply field,
+   .ap-ask[data-waiting]), the task card under Ask first (.ap-pc[data-waiting]) and the cards for outside agents and accounts (.ap-dcard
+   alertdialogs). It replaces the hard 1px accent box (a focus outline on the card alone, cut where the reply field starts).
+   Same technique as the browser's own lights (the Now Playing aura, the agent page glow): light on the EDGE of the shape, never a box
+   line: a faint lit rim inside (::after, above the opaque children, so nothing paints over it and it runs all round, reply field included)
+   and a soft bloom outside (the element's own outer shadow: a shadow is never clipped by the element's own scroller). The bloom breathes
+   slowly while it waits; with reduced motion it holds still. Light appearance: the same light, softer (adding light to white does nothing). */
+.app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]) {
+  --ap-wait-rim: color-mix(in srgb, var(--accent) 46%, var(--line-strong));
+  --ap-wait-near: color-mix(in srgb, var(--accent) 30%, transparent);
+  --ap-wait-far: color-mix(in srgb, var(--accent) 14%, transparent);
+  position: relative;
+  outline: none;
+  box-shadow: var(--ap-plate-shadow, 0 0 0 transparent), 0 0 8px -2px var(--ap-wait-near), 0 0 22px -6px var(--ap-wait-far);
+  animation: ap-rise calc(180ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both;
+}
+/* R101 PERF: the breath is the OPACITY of a second, stronger bloom (this ::before), never an animated box-shadow: a shadow animation repaints the card and its 30 px blur at every display frame, and every present of the panel is a frame of the
+   whole browser window for the Windows compositor. Opacity on a layer costs nothing to repaint. The look: the resting bloom, breathing up to about the old peak. */
+.app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 12px 0 var(--ap-wait-near), 0 0 32px -2px var(--ap-wait-far);
+  opacity: 0;
+  animation: ap-wait-breathe calc(3200ms * var(--motion-pace, 1)) ease-in-out calc(180ms * var(--motion-scale, 1)) infinite alternate;
+}
+/* light: a quieter rim (the accent on white reads as a hard blue line) and a bloom a little deeper, so it shows on a white page at all */
+.app[data-appearance="light"] :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]) {
+  --ap-wait-rim: color-mix(in srgb, var(--accent) 26%, var(--line-strong));
+  --ap-wait-near: color-mix(in srgb, var(--accent) 26%, transparent);
+  --ap-wait-far: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"])::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 .5px var(--ap-wait-rim), inset 0 0 14px -6px var(--ap-wait-near);
+}
+@keyframes ap-wait-breathe {
+  from { opacity: 0; }
+  to { opacity: .8; }
+}
+/* the keyboard focus of the card inside the docked unit lights the WHOLE unit's rim (a continuous shape), never a box on the card alone */
+.app .ap-ask[data-waiting] > .ap-approval:focus-visible,
+.app .ap-dcard[role="alertdialog"]:focus-visible { outline: none; }
+/* the card takes focus by itself when it arrives (so Enter / Esc answer it): that drew a hard 2px accent box on the card alone, cut where the reply field
+   starts (founder W14). The unit's own lit rim already marks it; its buttons keep their own focus rings for the keyboard. */
+@media (prefers-reduced-motion: reduce) {
+  .app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]), .app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"])::before { animation: none; opacity: .4; }
+}
+.app[data-reduced-motion="true"] :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]), .app[data-reduced-motion="true"] :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"])::before { animation: none; opacity: .4; }
+
+/* "Jump to latest" (W14 3): a round, arrow-only frosted button centred ABOVE the docked unit, with a gap that clears its glow */
+.app .ap-jump { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; bottom: 18px; color: var(--text-1); animation: ap-jump-in calc(160ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+.app .ap-jump svg { width: 16px; height: 16px; transform: rotate(90deg); } /* the browser's own forward arrow, pointing down */
+@keyframes ap-jump-in { from { opacity: 0; transform: translateX(-50%) translateY(4px) scale(.92); } }
+/* review B29: its way out, the same movement back */
+@keyframes ap-jump-out { to { opacity: 0; transform: translateX(-50%) translateY(4px) scale(.92); } }
+.app .ap-jump[data-closing] { animation: ap-jump-out calc(140ms * var(--motion-scale, 1)) ease-in both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .app .ap-jump { animation: none; } }
+.app[data-reduced-motion="true"] .ap-jump { animation: none; }

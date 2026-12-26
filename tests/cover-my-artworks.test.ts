@@ -49,7 +49,7 @@ test('the built-in grid lists only the catalog; uploads have their own list and 
   assert.doesNotMatch(picker, /\.\.\.workspaceCovers,\.\.\.assets/, 'uploads are no longer appended to the built-in paintings');
   assert.match(picker, /const choices:CatalogArtwork\[\]=view==='personal'\?mine:workspaceCovers;/);
   assert.match(picker, /\.\.\.\(listed\?\[\{value:'personal' as const,label:t\('ntp\.personal'\)\}\]:\[\]\)/, 'one more entry in the collection list, named by the existing "My artworks" string');
-  assert.match(picker, /value=\{view\} onChange=\{event=>choose\(event\.target\.value as CoverView\)\}/);
+  assert.match(picker, /value=\{view\} options=\{options\} onChange=\{choose\}/);
 });
 
 test('"My artworks" has its name in every language already', () => {

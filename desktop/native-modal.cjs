@@ -6,17 +6,20 @@
 const MAX_MS = 120_000;
 const DIALOGS = ['showMessageBox', 'showOpenDialog', 'showSaveDialog', 'showCertificateTrustDialog'];
 const open = new Map();   // token -> started at
-let installed = false, nextToken = 1, changed = null;
+let installed = false, nextToken = 1, changed = null, closed = null;
 
 // 14.7: the edge poller is told when a menu or dialog opens or closes (it may be between two slow looks).
 const tell = () => { try { changed?.(); } catch { /* never in the way of a menu or a dialog */ } };
 const begin = () => { const token = nextToken++; open.set(token, Date.now()); tell(); return token; };
-const end = token => { if (open.delete(token)) tell(); };
+// 14.9: and when the LAST one has closed (`closed`): a menu or dialog cannot close with the button that opened it still down, but the release is taken by the menu's own tracking and
+// the window never sees it, so main forgets the held buttons then (main.cjs: pointerHeld.release).
+const end = token => { if (open.delete(token)) { tell(); if (open.size === 0) { try { closed?.(); } catch { /* never in the way of a menu or a dialog */ } } } };
 
-function install({ dialog, Menu, changed: onChange } = {}) {
+function install({ dialog, Menu, changed: onChange, closed: onClosed } = {}) {
   if (installed) return;
   installed = true;
   changed = onChange || null;
+  closed = onClosed || null;
   for (const name of DIALOGS) {
     const original = dialog?.[name];
     if (typeof original !== 'function') continue;

@@ -5,7 +5,8 @@ import { runtime } from '../../../runtime/client';
 import type { ShortcutCommand } from '../../../runtime/nativeCore';
 import { isMac } from '../../../ui/platform';
 import { reducedMotion, useListMotion, useSectionMotion } from '../../../ui/sharedMotion';
-import { SettingNote } from '../controls';
+import { SettingAct } from '../controls';
+import { Hero, Inside } from '../look/Look';
 import { native, readable } from '../nativeClient';
 import type { SettingsPanel, SettingsPanelProps } from '../panels';
 import { profilesAsSpaces } from '../../../runtime/workspaces';
@@ -166,49 +167,55 @@ function Shortcuts({ state: browser }: SettingsPanelProps) {
   }, [commands, query, onlyChanged]);
   useListMotion(groupsRef, visible.map(([name]) => name).join('|'));
 
+  const group = ([category, list]: (typeof visible)[number], quiet?: boolean) => (
+    <ShortcutGroup key={category} title={category} quiet={quiet} id={category === 'Extensions' ? 'shortcuts-extensions' : undefined} signature={list.map((command) => command.id).join('|')}>
+      {list.length === 0 && category === 'Extensions' && <div className="st-row"><div className="st-copy"><p>{t("shortcuts.noExtensionShortcuts")}</p></div></div>}
+      {list.map((command) => (
+        <ShortcutRow key={command.id} command={command} edit={edit?.id === command.id ? edit : null}
+          onBegin={(target) => { const now = current.current; if (now?.id !== command.id || now.state === 'clash' || now.target !== target) begin(command.id, target); }}
+          onRemove={(accelerator) => remove(command.id, accelerator)}
+          onReset={() => void run({ type: 'shortcuts.reset', id: command.id })}
+          onReplace={(accelerator, target) => void assign(command.id, accelerator, target, true)}
+          onCancel={finish} />
+      ))}
+      {category === 'Extensions' && list.some(asksForMediaKey) && <div className="st-row"><div className="st-copy"><p>{t("shortcuts.mediaKeysNote")}</p></div></div>}
+    </ShortcutGroup>
+  );
+  const [first, ...rest] = visible;
+  // As drawn (22 Dec): the search and the first group stand in the box, the other groups are the cards under it, Export shortcuts and Reset all the last card; the system keys note is read out with the search
   return (
     <div className="sk-editor">
-      <div className="sk-toolbar" data-setting="shortcuts-editor">
-        <label className="sk-search">
-          <Search size={16} />
-          <input type="search" className="ab-input" aria-label={t("shortcuts.searchShortcuts")} placeholder={t("shortcuts.searchCommandsOrKeys")} spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); } }} />
-          {query && <button type="button" className="st-search-clear" aria-label={t("shortcuts.clearSearch")} onClick={() => setQuery('')}><X size={14} /></button>}
-        </label>
-        {changed > 0 && <button type="button" className="sk-chip" aria-pressed={onlyChanged} onClick={() => setOnlyChanged((value) => !value)}>{t("shortcuts.changed")} <span className="tabular">{changed}</span></button>}
-        <button type="button" className="st-button" disabled={!changed} onClick={() => void run({ type: 'shortcuts.reset-all' })}>{t("shortcuts.resetAll")}</button>
-        <button type="button" className="st-button" onClick={() => void native({ type: 'shortcuts.export' }).then((result) => runtime.exportData('acira-shortcuts.json', result.shortcuts?.json ?? '{}'), (failure) => setError(readable(failure)))}>{t("shortcuts.export")}</button>
-      </div>
-      {error && <p className="sk-error" role="alert">{error}</p>}
+      <Hero id="shortcuts-box" className="sk-box" label={t("shortcuts.searchShortcuts")}><Inside>
+        <div className="sk-toolbar" data-setting="shortcuts-editor" aria-description={t("shortcuts.systemKeysNote", { keys: isMac() ? t("shortcuts.cmdCtrlOrOption") : t("shortcuts.ctrlOrAlt") })}>
+          <label className="sk-search">
+            <input type="search" className="sk-search-input ab-input" aria-label={t("shortcuts.searchShortcuts")} placeholder={t("shortcuts.searchCommandsOrKeys")} spellCheck={false} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); } }} />
+            {query ? <button type="button" className="st-search-clear" aria-label={t("shortcuts.clearSearch")} onClick={() => setQuery('')}><X size={14} /></button> : <Search size={16} />}
+          </label>
+          {changed > 0 && <button type="button" className="sk-chip" aria-pressed={onlyChanged} onClick={() => setOnlyChanged((value) => !value)}>{t("shortcuts.changed")} <span className="tabular">{changed}</span></button>}
+        </div>
+        {error && <p className="sk-error" role="alert">{error}</p>}
+        {first && group(first, true)}
+        {visible.length === 0 && commands.length > 0 && <p className="sk-empty">{onlyChanged && !query ? t("shortcuts.noChangedShortcuts") : t("shortcuts.noShortcutMatches", { query: query.trim() })}</p>}
+      </Inside></Hero>
       <div ref={groupsRef} className="sk-groups">
-        {visible.map(([category, list]) => (
-          <ShortcutGroup key={category} title={category} id={category === 'Extensions' ? 'shortcuts-extensions' : undefined} signature={list.map((command) => command.id).join('|')}>
-            {list.length === 0 && category === 'Extensions' && <div className="st-row"><div className="st-copy"><p>{t("shortcuts.noExtensionShortcuts")}</p></div></div>}
-            {list.map((command) => (
-              <ShortcutRow key={command.id} command={command} edit={edit?.id === command.id ? edit : null}
-                onBegin={(target) => { const now = current.current; if (now?.id !== command.id || now.state === 'clash' || now.target !== target) begin(command.id, target); }}
-                onRemove={(accelerator) => remove(command.id, accelerator)}
-                onReset={() => void run({ type: 'shortcuts.reset', id: command.id })}
-                onReplace={(accelerator, target) => void assign(command.id, accelerator, target, true)}
-                onCancel={finish} />
-            ))}
-            {category === 'Extensions' && list.some(asksForMediaKey) && <div className="st-row"><div className="st-copy"><p>{t("shortcuts.mediaKeysNote")}</p></div></div>}
-          </ShortcutGroup>
-        ))}
+        {rest.map((entry) => group(entry))}
       </div>
-      {visible.length === 0 && commands.length > 0 && <p className="sk-empty">{onlyChanged && !query ? t("shortcuts.noChangedShortcuts") : t("shortcuts.noShortcutMatches", { query: query.trim() })}</p>}
-      <SettingNote>{t("shortcuts.systemKeysNote", { keys: isMac() ? t("shortcuts.cmdCtrlOrOption") : t("shortcuts.ctrlOrAlt") })}</SettingNote>
+      <div className="st-group sk-group sk-end" data-form-item><div className="st-group-body">
+        <SettingAct id="shortcuts-export" title={t("shortcuts.exportShortcuts")} onPress={() => void native({ type: 'shortcuts.export' }).then((result) => runtime.exportData('acira-shortcuts.json', result.shortcuts?.json ?? '{}'), (failure) => setError(readable(failure)))} />
+        <SettingAct id="shortcuts-reset-all" title={t("shortcuts.resetAll")} disabled={!changed} onPress={() => void run({ type: 'shortcuts.reset-all' })} />
+      </div></div>
     </div>
   );
 }
 
 /** A category. Its rows move on A's list motion as a search narrows; the groups themselves come and go on the same motion. */
-function ShortcutGroup({ title, signature, id, children }: { title: string; signature: string; id?: string; children: ReactNode }) {
+function ShortcutGroup({ title, signature, id, quiet, children }: { title: string; signature: string; id?: string; /** in the box, as drawn: its name is read out, not shown */ quiet?: boolean; children: ReactNode }) {
   const heading = useId();
   const body = useRef<HTMLDivElement>(null);
   useListMotion(body, signature);
   return (
-    <section className="st-group sk-group" aria-labelledby={heading} data-setting={id}>
-      <h2 id={heading}>{commandGroup(title)}</h2>
+    <section className="st-group sk-group" aria-labelledby={heading} data-setting={id} data-form-item={quiet ? undefined : ''}>
+      <h2 id={heading} className={quiet ? 'sk-quiet' : undefined}>{commandGroup(title)}</h2>
       <div ref={body} className="st-group-body">{children}</div>
     </section>
   );

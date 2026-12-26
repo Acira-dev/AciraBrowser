@@ -48,10 +48,12 @@ if(process.isMainFrame){
 // while Control is held (a non-passive wheel listener costs scrolling smoothness) and a page that cancels the wheel itself keeps it.
 if(process.platform==='darwin'){
  let held=false;
- const zoom=event=>{if(!event.isTrusted||!event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented||!event.deltaY)return;event.preventDefault();ipcRenderer.send('acira:page-wheel-zoom',{deltaY:event.deltaY,deltaMode:event.deltaMode});};
+ // 14.9: in a side panel site the Cmd key zooms the wheel too (the panel has no menu zoom of its own); in a tab it is Control alone, as before.
+ const panel=(process.argv||[]).includes('--acira-side-panel-site'),zoomKey=key=>key==='Control'||panel&&key==='Meta';
+ const zoom=event=>{if(!event.isTrusted||!(event.ctrlKey&&!event.metaKey||panel&&event.metaKey&&!event.ctrlKey)||event.altKey||event.defaultPrevented||!event.deltaY)return;event.preventDefault();ipcRenderer.send('acira:page-wheel-zoom',{deltaY:event.deltaY,deltaMode:event.deltaMode});};
  const hold=on=>{if(on===held)return;held=on;if(on)window.addEventListener('wheel',zoom,{passive:false});else window.removeEventListener('wheel',zoom);};
- window.addEventListener('keydown',event=>{if(event.key==='Control')hold(true);},{capture:true,passive:true});
- window.addEventListener('keyup',event=>{if(event.key==='Control')hold(false);},{capture:true,passive:true});
+ window.addEventListener('keydown',event=>{if(zoomKey(event.key))hold(true);},{capture:true,passive:true});
+ window.addEventListener('keyup',event=>{if(zoomKey(event.key))hold(false);},{capture:true,passive:true});
  window.addEventListener('blur',()=>hold(false),{passive:true});
  // A key reaches only the focused frame; main says when Control moves, so a wheel over an embedded frame is heard too.
  ipcRenderer.on('acira:control-held',(_event,down)=>hold(down===true));
@@ -122,7 +124,7 @@ if(process.isMainFrame)window.addEventListener('keydown',event=>{
 if(process.isMainFrame){
  const BAND=24,CONTROL='a[href],button,input,select,textarea,summary,video,audio,canvas,[role=slider],[role=scrollbar],[role=button],[role=link],[role=tab],[role=menuitem],[draggable=true],[contenteditable]:not([contenteditable=false]),[tabindex]:not([tabindex^="-"])';
  const sent={hover:false,drag:false,lock:false,carry:false};let beat=0;
- // Beta 14: a drag that carries a file or an address (a link, an image, a tab) is something the sidebar takes: it may reveal a hidden sidebar at the edge (edge-reveal.cjs `carrying`). Whether it does is the only thing said.
+ // Beta 14 T: a drag that carries a file or an address (a link, an image, a tab) is something the sidebar takes: it may reveal a hidden sidebar at the edge (edge-reveal.cjs `carrying`). Whether it does is the only thing said.
  const carries=event=>{try{const types=event.dataTransfer&&event.dataTransfer.types;return !!types&&(types.includes('Files')||types.includes('text/uri-list')||types.includes('application/x-acira-app'));}catch(e){return false;}};
  const send=patch=>{let changed=false;for(const key in patch)if(sent[key]!==patch[key]){sent[key]=patch[key];changed=true;}if(changed)ipcRenderer.send('acira:edge-intent',patch);};
  // A control that covers most of the window is the page's surface, not something to use at its edge: a video player filling the window (YouTube's theater and
@@ -139,7 +141,7 @@ if(process.isMainFrame){
  for(const name of ['dragstart','dragenter'])window.addEventListener(name,event=>{if(event.isTrusted)send({drag:true,carry:carries(event)});},{capture:true,passive:true});
  // Main drops a drag it has not heard of for 2s (a drag that ended without an event): dragover keeps it alive.
  window.addEventListener('dragover',event=>{const now=Date.now();if(event.isTrusted&&now-beat>500){beat=now;sent.drag=true;const carry=carries(event);sent.carry=carry;ipcRenderer.send('acira:edge-intent',{drag:true,carry});}},{capture:true,passive:true});
- for(const name of ['dragend','drop'])window.addEventListener(name,()=>send({drag:false,carry:false}),{capture:true,passive:true});
+ /* 14.9: a drag that ends (dragend, drop) ends the press that began it, though the window never sees its release (the system's drag took it): said every time, not only on a change (main: pointerHeld.release) */for(const name of ['dragend','drop'])window.addEventListener(name,()=>{sent.drag=false;sent.carry=false;ipcRenderer.send('acira:edge-intent',{drag:false,carry:false,ended:true});},{capture:true,passive:true});
  window.addEventListener('dragleave',event=>{if(!event.relatedTarget)send({drag:false,carry:false});},{capture:true,passive:true});
  document.addEventListener('pointerlockchange',()=>send({lock:!!document.pointerLockElement}));
  window.addEventListener('pagehide',()=>{if(sent.hover||sent.drag||sent.lock||sent.carry){sent.hover=sent.drag=sent.lock=sent.carry=false;ipcRenderer.send('acira:edge-intent',{hover:false,drag:false,lock:false,carry:false});}});
@@ -246,12 +248,13 @@ if((process.platform==='win32'||process.platform==='linux'||(process.argv||[]).i
 // "prevented" is the event's defaultPrevented, which is what Chromium's input ack calls "consumed". It is registered in every frame (nodeIntegrationInSubFrames) before any script of the page runs (a preload
 // runs first), so no page script can stop the event before it is seen; the frame says once that it is ready, and a frame that never says it keeps the old behaviour
 // (the browser takes the key first). Everything is guarded: a failure here must never reach the page or the listeners below.
+let keyAckListener=null;
 try{
  // The next task: the whole dispatch is over, so every listener of the page has had its say (a message to oneself is a task of its own, with no timer clamping).
  const channel=new MessageChannel(),jobs=[];
  channel.port1.onmessage=()=>{const job=jobs.shift();if(job)job();};
  if(typeof channel.port1.unref==='function')channel.port1.unref();/* Node (the tests) would otherwise wait for this port to close; a browser has no such thing */
- window.addEventListener('keydown',event=>{
+ const onKeyAck=event=>{
   try{
    if(!event.isTrusted||event.isComposing)return;
    if(!(event.ctrlKey||event.metaKey||event.altKey||String(event.key||'').length>1))return;
@@ -259,9 +262,53 @@ try{
    jobs.push(()=>{try{answer.prevented=!!event.defaultPrevented;ipcRenderer.send('acira:key-ack',answer);}catch{/* the frame is gone */}});
    channel.port2.postMessage(0);
   }catch{/* never reaches the page */}
- },true);
+ };
+ window.addEventListener('keydown',onKeyAck,true);
  ipcRenderer.send('acira:key-ack-ready');
+ keyAckListener=onKeyAck;
 }catch{/* no acknowledgement from this frame (no MessageChannel, no window): the main process keeps the key itself */}
+// Empty child frames (14.9, "Ctrl+F does not work in Google Docs"): Docs keeps its keyboard focus in a hidden empty iframe (docs-texteventtarget-iframe, no src or javascript:'')
+// and handles Ctrl/Cmd+F there. Electron never runs a preload in a frame's first empty document, so that frame could never answer, the browser took the key first and the page
+// never saw it. This frame (which did run) listens in its same-origin empty children for them, in the capture phase like its own, and tells the main process which child it
+// answers for (its frame id); the child's answer then reaches main through this frame. ONLY a frame that has no document of its own is touched: no src, or about:blank / javascript:,
+// and no srcdoc. A frame with a real src is never touched from here: reaching into its window while its first navigation is under way (measured, 5 Dec) makes Electron skip every preload
+// of the document that arrives (the key answer, wheel zoom, mouse buttons, the password script), so its own preload answers for it. A frame that was empty and later gets a real
+// document is let go (its listener is taken out again). A child that is not same-origin has its own preload, and a frame this cannot reach is never reported, so it keeps the old
+// behaviour (the browser takes the key first). Guarded like the block above: a failure here never reaches the page.
+try{
+ if(keyAckListener){
+  const {webFrame}=require('electron'),known=new WeakSet(),adopted=new WeakMap();
+  const release=frame=>{try{const win=adopted.get(frame);if(win){adopted.delete(frame);win.removeEventListener('keydown',keyAckListener,true);}}catch{/* gone */}};
+  const empty=frame=>{
+   if(frame.hasAttribute('srcdoc'))return false;
+   const src=String(frame.getAttribute('src')||'').trim();
+   return src===''||/^about:blank(?:[?#].*)?$/i.test(src)||/^javascript:/i.test(src);
+  };
+  const adopt=frame=>{
+   try{
+    if(!frame||frame.tagName!=='IFRAME')return;
+    if(!empty(frame)){release(frame);return;}/* a real document of its own: its own preload answers, and nothing of it is touched from here */
+    const win=frame.contentWindow,doc=frame.contentDocument;
+    if(!win||!doc)return;/* another origin: its own preload answers */
+    if(doc.URL!=='about:blank'){release(frame);return;}/* it has gone to a real document by itself */
+    adopted.set(frame,win);
+    win.addEventListener('keydown',keyAckListener,true);/* the same function twice on one window is one listener: a new document in the same window needs no second one */
+    doc.addEventListener('keydown',keyAckListener,true);
+    if(known.has(win))return;
+    known.add(win);
+    let at=0,child=webFrame.firstChild;
+    for(const sub of Array.from(window.frames)){if(sub===win)break;at++;}
+    for(let index=0;child&&index<at;index++)child=child.nextSibling;
+    if(child&&child.routingId)ipcRenderer.send('acira:key-ack-child',{routingId:child.routingId});
+   }catch{/* not reachable */}
+  };
+  const scan=()=>{try{for(const frame of Array.from(document.getElementsByTagName('iframe')))adopt(frame);}catch{}};
+  window.addEventListener('load',event=>{if(event.target&&event.target.tagName==='IFRAME')adopt(event.target);},true);
+  window.addEventListener('focus',event=>{if(event.target&&event.target.tagName==='IFRAME')adopt(event.target);},true);
+  document.addEventListener('DOMContentLoaded',scan);
+  window.addEventListener('load',scan);
+ }
+}catch{/* no child frames answered for */}
 
 // The mouse's back and forward buttons (3 and 4 here). Chromium steps the page's history on their release unless the page cancelled that mouseup or its
 // auxclick (content/browser/web_contents/web_contents_impl.cc HandleMouseEvent, after the renderer's answer; Blink merges the two). A tab's history may
@@ -278,7 +325,7 @@ try{
  window.addEventListener('mouseup',seen,{capture:true,passive:true});
  window.addEventListener('auxclick',seen,{capture:true,passive:true});
 }
-// Beta 14 (side panel sites): a notification a panel site's page shows reaches the panel when the person clicks it. Only for the pages main made for a panel site (it adds --acira-side-panel-site to their arguments); a tab's page is
+// Beta 14 AF (side panel sites): a notification a panel site's page shows reaches the panel when the person clicks it. Only for the pages main made for a panel site (it adds --acira-side-panel-site to their arguments); a tab's page is
 // untouched. The page's own `Notification` stays what it was, shown by the system as before: it is wrapped by a subclass that listens for the click on each notification the page makes, and tells main so (no title, no body: nothing of the
 // notification's words travels). The engine dispatches a real click as a trusted event and a page's own dispatchEvent is not, so a script cannot open its own panel: main acts on `trusted` only (desktop/side-panel-sites.cjs notificationClicked).
 if(process.isMainFrame&&(process.argv||[]).includes('--acira-side-panel-site')&&/^https?:/.test(location.href)){

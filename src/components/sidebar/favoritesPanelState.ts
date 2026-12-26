@@ -1,4 +1,4 @@
-/** Whether the Favorites panel (the stack's extras) is open, kept in memory per window and per profile (Beta 14, E6 of the team's notes of 17 Nov).
+/** Whether the Favorites panel (the stack's extras) is open, kept in memory per window and per profile (Beta 14, E6 of the founder's notes of 17 Nov).
  *
  *  The extras stay open until the person folds them (the fold pill, Esc inside the panel, a drag out, or no folded Favorites left): a click on a tab, the page or the toolbar leaves them be, so
  *  a person can flip between many Favorites. The open state is not part of the sidebar's own React state, because that component is drawn again by a workspace switch, by Favorites moving

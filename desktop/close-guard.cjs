@@ -5,7 +5,7 @@
 //   R4-36  closing the browser with several tabs open asks "Close Acira? 6 tabs in 2 windows" (Close / Cancel, Don't ask again).
 //          The setting is Settings > Tabs > "Ask before closing the browser" (askBeforeClosing, on by default).
 // Both are the same card (desktop/site-prompt.cjs, centred), so when both apply it is one prompt. Everything that decides is a
-// pure function here (tests/close-guard.test.cjs); main.cjs lends the coordinator its windows.
+// pure function here (tests/close-guard.test.cjs); main.cjs lends the team its windows.
 //
 // Why a probe: Electron closes a page with webContents.close({waitForBeforeUnload:true}), which destroys a page that has no
 // handler. A window with ten tabs therefore cannot be asked page by page without closing the quiet ones first, and Cancel would
@@ -78,7 +78,7 @@ function closePrompt({scope,confirm=false,unsaved=[],tabs=0,windows=0,sites=[]},
     return {type:'warning',message:say('closeGuard.quitTitle'),detail:say('closeGuard.quitDetail',{tabs,windows}),buttons,defaultId:1,cancelId:1,
       site:{...site,caption:count>1?say('closeGuard.leaveMany'):''}};
   }
-  // Beta 14: one unsaved site is the reference design's sample "Leave without saving?" card (a file tile, the sentence naming the site, Leave in red,
+  // Beta 14 AK: one unsaved site is the co-founder's sample "Leave without saving?" card (a file tile, the sentence naming the site, Leave in red,
   // Keep editing primary; a tab or a window asks up by the tab strip). Several sites keep the list card (the sample does not show that case).
   if(count===1){
     const host=unsaved[0].host;
@@ -89,15 +89,16 @@ function closePrompt({scope,confirm=false,unsaved=[],tabs=0,windows=0,sites=[]},
     site:scope==='quit'?site:{...site,top:true}};
 }
 
-/** The coordinator. `getControllers()` are the browser windows; each lends: state {tabs, settings}, privateMode, webApp, closing,
+/** The team. `getControllers()` are the browser windows; each lends: state {tabs, settings}, privateMode, webApp, closing,
  * window, unsavedTabs(ids?) -> [{id,url}], approveLeave(ids), ask(options) -> {response, muted?, dismissed?} and commitAction(action). */
-function createCloseGuard({getControllers,say,now=Date.now}){
+function createCloseGuard({getControllers,say,now=Date.now,ignoreTabs=()=>new Set()}){
   let approvedUntil=0,quitAt=0,asking=false;
   const live=controller=>Boolean(controller)&&!controller.closing;
   /** A window that stepped aside for another profile's window (main's switchProfileHere) is hidden: it is not on screen. */
   const onScreen=controller=>live(controller)&&!controller.switchedAway;
   const settingOn=controller=>controller?.state?.settings?.askBeforeClosing!==false;
-  const windowOf=controller=>({tabs:controller.state?.tabs||[]});
+  /** The tabs a window counts for the question: not the agent's own tabs of runs that this very close is stopping (the person never opened them; the original would not have asked about them). */
+  const windowOf=controller=>{let skip;try{skip=ignoreTabs();}catch{skip=undefined;}return {tabs:(controller.state?.tabs||[]).filter(tab=>!(skip&&skip.size&&skip.has(tab.id)))};};
   const counted=controller=>!controller.webApp;
 
   /** Asks one question on `host`; one at a time (a second × while the card is up is ignored). */

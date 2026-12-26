@@ -112,7 +112,27 @@
 :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions { flex: 1; display: flex; align-items: center; gap: 0; height: 28px; margin: 0; padding: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .toolbar-optional-profile { display: none; }
 :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .toolbar-menu-control { margin-left: auto; }
-:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > :is(.icon-button, .profile-button) { width: 28px; min-width: 28px; height: 28px; flex: 0 0 28px; }
+/* an earlier pass (5 Dec, the team's ruling): when the row's buttons do not fit (Narrow with the Agent button, or any extra button the person turned on) the three dots stay in view at the row's right end and the other buttons
+   scroll under it. Only while the row scrolls (a scroll-state query: nothing is painted or changed where the buttons fit, so those rows are byte for byte what they were) the dots stand on the row's own surface (the plate and the 5 % ink
+   of .sb-addr-shape, once more) so a button passing under it does not show through. */
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions { container-type: scroll-state; }
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .toolbar-menu-control { position: sticky; right: 0; z-index: 1; }
+@container scroll-state(scrollable: x) {
+  :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .toolbar-menu-control { background: linear-gradient(rgb(var(--ink) / .05), rgb(var(--ink) / .05)), rgb(var(--sidebar-rgb, var(--chrome-rgb))); }
+  :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .toolbar-menu-control:is(:hover, [aria-expanded=true]):not(:disabled) { background: linear-gradient(var(--hover), var(--hover)), linear-gradient(rgb(var(--ink) / .05), rgb(var(--ink) / .05)), rgb(var(--sidebar-rgb, var(--chrome-rgb))); }
+}
+/* an earlier pass (5 Dec, the team's ruling 2): fit first. A row whose buttons are too many for it (Narrow with the Agent button: five 28 px buttons in 120 px) lets them share it: they shrink evenly from 28 px to no less than 24 px wide
+   (height, icon size and the icon's centre unchanged); five 24 px buttons are the 120 px, so nothing hides and nothing scrolls. Where they fit at 28 the basis is 28 and nothing changes. */
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > :is(.icon-button, .profile-button) { width: 28px; min-width: 24px; height: 28px; flex: 0 1 28px; }
+/* Still not enough (a sixth button at Narrow): the row scrolls, and a button that is partly under the dots (or under the row's left end) fades out over 8 px into the row's own surface instead of being cut: no half icon, no stroke.
+   Two sticky strips (the row's ::before and ::after, 8 px, no width in the flow), only while there is something to scroll to on that side. */
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions::before, :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions::after { content: none; }
+@container scroll-state(scrollable: right) {
+  :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions::after { content: ''; display: block; position: sticky; right: 28px; z-index: 1; flex: none; width: 8px; height: 28px; margin-left: -8px; pointer-events: none; background: linear-gradient(to right, transparent, color-mix(in srgb, rgb(var(--ink)) 5%, rgb(var(--sidebar-rgb, var(--chrome-rgb))))); }
+}
+@container scroll-state(scrollable: left) {
+  :root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions::before { content: ''; display: block; position: sticky; left: 0; z-index: 1; flex: none; width: 8px; height: 28px; margin-right: -8px; pointer-events: none; background: linear-gradient(to left, transparent, color-mix(in srgb, rgb(var(--ink)) 5%, rgb(var(--sidebar-rgb, var(--chrome-rgb))))); }
+}
 /* The button over the 10 px of the pill's layout takes the click, Enter and Tab (a popup that hangs from a closed pill hangs from this box, App.tsx); its hit area reaches 4 px further down, to 14 px, through the pseudo-element below; once open, the row's buttons are under the pointer instead. */
 :root:root:root .browser-root.addr-side .sb-addr-pill { position: absolute; left: 0; right: 0; top: 0; height: 10px; padding: 0; border: 0; border-radius: 5px; background: none; cursor: default; }
 :root:root:root .browser-root.addr-side .sb-addr-pill::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 4px; }

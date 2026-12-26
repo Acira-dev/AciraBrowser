@@ -19,7 +19,15 @@ const rowCap = 150;
 
 export function reducedMotion(): boolean {
   if (typeof document === 'undefined') return true;
-  return !!document.querySelector('.app[data-reduced-motion="true"]') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return !!document.querySelector('.app[data-reduced-motion="true"]') || systemReducedMotion();
+}
+
+/** The operating system asks for reduced motion and the person has not picked motion on over it (14.9: the system's setting is a default,
+ * runtime/motion.ts systemMotionIgnored; App sets `data-system-motion="ignored"` on the root). Every direct read of the system's
+ * preference in the interface goes through here, so a pick of Premium or Fast is never undone by one of them. */
+export function systemReducedMotion(): boolean {
+  if (typeof matchMedia !== 'function' || !matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  return typeof document === 'undefined' || document.documentElement.dataset.systemMotion !== 'ignored';
 }
 
 /** The animation-speed setting (R3-17; Settings › Appearance). Premium is the default: relaxed, every stage visible
@@ -336,7 +344,7 @@ const PAGE_SPRING = 'linear(0,.03361,.112,.21091,.31536,.41656,.50969,.59255,.66
  * the live element (sidebar.css), so nothing shows around it. A website's own view is placed by main on the same curve. */
 /** The size each website pane of a split ends at while the page follows (measured on the new layout, before the old box is applied): the layouts sent meanwhile carry it, and main
  * holds the pane's layout there while the interface moves the pane a frame at a time, so its site lays out once instead of on every frame (desktop/page-motion.cjs placeLive;
- * reported 10 Nov 2026: split view "really laggy", 13 to 20 layouts per pane per slide). */
+ * founder, 10 Nov 2026: split view "really laggy", 13 to 20 layouts per pane per slide). */
 let followSizes = new Map<string, { width: number; height: number }>();
 export const pageFollowSize = (tabId: string): { width: number; height: number } | undefined => document.documentElement.dataset.pageLive !== undefined ? followSizes.get(tabId) : undefined;
 /** Fired when a follow ends: the layout is sent once more, without the held size, so main lets the panes lay out at their final size at once. */
@@ -380,7 +388,7 @@ function measureFrameBands(before: boolean): void {
   // D13 (view-morph.css): the frame WITHOUT a docked sidebar says how far in the page card rests on the sidebar's side. That margin is the frame's own and the frame's picture keeps it through the switch
   // (`--frame-card-margin`); when it is the frame the switch LEAVES, the sidebar is arriving and the kept margin follows the sidebar's edge (`--frame-edge-in`, the keyframes' name). Both are cleared when a
   // switch starts, so a switch with the sidebar docked in both frames keeps nothing. A Mini rail stands in its own column: no margin then.
-  if (before) { style.setProperty('--frame-card-margin', '0px'); style.setProperty('--frame-edge-in', 'none'); style.setProperty('--frame-edge-out', 'none'); delete document.documentElement.dataset.railSlide; }
+  if (before) { style.setProperty('--frame-card-margin', '0px'); style.setProperty('--frame-edge-in', 'none'); style.setProperty('--frame-edge-out', 'none'); delete document.documentElement.dataset.railSlide; delete document.documentElement.dataset.railLeaves; }
   if (!rail || !rail.width) {
     if (before) style.setProperty('--frame-rail-width', '0px');
     const rest = document.querySelector<HTMLElement>('.browser-body > .page-area')?.getBoundingClientRect?.(), slim = document.querySelector<HTMLElement>('.app > .ed-rail:not(.is-peek)')?.getBoundingClientRect?.();
@@ -391,7 +399,8 @@ function measureFrameBands(before: boolean): void {
       // D54 (D72 / D73): ...and when it is the frame the switch LANDS on and the one it left had a docked sidebar, the sidebar is LEAVING: the page content's live picture, which stands at its final
       // box from the first frame, is clipped at the sidebar's travelling edge (`--frame-edge-out`, the keyframes' name; view-morph.css), so its opaque fill never lies under the sliding sidebar.
       // (`data-rail-slide`, D54 (c): the same two cases as a mark CSS can select on. The bar's light then stands still and is seen through a window that travels with the sidebar's edge: styles/ambient.css.)
-      else if (parseFloat(style.getPropertyValue('--frame-rail-width')) > 0) { style.setProperty('--frame-edge-out', document.documentElement.dataset?.sidebarSide === 'right' ? 'frame-edge-out-right' : 'frame-edge-out'); if (railSlides()) document.documentElement.dataset.railSlide = 'out'; }
+      // (`data-rail-leaves`: the same case in every layout. The fill is then seen through a window that slides on the sidebar's own clock, so no strip opens between the two: view-morph.css.)
+      else if (parseFloat(style.getPropertyValue('--frame-rail-width')) > 0) { style.setProperty('--frame-edge-out', document.documentElement.dataset?.sidebarSide === 'right' ? 'frame-edge-out-right' : 'frame-edge-out'); document.documentElement.dataset.railLeaves = ''; if (railSlides()) document.documentElement.dataset.railSlide = 'out'; }
     }
     return;
   }
@@ -565,9 +574,9 @@ export function startModeTransition(update: () => void, kind: 'appearance' | 'la
   // tokens land in one commit, so nothing has to be found and finished afterwards (F04).
   const before = kind === 'layout' ? document.querySelector('.page-content')?.getBoundingClientRect() : null;
   const blockBefore = kind === 'layout' ? document.querySelector<HTMLElement>('.browser-shell[data-sbmode]')?.dataset.sbmode : undefined;
-  // Beta 14: where the tab strip stands now, so a switch that moves its box (the Shelf's slide) can put it on the column's clock (stripGlide.ts, sidebar.css).
+  // Beta 14 K: where the tab strip stands now, so a switch that moves its box (the Shelf's slide) can put it on the column's clock (stripGlide.ts, sidebar.css).
   const stripBefore = kind === 'layout' ? stripBoxOf() : null;
-  // Beta 14 (Shelf collapse, frame by frame): the toolbar's fill and the strip's recess band differ between the open Shelf (flat) and the closed one (a band each): they fade over the slide instead of stepping in the first frame (sidebar.css `data-tone-fade`).
+  // Beta 14 K (Shelf collapse, frame by frame): the toolbar's fill and the strip's recess band differ between the open Shelf (flat) and the closed one (a band each): they fade over the slide instead of stepping in the first frame (sidebar.css `data-tone-fade`).
   const toneBefore = kind === 'layout' ? toneOf() : '';
   const addressBefore = kind === 'layout' ? addressLeadOf() : null;
   const barBefore = kind === 'layout' ? barShown() : true;
@@ -595,7 +604,7 @@ export function startModeTransition(update: () => void, kind: 'appearance' | 'la
   if (kind === 'layout') void transition.ready?.then(() => settleAddressText(root, kind, addressBefore), () => {});
   if (kind === 'layout' && typeof requestAnimationFrame === 'function') void transition.ready?.then(() => requestAnimationFrame(() => { if (root.dataset.modeSwitch === kind) measureLateDrop(before); }), () => {});
   void transition.ready?.then(() => follow?.start(), () => {});
-  transition.finished.finally(() => { follow?.stop(); delete root.dataset.viewSwitch; if (kind === 'layout') clearPageRise(); if (root.dataset.modeSwitch === kind) delete root.dataset.modeSwitch; delete root.dataset.pageFollow; delete root.dataset.miniDock; root.style?.removeProperty?.('--mini-dock-dx'); delete root.dataset.railSlide; delete root.dataset.blockSlide; delete root.dataset.stripGlide; delete root.dataset.barArrive; delete root.dataset.toneFade; clearStripVars(root); delete root.dataset.themeSettle; if(kind==='edge')delete root.dataset.edgeSnapshot; });
+  transition.finished.finally(() => { follow?.stop(); delete root.dataset.viewSwitch; if (kind === 'layout') clearPageRise(); if (root.dataset.modeSwitch === kind) delete root.dataset.modeSwitch; delete root.dataset.pageFollow; delete root.dataset.miniDock; root.style?.removeProperty?.('--mini-dock-dx'); delete root.dataset.railSlide; delete root.dataset.railLeaves; delete root.dataset.blockSlide; delete root.dataset.stripGlide; delete root.dataset.barArrive; delete root.dataset.toneFade; clearStripVars(root); delete root.dataset.themeSettle; if(kind==='edge')delete root.dataset.edgeSnapshot; });
   const mine: Promise<void> = transition.finished.then(() => {}, () => {}).then(() => { if (playing === mine) playing = null; });
   playing = mine;
   return transition;

@@ -1,7 +1,7 @@
 /**
  * Noël's frost, made by code (no image is shipped). The first study's frosted glass: a soft haze with a few bright specks that reaches down unevenly and is gone by the middle of the
  * tab, drawn sharp at 3x so there are no square blocks. One tile 300 x 36 px, worked out pixel by pixel; the noise runs round a cylinder, so the tile repeats across a tab with no seam.
- * Ported from `frostStrip` in the design notes; the numbers are the study's.
+ * Ported from `frostStrip` in `the motion study`; the numbers are the study's.
  */
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));

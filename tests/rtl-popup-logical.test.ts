@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 13.5 (hunt-c H, 9): popups were laid out with physical left and right, so in Arabic (a right-to-left interface) a row's text started at the left edge
+// 13.5 (review H, 9): popups were laid out with physical left and right, so in Arabic (a right-to-left interface) a row's text started at the left edge
 // while its icon sat on the right, notes were indented on the wrong side, and the library's bookmark folders nested towards the wrong edge. The popup,
 // Tor panel, update pill, library and downloads/update panel rules now say start and end. In English every one of them computes to what it did before
 // (the pictures in the 13.5 interface report are the proof); this test keeps a physical side from creeping back into these files.

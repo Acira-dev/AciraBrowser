@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { otherSpaceToasts, pushToast, spentToasts, toastHostRefused, toastKeysSaying, toastRoom, toastStackHeight, type QueuedToast } from '../src/ui/toastQueue';
+import { arrivedToasts, otherSpaceToasts, pushToast, spentToasts, toastHostRefused, toastKeysSaying, toastRoom, toastStackHeight, type QueuedToast } from '../src/ui/toastQueue';
 
 const undo = (id: number, text: string, batch: string) => ({ id, text, action: { label: 'Undo', command: { type: 'tab.restore.batch' as const, id: batch } } });
 
@@ -85,4 +85,13 @@ test('a notice tied to a state is found by its text and leaves alone the toasts 
   list = pushToast(list, { id: 3, text: 'Download failed', tone: 'error' }).list;
   assert.deepEqual(toastKeysSaying(list, 'Seamless is on.'), [2]);
   assert.deepEqual(toastKeysSaying(list, 'Seamless'), [], 'the whole line, not a part of it');
+});
+
+test('14.10: a Go back to a workspace leaves once that workspace is on screen, however the person got there', () => {
+  const back = (id: number, to: string) => ({ id, text: 'Work is ready. Your other tabs are in Main · ⌃1', action: { label: 'Go back', command: { type: 'workspace.select' as const, id: to } } });
+  let list = pushToast([], back(1, 'workspace-main')).list;
+  list = pushToast(list, { id: 2, text: 'Link copied' }).list;
+  assert.deepEqual(arrivedToasts(list, 'workspace-work'), [], 'still in Work: the offer stands');
+  assert.deepEqual(arrivedToasts(list, 'workspace-main'), [1], 'back in Main: spent');
+  assert.deepEqual(arrivedToasts(list, undefined), []);
 });

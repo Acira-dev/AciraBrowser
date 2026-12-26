@@ -2,10 +2,10 @@
    nearer the title (as in the approved picture), at the row's end, Inter 12px with tabular figures, and the close button and the pinned row's
    sound meter give way to it at once for as long as it shows (so the two never overlap): a label, never a second control; they fade back as ever on release.
    Beta.14 (founder, 8 Nov, option A "fuller ink"): weight 560 and the close button's own ink (--sb-muted, 64% light, 60% dark) instead of 450 and the quiet ink (52%, 44%), so
-   the figures read crisply at 1x; a typed first digit's matches take full ink at 720. Beta 14 (reported 12 Nov): a little smaller (11px) and a little fainter (88% of the
+   the figures read crisply at 1x; a typed first digit's matches take full ink at 720. Beta 14 A9 (founder, 12 Nov): a little smaller (11px) and a little fainter (88% of the
    close button's ink), and they fade in and out instead of popping; reduced motion (the sidebar's own rule at the end of sidebar.css) takes the fade away. */
 .app.style-acira .acira-sidebar .sb-tab-number{position:absolute;inset-block:0;inset-inline-end:8.5px;width:var(--tab-control,20px);display:grid;place-items:center;pointer-events:none;color:color-mix(in srgb,var(--sb-muted) 88%,transparent);font:520 11px/16px var(--font-ui,inherit);font-variant-numeric:tabular-nums;opacity:1;transition:opacity var(--sb-dur) var(--sb-ease)}
-/* Beta 14: the figures fade in and fade out (a plain short fade, the sidebar's own duration and ease), they do not pop. A transition, not a keyframe: a release in the
+/* Beta 14 A9: the figures fade in and fade out (a plain short fade, the sidebar's own duration and ease), they do not pop. A transition, not a keyframe: a release in the
    middle of the fade-in, or a press in the middle of the fade-out, turns round from where the ink is. */
 @starting-style{.app.style-acira .acira-sidebar .sb-tab-number{opacity:0}}
 .app.style-acira .acira-sidebar .sb-tab:hover>.sb-tab-number{color:var(--sb-fg)}

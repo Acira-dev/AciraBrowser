@@ -59,6 +59,19 @@ test('main.cjs: holds the gate at start only when setup is due (before the datab
  assert.equal((main.match(/setupGate\.hold\(\)/g)||[]).length,1,'held in one place only');
 });
 
+test('main.cjs: the list of themes and Google\'s module for protected video wait too; Google is not contacted while setup says "no tracking" (24 Dec 2026: both went out during setup)',async()=>{
+ const main=read('desktop/main.cjs');
+ assert.match(main,/setupGate\.after\(\(\)=>\{setTimeout\(\(\)=>\{wornPacks\(\);if\(themePacks\)void themePacks\.refresh\(\);\},10000\);\}\)/,'the theme list, 10 s after the gate opens');
+ assert.equal((main.match(/themePacks\.refresh\(\)/g)||[]).length,1,'no second scheduled refresh');
+ assert.ok(main.indexOf('setupGate.hold();')>0&&main.indexOf('setupGate.hold();')<main.indexOf('widevine.prepareWidevine('),'the gate is held before the module is looked at');
+ // the same few lines as main.cjs, on a real gate: nothing asks for the module until setup is over, then once
+ const {createSetupGate}=require('../desktop/browser-services/setup-gate.cjs'),widevine=require('../desktop/browser-services/widevine.cjs');
+ let asked=0;const components={whenReady:async()=>{asked++;},status:()=>({cdm:{title:'Widevine Content Decryption Module',version:'4.10.3112.0'}})};
+ const gate=createSetupGate();gate.hold();gate.after(()=>{void widevine.prepareWidevine({platform:'darwin',components});});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(asked,0,'setup is open');
+ gate.release();gate.release();await new Promise(resolve=>setImmediate(resolve));assert.equal(asked,1);assert.equal(widevine.widevineState().status,'ready');
+});
+
 test('content-blocking.cjs: the filter lists, the phishing and malware lists and the reviewed-sites list all start behind the gate, on their own schedule from the moment it opens',()=>{
  const blocking=read('desktop/content-blocking.cjs');
  assert.match(blocking,/const \{setupGate\}=require\('\.\/browser-services\/setup-gate\.cjs'\);/);

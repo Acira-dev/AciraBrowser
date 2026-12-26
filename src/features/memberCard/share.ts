@@ -45,7 +45,7 @@ async function pixelsOf(png:Blob):Promise<{data:Uint8Array;width:number;height:n
  }catch{return null;}
 }
 
-/** Puts the card's picture on the clipboard. The pixels go to main as they are (RGBA, 1200 x 1800) and main builds the clipboard image from them, so no picture file has to be decoded there (reported 17 Nov: Copy image
+/** Puts the card's picture on the clipboard. The pixels go to main as they are (RGBA, 1200 x 1800) and main builds the clipboard image from them, so no picture file has to be decoded there (founder, 17 Nov: Copy image
  *  always failed with the PNG route). Where the pixels cannot be made, or main refuses them, the PNG goes the old way as a second try. */
 export async function copyCardImage(png:Blob):Promise<ShareResult>{
  try{

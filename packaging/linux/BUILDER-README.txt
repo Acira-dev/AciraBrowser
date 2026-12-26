@@ -61,6 +61,10 @@ Inside Linux x86_64, with Node.js 24 and the desktop build dependencies:
   npm ci
   ACIRA_TEST_CONCURRENCY=4 npm test
   npm run build:linux
+The release is packed from committed source (the hardened candidate, scripts/release-build-head.mjs), as on Windows. Before it: npm ci also in
+packages/agent-core and apps/agent-panel, a checkout whose tracked files match HEAD, the release settings ACIRA_RELEASE_GUARD_ENDPOINT,
+ACIRA_RELEASE_GUARD_ROOTS and ACIRA_RELEASE_GUARD_ROOTS_FILE, and the public cloud config named by ACIRA_AGENT_CLOUD_CONFIG. The build reads the
+packed app and stops if it is not the release form.
 The Tor fetcher verifies pinned hashes and Tor Project signatures. Linux Tor
 native libraries, transports, geographic data and licenses ship with the app.
 The existing Windows installer and macOS packaging are not replaced.

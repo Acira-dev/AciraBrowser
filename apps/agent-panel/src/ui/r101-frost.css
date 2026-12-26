@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* R101 FROST (founder, 22 Nov): "opaque, plus ... as if it's frosted, for all the menus and everything that shows up".
+   THE one material of every surface of the agent panel that floats over other content: mostly opaque, frosted (backdrop blur + saturation), so the text
+   behind it never reads through. It is the browser's own menu material, token for token (styles/panels.css, the .acira-panel container; the same four tokens
+   paint the browser's toast, its New Tab ask-box menus and the Connect-your-AI sheet), and it is defined ONLY here: no component sets its own translucent
+   background, backdrop filter or float shadow (ui/frostGuard.test.ts fails when one does).
+
+     --menu-surface   light rgb(255 255 255 / .9), dark rgb(30 30 34 / .92)   (per theme and per chrome tone: the panel applies the browser's tokens)
+     --menu-backdrop  light blur(32px) saturate(1.1), dark blur(24px) saturate(1.2)
+     --menu-rim + --menu-e2   the 1px ring and the layered shadow
+
+   TWO KINDS (platform truth: a backdrop filter only blurs what is painted in the SAME document):
+     frosted  .ap-frost (or any selector in the list below)   inside this document: a menu, popover, dialog or toast over the thread, the composer or a sheet
+     solid    .ap-frost-solid                                  a surface that sits over ANOTHER view (the web page, the browser's own chrome): the same tone with no
+                                                               alpha and no filter, never a fake blur. (The panel document itself has none today: the glow pill and the browser's
+                                                               toasts over a page use the browser's solid --tf-solid.)
+   Fallbacks, all from the same tokens: Reduce transparency (the browser's .opaque-glass class on the root, or the OS media query) = the solid tone, no filter;
+   forced colours = Canvas with a CanvasText ring, no filter.
+   Add a new floating surface by giving it the class `ap-frost` (and its own size, radius, padding and motion); never paint it yourself. */
+
+.app {
+  --ap-float-bg: var(--menu-surface);
+  --ap-float-filter: var(--menu-backdrop);
+  --ap-float-edge: var(--menu-rim);
+  --ap-float-shadow: var(--menu-e2);
+  /* the frosted tone with no alpha: the surface colour laid over the panel's own ground (what the frosted surface looks like over it) */
+  --ap-float-solid: linear-gradient(var(--menu-surface), var(--menu-surface)), var(--ed-chrome, var(--surface-shell));
+}
+.app.opaque-glass { --ap-float-bg: var(--ap-float-solid); --ap-float-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  .app { --ap-float-bg: var(--ap-float-solid); --ap-float-filter: none; }
+}
+@media (forced-colors: active) {
+  .app { --ap-float-bg: Canvas; --ap-float-filter: none; --ap-float-edge: 0 0 0 1px CanvasText; --ap-float-shadow: 0 0 0 0 transparent; }
+}
+/* over another view: opaque in the same tone (set on the element, so it beats the root's value above) */
+.app .ap-frost-solid { --ap-float-bg: var(--ap-float-solid); --ap-float-filter: none; }
+@media (forced-colors: active) { .app .ap-frost-solid { --ap-float-bg: Canvas; } }
+/* A1-10 (design audit, 25 Dec): the same solid kind for the "…" menu of an AI on the Model page, which lies over the words of its own page ("Make default", "Search 14 models" read through it between its rows) */
+.app .ap-pop--rowmenu { --ap-float-bg: var(--ap-float-solid); --ap-float-filter: none; }
+@media (forced-colors: active) { .app .ap-pop--rowmenu { --ap-float-bg: Canvas; } }
+/* A2-22 (design audit, 25 Dec): and for the shortcuts sheet, which lies over the chat: the greeting and the starters showed through its 92 % plate */
+.app .ap-shortcuts.ap-sheet { --ap-float-bg: var(--ap-float-solid); --ap-float-filter: none; }
+@media (forced-colors: active) { .app .ap-shortcuts.ap-sheet { --ap-float-bg: Canvas; } }
+
+/* every floating surface of this document: menus, popovers, the Chats popover, the + menu, the @ list, the context menu, the jump button, the dialogs
+   (Rules, shortcuts), the activity drawer. `.acira-panel` is the browser's own container class, used by the panel's other menus. */
+.app :is(.ap-frost, .ap-frost-solid, .acira-panel, .ap-pop:not(.au-top), .ap-ctxmenu, .ap-jump, .ap-shortcuts.ap-sheet, .ap-rules-sheet.ap-sheet, .ap-activity__drawer) {
+  background: var(--ap-float-bg);
+  -webkit-backdrop-filter: var(--ap-float-filter);
+  backdrop-filter: var(--ap-float-filter);
+  box-shadow: var(--ap-float-edge), var(--ap-float-shadow);
+}
+/* the native picker of a Settings select (a top-layer popover, not a descendant) */
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select::picker(select) {
+  background: var(--ap-float-bg);
+  -webkit-backdrop-filter: var(--ap-float-filter);
+  backdrop-filter: var(--ap-float-filter);
+  box-shadow: var(--ap-float-edge), var(--ap-float-shadow);
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { SCENE_PALETTE, css255, hsv, packetHue, packetTint, poolFalloff, smoothstep } from '../src/features/onboarding/scenePalette';
 import { beams, paintLightField, type Paint2D } from '../src/features/onboarding/LightField';
 
-// LINUX SETUP COLOURS (13.7, reported: the first run on Linux / WSLg "doesn't show its real colours").
+// LINUX SETUP COLOURS (13.7, founder: the first run on Linux / WSLg "doesn't show its real colours").
 // A window drawn in software has no WebGL2 (Chromium 139 and later no longer fall back to software WebGL by themselves, and Acira does not turn that on:
 // it would open software WebGL to every page), so PrismField mounts the 2D LightField instead. On 13.6 that fallback painted pale, desaturated tints
 // (`hsl(hue, .35, .8)`, hue 170 to 330) in both themes, with beams in the light theme that the real scene does not have. It now paints the scene's own

@@ -1,0 +1,53 @@
+{
+  "name": "megalight",
+  "title": "Megalight",
+  "line": "City lights through a wet window.",
+  "sentences": [
+    "Lights blurred into color, rain on the glass.",
+    "Black glass with a yellow edge."
+  ],
+  "changes": {
+    "image": "City lights through rain on a window",
+    "light": "Teal light high and yellow light low in the sidebar",
+    "rows": "The active tab and Favorites in black glass"
+  },
+  "material": "black glass",
+  "inspiredBy": {
+    "real": "Cyberpunk 2077",
+    "genre": "a neon city in the rain"
+  },
+  "colours": [
+    "#040403",
+    "#131107",
+    "#1d6c6e",
+    "#40feff",
+    "#ffe738",
+    "#482129"
+  ],
+  "mark": null,
+  "order": 10,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.324
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Black glass",
+  "focus": [
+    0.5,
+    0.6
+  ],
+  "lineDay": "Daylight through a wet window.",
+  "sentencesDay": [
+    "Buildings gone soft, rain on the glass.",
+    "Black glass with a yellow edge."
+  ]
+}

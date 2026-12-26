@@ -3,7 +3,7 @@
 //
 // They used to go out on the first ordinary profile's session (content-blocking.cjs ordinarySession). So for that profile each one was a tracked request of its pipeline
 // (request-pipeline.cjs): the count the exit cleanup waits on and the release check reads after the profile's last window is closed. The laptop's kept profiles showed it: the
-// two failing normal runs (a 13.8 candidate, and 13.7) were the only ones with no threat-lists/phishing.txt written, a live download still in flight on a profile with no page left.
+// two failing normal runs (final-2, and 13.7) were the only ones with no threat-lists/phishing.txt written, a live download still in flight on a profile with no page left.
 // And Acira's own traffic had no business riding on a person's profile at all: its cookies, its cache, its cleanup and its private-data clearing are the person's.
 //
 // Chromium's way: browser-level services use a network context of their own, never the profile's (SystemNetworkContextManager, the safe-browsing network context; the same rule

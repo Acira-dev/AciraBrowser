@@ -49,13 +49,78 @@ function createDrawingWatch({ app, settleMs = 1500, setTimer = setTimeout, clear
   return {
     software: () => software,
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    /** How many are subscribed (each window subscribes once and lets go when it closes: tests/window-listeners-app.test.cjs counts it). */
+    listening: () => listeners.size,
     refresh,
     dispose() { stopped = true; if (timer) clearTimer(timer); timer = null; listeners.clear(); app.removeListener?.('gpu-info-update', onInfo); app.removeListener?.('child-process-gone', onGone); }
   };
+}
+
+/**
+ * One line for main.log saying how this machine draws (Beta 15, Linux): a report of "choppy" or "slow" on Linux used to need a back-and-forth to learn whether the graphics
+ * stack was in use at all. The line holds only what Chromium itself reports about the graphics path: the feature words (`gpu_compositing=enabled`...), the graphics
+ * device's vendor and device ids and renderer name, the display server and the few switches that change the path. No address, no name, no file path.
+ * `drawingReport` never throws and never waits longer than `waitMs` for the device list; on a platform other than Linux it says nothing (`''`).
+ */
+const SAFE_WORD = /[^A-Za-z0-9._:+(), \/-]/g;
+const word = (value, max = 60) => String(value ?? '').replace(SAFE_WORD, '?').slice(0, max);
+async function drawingReport({ app, platform = process.platform, env = process.env, software = null, waitMs = 3000, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  if (platform !== 'linux' || !app) return '';
+  const parts = [];
+  try {
+    const status = app.getGPUFeatureStatus();
+    if (status && typeof status === 'object') parts.push('features: ' + Object.keys(status).sort().slice(0, 30).map(key => word(key, 30) + '=' + word(status[key], 30)).join(' '));
+  } catch { parts.push('features: unknown'); }
+  if (typeof software === 'boolean') parts.push('software=' + software);
+  try { if (typeof app.isHardwareAccelerationEnabled === 'function') parts.push('hardwareAcceleration=' + Boolean(app.isHardwareAccelerationEnabled())); } catch { /* the line goes on without it */ }
+  try {
+    let timer = null;
+    const info = await Promise.race([
+      Promise.resolve(app.getGPUInfo('basic')),
+      new Promise(resolve => { timer = setTimer(() => resolve(null), waitMs); timer?.unref?.(); })
+    ]);
+    if (timer) clearTimer(timer);
+    const devices = Array.isArray(info?.gpuDevice) ? info.gpuDevice.slice(0, 3) : [];
+    for (const device of devices) parts.push((device.active ? 'gpu(active)=' : 'gpu=') + word(device.vendorId, 12) + ':' + word(device.deviceId, 12) + (device.driverVendor ? ' ' + word(device.driverVendor, 30) : ''));
+    const renderer = info?.auxAttributes?.glRenderer;
+    if (renderer) parts.push('renderer=' + word(renderer, 80));
+    if (!devices.length && !renderer) parts.push('gpu: not reported');
+  } catch { parts.push('gpu: not reported'); }
+  try {
+    const switches = ['ozone-platform', 'ozone-platform-hint', 'use-gl', 'use-angle', 'use-vulkan', 'enable-features', 'disable-features']
+      .map(name => app.commandLine?.hasSwitch?.(name) ? name + '=' + word(app.commandLine.getSwitchValue(name), 80) : '').filter(Boolean);
+    for (const flag of ['disable-gpu', 'disable-gpu-compositing', 'disable-software-rasterizer', 'in-process-gpu']) if (app.commandLine?.hasSwitch?.(flag)) switches.push(flag);
+    if (switches.length) parts.push('switches: ' + switches.join(' '));
+  } catch { /* the line goes on without it */ }
+  const session = /^(wayland|x11|tty|mir)$/i.test(env.XDG_SESSION_TYPE || '') ? env.XDG_SESSION_TYPE.toLowerCase() : (env.WAYLAND_DISPLAY ? 'wayland' : env.DISPLAY ? 'x11' : 'unknown');
+  parts.push('session=' + session + (env.XDG_CURRENT_DESKTOP ? ' desktop=' + word(env.XDG_CURRENT_DESKTOP, 40) : ''));
+  parts.push('electron=' + word(process.versions?.electron, 20) + ' chromium=' + word(process.versions?.chrome, 20));
+  return parts.join('; ');
+}
+
+/**
+ * Writes `drawingReport` to the log once the first reading can be believed (the same settling as the watch: after the first `gpu-info-update`, or `settleMs` after start),
+ * and again when the watch says the answer changed (a fallback to software in the middle of a session). `record(kind, text)` is processErrors.record.
+ */
+function logDrawingState({ app, watch, record, platform = process.platform, env = process.env, settleMs = 2500, setTimer = setTimeout, clearTimer = clearTimeout, waitMs }) {
+  if (platform !== 'linux' || !app || typeof record !== 'function') return () => {};
+  let timer = null, done = false, stopped = false;
+  const say = async reason => {
+    if (stopped) return;
+    const text = await drawingReport({ app, platform, env, software: watch ? watch.software() : null, waitMs, setTimer, clearTimer });
+    if (!stopped && text) try { record('Drawing (' + reason + ')', text); } catch { /* a log that cannot be written changes nothing */ }
+  };
+  const first = () => { if (done || stopped) return; done = true; if (timer) clearTimer(timer); timer = null; app.removeListener?.('gpu-info-update', onInfo); void say('start'); };
+  // the first gpu-info-update, plus a moment for the status to settle behind it (gpu-drawing's own reading waits the same way)
+  const onInfo = () => { if (done || stopped) return; if (timer) clearTimer(timer); timer = setTimer(first, 400); timer?.unref?.(); };
+  app.on?.('gpu-info-update', onInfo);
+  timer = setTimer(first, settleMs); timer?.unref?.();   // the event may never come (a machine with no GPU process answers late or not at all)
+  const unsubscribe = watch?.subscribe?.(() => { if (done) void say('changed'); });
+  return () => { stopped = true; if (timer) clearTimer(timer); timer = null; app.removeListener?.('gpu-info-update', onInfo); try { unsubscribe?.(); } catch { /* already gone */ } };
 }
 
 let shared = null;
 /** One watch for the whole process; made on first ask, after the app is ready. */
 function sharedDrawingWatch(app = require('electron').app) { return shared ||= createDrawingWatch({ app }); }
 
-module.exports = { softwareDrawingOf, createDrawingWatch, sharedDrawingWatch };
+module.exports = { softwareDrawingOf, createDrawingWatch, sharedDrawingWatch, drawingReport, logDrawingState };

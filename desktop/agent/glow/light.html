@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Acira light</title>
+<!-- One strip of the agent's working light (desktop/agent/glow-window.cjs): a transparent, click-through window exactly as tall as its band, along the page's top or bottom edge (#top / #bottom).
+     Drawn by the browser above the page, never inside it, so it is never in the agent's screenshots, the recording or the approval frames. Script: light.js, built from src/agentGlow/lightPage.ts.
+     R101 PERF: the animation lives in these small windows only; the page-sized window (glow.html) holds the cursor, the guard, the pill and the toast and repaints only when one of them changes. -->
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+.g{position:fixed;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 600ms cubic-bezier(.4,0,.2,1)}
+.g[data-side=top]{border-radius:8px 8px 0 0}
+.g[data-side=bottom]{border-radius:0 0 8px 8px}
+.g[data-on]{opacity:1}
+.g[data-light][data-on]{opacity:.92}
+.g canvas{position:absolute;display:block}
+/* 100 section 6. (1) the bottom band: the music card's aura, 168 px of field along the bottom edge, and its lit 1 px edge (now-playing.css .np-aura / .np-edge: the edge fades at both ends).
+   (2) the top band: the same aura, 120 px, drawn upside down along the top edge at about 60 %, with its own 1 px edge. Dark pages add the light (plus-lighter), light pages lay it normally, as the card.
+   No rim round the four edges, no side or top hazes. No blur filter: the kernel's falloff is the softness. */
+.g canvas{mix-blend-mode:plus-lighter}
+.g[data-light] canvas{mix-blend-mode:normal}
+#band{left:0;bottom:0;width:100%;height:168px}
+#edge,#edge-top{left:0;width:100%;height:1px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+#edge{bottom:0}
+#band-top{left:0;top:0;width:100%;height:120px;transform:scaleY(-1)}
+#edge-top{top:0}
+@media (prefers-reduced-motion:reduce){.g{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="g" class="g" aria-hidden="true">
+  <canvas id="band-top"></canvas><canvas id="edge-top"></canvas>
+  <canvas id="band"></canvas><canvas id="edge"></canvas>
+</div>
+<script src="light.js"></script>
+</body>
+</html>

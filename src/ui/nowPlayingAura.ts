@@ -1,5 +1,5 @@
-/** The now-playing card's glow, "aura waves" (Beta 14, the team's approved version B, 13 Nov), as pure maths: no window, no canvas,
- * so it can be tested. The sample it is built from is the reference sample; tests/now-playing-aura.test.ts
+/** The now-playing card's glow, "aura waves" (Beta 14 N, the founder's approved version B, 13 Nov), as pure maths: no window, no canvas,
+ * so it can be tested. The sample it is built from is docs/launch/beta14-samples/item14/code_r3/b14Aura.ts; tests/now-playing-aura.test.ts
  * pins this kernel's output to that sample's, pixel for pixel.
  *
  * One continuous band of light along the card's bottom edge. Its colour along x is a soft mix of the artwork's four colours (each
@@ -82,20 +82,28 @@ export interface AuraFrame {
   /** The light theme: laid normally, the border is not lifted towards white. */
   light: boolean;
 }
-export interface AuraKernel { render(frame: AuraFrame, field: Uint8ClampedArray, edge: Uint8ClampedArray): void }
+export interface AuraKernel { render(frame: AuraFrame, field: Uint8ClampedArray, edge: Uint8ClampedArray): void; /** Rows of the field (its height / 2 CSS px). */ rows: number }
+
+/** The same light for a bigger surface (the agent's working glow along a whole page, desktop/agent/glow-window.cjs): `height` CSS px of field
+ * (the card's 72), crests scaled by `height / 72` so the SHAPE is the card's, the top `fade` px fading out (the card's 30), and `gain` times the
+ * light (1 on the card). The defaults are the card, pixel for pixel. */
+export interface AuraSize { height?: number; fade?: number; gain?: number; /** Crest heights x this (default height / 72: the card's shape scaled to the field). */ crest?: number }
 
 /** The kernel keeps its tables and scratch arrays, so a frame allocates nothing. */
-export function createAuraKernel(): AuraKernel {
+export function createAuraKernel(size: AuraSize = {}): AuraKernel {
+  const G = Math.max(AURA_CELL * 2, Math.round((size.height ?? AURA_G) / AURA_CELL) * AURA_CELL), ROWS = G / AURA_CELL;
+  const fade = size.fade ?? 30, gainK = size.gain ?? 1, scale = size.crest ?? G / AURA_G;
   // The vertical falloff f(u) = exp(-u^fall) * (1 - smoothstep(1.2, 2.4, u)), u = height / crest, as a 1024-step table (error < 1e-5).
   const lut = new Float32Array(LUT_N + 2);
   for (let k = 0; k <= LUT_N + 1; k++) { const u = k / LUT_K; lut[k] = u >= 2.4 ? 0 : Math.exp(-(u ** V.fall)) * (1 - sm(1.2, 2.4, u)); }
   const hk = new Float64Array(4), mm = new Float64Array(4), br = new Float64Array(4), pa = new Float64Array(4), pb = new Float64Array(4), pr = new Float64Array(4);
   const raw = new Float64Array(4), ih = new Float64Array(4), pn = new Float64Array(4), pw = new Float64Array(4), col = new Float64Array(12), lcol = new Float64Array(12);
-  const rowY = new Float64Array(AURA_ROWS), rowTop = new Float64Array(AURA_ROWS);
-  for (let yi = 0; yi < AURA_ROWS; yi++) { rowY[yi] = (AURA_ROWS - 1 - yi + .5) * AURA_CELL; rowTop[yi] = 1 - sm(AURA_G - 30, AURA_G, rowY[yi]); }
+  const rowY = new Float64Array(ROWS), rowTop = new Float64Array(ROWS);
+  for (let yi = 0; yi < ROWS; yi++) { rowY[yi] = (ROWS - 1 - yi + .5) * AURA_CELL; rowTop[yi] = 1 - sm(G - fade, G, rowY[yi]); }
   return {
+    rows: ROWS,
     render({ columns: nx, t, pz, colors: c, light }, d, ed) {
-      const sp = V.spd, sink = 1 - PAUSE.sink * pz, dim = 1 - PAUSE.dim * pz;
+      const sp = V.spd, sink = (1 - PAUSE.sink * pz) * scale, dim = 1 - PAUSE.dim * pz;
       // Each layer's own height breathes out of phase (hb), so the strata trade places (which colour rides on top changes). Everything
       // that depends on time only is computed once per frame, not per column.
       for (let i = 0; i < 4; i++) {
@@ -106,7 +114,7 @@ export function createAuraKernel(): AuraKernel {
         col[i * 3] = c[i][0]; col[i * 3 + 1] = c[i][1]; col[i * 3 + 2] = c[i][2];
         for (let j = 0; j < 3; j++) lcol[i * 3 + j] = light ? c[i][j] : c[i][j] * .72 + .28;
       }
-      const wa = TAU * t / (13.1 * sp), wb = TAU * t / (9.7 * sp), gk = V.gain * dim, ek = .85 * dim, isig = 1 / V.sig;
+      const wa = TAU * t / (13.1 * sp), wb = TAU * t / (9.7 * sp), gk = V.gain * gainK * dim, ek = .85 * dim, isig = 1 / V.sig;
       for (let xi = 0; xi < nx; xi++) {
         const x = (xi + .5) / nx;
         let tot = 1e-6; const dome = 1 - V.dome + V.dome * Math.sin(Math.PI * x);
@@ -118,7 +126,7 @@ export function createAuraKernel(): AuraKernel {
         const env = sm(0, .26, x) * sm(0, .26, 1 - x);
         for (let i = 0; i < 4; i++) { pn[i] = raw[i] / tot; pw[i] = pn[i] * env * gk; }
         // The field, rows from the top of the canvas (row ROWS-1 sits on the bottom edge).
-        for (let yi = 0; yi < AURA_ROWS; yi++) {
+        for (let yi = 0; yi < ROWS; yi++) {
           const y = rowY[yi]; let r = 0, g = 0, b = 0;
           for (let i = 0; i < 4; i++) {
             const q = y * ih[i]; if (q >= LUT_N || pw[i] < 1e-5) continue;

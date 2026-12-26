@@ -1,0 +1,54 @@
+{
+  "note": "Exact record of every changed line of the three vendored source files. For each file: the header lines added at the top (4 lines, the last one blank), then the edited lines at their ORIGINAL line numbers (of the file without the header). The two test files and LICENSE are byte for byte upstream. test/vendor/nanobrowser-agent.test.ts undoes this patch and checks the upstream SHA256.",
+  "upstream": {
+    "repository": "https://github.com/nanobrowser/nanobrowser",
+    "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f"
+  },
+  "files": {
+    "src/agent/guards.ts": {
+      "upstream": { "sha256": "85c9065f15bcd122620acd0439d2272b9a3f4593bb1fa66833ce942a2f23b398", "lines": 87 },
+      "patched": { "sha256": "5b30242c345b39994beab04d2b0936ec1ad99808f97e0054d9d01bbf97817ce2" },
+      "header": [
+        "// Nanobrowser agent file (guards), vendored by Acira. Project: Nanobrowser (nanobrowser/nanobrowser).",
+        "// Repository: https://github.com/nanobrowser/nanobrowser. Commit: 6c4c0802a3967cb25e82f1249fcd68e79614c75f. Original path: src/agent/guards.ts. License: Apache-2.0 (see ../../LICENSE).",
+        "// UNMODIFIED except the lines listed in vendor/nanobrowser-agent/PATCH.md: these 4 header lines and the import paths (they now point at ../../acira-shim/).",
+        ""
+      ],
+      "edits": [
+        { "line": 3, "original": "import type { Result } from '@src/browser-control';", "patched": "import type { Result } from '../../acira-shim/browser-control';" },
+        { "line": 4, "original": "import type { GuardState } from '@src/store/types';", "patched": "import type { GuardState } from '../../acira-shim/store-types';" },
+        { "line": 5, "original": "import { EMPTY_GUARDS } from '@src/store/types';", "patched": "import { EMPTY_GUARDS } from '../../acira-shim/store-types';" }
+      ]
+    },
+    "src/agent/completion.ts": {
+      "upstream": { "sha256": "a27cfa819dde8f9588710783c9772fd428a36a7b1e4f42963defd4e0897fd7ab", "lines": 73 },
+      "patched": { "sha256": "44c3af87e538f5d9fc3d8986d59dafb70599cbe0bcdb4005acdd8cf38071b28b" },
+      "header": [
+        "// Nanobrowser agent file (completion), vendored by Acira. Project: Nanobrowser (nanobrowser/nanobrowser).",
+        "// Repository: https://github.com/nanobrowser/nanobrowser. Commit: 6c4c0802a3967cb25e82f1249fcd68e79614c75f. Original path: src/agent/completion.ts. License: Apache-2.0 (see ../../LICENSE).",
+        "// UNMODIFIED except the lines listed in vendor/nanobrowser-agent/PATCH.md: these 4 header lines and the import paths (they now point at ../../acira-shim/).",
+        ""
+      ],
+      "edits": [
+        { "line": 4, "original": "import type { Result } from '@src/browser-control';", "patched": "import type { Result } from '../../acira-shim/browser-control';" },
+        { "line": 5, "original": "import type { DebtItem } from '@src/store/types';", "patched": "import type { DebtItem } from '../../acira-shim/store-types';" },
+        { "line": 6, "original": "import { PAGE_ACTIONS } from './tools';", "patched": "import { PAGE_ACTIONS } from '../../acira-shim/tools';" }
+      ]
+    },
+    "src/agent/header.ts": {
+      "upstream": { "sha256": "bc9071619b27a4c90f18892c5147b81c3684a1b5eb7c99c90ab5fb94113f3d3a", "lines": 55 },
+      "patched": { "sha256": "a9ea0bae46bb6078325917a960732fc1ae1ee4969b551da618ef85bf0bf89b2c" },
+      "header": [
+        "// Nanobrowser agent file (header), vendored by Acira. Project: Nanobrowser (nanobrowser/nanobrowser).",
+        "// Repository: https://github.com/nanobrowser/nanobrowser. Commit: 6c4c0802a3967cb25e82f1249fcd68e79614c75f. Original path: src/agent/header.ts. License: Apache-2.0 (see ../../LICENSE).",
+        "// UNMODIFIED except the lines listed in vendor/nanobrowser-agent/PATCH.md: these 4 header lines and the import paths (they now point at ../../acira-shim/).",
+        ""
+      ],
+      "edits": [
+        { "line": 3, "original": "import { quote } from '@src/browser-control';", "patched": "import { quote } from '../../acira-shim/browser-control';" },
+        { "line": 4, "original": "import type { PendingModal, TabsData } from '@src/browser-control';", "patched": "import type { PendingModal, TabsData } from '../../acira-shim/browser-control';" },
+        { "line": 5, "original": "import type { PermissionMode } from '@src/store/types';", "patched": "import type { PermissionMode } from '../../acira-shim/store-types';" }
+      ]
+    }
+  }
+}

@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.5 (lower memory use): a drop-down whose value the PAGE's own script set (docs.python.org's version and language pickers) used to read as "the person edited a form", so
 // the tab never slept (about 43 MB each). Now only a drop-down the person touched keeps a tab awake. This file: the page check with a fake DOM, the page preload's recorder with
 // fake events, inspectLive with a fake page (every doubt keeps the tab awake), the wiring in main.cjs, and the real thing in a real Electron (tests/fixtures/tab-sleep-selects/run.cjs:
@@ -394,7 +395,7 @@ test('real Electron, lost-edit hunt: a control the person changed on the page ke
   assert.equal(detail.password, 'credential-or-file-input'); assert.equal(detail.file, 'credential-or-file-input'); assert.equal(detail.contenteditable, 'editable-or-canvas-content');
 });
 // Electron 45 (Chromium 156): in THIS fixture the mouse clicks the DevTools protocol sends into a CROSS-site iframe (and so everything typed after such a click) do not change the control (44.9.3: they do).
-// Not reproduced anywhere else: a bare Electron 45 window with the fixture's exact web preferences takes the same click (qa an earlier build probe), and a real Acira tab on 45 takes CDP clicks into a cross-site
+// Not reproduced anywhere else: a bare Electron 45 window with the fixture's exact web preferences takes the same click (qa b141 probe), and a real Acira tab on 45 takes CDP clicks into a cross-site
 // iframe's checkbox and list (qa/engine-media-check.mjs stage H). So for Electron 45+ the cross rows only report that nothing landed (the tab-sleep answers are still compared on every row).
 const engineMajor = (() => { try { return Number(require('electron/package.json').version.split('.')[0]); } catch { return 0; } })();
 test('real Electron, lost-edit hunt: nothing the 13.4 check kept awake sleeps now, in a frame either (the same answers as 13.4 everywhere)', {skip}, t => {

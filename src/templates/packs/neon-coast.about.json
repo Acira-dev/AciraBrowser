@@ -1,0 +1,53 @@
+{
+  "name": "neon-coast",
+  "title": "Neon Coast",
+  "line": "The last ten minutes of a beach day.",
+  "sentences": [
+    "Warm light on the water, palms against the sky.",
+    "Your tabs catch the glow."
+  ],
+  "changes": {
+    "image": "A sunset over the sea",
+    "light": "Coral light from the side, low in the sidebar",
+    "rows": "The active tab and Favorites in smooth glass"
+  },
+  "material": "smooth glass",
+  "inspiredBy": {
+    "real": "GTA VI, Vice City",
+    "genre": "a neon coast at sunset"
+  },
+  "colours": [
+    "#270869",
+    "#6b1f63",
+    "#7d213c",
+    "#f556c6",
+    "#ff9070",
+    "#9d6dff"
+  ],
+  "mark": null,
+  "order": 1,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.721
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Smooth glass",
+  "focus": [
+    0.3,
+    0.72
+  ],
+  "lineDay": "The first quiet hour of a beach day.",
+  "sentencesDay": [
+    "Morning light on the water, palms against the sky.",
+    "Your tabs catch the glow."
+  ]
+}

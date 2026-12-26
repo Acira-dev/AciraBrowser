@@ -3,6 +3,7 @@ import type { OwnVideo } from '../../runtime/connectedServices';
 import { idleLimit, livePlay, releaseWhen, RELEASE_AFTER_MS, type LivePauseReason } from '../../ui/liveWallpaper';
 import { usePowerState } from '../../ui/ownVideo';
 import './live-video.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 
 /** desktop/input-rest.cjs REST_AFTER_MS: main says `input-idle` this long after the last input, so the quiet time began that long before it. */
 export const INPUT_REST_MS = 10 * 1000;
@@ -10,14 +11,16 @@ export const INPUT_REST_MS = 10 * 1000;
 type Signals = { windowActive: boolean; idle: boolean; visible: boolean; systemReduced: boolean };
 const readSignals = (): Signals => {
   const root = document.documentElement;
-  return { windowActive: root.getAttribute('data-window-active') !== 'false', idle: root.hasAttribute('data-input-idle'), visible: document.visibilityState !== 'hidden', systemReduced: matchMedia('(prefers-reduced-motion: reduce)').matches };
+  // visible: the page (its own visibility) AND its window on screen (main's data-window-shown, desktop/composition.cjs markWindowShown: a page in a minimised or
+  // hidden window does not always turn hidden itself); whichever says no first pauses Live, and the 30 s release follows
+  return { windowActive: root.getAttribute('data-window-active') !== 'false', idle: root.hasAttribute('data-input-idle'), visible: document.visibilityState !== 'hidden' && root.getAttribute('data-window-shown') !== 'false', systemReduced: systemReducedMotion() };
 };
-/** The window's own signals, from the root (windowActive.ts, edgeBreath.ts applyInputIdle) and the page. */
-function useSignals(): Signals {
+/** The window's own signals, from the root (windowActive.ts, edgeBreath.ts applyInputIdle) and the page (also a theme's live picture's: ThemeLive.tsx). */
+export function useSignals(): Signals {
   const [signals, setSignals] = useState(readSignals);
   useEffect(() => {
     const update = () => setSignals(old => { const next = readSignals(); return old.windowActive === next.windowActive && old.idle === next.idle && old.visible === next.visible && old.systemReduced === next.systemReduced ? old : next; });
-    const observer = new MutationObserver(update); observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-window-active', 'data-input-idle'] });
+    const observer = new MutationObserver(update); observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-window-active', 'data-window-shown', 'data-input-idle'] });
     const query = matchMedia('(prefers-reduced-motion: reduce)');
     document.addEventListener('visibilitychange', update); query.addEventListener?.('change', update); update();
     return () => { observer.disconnect(); document.removeEventListener('visibilitychange', update); query.removeEventListener?.('change', update); };

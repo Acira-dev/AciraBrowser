@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Hiding cookie banners must never hide or unlock a site's own dialogs, and must never leave a page that cannot scroll.
 // A reviewer turned protection off because "the log-in button in Reddit" and other dialogs were blocked. In the frame script (content-filter-preload.cjs) a cookie rule
 // that matched any element (EasyList Cookie's `.grecaptcha-badge`, on Reddit and most sign-in pages) kept a "veil and scroll lock" clean-up running for the page's whole

@@ -1,4 +1,4 @@
-/** Beta 14/E5 (rank emblems, proposal): the drawings of the rank emblems, as plain data. No DOM, no colour: the colour is the rank's ring colour (OPEN, set in one place) and every stroke is a
+/** Beta 14 E4/E5 (rank emblems, proposal): the drawings of the rank emblems, as plain data. No DOM, no colour: the colour is the rank's ring colour (OPEN, set in one place) and every stroke is a
  * centre-line on one 48 grid, round caps and joins, `pathLength=1`, so a single dash recipe draws any of them (the line-draw of the icon family: ui/lineIconPlay.ts in the icons branch).
  * The line weight is NOT scaled with the size: the emblem's own stroke stays near 1.4 CSS px at every size (the website's hero line), so the grid is only a coordinate system.
  *
@@ -16,7 +16,7 @@ import {MARK_LOWER, MARK_UPPER} from './rankEmblemMark';
 export type EmblemDirection = 'hybrid' | 'mark' | 'etched' | 'ring';
 export type EmblemRank = 'earlyMember' | 'contributor' | 'trusted' | 'insider' | 'founding';
 export const EMBLEM_DIRECTIONS: readonly EmblemDirection[] = ['hybrid', 'mark', 'etched', 'ring'];
-/** The default drawing while the team is away (13 Nov): the Mark ladder, with the Etched finish only on Founding Contributor. The others stay selectable for the review. */
+/** The default drawing while the founder is away (13 Nov): the Mark ladder, with the Etched finish only on Founding Contributor. The others stay selectable for the review. */
 export const DEFAULT_EMBLEM: EmblemDirection = 'hybrid';
 export const EMBLEM_RANKS: readonly EmblemRank[] = ['earlyMember', 'contributor', 'trusted', 'insider', 'founding'];
 export const EMBLEM_GRID = 48;

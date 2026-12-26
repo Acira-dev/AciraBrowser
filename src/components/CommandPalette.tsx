@@ -105,7 +105,7 @@ export function CommandPalette({ state, dispatch, close, onNavigate, onOpenNewTa
   const items = flatItems(sections), current = Math.min(active, Math.max(0, items.length - 1));
   // Typing filters the results on the shared list motion (A, round 2): sections that stay glide, new ones settle in.
   useListMotion(list, query, { frequent: true });
-  // 13.5 (hunt-e 11): Enter never runs a held-back row (close other tabs, quit...: item.guard) that the person has not moved onto with a key or the pointer.
+  // 13.5 (review 11): Enter never runs a held-back row (close other tabs, quit...: item.guard) that the person has not moved onto with a key or the pointer.
   const moved = useRef(false);
   useEffect(() => { setActive(0); moved.current = false; }, [query]);
   useEffect(() => { list.current?.querySelector<HTMLElement>('[data-active=true]')?.scrollIntoView({ block: 'nearest' }); }, [current, items.length]);

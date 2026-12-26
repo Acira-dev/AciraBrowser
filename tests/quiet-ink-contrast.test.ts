@@ -192,11 +192,11 @@ test('the "Update" pill reads on any colour of the person\'s own under the toolb
   }
   assert.ok(switched > 100 && kept > 100, `both kinds occur (switched ${switched}, kept ${kept})`);
   const pill = rules('features/updates/update-pill.css').filter(([, , inside, prelude]) => inside && prelude === '@media not (forced-colors: active)');
-  assert.ok(pill.some(([list, body]) => list === ".app.style-acira[data-toolbar-color] .update-pill[data-phase='ready']" && body === 'color: var(--toolbar-pill-ink, var(--toolbar-ink));'));
+  assert.ok(pill.some(([list, body]) => list === ".app.style-acira[data-toolbar-color] .update-pill:is([data-phase='ready'], [data-phase='available'])" && body === 'color: var(--toolbar-pill-ink, var(--toolbar-ink));'));
   // The sidebar colour is under the toolbar exactly where frame.css puts the toolbar on the sidebar's frame.
   const frame = rules('styles/frame.css').find(([list, , inside]) => !inside && list.endsWith('.browser-shell > .browser-toolbar.acira-persistent-toolbar') && list.includes(':not([data-toolbar-color])') && list.startsWith(':root:root:root:not([data-edge-float])'))![0];
   const where = frame.replace(' .browser-shell > .browser-toolbar.acira-persistent-toolbar', '').replace('.app.style-acira:not([data-toolbar-color])', '.app.style-acira[data-sidebar-color]:not([data-toolbar-color])');
   const flat = (list: string) => list.replace(/,\s+/g, ',');
-  assert.ok(pill.some(([list, body]) => flat(list) === flat(`${where} .update-pill[data-phase='ready']`) && body === 'color: var(--sidebar-pill-ink, var(--sidebar-ink));'), 'the sidebar colour rule mirrors frame.css');
+  assert.ok(pill.some(([list, body]) => flat(list) === flat(`${where} .update-pill:is([data-phase='ready'], [data-phase='available'])`) && body === 'color: var(--sidebar-pill-ink, var(--sidebar-ink));'), 'the sidebar colour rule mirrors frame.css');
   assert.match(read('App.tsx'), /data-sidebar-color=\{state\.settings\.sidebarColor \? '' : undefined\}/);
 });

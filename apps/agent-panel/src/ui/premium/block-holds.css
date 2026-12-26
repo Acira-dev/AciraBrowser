@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB13c: while a task works, the list of its last steps holds the tallest size it has reached (run/heightRatchet.ts sets --ratchet-h): a row that leaves or a page check that is over does not shrink the block, what arrives fills its place. Only a minimum: the content can be taller. */
+.app.app .ap-chat .ap-log .ap-recent { min-height: var(--ratchet-h, 0px); }
+
+/* DSNB13c (REAL51): the checklist fold at the head of the run block, folded (the end of a task), holds no gap either: when it leaves the page 300 ms later (the block's 10 px gap leaves with it) nothing moves. */
+.app.app .ap-chat .ap-run > .ap-fold[data-folded] { margin-bottom: -10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-run > .ap-fold { transition: grid-template-rows 260ms cubic-bezier(.22, 1, .36, 1), margin-bottom 260ms cubic-bezier(.22, 1, .36, 1); }
+}
+
+/* DSNB13c (REAL53): an earlier text of the run that the final answer did not repeat: one quiet note at the head of the opened work block (the text keeps its own line breaks) */
+/* DSNB13c (REAL53): the words the person read before Stop or an error, kept on screen: quiet, not the answer */
+.app.app .ap-chat .ap-bubble--agent[data-interim] .ap-md, .app.app .ap-chat .ap-bubble--agent[data-interim] .ap-md > p:first-child { color: var(--text-2); }

@@ -1,4 +1,4 @@
-/* Noël, the opt-in Christmas theme. Everything here hangs on <html data-noel>: with the theme off none of it is in the page.
+/* Noël, the opt-in Christmas theme (the design plan). Everything here hangs on <html data-noel>: with the theme off none of it is in the page.
    The rule of the theme: it adds light and snow, never a line (no ring, no hairline on any plate). */
 @property --noel-wr { syntax: '<length>'; inherits: true; initial-value: 0px; }
 
@@ -22,7 +22,7 @@
 .noel-cushion { position: absolute; left: 0; top: -9px; width: 100%; height: 18px; pointer-events: none; }
 /* An inside cap (the address field, New Tab's search, the strip's pill) lies within its plate's own outline: the same corner radius, and inside the focus ring's inner edge
    while the plate has focus (the ring's own timing, so the cap is never left under the ring). The controller sets --noel-r and --noel-ring-w from the plate. */
-.noel-cushion[data-clip] { --noel-ring: 0px; clip-path: inset(var(--noel-ring) var(--noel-ring) 0 var(--noel-ring) round max(0px, calc(var(--noel-r, 0px) - var(--noel-ring)))); transition: clip-path var(--ab-in, .2s) var(--ab-in-ease, ease); }
+.noel-cushion[data-clip] { --noel-ring: 0px; clip-path: inset(var(--noel-ring) var(--noel-ring) 0 var(--noel-ring) round max(0px, calc(var(--noel-r, 0px) - var(--noel-ring))) max(0px, calc(var(--noel-r, 0px) - var(--noel-ring))) 0 0); transition: clip-path var(--ab-in, .2s) var(--ab-in-ease, ease); }
 [data-noel-host]:focus-within > .noel-fx > .noel-cushion[data-clip] { --noel-ring: var(--noel-ring-w, 0px); }
 [data-reduced-motion=true] .noel-cushion[data-clip] { transition: none; }   /* the controller sets the real top and height (a tab's snow sits on top of its plate, the address field's inside its top edge) */
 /* the address bar lays its children out in flow (frost-preview.css: position relative, z-index 1): the frost is the first thing under them */
@@ -30,14 +30,14 @@
 /* while a card glides to another tab it carries the plate and its snow: the row's own copy waits (the card is gone in the frame the row lands) */
 [data-glide] > .noel-fx { visibility: hidden; }
 [data-reduced-motion=true] .noel-fx::before { transition: none; }
-/* D202 (14.6, reported: "no more frost"): the frost is decoration, not see-through glass, so Reduce transparency leaves it as it is (only the glass becomes solid). */
+/* D202 (14.6, the founder: "no more frost"): the frost is decoration, not see-through glass, so Reduce transparency leaves it as it is (only the glass becomes solid). */
 
 /* ---- the sidebar's snow and drift: the bottom-most things in the sidebar ---- */
 .noel-snow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
 .noel-drift { position: absolute; left: 0; bottom: 0; width: 100%; height: 22px; pointer-events: none; z-index: -1; }
 
 /* ---- the flat Santa hat on the profile picture ---- */
-/* --noel-pic: the picture's size; the hat is drawn for a 22 px picture (the sidebar's foot) and scales with it, so New Tab's 28 px picture wears the same hat (reported 24 Nov) */
+/* --noel-pic: the picture's size; the hat is drawn for a 22 px picture (the sidebar's foot) and scales with it, so New Tab's 28 px picture wears the same hat (founder 24 Nov) */
 .noel-hatted { --noel-pic: 22px; position: relative; display: inline-flex; flex: none; font-style: normal; overflow: visible; }
 .noel-hat { position: absolute; left: calc(var(--noel-pic, 22px) * -3 / 22); top: calc(var(--noel-pic, 22px) * -6 / 22); width: calc(var(--noel-pic, 22px) * 30 / 22); height: calc(var(--noel-pic, 22px) * 30 / 22); pointer-events: none; overflow: visible; display: none; }
 :root[data-noel-hat] .noel-hat { display: block; }

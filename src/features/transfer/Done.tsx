@@ -29,7 +29,7 @@ export function importedWhat(counts: Record<string, number>, rows: readonly stri
   if (!parts.length) return '';
   try { return new Intl.ListFormat(currentLocale(), { style: 'long', type: 'conjunction' }).format(parts); } catch { return parts.join(', '); }
 }
-/** The usual import toast with Undo (what Setup shows after an import): "Imported 6 Spaces and 412 bookmarks from Alex", Undo reverts the batch. */
+/** The usual import toast with Undo (what Setup shows after an import): "Imported 6 Spaces and 412 bookmarks from the co-founder", Undo reverts the batch. */
 export function importToast(applied: Pick<TransferApplied, 'batchId' | 'createdProfileId'>, what: string, from: string) {
   if (!what) return null;
   return {

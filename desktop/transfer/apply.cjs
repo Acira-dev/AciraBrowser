@@ -43,7 +43,7 @@ function bookmarkTree(rows) {
     byParent.get(parent).push(row);
   }
   const build = (parent, depth) => (depth > 60 ? [] : (byParent.get(parent) || []).sort((a, b) => a.position - b.position).map((row) => (row.url
-    ? { type: 'url', name: row.title, url: row.url, guid: 'acira-' + row.id }
+    ? { type: 'url', name: row.title, url: row.url, guid: 'acira-' + row.id, ...(row.personOnly ? { personOnly: true } : {}) }
     : { type: 'folder', name: row.title, guid: 'acira-' + row.id, children: build(row.id, depth + 1) })));
   return build(null, 0);
 }
@@ -203,7 +203,7 @@ function createTransferApply(deps) {
         }
         // History
         if (rowOn('history') && payload.history?.length) {
-          const visits = payload.history.map((visit) => ({ id: 'visit-' + uuid(), browserProfileId: profileId, profileId: '', url: visit.url, title: visit.title || new URL(visit.url).hostname, time: visit.time, importBatchId: batch.id }));
+          const visits = payload.history.map((visit) => ({ id: 'visit-' + uuid(), browserProfileId: profileId, profileId: '', url: visit.url, title: visit.title || new URL(visit.url).hostname, time: visit.time, importBatchId: batch.id, ...(visit.personOnly ? { personOnly: true } : {}) }));
           const fresh = imports.newVisits(next.browsingHistory, visits, profileId);
           next.browsingHistory.push(...fresh.added);
           next.browsingHistory.sort((a, b) => b.time.localeCompare(a.time));

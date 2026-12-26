@@ -8,6 +8,7 @@ import {isWebsite} from '../runtime/newTabPage';
 import '../styles/shields.css';
 
 import { currentLocale,t } from '../i18n';
+import { agentEnabledNow } from './settings/agentSwitch';
 type Privacy=NonNullable<ServiceResult['privacy']>;
 type Filters=NonNullable<ServiceResult['filters']>;
 const count=new Intl.NumberFormat('en-US');
@@ -62,5 +63,6 @@ export function ShieldsSummary({tab,blockingOnly=false,privateMode=false,tor=fal
   </>}
   {changed&&<div className="acira-menu-row acira-menu-row-fact" role="status"><span/><span className="acira-menu-title">{t("shieldssummary.reloadToApply")}</span><button type="button" className="shields-text" onClick={()=>void runtime.browserCommand({type:'reload',tabId:tab.id})}>{t("error.reload")}</button></div>}
   {error&&<p className="shields-error" role="alert">{error}</p>}
+  {!privateMode&&!tor&&ready&&agentEnabledNow()&&<><div className="acira-menu-sep" role="separator"/><button type="button" className="acira-menu-row acira-menu-row-identity" disabled={busy} onClick={()=>{setBusy(true);setError('');const bridge=(window as Window&{aciraAgentic?:{selectTarget:(request:{tab_id:string})=>Promise<unknown>}}).aciraAgentic;if(!bridge){setError(t('shields.agentPickUnavailable'));setBusy(false);return;}void bridge.selectTarget({tab_id:tab.id}).catch(error=>setError(reason(error))).finally(()=>setBusy(false));}}><ProtectionIcon size={16} className="acira-menu-icon"/><span className="acira-menu-title">{t('shields.agentPick')}<span className="acira-menu-sub">{t('shields.agentPickDetail')}</span></span><span/></button></>}
  </section>;
 }

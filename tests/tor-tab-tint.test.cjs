@@ -29,8 +29,8 @@ test('tabs wear the wash (not the mark colour) in the strip, the compact strip a
 
 test('the glyph sits at the end of the row in the close button’s slot and the x replaces it on hover, without overlap on the active tab',()=>{
  assert.match(strip,/@container \(min-width:105px\)\{[\s\S]*margin-right:-16px;transform:translateX/,'strip: the mark is laid out over the x slot (wide tabs; narrow tabs already overlay the x)');
- assert.match(strip,/\.browser-tab\[data-privacy\]:not\(\.selected\):is\(:hover,:focus-within\)>\.tab-privacy-mark:not\(\.tab-privacy-icon\)\{opacity:0\}/,'strip: hover swaps it for the x');
- assert.match(strip,/\.acira-compact-tab\.selected\[data-privacy\]:is\(:hover,:focus-within\)/,'compact strip');
+ assert.match(strip,/\.browser-tab\[data-privacy\]:not\(\.selected\):is\(:hover,:focus-visible,:has\(:focus-visible\)\)>\.tab-privacy-mark:not\(\.tab-privacy-icon\)\{opacity:0\}/,'strip: hover (or a visible keyboard focus, 14.9: never a mouse press\'s focus) swaps it for the x');
+ assert.match(strip,/\.acira-compact-tab\.selected\[data-privacy\]:is\(:hover,:focus-visible,:has\(:focus-visible\)\)/,'compact strip');
  assert.match(side,/\.sb-tab:not\(\[aria-current=true\]\) \.sb-tab-mark:has\(\+\.sb-tab-close\)\{margin-right:-20px/,'sidebar: shared slot on resting rows');
  assert.match(side,/:is\(:hover,:has\(:focus-visible\)\) \.sb-tab-mark:has\(\+\.sb-tab-close\)\{opacity:0\}/,'sidebar: hover swaps it for the x');
 });

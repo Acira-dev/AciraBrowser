@@ -1,4 +1,4 @@
-/* Beta 14: the All Bookmarks pop-up's tree. The rows are the sidebar's own (components/sidebar/BookmarkTree.tsx: .sb-bookmark, .sb-folder,
+/* Beta 14 AC: the All Bookmarks pop-up's tree. The rows are the sidebar's own (components/sidebar/BookmarkTree.tsx: .sb-bookmark, .sb-folder,
    .sb-bookmark-more), so they take the sidebar's metrics: 32px rows that touch, the 16px icon, 8px gap, 13/450 text, 12px per level, the
    chevron that shows on hover. sidebar.css scopes its row rules to .acira-sidebar and keys them to the sidebar's own surface variables;
    this block is the same rules for .bmp-tree, with those variables mapped onto the pop-up's menu tokens. tests/bookmark-popup-tree.test.ts

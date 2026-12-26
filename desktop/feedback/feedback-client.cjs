@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14/E2: the browser's side of Acira's feedback server. Every request is one small JSON POST on the profile's own session
+// Beta 14 E1/E2: the browser's side of Acira's feedback server. Every request is one small JSON POST on the profile's own session
 // (so a proxy the person chose is used), with no cookies, no Referer, no cache and no redirects, sent only because the person pressed Send, opened
 // or the profile viewer, and signed with that profile's own contributor key (contributor-key.cjs: the public half and a
 // signature go out, never the secret). Nothing is ever sent from a private or Tor window or profile (feedback-service.cjs checks that before it
@@ -48,7 +48,7 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
   const post = (which, profileId, payload, session) => addressList.withRefresh(which === 'report' ? 'feedbackReport' : 'feedbackContributor', (url) => postAt(url, profileId, payload, session), { address: () => points[which] });
   async function postAt(url, profileId, payload, session) {
     const body = JSON.stringify(payload);
-    const proof = keys.sign(profileId, { method: 'POST', url, body }); // Beta 14: signed as in AH rule 3 (desktop/insider/acira-signing.cjs)
+    const proof = keys.sign(profileId, { method: 'POST', url, body }); // Beta 14 E2: signed as in AH rule 3 (desktop/insider/acira-signing.cjs)
     if (!proof) return { ok: false, failure: 'nokey' };
     let answer;
     try { answer = await send({ url, method: 'POST', headers: { 'Content-Type': 'application/json', ...proof }, body }, session); } catch { answer = { status: 0 }; }
@@ -99,10 +99,11 @@ function createFeedbackClient({ endpoints: points = endpoints(), keys, send, now
 
 /** The real transport: `send({url, method, headers, body, timeoutMs}, session)` -> {status, json?}. No cookies, no Referer, no cache, no redirects. */
 function electronSend(userAgent) {
-  return async ({ url, method, headers, body, timeoutMs = 15000 }, session) => {
-    const response = await session.fetch(url, { method, body, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', headers: { 'User-Agent': userAgent, ...headers }, signal: AbortSignal.timeout(timeoutMs) });
+  // `jsonMax` (account calls only, never above 2 MiB): the sign-in service's answer to enrolling an authenticator is about 320 KB (it carries its own picture); every other answer is far below the 64 KB default.
+  return async ({ url, method, headers, body, timeoutMs = 15000, jsonMax, signal = null }, session) => {
+    const response = await session.fetch(url, { method, body, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', headers: { 'User-Agent': userAgent, ...headers }, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs) });
     let json;
-    try { const text = await response.text(); if (text.length <= JSON_MAX) json = JSON.parse(text); } catch { json = undefined; }
+    try { const text = await response.text(); if (text.length <= (Number.isFinite(jsonMax) && jsonMax > JSON_MAX ? Math.min(jsonMax, 2 * 1024 * 1024) : JSON_MAX)) json = JSON.parse(text); } catch { json = undefined; }
     return { status: response.status, json };
   };
 }

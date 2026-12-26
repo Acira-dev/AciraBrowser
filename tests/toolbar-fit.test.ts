@@ -133,7 +133,7 @@ test('R4-26 Home shows by default and only leaves for » after the low-priority 
   assert.ok(menuRight(r, result.hidden, result.dropTabViewer, result.address, result.actions) <= r.viewport - captionWidth(150) + 0.01);
 });
 
-// ---- Beta 14: the extension buttons give way to the address field, one at a time, behind the "more" button ----
+// ---- Beta 14 AD3: the extension buttons give way to the address field, one at a time, behind the "more" button ----
 /** The pinned extensions as the hook measures them now: a group of `count` buttons the fit may take off the end. */
 const pinnedItems = (count: number, others: string[] = ['extensions', 'focus', 'profile']): FitItem[] => [{ id: 'pinned', width: groupWidth(count), parts: { count } }, ...optional(...others)];
 

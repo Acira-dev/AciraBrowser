@@ -9,12 +9,21 @@
 // R4-24 (founder: "the hot zone is too thin, I have to really edge my mouse, especially with multiple monitors"): the zones are
 // wider inside the window, a pointer arriving fast or pushing against the edge needs less dwell, and a push that carries the
 // pointer out across the left or top edge (onto a neighbouring monitor) still reveals when it stops just past the edge.
-const EDGE = { top: 8, side: 10 };          // the zone inside the window along each edge, in DIPs (Zen keeps an 8px sliver)
+const EDGE = { top: 8, side: 6 };           // the zone inside the window along each edge, in DIPs (Zen keeps an 8px sliver)
+// 14.9 (tester on Windows, 11 Dec, the founder: "critical": "the detection zone is too large to the point it is leaking into the web page"): the side's zone is the SLIM STRIP at the
+// window's very edge, 6 DIPs (it was 10): exactly the frame Acira draws beside the page card, so no page content lies under it (6 / 7.5 / 9 physical px at 100 / 125 / 150 %). Where a
+// page does reach the window's edge (`pageUnder`: full screen, a layout with no frame), only the last two columns are the zone (PUSH), never the page beyond them. The reach the
+// founder asked for in R4-24 ("I have to really edge my mouse, especially with multiple monitors") is kept where it is needed, outside the window: the wall (a window at the desktop's
+// edge shows on its last column at once) and, at an edge with another display beyond it, the push out and the bounce back (EXIT, BOUNCE). A window that floats on its display (the
+// desktop beside it) has neither: going out to the desktop and coming back into the page to click something is not a request for the sidebar (`beyond`, below).
 // 14.2 (D144): the side's plain waits are Fast's floors at every speed (Premium was 90 / 40); the pass simulation runs at Premium too. The top keeps 90 / 40.
 const DWELL = { top: 90, side: 60 };        // resting in the zone this long shows the edge
 const DWELL_PUSH = { top: 40, side: 30 };   // pressing against the edge (within 1px) or arriving fast means it
 const PUSH = 1;
 const APPROACH = 0.6;              // px/ms toward the edge on the way in: intent, so the shorter dwell applies
+// (The poller's own look keeps measuring from the old 10-DIP reach: it looks every frame a little before the zone, and its arithmetic at CALM is written for it.)
+const LOOK_SIDE = 10;
+const INWARD = 3;                  // 14.9: DIPs of travel into the window during a side dwell: leaving the strip, not resting in it (the dwell starts again)
 const SWEEP = 24;                  // px along the edge since the dwell began: a pass (scrolling, heading elsewhere), not a rest; the dwell restarts
 const EXIT = { top: 100, side: 160 };       // a push out across the edge: how far past it the pointer may stop and still reveal
 const EXIT_DWELL = 50;             // ... how long it must stay there (going on to the other monitor never reveals)
@@ -39,15 +48,17 @@ const OUTSIDE_CAP = 2500;          // ... for at most this long
 // Why 650: a click on a control that was just reached lands 150 to 450 ms after arriving, and a reveal covers the page
 // (the pointer leaves it, a press goes to the sidebar), so the dwell has to outlast the click, not race it.
 // 14.2 (D144): the side waits 500 at Premium (hover delays against accidental opening: 300-500 ms; report in the design notes). Top 650.
-const ENGAGED_DWELL = { top: 650, side: 500 };
-// 14.1 (reported 21 Nov: "the sidebar doesn't show fast"; decided by the release owner, P2): pressed against the very edge over a control the person is
+// 14.9 (tester on Windows, 10 Dec: "is there a still a coded delay in the pop up of the sidebar to prevent miss touches?"; the team: cut to the least that still stops
+// accidental opens): the side waits 300 at Premium as at Fast and None, the floor the slow passes down a menu of links along the edge keep (tests/edge-reveal.test.cjs).
+const ENGAGED_DWELL = { top: 650, side: 300 };
+// 14.1 (tester, 21 Nov: "the sidebar doesn't show fast"; decided by the release team, P2): pressed against the very edge over a control the person is
 // asking (nothing a page draws is at the window's last pixel), so that wait is 120 ms (was 260). A pointer sliding down a menu of links along the very edge is
 // not a rest: while engaged and pressed, the wait restarts after ENGAGED_PUSH_SWEEP px of travel along the edge (SWEEP elsewhere), so no slide adds up to it.
-const ENGAGED_PUSH = { top: 120, side: 120 };
+const ENGAGED_PUSH = { top: 120, side: 90 };   // 14.9: the side 90 (was 120)
 const ENGAGED_PUSH_SWEEP = 4;   // 4 px: a slide along the very edge at 100 px/s restarts the wait every 40 ms (below 90 and 120); a hand resting there does not drift 4 px in 90 ms
 
 // Animation speed (Settings > Appearance): the waits between the pointer and the bar are about intent, not motion, but "Fast" and "None" ask for a bar
-// that does not make you wait (reported 6 Nov: Briski's "it takes 1 second to appear": the 650ms engaged wait below was most of it, whatever the speed).
+// that does not make you wait (founder, 6 Nov: Briski's "it takes 1 second to appear": the 650ms engaged wait below was most of it, whatever the speed).
 // PREMIUM is the numbers above, untouched (the same objects). FAST serves Fast and None (Off / Reduce motion): the motion differs, the waits do not.
 // Floors, from simulating the controller against passing pointers (tests/edge-reveal.test.cjs "Fast waits"): 60/30ms is the shortest rest/arrival pair that
 // keeps every crossing of the zone, every slide along it faster than 0.4px/ms and every touch of 30ms or less a pass (30ms is also two samples of the 16ms
@@ -55,16 +66,23 @@ const ENGAGED_PUSH_SWEEP = 4;   // 4 px: a slide along the very edge at 100 px/s
 // on a control just reached lands 150 to 450ms after arriving: 400 / 180ms give the click most of that window; Premium keeps 650 / 260 (now 300 / 90; Premium 650 / 120, 500 at the side).
 const PREMIUM = { dwell: DWELL, push: DWELL_PUSH, engaged: ENGAGED_DWELL, engagedPush: ENGAGED_PUSH, grace: GRACE, keyGrace: KEY_GRACE, minVisible: MIN_VISIBLE, lockout: LOCKOUT };
 // 14.1 (P1, P2): Fast and None's engaged waits 300 (was 400) and pressed 90 (was 180); the plain waits keep their floors (60 / 30).
-const FAST = { dwell: { top: 60, side: 60 }, push: { top: 30, side: 30 }, engaged: { top: 300, side: 300 }, engagedPush: { top: 90, side: 90 }, grace: { top: 180, side: 120 }, keyGrace: 250, minVisible: 250, lockout: 150 };
+// 14.9: pressed against the edge over a control at the side, 60 (was 90): the presses down a menu of links still pass (4 px at 0.1 px/ms is 40 ms).
+const FAST = { dwell: { top: 60, side: 60 }, push: { top: 30, side: 30 }, engaged: { top: 300, side: 300 }, engagedPush: { top: 90, side: 60 }, grace: { top: 180, side: 120 }, keyGrace: 250, minVisible: 250, lockout: 150 };
 /** The waits for each speed the interface reports (`input.speed`: 'premium' | 'fast' | 'off'); anything else is Premium. */
 const WAITS = { premium: PREMIUM, fast: FAST, off: FAST };
 const waitsFor = speed => (typeof speed === 'string' && Object.hasOwn(WAITS, speed) ? WAITS[speed] : PREMIUM);
 
-// Beta 14 (the hidden sidebar's handle): "Show the hidden sidebar when the mouse touches" is the whole edge (everything above, unchanged and the default), a handle only, or never. The handle is a short faint line
+// Beta 14 T (the hidden sidebar's handle): "Show the hidden sidebar when the mouse touches" is the whole edge (everything above, unchanged and the default), a handle only, or never. The handle is a short faint line
 // on the sidebar's edge; only its hit area (16 x 72 DIPs, larger than the 3 x 48 line but no larger) reveals the sidebar, the rest of the edge does nothing, with the very same dwell, approach and grace as the edge's.
 // Pointing within NEAR DIPs of the hit area brightens the line (the layer eases it, desktop/sidebar-handle.cjs). `handle` = { y, inset }: the hit area's centre from the window's top, and how far in from the
 // sidebar's edge it starts (0 on the left; on the right it stays clear of the page's scrollbar, see handleGeometry). A tab, link or file being dragged (`carrying`) still reveals the sidebar at the whole edge in the
 // edge and handle modes, whatever button is held: that is how things get dropped into it. Never turns the pointer reveal off (and the drag's).
+// 14.9, Linux, the window-button strip (rule B', the team 4 Dec 21:40): the strip is also the window's title bar, so it is KEPT while the pointer is ON THE STRIP, anywhere in its width and height (drag and double-click work on all
+// of it; at most 2 px of leeway below), and at the top edge. There is no band below it and no travel allowance. It is gone 150 ms after the pointer has LEFT it (shown at least 250 ms; Fast and None 100 / 180: caption-notch.cjs LEAVE,
+// the same numbers) and asked only from inside the window (`strip` above). main's edge item gives the strip's box at the interface's scale (`stripKeep`); the numbers below are for a window with nothing to say.
+const STRIP_KEEP = { width: 100000, height: 38, travel: 0 };
+const STRIP_LEAVE = { premium: { grace: 150, minVisible: 250 }, fast: { grace: 100, minVisible: 180 } };
+const stripLeaveFor = speed => (speed === 'fast' || speed === 'off' ? STRIP_LEAVE.fast : STRIP_LEAVE.premium);
 const HANDLE = { hitW: 16, hitH: 72, lineW: 3, lineH: 48, near: 40, right: 20, top: 56, bottom: 56, rows: 24 };
 const REVEAL_MODES = ['edge', 'handle', 'never'];
 const revealOf = input => (REVEAL_MODES.includes(input?.reveal) ? input.reveal : 'edge');
@@ -91,8 +109,8 @@ function handleFraction({ height, y, scale = 1 }) {
 // PRIME_LEAD ms of its end, so the interface takes the picture while the dwell runs and the reveal finds it ready. A pointer going through the zone (fast, or sliding along it) never primes.
 const PRIME_LEAD = 140;
 const PRIME_SPEED = 0.6;           // px/ms: slower than this on the sample, or pressed against the edge, it is a rest; the quick arrivals (APPROACH) still prime once they have slowed
-// 14.8 (reported 1 Dec: the sidebar waited after a flick to the desktop's edge
-// before it showed): the WALL. Where the window's side edge is the edge of the whole desktop, the pointer on its last pixel column is pinned there: it cannot be passing through to
+// 14.8 (tester, 1 Dec: "when i want the sidebar i just flick the cursor to the edge and wait for the sidebar to pop out ... when i go press a button i already take the cursor in a
+// controlled manner"): the WALL. Where the window's side edge is the edge of the whole desktop, the pointer on its last pixel column is pinned there: it cannot be passing through to
 // anywhere, so that side shows at the first look that sees it, with no wait (`wall` in sample(); desktopWall below says when it is one). Only the wait goes. A held button, a drag that
 // carries something, a page's control under the pointer, the lock-out after a hide and a zone not yet left all keep today's rules, and so does everything off that last column.
 // The one thing a pinned pointer can still be doing is TRAVELLING ALONG the edge (to a corner, the Dock's end, the menu bar): while it does, it is not a rest, and nothing shows, on
@@ -117,6 +135,24 @@ function wallEdge({ y, bounds, side, displays, platform }) {
   const beyond = right ? own.x + own.width : own.x - 1;
   return !list.some(d => d?.bounds && beyond >= d.bounds.x && beyond < d.bounds.x + d.bounds.width && d.bounds.y <= y + WALL.reach && d.bounds.y + d.bounds.height > y - WALL.reach);
 }
+/** 14.9: what lies beyond the window's `side` edge at height `y` (screen DIPs), for the push out and the bounce back (sample(): `beyond`). 'floating': the window's edge is more than
+ * FLOAT_GAP DIPs inside its display (the desktop is beside it: the pointer going out there is going to the desktop); 'wall': the display's edge with no display beyond; 'neighbour':
+ * another display beyond it. Unknown (undefined): no displays to ask, or, at a display's edge on Windows with displays of different scales (Chromium lays each out in its own DIPs,
+ * so whether two touch cannot be read there); the window's own display is read the same way on every platform. A window past its display's edge (Windows' maximised frames reach
+ * a few DIPs beyond it) counts as at the edge. */
+const FLOAT_GAP = 2;
+function sideBeyond({ y, bounds, side, displays, platform }) {
+  const list = displays?.();
+  if (!Array.isArray(list) || !list.length || !bounds) return undefined;
+  const right = side === 'right', inner = right ? bounds.x + bounds.width - 1 - 8 : bounds.x + 8;
+  const yy = Math.min(Math.max(y, bounds.y), bounds.y + bounds.height - 1);
+  const own = list.find(d => d?.bounds && holdsPoint(d.bounds, inner, yy))?.bounds;
+  if (!own) return undefined;
+  const gap = right ? own.x + own.width - (bounds.x + bounds.width) : bounds.x - own.x;
+  if (gap > FLOAT_GAP) return 'floating';
+  if (platform === 'win32' && new Set(list.map(d => d.scaleFactor)).size !== 1) return undefined;
+  return wallEdge({ y: yy, bounds: right ? { ...bounds, width: own.x + own.width - bounds.x } : { ...bounds, x: own.x, width: bounds.width - (own.x - bounds.x) }, side, displays: () => list, platform }) ? 'wall' : 'neighbour';
+}
 /** Is `point` (the screen's own answer, DIPs) pressed to the window's `side` edge (its last pixel column or the one beside it, PUSH), AND is that edge the desktop's: the window's edge is its display's edge, and no display
  * lies beyond it at the pointer's height? `displays()` is Electron's screen.getAllDisplays (asked only for a pointer on the column). Windows with different scale factors on its
  * displays: no (Chromium lays each display out in its own DIPs there, so what the numbers say about two edges touching cannot be relied on). Anything unknown: no, which is today's rule. */
@@ -128,7 +164,7 @@ function desktopWall({ point, bounds, side, displays, platform }) {
 
 const ZONES = ['top', 'side'];
 const TRACE = !!process.env.ACIRA_EDGE_TRACE;   // timestamps of every change, on stdout, for the QA rig
-const fresh = () => ({ phase: 'hidden', since: 0, shownAt: 0, leaveAt: 0, lockUntil: 0, blocked: false, outsideAt: 0, pinned: false, held: false, keyed: false, returnWait: false, via: '', prime: false });
+const fresh = () => ({ phase: 'hidden', since: 0, shownAt: 0, leaveAt: 0, lockUntil: 0, blocked: false, outsideAt: 0, pinned: false, held: false, keyed: false, returnWait: false, via: '', prime: false, wayAt: 0 });
 
 /** Which edges this window may reveal at all. Seamless: its two switches (the side one only with tabs in the sidebar). Other
  * views: never the top (the toolbar is there); the side is the closed sidebar's, when there is one, it is not open for good,
@@ -139,13 +175,13 @@ const fresh = () => ({ phase: 'hidden', since: 0, shownAt: 0, leaveAt: 0, lockUn
 function enabledEdges(input) {
   const seamless = input.view === 'seamless', edges = input.edges || { top: true, side: true }, peek = input.peek || {}, auto = !!input.topAuto && !seamless, reveal = revealOf(input);
   return {
-    top: !!((seamless && edges.top) || auto),
-    // Beta 14: the whole edge is today's rule, whatever the views' switches say. A handle is there for any hidden sidebar (the switches belong to the whole edge). Never is no pointer reveal at all: Seamless keeps its zone for what
+    top: !!((seamless && edges.top) || auto || input.strip),
+    // Beta 14 T: the whole edge is today's rule, whatever the views' switches say. A handle is there for any hidden sidebar (the switches belong to the whole edge). Never is no pointer reveal at all: Seamless keeps its zone for what
     // a key or the pin (Ctrl+Shift+E) asks, the other views' shortcut docks the sidebar and needs none.
     // "Docked" is the window's own "sidebar open" preference. Seamless never shows a docked sidebar (it is hidden until the edge or the pin brings it out, whatever that preference says: it
     // stays true when the view is switched to Seamless from a Full one), so there it does not count; in the other views a docked sidebar is already there and needs no handle.
-    // Beta 14: a closed sidebar that is a Mini rail has no edge reveal at all (that is Hidden's): the rail's own intent lives in the interface (src/ui/miniRail.ts) and main only raises the float it asks for.
-    // 14.1 (reported 21 Nov): Seamless's "Show the sidebar at the left edge" switched off took Ctrl+Shift+E with it: the side was disabled, and a disabled zone
+    // Beta 14 AJ: a closed sidebar that is a Mini rail has no edge reveal at all (that is Hidden's): the rail's own intent lives in the interface (src/ui/miniRail.ts) and main only raises the float it asks for.
+    // 14.1 (tester, 21 Nov): Seamless's "Show the sidebar at the left edge" switched off took Ctrl+Shift+E with it: the side was disabled, and a disabled zone
     // is reset on every sample, pin included, so the shortcut did nothing. The switch is about the POINTER (sidePointer below); keys and the pin still reach the side, as with Never.
     side: !!input.miniRail ? false : reveal === 'never' ? !!(input.vertical && seamless) : reveal === 'handle' ? !!(input.vertical && (seamless || !input.docked)) : !!(input.vertical && (seamless ? true : !input.docked && (auto || peek[input.view] !== false))),
   };
@@ -173,6 +209,9 @@ const distanceOutside = (point, b) => {
 function createEdgeController({ now = Date.now } = {}) {
   const zones = { top: fresh(), side: fresh() };
   let lastBounds = null, prev = null, lastInside = null, exit = null, crossed = null, lastSide = null, T = PREMIUM;
+  // 14.9: the approach speed at the look BEFORE this one, so a pointer that slows down and stops just inside the slim strip still counts as arriving fast (in the old 10-DIP zone the look
+  // that saw it still moving was usually inside the zone already).
+  let lastToward = { top: 0, side: 0 };
 
   const geometryChanged = () => { for (const zone of ZONES) { const z = zones[zone]; if (z.phase === 'dwelling') { z.phase = 'hidden'; z.since = 0; } z.blocked = true; } exit = null; crossed = null; };
 
@@ -207,23 +246,34 @@ function createEdgeController({ now = Date.now } = {}) {
     // D187 (Windows): a caption with a `strip` shows the top only from the top `strip` DIPs of the corner, not from the whole box: below it the pointer is on the PAGE's controls (the hidden buttons' hit region is
     // shrunk to the same strip, main.cjs setCaption). Without `strip` (the Mac and Linux never have a caption here) the whole box, as before.
     const strip = input.caption && Number.isFinite(input.caption.strip) ? input.caption.strip : null;
-    const caption = input.caption && rawPoint && inside ? rawPoint.x - b.x >= b.width - input.caption.width && (strip !== null ? rel.y <= strip : rel.y < input.caption.height) : false;
+    const captionZone = input.caption && rawPoint && inside ? rawPoint.x - b.x >= b.width - input.caption.width && (strip !== null ? rel.y <= strip : rel.y < input.caption.height) : false;
+    // 14.9 (Windows, the tester's "the buttons get in the way" again): a caption that says `rest` (caption-notch.cjs corner()) is shown from its strip by the top edge's own rules (a rest, a push, a fast arrival: a hand
+    // that only grazes the edge above a page's control brings nothing), and AT ONCE only where a button really is under the pointer: inside `now`, the rectangles Windows keeps as hit regions for the hidden buttons
+    // whatever we ask (measured from the window's right edge: { width, top, height }; the throw into the corner of a maximised window lands in one). Without `rest`: the whole zone at once, as before.
+    const fromRight = rawPoint && b ? b.x + b.width - 1 - rawPoint.x : Infinity;
+    const captionButton = !!(input.caption && rawPoint && inside && Array.isArray(input.caption.now) && input.caption.now.some(r => fromRight < r.width && rel.y >= r.top && rel.y < r.top + r.height));
+    const caption = captionZone || captionButton, captionNow = captionButton || (captionZone && !input.caption.rest);
     // macOS fullscreen on a notched display: the window sits below the camera housing and the menu bar comes down in the band above it, so
     // the pointer that goes to "the top" ends in that band, outside the window. It is at the top edge of the screen, which is what the zone
     // stands for: it counts as pressing against the window's top edge, and keeps the bar open while it stays there.
     const inBand = !!(point && b && input.band > 0 && point.x >= b.x && point.x < b.x + b.width && point.y < b.y && point.y >= b.y - input.band);
     // `cornerOnly` (Windows, caption-notch.cjs createCaptionCorner): the top is the caption buttons alone and only their corner shows them; no edge strip, push-out or bounce.
     const cornerOnly = !!input.cornerOnly;
-    // Beta 14: with a handle only the handle's hit area is the side zone (a tab, link or file being dragged makes the whole edge the zone again, as it is in the edge mode).
+    // 14.9 Linux, the window-button strip (windowView.ts linuxStripOn): a bar that holds nothing but Acira's own buttons. Its window may float among other windows (the panel, a window above it), so only a pointer
+    // INSIDE the window asks for it: no push-out across the top edge, no bounce back, no tolerance for a pointer that wandered outside (those rules are for a neighbouring monitor).
+    const barStrip = !!input.strip && !cornerOnly;
+    // Beta 14 T: with a handle only the handle's hit area is the side zone (a tab, link or file being dragged makes the whole edge the zone again, as it is in the edge mode).
     const reveal = revealOf(input), handled = reveal === 'handle';
     // Whether the pointer may reveal the side at all: not with Never, nor in Seamless with its side switch off (the zone stays for keys and the pin: enabledEdges).
     const sidePointer = reveal !== 'never' && !(input.view === 'seamless' && !handled && (input.edges || {}).side === false);
     const carrying = !!input.carrying && sidePointer;
     const hit = handleBox(input.handle, b ? b.height : 0);
     const onHandle = !!(rel && rel.x >= hit.inset && rel.x < hit.inset + hit.w && Math.abs(rel.y - hit.y) <= hit.h / 2);
-    const wholeEdge = !!(rel && rel.x <= EDGE.side && rel.y > EDGE.top && rel.y < b.height - EDGE.top);
+    // 14.9: over a page (`pageUnder`) only the last two columns (a page that reaches the window's edge); everywhere else the slim strip (EDGE.side).
+    const wholeEdge = !!(rel && (input.pageUnder ? rel.x <= PUSH : rel.x < EDGE.side) && rel.y > EDGE.top && rel.y < b.height - EDGE.top);
     const trigger = {
-      top: !!(live && (rel && ((!cornerOnly && rel.y <= EDGE.top) || caption) || (!cornerOnly && inBand))),
+      // (`own`, caption-notch.cjs barCorner: the corner is the buttons' own, it asks nothing of this controller's top)
+      top: !!(live && (rel && (input.caption?.own && captionZone ? false : (!cornerOnly && rel.y <= EDGE.top) || caption) || (!cornerOnly && inBand))),
       // (The caption buttons' corner belongs to the top: with the sidebar on the right it shares its upper end with the side zone.)
       side: !!(live && !caption && sidePointer && (handled ? onHandle || (carrying && wholeEdge) : wholeEdge)),
     };
@@ -233,20 +283,24 @@ function createEdgeController({ now = Date.now } = {}) {
       const dx = Math.max(hit.inset - (point.x - b.x), 0, (point.x - b.x) - (hit.inset + hit.w)), dy = Math.max(Math.abs(point.y - b.y - hit.y) - hit.h / 2, 0);
       return { near: Math.hypot(dx, dy) <= hit.near, over: onHandle };
     })();
-    // A push out across the left or top edge (the team's two monitors: the window's edge is not the screen's, so the pointer
+    // A push out across the left or top edge (the founder's two monitors: the window's edge is not the screen's, so the pointer
     // slips past it): remember where it crossed; if it stops close past that edge, that is a reveal, not a trip to the neighbour.
     // Back in, close to the edge it left by, soon after leaving: the overshoot came back (BOUNCE).
     const bounced = { top: false, side: false };
+    // 14.9: the push out and the bounce back at the side are for an edge with ANOTHER DISPLAY beyond it (the founder's R4-24 and R5). `beyond` (the poller, sideBeyond, read while the pointer is outside the window): 'floating' (the
+    // window's edge is not its display's edge: the desktop is beside it), 'wall' (the display's edge with nothing beyond: the pointer cannot go out), 'neighbour', or unknown (no
+    // displays to ask, Wayland's events, displays of different scales on Windows): unknown keeps the rules, as before.
+    const sideOut = input.beyond !== 'floating' && input.beyond !== 'wall';
     if (inside && crossed) {
       if (live && t - crossed.at <= BOUNCE_WINDOW) {
-        if (crossed.zone === 'side') bounced.side = rel.x <= BOUNCE.side && rel.y > EDGE.top && rel.y < b.height - EDGE.top && (!handled || Math.abs(rel.y - hit.y) <= hit.h / 2 + hit.rows);
-        else bounced.top = !cornerOnly && rel.y <= BOUNCE.top;
+        if (crossed.zone === 'side') bounced.side = sideOut && rel.x <= BOUNCE.side && rel.y > EDGE.top && rel.y < b.height - EDGE.top && (!handled || Math.abs(rel.y - hit.y) <= hit.h / 2 + hit.rows);
+        else bounced.top = !cornerOnly && !barStrip && rel.y <= BOUNCE.top;
       }
       crossed = null;
     }
     if (inside) { lastInside = { rel, t }; exit = null; }
     else if (point && b && live && !exit && lastInside && t - lastInside.t <= 100) {
-      const crossedSide = point.x < b.x && lastInside.rel.x <= EXIT_FROM && point.y >= b.y + EDGE.top && point.y < b.y + b.height - EDGE.top && (!handled || Math.abs(point.y - b.y - hit.y) <= hit.h / 2 + hit.rows);
+      const crossedSide = sideOut && point.x < b.x && lastInside.rel.x <= EXIT_FROM && point.y >= b.y + EDGE.top && point.y < b.y + b.height - EDGE.top && (!handled || Math.abs(point.y - b.y - hit.y) <= hit.h / 2 + hit.rows);
       const crossedTop = point.y < b.y && lastInside.rel.y <= EXIT_FROM && point.x >= b.x && point.x < b.x + b.width;
       exit = crossedTop ? { zone: 'top', at: t, still: 0 } : crossedSide ? { zone: 'side', at: t, still: 0 } : { zone: '', at: t, still: 0 };
       crossed = exit.zone ? { zone: exit.zone, at: t } : null;
@@ -257,11 +311,15 @@ function createEdgeController({ now = Date.now } = {}) {
       if (past > EXIT[exit.zone] || !across || t - exit.at > EXIT_WINDOW) exit.zone = '';
       else if (Math.hypot(v.x, v.y) < 0.25) { if (!exit.still) exit.still = t; } else exit.still = 0;
     }
-    const exited = { top: bounced.top || (!cornerOnly && exit?.zone === 'top' && !!exit.still && t - exit.still >= EXIT_DWELL), side: sidePointer && (bounced.side || (exit?.zone === 'side' && !!exit.still && t - exit.still >= EXIT_DWELL)) };
+    const exited = { top: !barStrip && (bounced.top || (!cornerOnly && exit?.zone === 'top' && !!exit.still && t - exit.still >= EXIT_DWELL)), side: sidePointer && (bounced.side || (exit?.zone === 'side' && !!exit.still && t - exit.still >= EXIT_DWELL)) };
     const toward = { top: -v.y, side: -v.x }, along = { top: point ? point.x : 0, side: point ? point.y : 0 };
+    const approach = { top: Math.max(toward.top, lastToward.top), side: Math.max(toward.side, lastToward.side) };
+    lastToward = { top: toward.top, side: toward.side };
     const pushing = { top: !!(rel && rel.y <= PUSH) || inBand, side: handled ? !!(onHandle && rel.x <= hit.inset + PUSH) : !!(rel && rel.x <= PUSH) };
     const onChrome = {
-      top: inBand || !!(inside && rel.y <= size.topHeight + LEEWAY),
+      // 14.9: `keepTop` (the caption notch and the corner watch, caption-notch.cjs): the shown buttons are kept by the pointer ON them ({ width } from the window's right edge, { height } tall) or still asking at the
+      // top edge, not by a pointer anywhere in a band across the window: a page's own controls are in that band (a site's menu row, a PDF viewer's buttons). See `travel` below for the way to the buttons.
+      top: inBand || !!(inside && (input.keepTop ? (fromRight < input.keepTop.width && rel.y < input.keepTop.height) || (!cornerOnly && rel.y <= EDGE.top) : rel.y <= size.topHeight + LEEWAY)),
       // Full/Compact/Focus keep one connected frame: crossing into its toolbar is not leaving for the page (with the toolbar hidden there is no such frame: Seamless's rule).
       side: !!(inside && (rel.x <= size.sideWidth + LEEWAY || input.view !== 'seamless' && !input.topAuto && rel.y <= size.topHeight + LEEWAY)),
     };
@@ -283,7 +341,12 @@ function createEdgeController({ now = Date.now } = {}) {
         if (!z.outsideAt) z.outsideAt = t;
         near = distanceOutside(point, b) <= OUTSIDE && t - z.outsideAt <= OUTSIDE_CAP;
       } else if (inside) z.outsideAt = 0;
-      const keeps = onChrome[zone] || near;
+      // 14.9, with `keepTop`: on its way from the top edge to the buttons the pointer crosses the band they hang in. It keeps them for `travel` ms from the moment it left the edge (long enough to cross a wide window),
+      // then counts as gone: a pointer that settles on a page's control in that band gets the control back.
+      let onWay = false;
+      if (zone === 'top' && input.keepTop && inside && !onChrome.top && rel.y < input.keepTop.height && (z.phase === 'shown' || z.phase === 'leaving')) { if (!z.wayAt) z.wayAt = t; onWay = t - z.wayAt < (input.keepTop.travel || 0); }
+      else if (zone === 'top' && onChrome.top) z.wayAt = 0;
+      const keeps = onChrome[zone] || (near && !(barStrip && zone === 'top')) || onWay;   // 14.9: the strip takes no tolerance for a pointer outside the window (barStrip), the Windows lane's travel allowance (onWay) stays
 
       if (z.phase === 'hidden' || z.phase === 'dwelling') {
         // Something holds the edge open that the pointer did not ask for (Ctrl+L, a page prompt, a pin): it shows, and when the
@@ -291,21 +354,25 @@ function createEdgeController({ now = Date.now } = {}) {
         if (asked) { z.phase = 'shown'; z.shownAt = t; z.leaveAt = 0; z.held = true; z.keyed = true; z.via = 'key'; why[zone] = z.pinned ? 'pinned' : 'key'; continue; }
         // A held button (a seek bar, a slider, text being selected, a drawing, a drag; in any frame), an in-page drag or a native
         // menu or dialog is not a rest at the edge: nothing comes up under it, and nothing after it either until the pointer has
-        // left the edge and come back (reported 30 Oct; R8: this also holds for the overshoot-and-return reveals above and below).
+        // left the edge and come back (founder, 30 Oct; R8: this also holds for the overshoot-and-return reveals above and below).
         if (input.pressed && !(zone === 'side' && carrying)) { z.phase = 'hidden'; z.since = 0; z.blocked = z.blocked || !!trigger[zone]; why[zone] = 'pressed'; continue; }
         if (exited[zone] && !z.blocked && t >= z.lockUntil) { z.phase = 'shown'; z.shownAt = t; z.leaveAt = 0; z.held = false; z.keyed = false; z.via = 'exit'; z.outsideAt = t; why[zone] = 'exit'; exit = null; continue; }
         if (!trigger[zone] || z.blocked) { z.phase = 'hidden'; z.since = 0; continue; }
         // (The caption buttons' own corner in `cornerOnly`: the hidden buttons are under the pointer, so they come back at once, lock-out or not.)
-        if (t < z.lockUntil && !(cornerOnly && caption)) { z.phase = 'hidden'; z.since = 0; continue; }
+        if (t < z.lockUntil && !(cornerOnly && captionNow)) { z.phase = 'hidden'; z.since = 0; continue; }
         const engaged = !!input.engaged && !caption && !(zone === 'side' && carrying);
-        if (z.phase === 'hidden') { z.phase = 'dwelling'; z.since = t; z.fast = toward[zone] >= APPROACH; z.anchor = along[zone]; }
+        if (z.phase === 'hidden') { z.phase = 'dwelling'; z.since = t; z.fast = approach[zone] >= APPROACH; z.anchor = along[zone]; z.out = zone === 'side' && rel ? rel.x : 0; }
+        // 14.9: a pointer that moves INTO the window across the strip (back from the desktop, on its way to a page control near the edge) is leaving it, not resting in it:
+        // INWARD DIPs away from the furthest-out point of this dwell, the dwell starts again (a resting hand does not travel that far).
+        else if (zone === 'side' && rel && rel.x - z.out >= INWARD) { z.since = t; z.fast = false; z.anchor = along[zone]; z.out = rel.x; }
         // Sliding along the edge (a pass on the way somewhere, a scroll with the pointer parked near the edge) is not a rest: the
         // dwell counts only while the pointer stays within SWEEP px along the edge (sampling-rate independent); ENGAGED_PUSH_SWEEP over a control pressed to the edge.
-        else if (Math.abs(along[zone] - z.anchor) > (engaged && pushing[zone] ? ENGAGED_PUSH_SWEEP : SWEEP) && !caption) { z.since = t; z.fast = false; z.anchor = along[zone]; }
+        else if (Math.abs(along[zone] - z.anchor) > (engaged && pushing[zone] ? ENGAGED_PUSH_SWEEP : SWEEP) && !captionNow) { z.since = t; z.fast = false; z.anchor = along[zone]; }
+        if (zone === 'side' && rel && rel.x < z.out) z.out = rel.x;
         // 14.8, the wall (WALL above): pressed to the desktop's edge. Travelling along it is not a rest; stopped on its last column (or arriving straight at it) it shows now.
         const walled = zone === 'side' && !!input.wall && pushing.side && !handled && !carrying && !engaged;
         if (walled && travelling) { z.since = t; z.fast = false; z.anchor = along[zone]; }
-        const need = zone === 'top' && caption ? 0 : walled && stepJudged && !travelling && rel.x < PUSH ? 0 : engaged ? (pushing[zone] ? T.engagedPush[zone] : T.engaged[zone]) : pushing[zone] || z.fast ? T.push[zone] : T.dwell[zone];
+        const need = zone === 'top' && captionNow ? 0 : walled && stepJudged && !travelling && rel.x < PUSH ? 0 : engaged ? (pushing[zone] ? T.engagedPush[zone] : T.engaged[zone]) : pushing[zone] || z.fast ? T.push[zone] : T.dwell[zone];
         if (t - z.since >= need) { z.phase = 'shown'; z.shownAt = t; z.leaveAt = 0; z.held = false; z.keyed = false; z.via = caption && zone === 'top' ? 'caption' : 'pointer'; why[zone] = z.via; }
         else if (!caption && t - z.since >= need - PRIME_LEAD && (pushing[zone] || Math.hypot(v.x, v.y) < PRIME_SPEED)) prime[zone] = true;
         continue;
@@ -322,11 +389,17 @@ function createEdgeController({ now = Date.now } = {}) {
       if (keeps) { z.phase = 'shown'; z.leaveAt = 0; if (onChrome[zone]) z.keyed = false; why[zone] = near && !onChrome[zone] ? 'outside' : 'pointer'; continue; }
       // Not on the chrome, nothing holds it: the grace runs. A timer that is running is never restarted by jitter.
       if (z.phase === 'shown') { z.phase = 'leaving'; z.leaveAt = t; }
-      if (t - z.leaveAt >= (z.keyed ? T.keyGrace : T.grace[zone]) && t - z.shownAt >= T.minVisible) {
+      // 14.9: `leave` (the caption notch): the buttons go sooner than a bar does once the pointer has left them (a click on the page's control they covered lands 150 to 450 ms after the pointer arrives)
+      const own = zone === 'top' && input.leave ? input.leave : null;
+      const partner = zones[zone === 'top' ? 'side' : 'top'];
+      if (t - z.leaveAt >= (z.keyed ? T.keyGrace : own ? own.grace : T.grace[zone]) && t - z.shownAt >= (own ? own.minVisible : T.minVisible)
+        // Seamless (trial 38, his note: "the address fades later than the sidebar"): the other edge the pointer has also left may not go yet (shown under MIN_VISIBLE). Going alone, this one left
+        // first and the other followed as a second hide, played after the first had finished. It waits for the other, and the two leave in one sample (below). Keys keep theirs.
+        && !(input.view === 'seamless' && !z.keyed && !own && partner.phase === 'leaving' && !partner.keyed && t - partner.shownAt < T.minVisible)) {
         Object.assign(z, fresh(), { lockUntil: t + T.lockout, blocked: trigger[zone] }); why[zone] = 'left';
-      } else why[zone] = 'grace';
+      } else why[zone] = t - z.leaveAt >= (z.keyed ? T.keyGrace : own ? own.grace : T.grace[zone]) && t - z.shownAt >= (own ? own.minVisible : T.minVisible) ? 'together' : 'grace';
     }
-    // Seamless (reported 16 Nov: "the search URL is disappearing later than the sidebar"): with the pointer gone from both, the sidebar's shorter grace ran out first and the
+    // Seamless (founder, 16 Nov: "the search URL is disappearing later than the sidebar"): with the pointer gone from both, the sidebar's shorter grace ran out first and the
     // toolbar's ran out 100 ms (Fast 60) later as a second hide, which the interface could only play after the first had finished: the address field left after the sidebar
     // was gone. A pointer-revealed edge still only waiting out its grace now leaves with the other, in the same sample (one hide, on one clock). Keys, holds and pins keep theirs.
     if (input.view === 'seamless') for (const zone of ZONES) {
@@ -334,7 +407,7 @@ function createEdgeController({ now = Date.now } = {}) {
       if (why[zone] === 'left' && other.phase === 'leaving' && !other.keyed && t - other.shownAt >= T.minVisible) { Object.assign(other, fresh(), { lockUntil: t + T.lockout, blocked: trigger[name] }); why[name] = 'left'; }
     }
     const sideShown = zones.side.phase === 'shown' || zones.side.phase === 'leaving';
-    // Beta 14: the handle is there while the sidebar is hidden and the window can use it; it goes while the sidebar is out and returns with the sidebar's going.
+    // Beta 14 T: the handle is there while the sidebar is hidden and the window can use it; it goes while the sidebar is out and returns with the sidebar's going.
     return { top: zones.top.phase === 'shown' || zones.top.phase === 'leaving', side: sideShown, why, prime, handle: { on: handled && !!enabled.side && !input.suspended, near: handleRead.near, over: handleRead.over, sideShown } };
   }
 
@@ -359,7 +432,7 @@ function edgeDistance(point, b, enabled, side) {
   if (!point || !b) return Infinity;
   const outside = (low, high, v, slack) => (v < low - slack ? low - slack - v : v > high + slack ? v - high - slack : 0);
   let d = Infinity;
-  if (enabled.side) { const inward = side === 'right' ? b.x + b.width - 1 - point.x : point.x - b.x; d = Math.min(d, Math.hypot(Math.max(0, Math.abs(inward) - EDGE.side - 2), outside(b.y, b.y + b.height, point.y, EXIT.side))); }
+  if (enabled.side) { const inward = side === 'right' ? b.x + b.width - 1 - point.x : point.x - b.x; d = Math.min(d, Math.hypot(Math.max(0, Math.abs(inward) - LOOK_SIDE - 2), outside(b.y, b.y + b.height, point.y, EXIT.side))); }
   if (enabled.top) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(point.y - b.y) - EDGE.top - 2), outside(b.x, b.x + b.width, point.x, EXIT.top)));
   return d;
 }
@@ -416,7 +489,7 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       const state = item.state, effective = view(state), focused = !!win.isFocused?.() || !!item.live?.(), peek = item.peek?.() || null;
       // Battery (b144): a window nobody can see (minimised or hidden) and that does not hold the keyboard can reveal nothing: no pointer can reach it. While nothing of it is
       // showing it costs no look at all; when no window needs a look the poller sleeps (no timer) and main wakes it (`wake()`) when a window is shown, restored or focused.
-      // D198 (24 Nov, seen on a Mac): this used to skip a window whose INTERFACE page reads as hidden too (the interface's own page visibility, which main kept as `unseen`). In Seamless the
+      // D198 (24 Nov, the founder's Mac): this used to skip a window whose INTERFACE page reads as hidden too (the interface's own page visibility, which main kept as `unseen`). In Seamless the
       // page view covers the whole window, so the interface reads as hidden while the window is plainly on screen: after one click in another app the poller slept and
       // nothing woke it, so the sidebar and the top bar never revealed. The interface's page visibility says nothing a pointer could use, so it no longer skips a window; only a
       // minimised or hidden one does (a window covered by another app is looked at, as before 14.4: the saving is the minimised / hidden / no-window cases).
@@ -431,7 +504,7 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         const shown = notch.sample({
           point: focused || notch.active() ? screen.getCursorScreenPoint() : null, bounds: win.getContentBounds(), focused,
           suspended: !!item.suspended?.() || !!win.isMinimized?.() || !!win.isFullScreen?.(), active: !!notchInput?.active, hidden: !!notchInput?.hidden,
-          speed: item.speed?.() || 'premium', pressed: !!item.pressed?.(),
+          speed: item.speed?.() || 'premium', pressed: !!item.pressed?.(), maximized: !!win.isMaximized?.(), height: item.corner?.()?.height,
         });
         // Compared with what main's caption actually is, not with what this poller told it last: main resets its own state when the layout leaves the mode (a docked right sidebar,
         // full screen, a view switch), and a poller that remembers "shown" would never say so again, leaving the notch hidden under a pointer resting at the top.
@@ -451,15 +524,15 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         const watching = !!cornerInput?.active, point = watching || watch.active() ? screen.getCursorScreenPoint() : null, box = win.getContentBounds();
         const shown = watch.sample({
           point, bounds: box, suspended: !!item.suspended?.() || !!win.isMinimized?.() || !!win.isFullScreen?.(), active: watching, hidden: !!cornerInput?.hidden,
-          height: cornerInput?.height, speed: item.speed?.() || 'premium', pressed: !!item.pressed?.(),
+          height: require('./caption-notch.cjs').rowOf(win) || require('./caption-notch.cjs').slimRow(), speed: item.speed?.() || 'premium', pressed: !!item.pressed?.(), maximized: !!win.isMaximized?.(),
         });
         if (watch.active()) fast = true;
         else if (watching && cornerInput.hidden) soon = Math.min(soon, cornerLook(require('./caption-notch.cjs').cornerDistance(point, box, cornerInput.height, true)));
         reportCorner = () => { const current = item.cornerIsShown ? !!item.cornerIsShown() : !!entry.cornerShown; if (shown !== current) item.cornerShown?.(shown); entry.cornerShown = shown; };
       }
-      const input = { view: effective, vertical: !!(state?.settings?.verticalTabs || (state?.settings?.shelf && state?.settings?.verticalTabs !== true)), sidebarSide: state?.settings?.sidebarSide === 'right' ? 'right' : 'left', docked: !!item.docked?.(), edges: item.edges?.() || { top: true, side: true }, peek, topAuto: !!item.topAuto?.(), speed: item.speed?.() || 'premium', miniRail: !!item.miniRail?.(), reveal: item.reveal?.() || 'edge', handle: item.handle?.() || null, carrying: !!item.carrying?.() };
+      const input = { view: effective, vertical: !!(state?.settings?.verticalTabs || (state?.settings?.shelf && state?.settings?.verticalTabs !== true)), sidebarSide: state?.settings?.sidebarSide === 'right' ? 'right' : 'left', docked: !!item.docked?.(), edges: item.edges?.() || { top: true, side: true }, peek, topAuto: !!item.topAuto?.(), strip: !!item.strip?.(), speed: item.speed?.() || 'premium', miniRail: !!item.miniRail?.(), reveal: item.reveal?.() || 'edge', handle: item.handle?.() || null, carrying: !!item.carrying?.() };
       const enabled = enabledEdges(input);
-      // Beta 14: the handle's layer is told what the poller knows (whether a handle is wanted, whether the pointer is near it or on it, whether the sidebar is out) on every look; it changes only what changed.
+      // Beta 14 T: the handle's layer is told what the poller knows (whether a handle is wanted, whether the pointer is near it or on it, whether the sidebar is out) on every look; it changes only what changed.
       const handleOn = input.reveal === 'handle' && enabled.side && !item.suspended?.() && !win.isMinimized?.();
       const tellHandle = (near = false, over = false, sideShown = false) => { try { item.handleLayer?.({ on: handleOn, near, over, sideShown }); } catch {} };
       // ACIRA_EDGE_TRACE: what the controller is told (view, layout, the switches) and what that allows, whenever it changes.
@@ -482,16 +555,21 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         // 13.10 (laptop, 15 Nov: the unfocused top bar came down and hid itself ~0.75 s later with the pointer still on it, 5 of 5): once the toolbar is down the pointer rests on its blank
         // part, a window drag region, and Windows delivers no pointer events from a drag region, so the witness goes quiet while the pointer is plainly on the window. While this poller is
         // showing the toolbar, the pointer inside the toolbar's own box is still the window's (it was witnessed there when the reveal began, and the same gesture holds it). Leaving the box
-        // lets the witness answer again (the page, the interface) or runs the EXIT_WINDOW out (off the window), as before. The sidebar has no such region and keeps its rule: covered = gone.
+        // lets the witness answer again (the page, the interface) or runs the EXIT_WINDOW out (off the window), as before.
+        // 14.9 (tester, 14.8: the floating sidebar went away with the pointer still on it): the sidebar has such regions too (its top band, the Favorites band, its foot with the profile and
+        // workspace controls, the address block of Sidebar + address). The interface says where they are while the sidebar is out (`sideDrags`: boxes in the window's content, DIPs;
+        // src/ui/sidebarStays.ts), and a shown sidebar is held the same way while the pointer rests in one of them. Anywhere else on the sidebar the rule is as before: covered = gone.
         const bar = !over && !!point && !!entry.last.top ? (item.size?.()?.topHeight || 0) : 0;
         const onBar = bar > 0 && point.x >= bounds.x && point.x < bounds.x + bounds.width && point.y >= bounds.y && point.y < bounds.y + bar;
-        if (over || onBar) entry.overAt = at;
-        const recent = !over && !onBar && !!entry.overAt && at - entry.overAt <= EXIT_WINDOW;
+        const drags = !over && !!point && !!entry.last.side ? (item.sideDrags?.() || []) : [];
+        const onSide = drags.some(r => point.x - bounds.x >= r.x && point.x - bounds.x < r.x + r.width && point.y - bounds.y >= r.y && point.y - bounds.y < r.y + r.height);
+        if (over || onBar || onSide) entry.overAt = at;
+        const recent = !over && !onBar && !onSide && !!entry.overAt && at - entry.overAt <= EXIT_WINDOW;
         if (idle) {
           const look = cornerLook(edgeDistance(point, bounds, enabled, input.sidebarSide));
           if ((!over && !recent) || look > 16) { soon = Math.min(soon, look); tellHandle(false, false, false); reportCorner(); continue; }
         }
-        usable = over || recent || onBar;
+        usable = over || recent || onBar || onSide;
         if (TRACE && usable !== entry.unfocusedOver) { entry.unfocusedOver = usable; console.log('[edge-unfocused]', Date.now(), JSON.stringify({ over: usable, point })); }
       }
       if (!(usable && edgesOn) && idle) {
@@ -520,9 +598,12 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
         keys: item.keys?.() || { top: false, side: false },
         holds: item.holds?.() || { top: false, side: false },
         size: item.size?.() || { topHeight: 0, sideWidth: 0 },
-        caption: item.caption?.() || null,
+        // 14.9: for the top bar the caption's corner is the buttons' own (caption-notch.cjs barCorner): the corner watch above shows the buttons there, the bar comes when its edge is asked anywhere left of it. The corner
+        // is theirs for as long as the caption is one that hides over the page, shown at the moment or not (main's own box is only there while they are hidden: a pointer resting on the shown buttons asked for the bar).
+        caption: cornerInput?.active ? require('./caption-notch.cjs').barCorner(require('./caption-notch.cjs').corner(cornerInput.height)) : (item.caption?.() || null),
         pressed: !!item.pressed?.(),
         engaged: !!item.engaged?.(),
+        ...(input.strip ? { keepTop: item.stripKeep?.() || STRIP_KEEP, leave: stripLeaveFor(input.speed) } : {}),
       };
       // 14.8, the wall: only where the system says where the pointer is (never from the window's own events: Wayland), only with the whole edge as the zone (not the handle, not Never), and
       // only with no page under the pointer. A page that reaches the window's edge (full screen) says what is under the pointer a moment AFTER the screen says where it is: a reveal
@@ -530,6 +611,16 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
       const displays = screen.getAllDisplays ? () => screen.getAllDisplays() : null, mayWall = !events && input.reveal === 'edge' && enabled.side && !!point;
       told.wall = mayWall && desktopWall({ point, bounds, side: input.sidebarSide, displays, platform }) && !item.pageUnder?.();
       if (mayWall) told.wallAhead = () => wallEdge({ y: point.y, bounds, side: input.sidebarSide, displays, platform });
+      // 14.9: near the side edge the controller is told whether a page lies under the pointer (the zone over a page is only the last two columns) and what lies beyond the edge
+      // (the push out and the bounce back only toward another display). Asked only for a pointer within reach of that edge, as the wall is.
+      if (point && !events) {
+        const inward = input.sidebarSide === 'right' ? bounds.x + bounds.width - 1 - point.x : point.x - bounds.x;
+        if (inward >= 0 && inward < EDGE.side) told.pageUnder = !!item.pageUnder?.();
+        if (inward < 0 && inward > -(EXIT.side + 8)) told.beyond = sideBeyond({ y: point.y, bounds, side: input.sidebarSide, displays, platform });   // read as it crosses out (a bounce back needs a crossing)
+      } else if (point && events) {
+        const inward = input.sidebarSide === 'right' ? bounds.width - 1 - point.x : point.x;
+        if (inward >= 0 && inward < EDGE.side) told.pageUnder = !!item.pageUnder?.();
+      }
       const result = entry.edge.sample(told);
       tellHandle(!!result.handle?.near, !!result.handle?.over, !!result.handle?.sideShown || entry.edge.pinned('side'));
       const pinned = { top: entry.edge.pinned('top'), side: entry.edge.pinned('side') };
@@ -599,4 +690,6 @@ function watchChromeEdges({ app, windows, screen, view, now = Date.now, schedule
   return { tick, wake, sleeping: () => asleep && !timer, pin: (item, zone, on) => { entryOf(item).edge.pin(zone, on); wake(); }, dismiss: (item, zone) => { entryOf(item).edge.dismiss(zone); wake(); }, pinned: (item, zone) => !!seen.get(item)?.edge.pinned(zone), entryFor: item => seen.get(item) };
 }
 
-module.exports = { WALL, desktopWall, wallEdge, CALM, calmWait, createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };
+module.exports = { STRIP_KEEP, STRIP_LEAVE, stripLeaveFor, WALL, desktopWall, wallEdge, CALM, calmWait, createEdgeController, watchChromeEdges, enabledEdges, handleGeometry, handleFraction, revealOf, HANDLE, REVEAL_MODES, cornerLook, edgeDistance, CORNER_REACH, PRIME_LEAD, PRIME_SPEED, WAITS, waitsFor, EDGE, DWELL, DWELL_PUSH, APPROACH, SWEEP, ENGAGED_PUSH_SWEEP, EXIT, EXIT_DWELL, EXIT_WINDOW, EXIT_FROM, BOUNCE, BOUNCE_WINDOW, GRACE, KEY_GRACE, MIN_VISIBLE, LOCKOUT, LEEWAY, OUTSIDE, OUTSIDE_CAP, ENGAGED_DWELL, ENGAGED_PUSH };
+// 14.9 (the slim strip): what lies beyond the side edge, and the travel into the window that ends a side dwell.
+Object.assign(module.exports, { sideBeyond, FLOAT_GAP, INWARD, LOOK_SIDE });

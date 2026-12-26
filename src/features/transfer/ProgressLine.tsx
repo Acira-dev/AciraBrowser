@@ -1,4 +1,4 @@
-// The progress of a transfer, drawn as the update's download is (the team's call, 9 Nov 2026): a row of round dots in the update mark's own look fills with the real progress
+// The progress of a transfer, drawn as the update's download is (the founder's call, 9 Nov 2026): a row of round dots in the update mark's own look fills with the real progress
 // under a travelling shine (features/updates/UpdateLine.tsx, ui/updateLine.ts: not redrawn here). Stalled: the same fill held and dimmed. Animation speed Off and reduced motion: the
 // dotted progress, still, with no shine. The row is a progress bar for a screen reader.
 import { UpdateLine } from '../updates/UpdateLine';

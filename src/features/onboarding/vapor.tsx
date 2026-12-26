@@ -35,6 +35,7 @@ export function VaporText({
   id,
   reduced,
   delay = 0,
+  quiet,
   focusRef,
 }: {
   text: string;
@@ -43,6 +44,8 @@ export function VaporText({
   id?: string;
   reduced: boolean;
   delay?: number;
+  /** The line stands on the setup's light itself: the scene stays calmer under it (prismQuiet.ts). */
+  quiet?: boolean;
   focusRef?: React.Ref<HTMLElement>;
 }) {
   const [shown, setShown] = useState(text);
@@ -104,6 +107,7 @@ export function VaporText({
       id,
       className,
       tabIndex: as === "h1" ? -1 : undefined,
+      "data-prism-quiet": quiet ? "" : undefined,
       "aria-label": shown,
       ref: (node: HTMLElement | null) => {
         host.current = node;

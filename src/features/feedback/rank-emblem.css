@@ -1,5 +1,5 @@
-/* Beta 14/E5 (rank emblems, proposal): the emblem's own paint. No colour is chosen here: the line and the aura use the rank's ring colour (`--acira-rank-ring-<rank>`, OPEN, the accent until the
-   the team set it), the Early Member mark is neutral. Everything is flat: strokes, flat tints, radial gradients that fall to nothing inside the box. No filter, no blur, no shadow. */
+/* Beta 14 E4/E5 (rank emblems, proposal): the emblem's own paint. No colour is chosen here: the line and the aura use the rank's ring colour (`--acira-rank-ring-<rank>`, OPEN, the accent until the
+   founders set it), the Early Member mark is neutral. Everything is flat: strokes, flat tints, radial gradients that fall to nothing inside the box. No filter, no blur, no shadow. */
 .app .re { --re-color: var(--accent); position: relative; display: inline-block; flex: none; width: var(--re-size); height: var(--re-size); line-height: 0; color: inherit; }
 .app .re[data-rank='contributor'] { --re-color: var(--acira-rank-ring-contributor, var(--accent)); }
 .app .re[data-rank='trusted'] { --re-color: var(--acira-rank-ring-trusted, var(--accent)); }

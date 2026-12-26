@@ -104,8 +104,7 @@ test('the real client: no card while sharing is off, then one card after the rul
   await metrics.set(false); await metrics.idle();
   assert.equal(metrics.ratingOffer(), null, 'sharing off: never asks');
   assert.deepEqual(await metrics.ratingAnswer('peek', 4), { sent: false, reason: 'off' }, 'and never sends');
-  assert.equal(sent.filter((item) => item.event !== 'off').length, 1, 'only the one rating was sent; the choice to switch sharing off is the single `off` message');
-  assert.deepEqual(sent.filter((item) => item.event === 'off').map((item) => item.where), ['settings']);
+  assert.deepEqual(sent.map((item) => item.event), ['rating'], 'only the one rating was sent; no daily count ever left, so switching sharing off sends no `off` message (24 Dec 2026)');
   const saved = JSON.parse(fs.readFileSync(path.join(directory, 'metrics.json'), 'utf8'));
   assert.deepEqual(saved.rating.counts, {}, 'turning sharing off deletes the rating counts');
 });

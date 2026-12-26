@@ -16,7 +16,7 @@
 .acira-compact-tab-icon>svg,.acira-compact-tab-icon>img{width:16px;height:16px}
 .acira-compact-tab-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:18px}
 .acira-compact-tab-close{flex:0 0 20px;display:grid;place-items:center;width:20px;height:20px;border-radius:5px;color:inherit;opacity:0;pointer-events:none;transition:opacity .1s,background .1s}
-.acira-compact-tab.selected:is(:hover,:focus-within) .acira-compact-tab-close{opacity:1;pointer-events:auto}
+.acira-compact-tab.selected:is(:hover,:focus-visible,:has(:focus-visible)) .acira-compact-tab-close{opacity:1;pointer-events:auto}
 .acira-compact-tab .acira-compact-tab-close:disabled{opacity:0;pointer-events:none}
 .acira-compact-tabs .acira-compact-tab .acira-compact-tab-close:hover{background:transparent;color:inherit}
 /* The current tab is a light card in light mode. Its × under the pointer took the frame's pressed square (--chrome-pressed: 13% of the frame's
@@ -29,8 +29,8 @@
 .acira-compact-tab[data-labels=false] .acira-compact-tab-label{display:none}
 .acira-compact-tab[data-labels=false] .acira-compact-tab-inner{justify-content:center;padding:0}
 .acira-compact-tab[data-labels=false] .acira-compact-tab-close{position:absolute;left:calc(50% - 10px);top:5px}
-.acira-compact-tab.selected[data-labels=false]:is(:hover,:focus-within) .acira-compact-tab-icon{opacity:0}
-@container(max-width:62px){.acira-compact-tab-inner{padding-left:9px;padding-right:7px}.acira-compact-tab-close{position:absolute;left:8px;top:5px}.acira-compact-tab.selected:is(:hover,:focus-within) .acira-compact-tab-icon{opacity:0}}
+.acira-compact-tab.selected[data-labels=false]:is(:hover,:focus-visible,:has(:focus-visible)) .acira-compact-tab-icon{opacity:0}
+@container(max-width:62px){.acira-compact-tab-inner{padding-left:9px;padding-right:7px}.acira-compact-tab-close{position:absolute;left:8px;top:5px}.acira-compact-tab.selected:is(:hover,:focus-visible,:has(:focus-visible)) .acira-compact-tab-icon{opacity:0}}
 @container(max-width:48px){.acira-compact-tab-label{display:none}.acira-compact-tab-inner{justify-content:center;padding:0}.acira-compact-tab-close{left:calc(50% - 10px)}}
 .acira-compact-scroll{position:relative;flex:0 0 24px;display:grid;place-items:center;width:24px;height:30px;border-radius:7px;background:none;color:var(--frame-text);opacity:0;pointer-events:none;transition:opacity .12s}
 .acira-compact-scroll.previous{margin-right:2px}.acira-compact-scroll.next{margin-left:2px}

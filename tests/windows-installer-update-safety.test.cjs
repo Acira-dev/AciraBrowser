@@ -8,7 +8,7 @@
 //     version again.
 // No NSIS compiler runs here, so the three new Functions run in a small interpreter of the instructions they use (below), against real files: the
 // shipped acira-uninstall.exe, cut and empty copies of it, and an install folder laid out like Acira's. The rest is held to the script's text and to
-// electron-builder's own templates. A real silent update on a Windows PC is still to be checked by hand.
+// electron-builder's own templates. A real silent update on a Windows PC is on the list in the handover.
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const root=path.join(__dirname,'..'),read=(...parts)=>fs.readFileSync(path.join(root,...parts),'utf8').replace(/\r\n/g,'\n');
 const nsh=read('packaging','acira-installer.nsh'),template=(...parts)=>read('node_modules','app-builder-lib','templates','nsis',...parts);
@@ -185,7 +185,7 @@ test('beta.14: every install, an update included, writes the uninstall entry\'s 
  assert.ok(!config.nsis?.guid,'no custom guid: the key stays the app id\'s');
 });
 
-// 13.5: a quote in the install folder broke the stock running-app check, which puts the folder inside a PowerShell single-quoted string.
+// 13.5 (review F, item 22): a quote in the install folder broke the stock running-app check, which puts the folder inside a PowerShell single-quoted string.
 const quoteIn=dir=>{
  const machine=nsis();machine.load(body('AcQuoteInInstdir'));
  for(const register of ['0','1','2','3'])machine.vars[register]='kept '+register;

@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Chrome / other-browser import wizard (90 §11): groups with a 13/500 heading on THE divider, choose-many checkboxes,
+   results as plain lines (failures danger text). No bordered fieldsets, no boxes. Tokens only. */
+.ap-wiz { width: 100%; gap: 10px; align-items: stretch; }
+.ap-wiz__group { margin: 0; padding: 12px 0 4px; border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-wiz__group > legend { float: left; width: 100%; padding: 0 0 4px; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-wiz__browser { display: flex; flex-direction: column; gap: 4px; }
+.ap-wiz__bname { gap: 8px; }
+.ap-wiz__profiles { display: flex; flex-direction: column; gap: 2px; padding-left: 24px; }
+.ap-wiz__avatar { width: 16px; height: 16px; border-radius: 50%; }
+.ap-wiz__cat { align-items: flex-start; gap: 8px; }
+.ap-wiz__cat[data-disabled='true'] { color: var(--text-disabled); }
+.ap-wiz__hint { display: block; font-size: 12px; color: var(--ip-fg-3); }
+.ap-wiz__card { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; font: 400 12.5px/18px var(--font-ui); align-items: flex-start; }
+.ap-wiz__card ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.ap-wiz__card li > span:first-child { font-weight: 500; }
+.ap-wiz__card li[data-status='failed'] { color: var(--danger); }
+.ap-wiz__preview, .ap-wiz__results { display: flex; flex-direction: column; gap: 6px; }
+.ap-wiz__more { display: flex; flex-direction: column; gap: 4px; }
+.ap-wiz__ext ul { margin: 4px 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.ap-wiz__safari, .ap-wiz__ai { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* UI pass (settings area): a browser's name and its profile count are ONE text (they sat at the two ends of the row, with the switch between), and the count is the catalog's plural in every language. */
+.ap-wiz__bhead { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }

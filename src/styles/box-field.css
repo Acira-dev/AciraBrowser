@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Acira box's field: the one definition of how the New Tab's search box (and the chat page's composer, its twin) is painted.
+   Tokens only: no selector here draws anything. The browser imports this once (allStyles.ts) and the agent panel imports it too
+   (apps/agent-panel, `@browser/styles/box-field.css`), so the chat composer and the box it grew from can never drift apart.
+   `.app.style-acira` is the browser's root and the agent view's root alike; the New Tab's own page can still re-point the three
+   tokens for a painting behind it (new-tab-page.css: full background with art on, and the glass of a full page without art).
+   .scratch/council/98-ux-calibration-plan.md C.1 ("Composer field"). */
+
+/* Light: the field is a card on the page: white, no border on the same edge, the shadow scale's ring and layers. */
+.app.style-acira:not([data-theme='dark']) {
+  --nt-field: #fff;
+  --nt-field-line: transparent;
+  --nt-field-rim: var(--shadow-card);
+}
+
+/* Dark: a faint lift, a hairline, a lit upper rim. */
+.app.style-acira[data-theme='dark'] {
+  --nt-field: rgb(255 255 255 / .05);
+  --nt-field-line: rgb(255 255 255 / .10);
+  --nt-field-rim: inset 0 1px 0 rgb(255 255 255 / .06);
+}

@@ -63,7 +63,24 @@ export function emptyPageFor(s: BrowserSnapshot, previous: BrowserSnapshot, clos
   return tab;
 }
 
-const opened = (tab: TabSession): boolean => isEmptyPage(tab) && (tab.url !== 'acira://new' || tab.history.length > 1 || tab.loading === true || !!tab.requestedUrl);
+/** A New Tab nobody has used: the New Tab page, nothing loading or asked for, no history behind it. */
+export const isFreshNewTab = (tab: Pick<TabSession, 'url' | 'history' | 'loading' | 'requestedUrl'>): boolean => tab.url === 'acira://new' && tab.history.length <= 1 && tab.loading !== true && !tab.requestedUrl;
+
+/**
+ * 14.11 (a Discord ask; the founder: "blank ones should get removed logically"): a close never closes the window, and closing the last tab of a
+ * real page still leaves a fresh New Tab in its place, but the person's close of a blank New Tab that is the last tab there shows the empty page
+ * instead (before, the close only brought the same New Tab back, so the X seemed to do nothing). "The last tab there" is where core.ts or
+ * workspaces.ts finishWorkspaces would make the replacement: the window's last tab, or with workspaces the last tab of its workspace and profile.
+ * Main's own closes (`remove`) and a tab handed to another window keep their meaning. Like the empty page, it is not remembered as closed.
+ * Call it after the closed tab has left `s.tabs`.
+ */
+export function blankLastTabClose(s: BrowserSnapshot, previous: BrowserSnapshot, closed: TabSession, action: Extract<BrowserAction, { type: 'tab.close' }>): boolean {
+  if (action.remove === true || action.handedOver === true || previous.activeTabId !== closed.id || isEmptyPage(closed) || !isFreshNewTab(closed)) return false;
+  const home = workspaceIdOf(previous, closed);
+  return !s.tabs.some(tab => !isEmptyPage(tab) && (!s.workspaces.length || workspaceIdOf(s, tab) === home && tab.browserProfileId === closed.browserProfileId));
+}
+
+const opened = (tab: TabSession): boolean => isEmptyPage(tab) && !isFreshNewTab(tab);
 const ordinary = (tab: TabSession): TabSession => { const { blank: _blank, ...rest } = tab; return rest; };
 
 /** Every action ends here: an empty page that is neither on screen nor what a workspace off screen showed last goes. The same object when nothing goes. */

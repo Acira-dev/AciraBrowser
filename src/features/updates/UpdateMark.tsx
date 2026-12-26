@@ -1,7 +1,10 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { DotMatrix, type MatrixPreset } from '../../components/DotMatrix';
+import { DotMatrix, withShare, type MatrixPreset } from '../../components/DotMatrix';
 import { dottedTick, gridClearedBy, updateCheckAt, UPDATE_TICK } from '../../ui/matrixShapes';
 import { toneColors, type MatrixTone } from '../../ui/matrixTone';
+import { LIGHTS } from '../../ui/agentLights';
+/** The agent's resting matrix (features/newtab/AgentNewTabComposer.tsx: DotMatrix `lights`, LIGHTS.size, 5 x 5, the default dot of .7 of the cell). */
+const LIGHTS_ROWS = 5, LIGHTS_DOT = .7;
 
 /** The update's dot matrix, on the toolbar's Update pill and in the update and What's new panels: the dots fill with the real progress, then a dotted check is drawn in.
  *  6x6 dots (it was 5x5): the 5x5 check spans four of its five rows, so on the dim grid it hugged the top with an empty row under it and read as stuck
@@ -11,6 +14,10 @@ import { toneColors, type MatrixTone } from '../../ui/matrixTone';
  *  The check itself is no longer six lit grid dots (a tester: "checkmark still sucks": 1.35 px specks that nothing joined, soft at 1x). It is a row of seven 2 px round dots
  *  evenly spaced along a tick, over the same faint grid (founder's pick, 8 Nov 2026; matrixShapes `dottedTick`), painted at the screen's real pixel density so the dots are crisp. */
 export const UPDATE_MARK_SIZE = 14, UPDATE_MARK_PANEL_SIZE = 16, UPDATE_MARK_ROWS = 6, UPDATE_MARK_DOT = .58;
+/** Beta 15 (trial 39, the team 25 Dec): at 1 to 3 % only one or two lit dots showed and the empty ones nearly vanished on the toolbar, in both looks. They had the agent's share of the
+ *  ink (LIGHTS.unlitLight) on dots of half the area (6 x 6 at .58 of the cell, against the agent's resting 5 x 5 at .7 beside it). The empty dots take that ink by weight: the agent's share
+ *  times the ratio of the two dots' areas, so the faint grid weighs on the toolbar what the agent's resting matrix weighs. */
+export const UPDATE_MARK_UNLIT = +(LIGHTS.unlitLight * ((LIGHTS_DOT / LIGHTS_ROWS) ** 2) / ((UPDATE_MARK_DOT / UPDATE_MARK_ROWS) ** 2)).toFixed(3);
 /** Painted before the browser's next frame where there is a document, so the swap from the fill to the check never shows an empty canvas for a frame. */
 const useBeforePaint = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 /** The finish: the fill's last frame (every dot lit) steps back to the faint grid while the tick's dots appear one after another, start to end. */
@@ -22,7 +29,7 @@ export function UpdateMark({ preset, progress, tone, reducedMotion, panel = fals
   const sawFill = useRef(false);
   if (preset !== 'check') sawFill.current = true;
   if (preset === 'check') return <UpdateCheck size={size} tone={tone} reducedMotion={reducedMotion} finish={sawFill.current} />;
-  return <DotMatrix preset={preset} size={size} rows={UPDATE_MARK_ROWS} dot={UPDATE_MARK_DOT} progress={progress} tone={tone} reducedMotion={reducedMotion} />;
+  return <DotMatrix preset={preset} size={size} rows={UPDATE_MARK_ROWS} dot={UPDATE_MARK_DOT} unlit={UPDATE_MARK_UNLIT} progress={progress} tone={tone} reducedMotion={reducedMotion} />;
 }
 
 /** Paints the check at time `p` of the finish (0 = every grid dot lit, 1 = done), in the lit and faint colours of the tone. */
@@ -53,7 +60,7 @@ function UpdateCheck({ size, tone, reducedMotion, finish }: { size: number; tone
     const paint = (p: number) => {
       shown = p;
       const style = getComputedStyle(node);
-      [on, off] = toneColors(tone, style.color, style.getPropertyValue('--ed-blue'));
+      [on, off] = toneColors(tone, style.color, style.getPropertyValue('--ed-blue')); if (tone === 'ink') off = withShare(on, UPDATE_MARK_UNLIT);
       context.setTransform(pixels / size, 0, 0, pixels / size, 0, 0);
       context.clearRect(0, 0, size, size);
       paintUpdateCheck(context, size, on, off, p);

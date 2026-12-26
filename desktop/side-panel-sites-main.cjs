@@ -27,8 +27,19 @@ function createWindowSidePanelSites(ctx){
   try{wc.setWebRTCIPHandlingPolicy(ctx.webRtcPolicy(wc.session));}catch{}
   try{ctx.siteAppearance.attach(wc,{id:'side-panel-'+site.id,browserProfileId:profileId,privacy:undefined});}catch{}
   try{ctx.popupGate.attach(wc);}catch{}
-  /* the site's remembered zoom (the profile's per-site zoom the tabs share) */
-  wc.on('dom-ready',()=>{try{const zoom=ctx.zoomFor(profileId,wc.getURL());if(zoom&&!wc.isDestroyed())ctx.setPageZoom(wc,zoom);}catch{}});
+  /* the site's remembered zoom: the panel's own (14.9) when the person has set one here, else the profile's per-site zoom the tabs share */
+  wc.on('dom-ready',()=>{try{const own=hostOf().zoomOfSite(site.id),zoom=own?own/100:ctx.zoomFor(profileId,wc.getURL())||1;if(!wc.isDestroyed())ctx.setPageZoom(wc,zoom);}catch{}});
+  /* 14.9: Ctrl+wheel zooms the panel's page (Windows and Linux: Chromium says in or out; a Mac: the page preload reports the wheel while Control, or here Cmd, is held, and every frame is told) */
+  wc.on('zoom-changed',(_event,direction)=>hostOf().wheelStep(wc,direction));
+  try{wc.ipc.on('acira:page-wheel-zoom',(_event,input)=>hostOf().wheel(wc,input));}catch{}
+  if((ctx.platform||process.platform)==='darwin'){
+   let down=false;
+   const held=on=>{if(down===on)return;down=on;if(!wc.isDestroyed())for(const frame of wc.mainFrame?.framesInSubtree||[])try{const url=frame.url;if(url&&url!=='about:blank')frame.send('acira:control-held',on);}catch{}};
+   wc.on('before-input-event',(_event,input)=>{if((input.key==='Control'||input.key==='Meta')&&!input.isAutoRepeat)held(input.type==='keyDown');});
+   wc.on('blur',()=>held(false));
+  }
+  /* 14.9: a key the browser does not reserve goes to the site first, as in a tab (Cmd/Ctrl+K in a chat app opened Acira's address bar instead): the preload's answer is heard */
+  try{ctx.keyAnswers?.(wc);}catch{}
   /* a panel is at home in a narrow column: thin scrollbars have no end buttons to be cut by the rounded corner (Peek does the same) */
   wc.on('dom-ready',()=>{if(wc.isDestroyed())return;wc.insertCSS('html{scrollbar-width:thin}',{cssOrigin:'user'}).catch(()=>{});});
   wc.on('update-target-url',(_event,url)=>{rec.hoverUrl=url;});
@@ -83,7 +94,11 @@ function createWindowSidePanelSites(ctx){
   /* the window comes forward for a notification's click; a test app (a throwaway profile) also takes the click a script made, because no rig can press a system notification */
   reveal:()=>{try{ctx.reveal?.();}catch{}},testMode:()=>ctx.testMode?.()===true,
   attachPage,
-  /* Beta 14: the page's sound reaches the now-playing card: main's media controls follow it like a tab's, by the site's id */
+  /* 14.9: the panel's own zoom (the browser's steps and glide, kept with the pinned site), whether the pointer is over its card, which address is still the site's, and the browser's keys from its header */
+  zoomNow:ctx.zoomNow,applyZoom:ctx.applyZoom,nextZoom:ctx.nextZoom,wheelZoom:ctx.wheelZoom,pointerOver:ctx.pointerOver,stays,
+  saveZoom:(id,zoom)=>ctx.dispatch({type:'sidepanel.zoom',id,zoom}),
+  shortcut:(wc,event,input)=>ctx.shortcut(wc,event,input),
+  /* Beta 14 AF: the page's sound reaches the now-playing card: main's media controls follow it like a tab's, by the site's id */
   attachMedia:(id,wc,send,options)=>ctx.attachMedia?.(id,wc,send,options),
   side:ctx.side,dark:ctx.dark,reducedMotion:ctx.reducedMotion,motionSpeed:ctx.motionSpeed,lang:ctx.lang,labels:ctx.labels,
   emit:ctx.emit,relayout:ctx.relayout,raiseAbove:ctx.raiseAbove,available:ctx.available,
@@ -97,6 +112,9 @@ function createWindowSidePanelSites(ctx){
   /* 14.6: where this window's floating card was last dragged to (the page area's left or right edge; none = the sidebar's side), kept with the window */
   place:()=>{const place=ctx.state().windowUi?.sidePanelPlace;return place==='left'||place==='right'?place:null;},
   setPlace:place=>ctx.dispatch({type:'ui.update',patch:{sidePanelPlace:place==='left'||place==='right'?place:null}}),
+  /* Beta 15: a docked panel's width on each side of the page area, kept with the window like its place (null: not set, the site's own width then) */
+  dockWidth:side=>{const value=ctx.state().windowUi?.sidePanelDockWidth?.[side];return typeof value==='number'?value:null;},
+  setDockWidth:(side,width)=>{const now=ctx.state().windowUi?.sidePanelDockWidth||{},next={...now};if(typeof width==='number')next[side]=width;else delete next[side];ctx.dispatch({type:'ui.update',patch:{sidePanelDockWidth:next}});},
   noteIcon:(id,wc,icons)=>ctx.noteIcon(id,wc,icons),
   /* Right click on an icon: Acira's own page menu (the one the page right-click uses), with Remove (and Reset width while the site has its own). */
   showMenu:({site,anchor})=>{
@@ -108,7 +126,9 @@ function createWindowSidePanelSites(ctx){
   openAsTab:({url,profileId})=>hostOf().fromPanel(()=>ctx.openAsTab(url,profileId)),
   /* 14.3: Close side panel when switching tabs or Favorites (Settings, off by default): the window's active tab, and the choice */
   activeTabId:()=>ctx.activeTabId(),closeOnSwitch:()=>ctx.state().settings.sidePanelCloseOnSwitch===true,
-  /* Beta 14: one use of the side panel (a site opened or switched to), never which site. The name is a pending-owner count in earlier work (usage-producers.cjs); until that is merged the metrics service ignores it. */
+  /* 14.9: Close the side panel by clicking outside it (Settings, off by default), and whether a menu or pop-up is up (a press then only puts it away) */
+  closeOnOutside:()=>ctx.state().settings.sidePanelCloseOnOutside===true,menuUp:()=>ctx.menuUp?.()===true,
+  /* Beta 14 B8: one use of the side panel (a site opened or switched to), never which site. The name is a pending-owner count in an earlier pass (usage-producers.cjs); until that is merged the metrics service ignores it. */
   noteOpen:()=>{try{ctx.noteUse?.('sidePanelOpens');}catch{}},
   warn:(...args)=>console.warn(...args)
  });

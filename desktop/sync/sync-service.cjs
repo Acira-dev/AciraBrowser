@@ -13,11 +13,16 @@
 //                    BASE of the merge), all written whole and atomically. A change of the account's data key (its key check) makes this computer forget its bases and versions: the next sync is a first sync
 //                    with "add"; packages sealed with an older data key are ignored and never delete anything here. Nothing secret is written: never the data key, a section key or a token.
 //   REFUSES          a package whose version is lower than one already seen (a rolled-back copy), a package that does not open (it is never overwritten), a section over its limit or over 4 MB, a write the server refuses
-//                    (the quota, the service's switch): each is that section's own status, the rest of the round goes on.
+//                    (the quota, the founders' switch): each is that section's own status, the rest of the round goes on.
 // THE FIRST CHOICE   The first time the master switch is turned on for a profile (no `firstChoice` in its sync.json) the switch is only PENDING: nothing runs, no timer is set, nothing is sent, and every kind reads as off, until the
 //                    person confirms (`sync.first-choice {sections, mode}`): the chosen kinds become ON, the rest OFF, `firstChoice` is stored and the first round is due in 3 s. Mode 'add' is the ordinary first sync (this
 //                    computer's things join the account's); mode 'account-only' pulls only: what is only on this computer is not added and never uploaded (its ids are kept in `excluded`, so a later round does not add them
 //                    either). Nothing is ever deleted here in either mode. `sync.first-choice-cancel` turns a pending switch off again. While it is pending the view carries the counts of what is on this computer (read locally).
+// THE READ AT SIGN-IN (the build after 14.11). An Insider pass travels inside the identity package, and sync itself is for profiles that hold one. So right after a sign-in (`pullIdentity`, called by the feedback service) that ONE
+//                    package is read, with the switch on or off and with or without a pass on this profile, through `accounts.identitySessionFor` and a client that can only read (readOnlyClient: it has no way to write). The pass, card and
+//                    points are adopted by the identity round's own rules; when both sides have their own the person is asked (view.identityChoice, also while sync is off). It is owed (`pull` in sync.json) until it went through: again after
+//                    1, 5 and 30 minutes, and 20 s after the next start. A profile that is still without a pass afterwards LOOKS AGAIN: every 2 hours, 20 s after each start and when its page asks (not more than every 10 minutes), because the
+//                    pass may reach the account later (another computer puts it back after a forgotten password). A signed-in profile with no pass has no sync: the view says {available: false, needsPass: true} and every other request is refused.
 // ROUND 4 (passwords, history, sign-back-in list, identity): an adapter may say more about itself.
 //   eligible({profileId, twoStepOn})   asked at every use: false = "not available" (its own constant is off, no protected storage, no two-step sign-in...): never read, uploaded or listed
 //   optIn: true                        passwords: OFF until the person turns that row on; it is never in the first choice and never turned on by it
@@ -41,7 +46,7 @@ const rendererBridge = require('./renderer-bridge.cjs');
 
 const MINUTE = 60 * 1000, HOUR = 60 * MINUTE;
 const LAUNCH_DELAY = 20 * 1000, EVERY = 2 * HOUR, JITTER = 10 * MINUTE, AFTER_CHANGE = 2 * MINUTE, MIN_GAP = 10 * MINUTE, BACKOFF = [1 * MINUTE, 5 * MINUTE, 30 * MINUTE], NOW_DELAY = 3000;
-/** The account quota the server starts with (the service's setting `quota_bytes` is closed to the app, so this is what the view shows as the limit). */
+/** The account quota the server starts with (the founders' setting `quota_bytes` is closed to the app, so this is what the view shows as the limit). */
 const STORAGE_LIMIT = 16777216;
 const MAX_PARTS = 20, SAFE_PROFILE = /^[A-Za-z0-9_.:-]{1,120}$/, MAX_FILE = 64 * 1024 * 1024;
 const SECTION_NAME = /^[a-z-]{1,24}$/;
@@ -80,7 +85,7 @@ function createSyncService({
   const known = (name) => listed().find((section) => section.section === name) || null;
   const dirOf = (profileId) => { if (typeof profileId !== 'string' || !SAFE_PROFILE.test(profileId)) throw new Error('Unknown profile.'); return path.join(directory, profileId); };
   const fileOf = (profileId, name) => path.join(dirOf(profileId), name);
-  const stateOf = (profileId) => { let value = runtime.get(profileId); if (!value) { value = { timer: null, due: null, backoff: 0, running: null, lastRunAt: 0, lastSyncAt: 0, lastError: null, waiting: new Map(), status: new Map(), usage: 0, offers: {}, counts: {}, others: new Map(), skipped: new Map(), here: {}, more: false, identityChoice: null, listing: {}, ownSeen: new Set(), nudge: null }; runtime.set(profileId, value); } return value; };
+  const stateOf = (profileId) => { let value = runtime.get(profileId); if (!value) { value = { timer: null, due: null, backoff: 0, running: null, lastRunAt: 0, lastSyncAt: 0, lastError: null, waiting: new Map(), status: new Map(), pulling: null, pullTimer: null, pullBackoff: 0, pulledAt: 0, usage: 0, offers: {}, counts: {}, others: new Map(), skipped: new Map(), here: {}, more: false, identityChoice: null, listing: {}, ownSeen: new Set(), nudge: null }; runtime.set(profileId, value); } return value; };
 
   // ------------------------------------------------------------------------------------------------ local files
   const readJson = (file) => {
@@ -89,15 +94,28 @@ function createSyncService({
   const writeJson = (file, value) => { fileSystem.mkdirSync(path.dirname(file), { recursive: true }); writeFileAtomic(file, JSON.stringify(value), { mode: 0o600, fileSystem }); };
   /** The profile's own sync file: {v, computerId, on, sections:{name:bool}, keyCheck, seen:{"section|part":version}, own:{section:{version,digest}}, lastSyncAt, firstChoice?:{mode, at} (absent until the person confirms the first choice),
    excluded:{section:[ids set aside by "use only the account"]}, pullFirst:{section:true} (pull-only until that section's first merge)}. */
+  const blankState = () => ({ v: 1, computerId: random(8).toString('hex'), on: false, sections: {}, keyCheck: null, seen: {}, own: {}, lastSyncAt: 0 });
   function load(profileId) {
     if (local.has(profileId)) return local.get(profileId);
     const raw = readJson(fileOf(profileId, 'sync.json'));
-    const value = raw && raw.v === 1 && typeof raw.computerId === 'string' ? raw : { v: 1, computerId: random(8).toString('hex'), on: false, sections: {}, keyCheck: null, seen: {}, own: {}, lastSyncAt: 0 };
+    const value = raw && raw.v === 1 && typeof raw.computerId === 'string' ? raw : blankState();
     value.sections = value.sections && typeof value.sections === 'object' ? value.sections : {}; value.seen = value.seen && typeof value.seen === 'object' ? value.seen : {}; value.own = value.own && typeof value.own === 'object' ? value.own : {};
     value.excluded = value.excluded && typeof value.excluded === 'object' ? value.excluded : {}; value.pullFirst = value.pullFirst && typeof value.pullFirst === 'object' ? value.pullFirst : {};
     local.set(profileId, value);
     stateOf(profileId).lastSyncAt = Number.isFinite(value.lastSyncAt) ? value.lastSyncAt : 0;
     return value;
+  }
+  /** This file is about ONE account (`account`, its user id). Another account signed in: nothing of the last one goes on, not its switch, its choices, its versions or what it was asked; the person chooses anew. The same account under another
+   *  data key (a reset): the versions and the base copies go, the switch and the choices stay. Called before anything of `session` is read or sent. */
+  function bind(profileId, session) {
+    let state = load(profileId);
+    const rt = stateOf(profileId);
+    // A file from before accounts were noted, under another key, says nothing about whose it was: taken for another account's (the worst that costs is the question what to sync, once more).
+    if (state.account ? state.account !== session.userId : Boolean(state.keyCheck) && state.keyCheck !== session.keyCheck) state = startOver(profileId);
+    if (state.keyCheck !== session.keyCheck) { forgetBases(profileId); state.seen = {}; state.own = {}; state.keyCheck = session.keyCheck; rt.others.clear(); rt.counts = {}; rt.identityChoice = null; }
+    if (state.account !== session.userId) state.account = session.userId;
+    save(profileId);
+    return state;
   }
   const save = (profileId) => { try { writeJson(fileOf(profileId, 'sync.json'), load(profileId)); } catch (error) { onWarning(`Sync: could not save (${error.code || 'error'}).`); } };
   const baseFile = (profileId, name) => fileOf(profileId, `base-${name}.json`);
@@ -112,16 +130,42 @@ function createSyncService({
   /** What an adapter gets as its last argument: a private little file of its own (ids and times, never content) and this computer's id. */
   const contextOf = (profileId) => ({
     computerId: load(profileId).computerId, now: now(),
-    load: (name) => { const raw = readJson(baseFile(profileId, name)); return raw && raw.v === 1 ? raw.value ?? null : null; },
-    save: (name, value) => writeJson(baseFile(profileId, name), { v: 1, value }),
+    // These little files say whose they are, like sync.json: one an earlier account left (its folder could not be deleted) is not read. Without a name (from before they had one) it is believed only while nothing was left behind here.
+    load: (name) => { const raw = readJson(baseFile(profileId, name)), state = load(profileId); return raw && raw.v === 1 && (raw.account === undefined ? state.leftovers !== true : raw.account === (state.account ?? null)) ? raw.value ?? null : null; },
+    save: (name, value) => writeJson(baseFile(profileId, name), { v: 1, account: load(profileId).account ?? null, value }),
   });
   const forgetBases = (profileId) => { try { for (const file of fileSystem.readdirSync(dirOf(profileId))) if (file.startsWith('base-')) fileSystem.rmSync(path.join(dirOf(profileId), file), { force: true }); } catch { /* none */ } };
   /** Every local sync file of the profile (sync.json and the base copies). */
-  const wipe = (profileId) => { try { local.delete(profileId); fileSystem.rmSync(dirOf(profileId), { recursive: true, force: true }); } catch { /* gone is the goal */ } };
+  const wipe = (profileId) => {
+    try { local.delete(profileId); fileSystem.rmSync(dirOf(profileId), { recursive: true, force: true }); } catch {
+      // The system holds a file of it. What must not outlive the account is its switch: it is turned off in the file, when that can be written; when it cannot, the file still names its account, and nobody else ever takes it over (startOver).
+      const left = readJson(fileOf(profileId, 'sync.json'));
+      if (left) { try { writeJson(fileOf(profileId, 'sync.json'), { ...blankState(), leftovers: true, ...(typeof left.account === 'string' ? { account: left.account } : {}) }); } catch { /* see above */ } }
+    }
+  };
+  /** Nothing of the last account goes on: a new state in memory (never what the folder may still hold), written over the old one when the system lets it. */
+  function startOver(profileId) {
+    const rt = stateOf(profileId);
+    wipe(profileId);
+    const state = blankState();
+    if (readJson(fileOf(profileId, 'sync.json'))) state.leftovers = true;
+    state.excluded = {}; state.pullFirst = {};
+    local.set(profileId, state);
+    rt.others.clear(); rt.counts = {}; rt.offers = {}; rt.listing = {}; rt.here = {}; rt.status.clear(); rt.waiting.clear(); rt.ownSeen.clear(); rt.skipped.clear(); rt.identityChoice = null; rt.lastError = null; rt.usage = 0; rt.lastSyncAt = 0; rt.backoff = 0;
+    clearDue(profileId);
+    return state;
+  }
+  /** Somebody else is signed in than the one this file is about: seen before anything of it is shown or used. */
+  function settleAccount(profileId) {
+    const userId = typeof accounts.userIdOf === 'function' ? accounts.userIdOf(profileId) : null, state = load(profileId);
+    if (userId && state.account && state.account !== userId) startOver(profileId);
+  }
   /** Has the person made the first choice for this profile? Until then nothing runs and every kind counts as off. */
   const chosen = (profileId) => { const value = load(profileId).firstChoice; return Boolean(value && typeof value === 'object' && MODES.includes(value.mode)); };
   /** The switch is on AND the first choice is made: the only state in which a timer, a round or a request may exist. */
   const ready = (profileId) => load(profileId).on === true && chosen(profileId);
+  /** Does the signed-in profile hold the Insider pass sync is for? The account side's answer (a side that has none, as in a test, has no such rule). */
+  const entitled = (profileId) => { try { return typeof accounts.entitled !== 'function' || accounts.entitled(profileId) === true; } catch { return false; } };
   const switchOn = (profileId, adapter) => {
     if (!chosen(profileId)) return false;
     if (adapter.hidden) return true;
@@ -132,6 +176,7 @@ function createSyncService({
   const seenKey = (name, part) => `${name}|${part}`;
 
   // ------------------------------------------------------------------------------------------------ scheduling
+  const clearPull = (profileId) => { const rt = stateOf(profileId); if (rt.pullTimer) clearTimer(rt.pullTimer); rt.pullTimer = null; };
   const clearDue = (profileId) => { const rt = stateOf(profileId); if (rt.timer) clearTimer(rt.timer); rt.timer = null; rt.due = null; };
   /** Run this profile at `at` (a time): an earlier time wins over a later one already set (`force` replaces it). */
   function setDue(profileId, at, force = false) {
@@ -165,7 +210,7 @@ function createSyncService({
     const fetched = await client.get(name, part);
     if (!fetched.ok) throw new RoundStop(fetched.error);
     if (!fetched.row) return { items: [], version: 0, foreign: false };
-    if (fetched.row.version < floor) throw new SectionStop('rollback');
+    if (fetched.row.version < Math.max(floor, header.version)) throw new SectionStop('rollback'); // older than the table itself just said it is
     if (fetched.row.keyCheck !== keyCheck) return { items: [], version: fetched.row.version, foreign: true };
     const opened = await open(dataKey, { userId, section: name, part, version: fetched.row.version }, fetched.row.sealed);
     const value = opened && opened.value;
@@ -236,13 +281,15 @@ function createSyncService({
       writeServer: (items, version) => put(context, adapter, name, '', items, version),
       applyHere: async (items) => {
         if (!canApply) throw new SectionStop('failed'); // cannot happen: a deferred section only reaches here with the server where it was
+        if (!context.still()) throw new RoundStop('signed-out');
         const outcome = await adapter.apply(profileId, { ...planOf(current, items) });
         for (const id of outcome?.skipped || []) skipped.add(id);
         current = await visible();
       },
-      keepBoth: adapter.keepBoth || null, resolve: adapter.resolve || null,
+      keepBoth: adapter.keepBoth || null, resolve: adapter.resolve || null, lasting: adapter.lasting || null,
     });
     if (result.status === 'busy') return { status: 'busy' };
+    if (!context.still()) throw new RoundStop('signed-out');
     const kept = result.base.filter((item) => !skipped.has(item.id));
     saveBase(profileId, name, { keyCheck, version: result.version, items: kept }, adapter);
     rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, result.version);
@@ -290,6 +337,7 @@ function createSyncService({
       rt2.others.set(key, { version: fetched.row.version, items: opened.value.items });
       lists.push({ part: row.part, items: opened.value.items, updatedAt: row.updatedAt });
     }
+    if (!context.still()) throw new RoundStop('signed-out');
     rt2.listing[name] = lists;
     if (adapter.absorb) await adapter.absorb(profileId, lists, contextOf(profileId)); // history-removed: what the other computers deleted is deleted here too
     if (adapter.offers || !adapter.absorb) rt2.offers[name] = adapter.offers ? await adapter.offers(profileId, lists) : [];
@@ -298,52 +346,121 @@ function createSyncService({
   }
 
   /** The identity (plan 5.6): ONE package holding {id:'identity', blob (the key, certificate and recognition: sealed with the section key like everything else), points, hasCard}. Nothing is sent about it until it is clear which identity the
-   *  account keeps: no account identity yet (this computer's goes up), the same key (recognition is merged), a different one and this computer's never used (adopt the account's silently) or used (the person CHOOSES once: `sync.identity-choice`;
+   *  account keeps: no account identity yet (this computer's goes up), the same key (recognition is merged), a different one and this computer's never used (adopt the account's silently), one of the two sets with no points that never reported (14.11, dual boot: the side with points wins without asking, the other is kept aside) or both used (the person CHOOSES once: `sync.identity-choice`;
    *  the other one is kept aside on this computer, never deleted). The server is never told which was chosen: it only holds the sealed package. */
-  async function identitySection(context, adapter) {
+  async function identitySection(context, adapter, options = {}) {
+    const { profileId, userId, rows } = context, name = adapter.section;
+    if (typeof adapter.clear === 'function' && !adapter.clear(profileId)) throw new SectionStop('failed'); // an earlier account's identity could not go yet: this one's comes when it has (the round is owed)
+    if (typeof adapter.keeps !== 'function' || !adapter.keeps(profileId, userId)) return identityRound(context, adapter, options);
+    // Something this account had left behind on this computer (N4 of the review): it comes back now, or the person is asked; it never stays put away without a word. The account's own goes first.
+    const header = rows.find((row) => row.section === name && row.part === '') || null, theirs = adapter.cleanItem((await serverOf(context, name, '', header, null, { download: true })).items[0]);
+    if (!context.still()) throw new RoundStop('signed-out');
+    const first = theirs ? await identityRound(context, adapter, options) : null;
+    if (first?.status === 'choose') return first;
+    for (let turn = 0; turn < 8; turn++) { // what is taken or turned down no longer waits
+      const waiting = adapter.waiting(profileId, userId, theirs?.blob.publicKey ?? null);
+      if (!waiting) break;
+      const asked = await weighWaiting(context, adapter, waiting, theirs);
+      if (asked) return asked;
+    }
+    return first ?? identityRound(context, adapter, options); // the account holds none: before this computer's own could go up
+  }
+  /**
+   * What waits for this account against the identity on the profile: taken back when nothing speaks against it, else the person is asked once, as with any two sets. The answer of a question, or null when it is settled.
+   * THE SIDES OF THE QUESTION. "The account's" is what the account holds, and that is on the profile by now (`theirs`, or one the person has just chosen for it); what waits was left on this computer, so it is "This computer's". Only when the
+   * account holds nothing and the profile has points of its own is it the other way round: those are this computer's, and what waits is what the account had.
+   * TWO OF THE PROFILE'S OWN (`waiting.own`): the one that waits was here first, so it is "This computer's"; the one on the profile came with an account that is deleted, and this account gets it unless the person says otherwise.
+   */
+  async function weighWaiting(context, adapter, waiting, theirs) {
+    const { profileId, userId } = context, state = load(profileId), rts = stateOf(profileId), key = waiting.blob.publicKey, own = adapter.publicKey(profileId), owner = adapter.owner(profileId);
+    const accounts_ = Boolean(theirs) || owner === userId || waiting.own === true, facts = adapter.facts(profileId), isTheirs = theirs?.blob.publicKey === own;
+    // what the account's package says of it counts too: this computer has not asked for its points yet
+    const here = isTheirs ? { hasCard: facts.hasCard || theirs.hasCard, points: Math.max(facts.points, theirs.points), engaged: facts.engaged === true || theirs.blob.recognition?.engaged === true } : facts;
+    const worth = here.hasCard || here.points > 0 || here.engaged === true, said = state.waitingKeep, answer = said && said.key === key && said.against === own ? said.keep : null;
+    const done = () => { delete state.waitingKeep; rts.identityChoice = null; rts.choiceAbout = null; save(profileId); };
+    if (key !== own && answer === 'here') { adapter.turnDown(profileId, userId, key, own, waiting.own); done(); return null; }
+    if (key === own || answer === 'waiting' || !worth) {
+      if (key !== own && worth) {
+        const mine = await adapter.exportOwn(profileId);
+        if (!context.still()) throw new RoundStop('signed-out');
+        if (!mine || adapter.setAside(profileId, { ...mine, points: here.points }, owner === userId ? { userId, over: key } : waiting.own ? { over: key } : {}) !== true) throw new SectionStop('failed');
+      }
+      if (adapter.takeWaiting(profileId, userId, key, waiting.own) !== true) throw new SectionStop('failed');
+      if (theirs && theirs.blob.publicKey !== key) state.identity = { keep: 'mine', mine: key, theirs: theirs.blob.publicKey, at: now() }; // the next full round puts it into the account, and what the account holds is set aside
+      done();
+      return null;
+    }
+    const side = (from) => ({ hasCard: from.hasCard === true, points: from.points }), mine = accounts_ ? waiting : here, account = accounts_ ? here : waiting;
+    rts.identityChoice = { needed: true, mine: side(mine), account: side(account), suggest: adapter.suggest(side(mine), side(account)) };
+    rts.choiceAbout = { waiting: key, against: own, mineWaits: accounts_ };
+    return { status: 'choose' };
+  }
+  async function identityRound(context, adapter, { readOnly = false } = {}) {
     const { profileId, keyCheck, rows } = context, name = adapter.section, rt = load(profileId), rts = stateOf(profileId);
     const header = rows.find((row) => row.section === name && row.part === '') || null;
     const mine = await adapter.exportOwn(profileId);
     if (!mine) { rts.identityChoice = null; return { status: 'synced' }; }   // a private profile, or no readable key: nothing to move
     const server = await serverOf(context, name, '', header, null, { download: true });
+    if (!context.still()) throw new RoundStop('signed-out'); // from here to the end nothing is waited for before the identity is on the profile
     const theirs = adapter.cleanItem(server.items[0]);
-    const digest = (item) => crypto.createHash('sha256').update(canonical(adapter.fingerprint(item))).digest('hex');
-    const upload = async (item) => {
+    // What another account brought here (its person signed out and the account could not be seen to hold it) is not this account's: it never goes up, and it makes room for this account's own.
+    const owner = typeof adapter.owner === 'function' ? adapter.owner(profileId) : null, foreign = Boolean(owner) && owner !== context.userId;
+    const hash = (value) => crypto.createHash('sha256').update(canonical(value)).digest('hex'), digest = (item) => hash(adapter.fingerprint(item));
+    // The face: the account's is offered to a profile that has none; this computer's goes up only when the account has none or the person changed it here since the last look.
+    if (theirs?.face && typeof adapter.wear === 'function' && adapter.wear(profileId, theirs.face)) rt.face = hash(adapter.face(profileId));
+    const face = typeof adapter.face === 'function' ? adapter.face(profileId) : null, worn = face ? hash(face) : null, changed = Boolean(face) && rt.face !== undefined && rt.face !== worn;
+    const wanted = !theirs?.face || changed ? face : theirs.face, faceMoves = Boolean(wanted) && hash(wanted) !== hash(theirs?.face ?? null);
+    const dress = (item) => { const { face: _own, ...rest } = item; return wanted ? { ...rest, face: wanted } : rest; };
+    if (worn && !readOnly && !changed) rt.face = worn;
+    const upload = async (plain) => {
+      if (readOnly || foreign) return { status: 'held' }; // this round reads: what would go up waits for a full round; another account's never goes up
+      const item = dress(plain);
       const answer = await put(context, adapter, name, '', [item], server.version);
-      if (answer.ok) { rt.own[name] = { version: answer.version, digest: digest(item) }; rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, answer.version); rts.identityChoice = null; return { status: 'synced', uploaded: true }; }
+      if (answer.ok) { rt.own[name] = { version: answer.version, digest: digest(item) }; rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, answer.version); rts.identityChoice = null; if (worn) rt.face = worn; return { status: 'synced', uploaded: true }; }
       return { status: 'busy' };
     };
-    const choice = rt.identity && KEEP.includes(rt.identity.keep) ? rt.identity.keep : null;
+    // The person's answer is about two keys: when either is another one by now it says nothing, and they are asked again. (An answer from before the keys were kept with it counts.)
+    const choice = rt.identity && KEEP.includes(rt.identity.keep) && [undefined, mine.blob.publicKey].includes(rt.identity.mine) && [undefined, theirs?.blob.publicKey].includes(rt.identity.theirs) ? rt.identity.keep : null;
     if (!theirs) return upload(mine);
     if (theirs.blob.publicKey === mine.blob.publicKey) {
       rts.identityChoice = null;
       await adapter.adopt(profileId, theirs.blob, { mode: 'current' });   // the same key: only the recognition and the certificate are merged
       const again = await adapter.exportOwn(profileId);
       const last = rt.own[name];
-      if (again && digest(again) !== digest(theirs) && !(last && last.digest === digest(again) && last.version === server.version)) return upload(again);
+      if (again && ((digest(again) !== digest(theirs) && !(last && last.digest === digest(again) && last.version === server.version)) || faceMoves)) return upload(again);
       rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, server.version);
       return { status: 'synced' };
     }
-    if (choice === 'account') {
-      adapter.setAside(profileId, mine);
-      const taken = await adapter.adopt(profileId, theirs.blob, { mode: 'new' });
+    const takeAccount = async () => {
+      adapter.setAside(profileId, mine, owner === context.userId ? { userId: owner, over: theirs.blob.publicKey } : foreign ? { userId: owner } : {}); // one this same account had brought waits for it, turned down for the one it holds now; one of the profile's own comes back when the account leaves
+      const taken = await adapter.adopt(profileId, theirs.blob, { mode: 'new', account: context.userId });
       if (!taken || taken.ok !== true) throw new SectionStop('failed');
-      delete rt.identity; save(profileId); rts.identityChoice = null;
+      delete rt.identity; delete rt.askIdentity; save(profileId); rts.identityChoice = null;
       rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, server.version);
       return { status: 'synced' };
-    }
-    if (choice === 'mine') {
+    };
+    const keepMine = async () => {
+      if (readOnly) { rts.identityChoice = null; delete rt.askIdentity; return { status: 'held' }; } // kept as it is here; the account learns of it (and the other one is set aside) with the first full round
       const done = await upload(mine);
-      if (done.status === 'synced') { adapter.setAside(profileId, theirs); delete rt.identity; save(profileId); }
+      if (done.status === 'synced') { adapter.setAside(profileId, theirs, { userId: context.userId, over: mine.blob.publicKey }); delete rt.identity; delete rt.askIdentity; save(profileId); }
       return done;
-    }
+    };
+    if (foreign) return takeAccount();
+    if (choice === 'account') return takeAccount();
+    if (choice === 'mine') return keepMine();
     if (!adapter.facts(profileId).used) {
-      const taken = await adapter.adopt(profileId, theirs.blob, { mode: 'current' });
+      const taken = await adapter.adopt(profileId, theirs.blob, { mode: 'current', account: context.userId });
       if (taken && taken.ok === true) { rts.identityChoice = null; rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, server.version); return { status: 'synced' }; }
     }
+    // 14.11 (dual boot): a set with no points that never reported is not worth a choice (a fresh side's own Insider card is its only use): the side with points wins without asking, the other is kept aside
+    const settled = typeof adapter.autoKeep === 'function' ? adapter.autoKeep(adapter.facts(profileId), { points: theirs.points, hasCard: theirs.hasCard, engaged: theirs.blob?.recognition?.engaged === true }) : null;
+    // ... but a pass of this profile's own is worth one: a sign-in never replaces it without a word, whatever its points (the computers of 14.11's report had signed in before; their rounds settle it as they did)
+    if (readOnly && adapter.facts(profileId).hasCard) { rt.askIdentity = true; save(profileId); }
+    if (settled === 'account' && !(rt.askIdentity === true && adapter.facts(profileId).hasCard)) return takeAccount();
+    if (settled === 'mine') return keepMine();
     // both have their own: nothing is sent until the person chooses
     const me = adapter.facts(profileId);
-    rts.identityChoice = { needed: true, mine: { hasCard: me.hasCard, points: me.points }, account: { hasCard: theirs.hasCard, points: theirs.points }, suggest: adapter.suggest(me, theirs) };
+    rts.identityChoice = { needed: true, mine: { hasCard: me.hasCard, points: me.points }, account: { hasCard: theirs.hasCard, points: theirs.points }, suggest: adapter.suggest(me, theirs) }; rts.choiceAbout = { mine: mine.blob.publicKey, theirs: theirs.blob.publicKey };
     return { status: 'choose' };
   }
 
@@ -404,14 +521,110 @@ function createSyncService({
       lists.push({ part: row.part, day: dayOf(row.part), items: opened.value.items }); total += opened.value.items.length;
     }
     for (const key of [...rt2.others.keys()]) if (key.startsWith(`${name}|`) && !live.has(key)) rt2.others.delete(key);
+    if (!context.still()) throw new RoundStop('signed-out');
     await adapter.absorb(profileId, lists, contextOf(profileId));
     rt2.counts[name] = typeof adapter.count === 'function' ? await adapter.count(profileId) : null;
     if (more) rt2.more = true;
     return { status: 'synced' };
   }
 
+  /** Does the profile still hold the account a round began with? (No such answer from the account side, as in a test: the round's own `gone` is all there is.) */
+  const stillFor = (profileId, userId) => {
+    const rt = stateOf(profileId), which = () => (typeof accounts.signInOf === 'function' ? accounts.signInOf(profileId) : null), signIn = which();
+    return () => { try { return runtime.get(profileId) === rt && signedIn(profileId) && which() === signIn && (typeof accounts.userIdOf !== 'function' || accounts.userIdOf(profileId) === userId); } catch { return false; } };
+  };
+  /** A round's client that knows whose it is: an answer that comes after the person signed out (or somebody else signed in) ends the round, before anything of it is merged, applied or noted. */
+  const boundClient = (client, still) => Object.freeze({ available: client.available, ...Object.fromEntries(['state', 'get', 'create', 'update', 'remove'].filter((name) => typeof client[name] === 'function').map((name) => [name, async (...given) => {
+    if (!still()) throw new RoundStop('signed-out');
+    const answer = await client[name](...given);
+    if (!still()) throw new RoundStop('signed-out');
+    return answer;
+  }])) });
+  /** A round whose account left while it ran leaves no file; the files of somebody who has signed in meanwhile are theirs. */
+  const left = (profileId) => { if (!signedIn(profileId)) wipe(profileId); };
+  /**
+   * Is the identity this profile holds in the account, in a package this account's key opens, with the pass it has here? The account service asks before a sign-out takes it away (`session` is its own, with a token it has just proved).
+   * One read of the table and one of the package; anything but a plain yes is a no.
+   */
+  async function confirmIdentity(profileId, session) {
+    const adapter = on() && !stopped ? listed().find((item) => item.mode === 'identity') : null;
+    if (!adapter || !usable(adapter, profileId)) return false;
+    const electronSession = getSession(profileId);
+    try { if (!electronSession || routeReady(electronSession) === false) return false; } catch { return false; }
+    const client = readOnlyClient(createSyncClient({ config: { url: session.url, key: session.key }, accessToken: session.accessToken, send: session.signal ? (request, through) => send({ ...request, signal: session.signal }, through) : send, session: electronSession }));
+    if (!client.available()) return false;
+    const listing = await client.state(), header = listing.ok ? listing.rows.find((row) => row.section === adapter.section && row.part === '') : null;
+    if (!header || header.keyCheck !== session.keyCheck) return false;
+    const fetched = await client.get(adapter.section, '');
+    if (!fetched.ok || !fetched.row || fetched.row.keyCheck !== session.keyCheck || fetched.row.version < header.version) return false;
+    const opened = await open(session.dataKey, { userId: session.userId, section: adapter.section, part: '', version: fetched.row.version }, fetched.row.sealed).catch(() => null);
+    const theirs = adapter.cleanItem(opened?.value?.items?.[0]), mine = await adapter.exportOwn(profileId);
+    return Boolean(theirs && mine && theirs.blob.key === mine.blob.key && theirs.blob.publicKey === mine.blob.publicKey && (!mine.blob.cert || Boolean(theirs.blob.cert)));
+  }
+  /** Signed in, with a key to read by, but with no pass yet: worth looking again. */
+  const looksAgain = (profileId) => { try { return !stopped && signedIn(profileId) && !entitled(profileId) && !(typeof accounts.keyless === 'function' && accounts.keyless(profileId)); } catch { return false; } };
+  /** The identity round's client for a sign-in: the two reads of the table and nothing else. */
+  const readOnlyClient = (client) => Object.freeze({ available: client.available, state: client.state, get: client.get });
+  /**
+   * The account's identity package, read once after a sign-in (see THE READ AT SIGN-IN). {ok:true} | {ok:false, error}; whatever fails is owed.
+   */
+  async function pullIdentity(profileId) {
+    if (!on() || stopped || !ordinary(profileId) || !signedIn(profileId)) return { ok: false, error: 'off' };
+    const adapter = listed().find((item) => item.mode === 'identity');
+    if (!adapter || !usable(adapter, profileId)) return { ok: false, error: 'off' };
+    const rt = stateOf(profileId);
+    if (!load(profileId).pull) { load(profileId).pull = true; save(profileId); }
+    if (rt.pulling) return rt.pulling;
+    clearPull(profileId);
+    rt.pulling = (async () => {
+      let result;
+      try { if (rt.running) await rt.running.catch(() => {}); result = await readIdentity(profileId, adapter); } catch (error) { result = { ok: false, error: error instanceof RoundStop || error instanceof SectionStop ? error.code : 'failed' }; }
+      if (runtime.get(profileId) !== rt) { left(profileId); return { ok: false, error: 'signed-out' }; } // signed out while it was read
+      rt.pulling = null;
+      // `asked`: the person has not chosen yet; after a restart they are asked again
+      rt.pulledAt = now();
+      if (result.ok) {
+        if (!result.asked && !(result.missing && !entitled(profileId))) delete load(profileId).pull; else load(profileId).pull = true;
+        rt.pullBackoff = 0;
+        if (entitled(profileId)) setDue(profileId, now() + NOW_DELAY); // sync was on here before (a sign-in after the service ended the old session): it goes on now
+        else if (looksAgain(profileId)) { rt.pullTimer = setTimer(() => { rt.pullTimer = null; void pullIdentity(profileId).catch(() => {}); }, EVERY + Math.floor((random(2).readUInt16BE(0) / 65535) * JITTER)); rt.pullTimer?.unref?.(); }
+      } else if (!stopped && signedIn(profileId) && rt.pullBackoff < BACKOFF.length) {
+        rt.pullTimer = setTimer(() => { rt.pullTimer = null; void pullIdentity(profileId).catch(() => {}); }, BACKOFF[rt.pullBackoff++]);
+        rt.pullTimer?.unref?.();
+      }
+      save(profileId);
+      try { emit(profileId); } catch { /* a closed window */ }
+      return result;
+    })();
+    return rt.pulling;
+  }
+  async function readIdentity(profileId, adapter) {
+    let session = null;
+    try { session = accounts.identitySessionFor(profileId); } catch { session = null; }
+    if (!session || !session.dataKey || typeof session.accessToken !== 'function') return { ok: false, error: 'signed-out' };
+    const dataKey = Buffer.from(session.dataKey);
+    try { session.dataKey.fill(0); } catch { /* the caller's copy: zeroed as it asked */ }
+    bind(profileId, session);
+    try {
+      const electronSession = getSession(profileId);
+      let route = true;
+      try { route = routeReady(electronSession) !== false; } catch { route = false; }
+      if (!electronSession || !route) throw new RoundStop('offline');
+      const still = stillFor(profileId, session.userId), client = boundClient(readOnlyClient(createSyncClient({ config: { url: session.url, key: session.key }, accessToken: session.accessToken, send, session: electronSession })), still);
+      if (!client.available()) throw new RoundStop('offline');
+      const listing = await client.state();
+      if (!listing.ok) throw new RoundStop(listing.error);
+      const context = { profileId, client, dataKey, userId: session.userId, keyCheck: session.keyCheck, still, rows: listing.rows.filter((row) => row.section === adapter.section) };
+      const outcome = context.rows.length || (typeof adapter.waiting === 'function' && adapter.waiting(profileId, session.userId)) ? await identitySection(context, adapter, { readOnly: true }) : null;
+      // nothing there yet, or sealed with a key this account no longer has (a reset): owed until another computer has put it back
+      const missing = !context.rows.some((row) => row.part === '' && row.keyCheck === session.keyCheck);
+      return { ok: true, ...(outcome?.status === 'choose' ? { asked: true } : {}), ...(missing ? { missing: true } : {}) };
+    } finally { dataKey.fill(0); }
+  }
+
   async function run(profileId, { manual }) {
     const rt = stateOf(profileId);
+    if (rt.pulling) await rt.pulling.catch(() => {});
     if (rt.running) return rt.running;
     rt.running = (async () => {
       let result = { ok: false, error: 'off' };
@@ -427,30 +640,29 @@ function createSyncService({
     const rt = stateOf(profileId);
     const gone = () => runtime.get(profileId) !== rt; // `forget` ran while this round waited (signed out, account deleted, profile removed): it saves nothing and leaves no file
     if (stopped || !on() || !ordinary(profileId)) return { ok: false, error: 'off' };
-    const state = load(profileId);
-    if (!ready(profileId)) return { ok: false, error: 'off' };
+    if (!ready(profileId) || !entitled(profileId)) return { ok: false, error: 'off' };
     let session = null;
     try { session = accounts.sessionFor(profileId); } catch { session = null; }
     if (!session || !session.dataKey || typeof session.accessToken !== 'function') { rt.lastError = 'signed-out'; return { ok: false, error: 'signed-out' }; }
     const dataKey = Buffer.from(session.dataKey);
     try { session.dataKey.fill(0); } catch { /* the caller's copy: zeroed as it asked */ }
+    const state = bind(profileId, session); // another account than the last one: its switch is off again and it is asked first; another data key: a first sync with "add"
+    if (!ready(profileId)) { dataKey.fill(0); return { ok: false, error: 'off' }; }
     try {
       const electronSession = getSession(profileId);
       let ready = true;
       try { ready = routeReady(electronSession) !== false; } catch { ready = false; }
       if (!electronSession || !ready) throw new RoundStop('offline'); // the profile's own route (a proxy the person chose) is not ready: nothing is sent
-      const client = createSyncClient({ config: { url: session.url, key: session.key }, accessToken: session.accessToken, send, session: electronSession, writer: writerLabel ? writerLabel(state.computerId) : `c-${state.computerId.slice(0, 8)}` });
+      const still = stillFor(profileId, session.userId), client = boundClient(createSyncClient({ config: { url: session.url, key: session.key }, accessToken: session.accessToken, send, session: electronSession, writer: writerLabel ? writerLabel(state.computerId) : `c-${state.computerId.slice(0, 8)}` }), still);
       if (!client.available()) throw new RoundStop('offline');
-      // another data key: forget the bases and versions, the next sync is a first sync with "add"
-      if (state.keyCheck !== session.keyCheck) { forgetBases(profileId); state.seen = {}; state.own = {}; state.keyCheck = session.keyCheck; rt.others.clear(); rt.counts = {}; save(profileId); }
       rt.nudge = null;
       const listing = await client.state();
       if (!listing.ok) throw new RoundStop(listing.error);
       rt.usage = listing.rows.reduce((total, row) => total + row.size, 0);
-      const context = { profileId, client, dataKey, userId: session.userId, keyCheck: session.keyCheck, rows: listing.rows };
+      const context = { profileId, client, dataKey, userId: session.userId, keyCheck: session.keyCheck, still, rows: listing.rows };
       let firstError = null;
       for (const adapter of listed()) {
-        if (stopped || gone()) break;
+        if (stopped || gone() || !still()) break;
         if (!usable(adapter, profileId)) { setStatus(profileId, adapter.section, 'unavailable'); continue; }
         if (!switchOn(profileId, adapter)) { setStatus(profileId, adapter.section, 'off'); continue; }
         try {
@@ -467,7 +679,7 @@ function createSyncService({
           firstError ||= code;
         }
       }
-      if (gone()) { wipe(profileId); return { ok: false, error: 'signed-out' }; }
+      if (gone()) { left(profileId); return { ok: false, error: 'signed-out' }; }
       if (stopped) { save(profileId); return { ok: false, error: 'quit' }; }
       rt.usage = context.rows.reduce((total, row) => total + row.size, 0); // what the account holds after this round's own writes
       rt.lastSyncAt = now(); state.lastSyncAt = rt.lastSyncAt; rt.lastError = firstError; rt.backoff = 0;
@@ -479,7 +691,7 @@ function createSyncService({
     } catch (error) {
       const code = error instanceof RoundStop ? error.code : 'failed';
       if (!(error instanceof RoundStop)) onWarning(`Sync: a round failed (${error?.code || 'error'}).`);
-      if (gone()) { wipe(profileId); return { ok: false, error: 'signed-out' }; }
+      if (gone()) { left(profileId); return { ok: false, error: 'signed-out' }; }
       rt.lastError = code; save(profileId);
       // 1, 5 and 30 minutes, then with the next round
       if (rt.backoff < BACKOFF.length) { setDue(profileId, now() + BACKOFF[rt.backoff], true); rt.backoff++; } else { rt.backoff = 0; setDue(profileId, regular(), true); }
@@ -502,7 +714,10 @@ function createSyncService({
   function view(ctx) {
     if (!on() || !ctx || !ctx.profileId || ctx.private || ctx.tor || !ordinary(ctx.profileId)) return unavailable();
     if (!signedIn(ctx.profileId)) return unavailable();
+    settleAccount(ctx.profileId);
     const state = load(ctx.profileId), rt = stateOf(ctx.profileId);
+    // Signed in with no pass on this profile: no sync. The one thing the person may still be asked is which points and card to keep (the read at sign-in found both sides with their own).
+    if (!entitled(ctx.profileId)) return { available: false, needsPass: true, pulling: Boolean(rt.pulling), identityChoice: rt.identityChoice?.needed ? rt.identityChoice : { needed: false } };
     const out = {}, needed = !chosen(ctx.profileId), first = {};
     let identity = false;
     for (const adapter of listed()) {
@@ -528,7 +743,12 @@ function createSyncService({
   const reply = (ctx, ok, error) => ({ ok, ...(ok ? {} : { error }), view: view(ctx) });
 
   const handlers = {
-    async state(ctx) { if (view(ctx).available && pending(ctx)) await countHere(ctx.profileId); return reply(ctx, true); },
+    async state(ctx) {
+      const seen = view(ctx);
+      if (seen.available && pending(ctx)) await countHere(ctx.profileId);
+      if (seen.needsPass && !seen.pulling && looksAgain(ctx.profileId) && now() - stateOf(ctx.profileId).pulledAt >= MIN_GAP) void pullIdentity(ctx.profileId).catch(() => {});
+      return reply(ctx, true);
+    },
     async now(ctx) {
       if (!view(ctx).available || !ready(ctx.profileId)) return reply(ctx, false, 'off');
       const result = await run(ctx.profileId, { manual: true });
@@ -577,9 +797,13 @@ function createSyncService({
     /** The one-time choice of which identity the account keeps (only while the engine says `identityChoice.needed`). The other one is kept aside on this computer. The choice is carried out by a round at once; nothing about it is sent to the server but the sealed package. */
     async identityChoice(ctx, request) {
       const rts = stateOf(ctx.profileId);
-      if (!view(ctx).available || !rts.identityChoice || rts.identityChoice.needed !== true || !ready(ctx.profileId)) return reply(ctx, false, 'failed');
+      const seen = view(ctx);
+      if ((!seen.available && !seen.needsPass) || !rts.identityChoice || rts.identityChoice.needed !== true) return reply(ctx, false, 'failed');
       const state = load(ctx.profileId);
-      state.identity = { keep: request.keep, at: now() }; save(ctx.profileId);
+      const about = rts.choiceAbout ?? {}; // the two keys the question was about
+      if (about.waiting) state.waitingKeep = { key: about.waiting, against: about.against, keep: (request.keep === 'mine') === about.mineWaits ? 'waiting' : 'here', at: now() }; else state.identity = { keep: request.keep, mine: about.mine, theirs: about.theirs, at: now() }; // about what waited here for this account, or about what the account holds
+      save(ctx.profileId);
+      if (!ready(ctx.profileId) || !entitled(ctx.profileId)) { const read = await pullIdentity(ctx.profileId); return reply(ctx, read.ok, read.error || 'failed'); } // asked by the read at sign-in: carried out by it, with no write
       const result = await run(ctx.profileId, { manual: true });
       return reply(ctx, result.ok, result.error || 'failed');
     },
@@ -614,20 +838,24 @@ function createSyncService({
       }
       return handlers[route](mine, request);
     },
-    view,
+    view, pullIdentity, confirmIdentity,
+    /** The profiles that have sync files here. */
+    list() { try { return fileSystem.readdirSync(directory).filter((name) => { try { return fileSystem.statSync(path.join(directory, name)).isDirectory(); } catch { return false; } }); } catch { return []; } },
     /** After the first window shows: the first round of each profile whose switch is on comes 20 s later. Nothing at all while sync is off. */
     start() {
       stopped = false; started = true;
       if (!on()) return;
-      launchTimer = setTimer(() => { launchTimer = null; for (const profile of profiles()) if (!profile.private && !profile.tor) { try { if (ready(profile.id)) setDue(profile.id, now(), true); } catch { /* a profile with an odd id */ } } }, LAUNCH_DELAY);
+      // Files from before accounts were noted: the account signed in now is the one they are about (nobody can have signed in to another one before the first window).
+      for (const profile of profiles()) if (!profile.private && !profile.tor) { try { const state = load(profile.id), userId = signedIn(profile.id) && typeof accounts.userIdOf === 'function' ? accounts.userIdOf(profile.id) : null; if (state.keyCheck && !state.account && userId) { state.account = userId; save(profile.id); } } catch { /* a profile with an odd id */ } }
+      launchTimer = setTimer(() => { launchTimer = null; for (const profile of profiles()) if (!profile.private && !profile.tor) { try { if (ready(profile.id)) setDue(profile.id, now(), true); if (load(profile.id).pull || looksAgain(profile.id)) void pullIdentity(profile.id).catch(() => {}); } catch { /* a profile with an odd id */ } } }, LAUNCH_DELAY);
       launchTimer?.unref?.();
     },
     /** The person changed something that syncs: a round in 2 minutes, but never sooner than 10 minutes after the last one. */
     noteChange(profileId) { try { if (on() && !stopped && ready(profileId)) setDue(profileId, Math.max(now() + AFTER_CHANGE, stateOf(profileId).lastRunAt + MIN_GAP)); } catch { /* an odd id */ } },
     /** A quit has begun: no timer, nothing new starts. */
-    stop() { stopped = true; if (launchTimer) clearTimer(launchTimer); launchTimer = null; for (const profileId of runtime.keys()) clearDue(profileId); try { bridge.clear(); } catch { /* nothing pending */ } },
+    stop() { stopped = true; if (launchTimer) clearTimer(launchTimer); launchTimer = null; for (const profileId of runtime.keys()) { clearDue(profileId); clearPull(profileId); } try { bridge.clear(); } catch { /* nothing pending */ } },
     /** A profile was removed: its local sync files go (the account's copies on the server stay: they are the account's). */
-    forget(profileId) { try { clearDue(profileId); runtime.delete(profileId); local.delete(profileId); wipe(profileId); } catch { /* gone is the goal */ } },
+    forget(profileId) { try { clearDue(profileId); clearPull(profileId); runtime.delete(profileId); local.delete(profileId); wipe(profileId); } catch { /* gone is the goal */ } },
     /** For tests and the end-to-end script: the next time a round is due, and whether a round is running. */
     dueAt: (profileId) => stateOf(profileId).due,
     running: (profileId) => Boolean(stateOf(profileId).running),

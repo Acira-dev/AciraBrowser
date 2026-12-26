@@ -42,7 +42,7 @@ test('English reads as the founder wrote it',()=>{
   assert.equal(en['closeGuard.leaveTitle'],'Leave without saving?');assert.equal(en['closeGuard.leaveMany'],'Some tabs have unsaved changes');
   assert.equal(en['closeGuard.leaveBody'],'Changes you made may not be saved.');assert.equal(en['closeGuard.keepEditing'],'Keep editing');
   assert.equal(en['closeGuard.quitTitle'],'Close Acira?');assert.equal(en['closeGuard.closeAnyway'],'Close anyway');
-  assert.equal(en['closeGuard.dontAsk'],"Don't ask again");assert.equal(en['closeGuard.askTitle'],'Ask before closing the browser');
+  assert.equal(en['closeGuard.dontAsk'],"Don’t ask again");assert.equal(en['closeGuard.askTitle'],'Ask before closing the browser');
 });
 
 test('Russian counts windows and tabs in their own forms',()=>{

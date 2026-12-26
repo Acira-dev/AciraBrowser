@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB9 (the team, after DSNB8): the RUNNING view as ONE block. It was loose pieces (a status, a tab picture, the rules) with three different left edges, and nothing said what Acira does NOW.
+   While a task works everything it shows is one quiet slab on the chat's own column (the same left and right edges as the question card and the input field), with ONE inner left edge (the 16 px
+   icon column: the dot matrix, the step icons, the tab picture; the words from 24 px):
+     1. the head: the dot matrix and what Acira does now ("Reading shop.test"), and at its right end the recording dot (its words are the tooltip, shown where there is room) and the clock
+     2. the helpers' block (when there are helpers), the safety line (when it has notes)
+     3. the last three steps, the newest in front and the earlier ones stepping back, then the step count as the LAST row of the steps (the chevron opens the whole list in place)
+     4. the fading line, the tab picture with its actions, and the rules as the last quiet line
+   Waiting for the person, the block folds to its one line ("Waiting for you · 0:03 · 5 steps"); the chevron opens everything. When the answer is written the block folds to "Worked for ..." in one move
+   (260 ms) and lets go of its box, so nothing jumps when the run ends. One fading line, no gradients, no new colour, our font and small sizes, the dot matrix. All motion is off under
+   prefers-reduced-motion and the browser's "Reduce motion". Bencho blocks read for it: agent-run (the call log: the running row in front, the earlier ones settled; the fold on grid rows), loading-state
+   (the working word is a state, not a spinner), permission-ask (what is asked sits in one slab, the parts in reading order) and expand-card (a header you read first, the rest folds below). */
+
+/* ── the box: the column's edges, 12 px of air; a block with nothing of a task in it (a plain answer) has no box ── */
+/* while the answer is written the box lets go (its content has folded to one line, which then sits where the finished view's own line sits) */
+
+/* a finished run has no box: the log and its rows are the thread's own again (display: contents). The moment the run ends the box lets go of its air and its ground in 260 ms while the rows above
+   the count fold away, then it is no box at all: nothing moves when the answer starts. */
+
+/* ── the fold: one grid row that goes from its content to nothing; what is folded is no longer reachable by keyboard or reader ── */
+.app.app .ap-chat .ap-fold { display: grid; grid-template-rows: 1fr; min-width: 0; }
+.app.app .ap-chat .ap-fold > .ap-fold__in { min-height: 0; min-width: 0; overflow: clip; overflow-clip-margin: 4px; display: flex; flex-direction: column; gap: 8px; }
+.app.app .ap-chat .ap-fold[data-folded] { grid-template-rows: 0fr; }
+.app.app .ap-chat .ap-fold[data-folded] > .ap-fold__in { overflow: hidden; visibility: hidden; opacity: 0; padding-bottom: 0; }
+/* the tab picture and the rules sit under the steps; the box's own air does the rest */
+
+/* ── the log inside the box: one left edge, no rail, no second line ── */
+/* the step count: the last row, quiet; the chevron is the 16 px icon column */
+/* the newest step is in front, the ones before it step back */
+.app.app .ap-chat .ap-recent > .ap-step:nth-last-child(n+3 of .ap-step) { opacity: .55; }
+.app.app .ap-chat .ap-recent > .ap-step:nth-last-child(2 of .ap-step) { opacity: .8; }
+.app.app .ap-chat .ap-recent > .ap-step:last-child { color: var(--text-1); }
+
+/* ── the head: the live line and, at its right end on the same row, the recording dot and the clock ── */
+/* the words of the recording dot are its tooltip (and the reader's); DSNB10 5: they are drawn for the first seconds of a run too (dsnb10.css) */
+/* the tab picture's own actions are the ones to take over or watch: the head does not offer them twice; with no tab picture they come back (on hover) at the head's right end */
+
+/* the rest of the block (the tab picture, the rules) folds when the answer is written, and for the 300 ms after the end */
+
+/* ── the tab picture: on the icon column's edge, its two usual actions in the strong grey, the least used one steps back ── */
+/* the fading line is the middle of the air between the step count and the tab picture: 12 px of air on both sides (the count row's own 6 px under its words and 6 px of margin above the line; 12 px of padding below it) */
+
+/* ── a helper's task is ONE quiet row of its own at the width of the list (what it does, else "Helper n"); its steps stand under it at the same icon edge, nothing beside them. (A tag column beside every step cut the
+   words at 372 px and left an empty column under the second step.) The row is a little further from the step before it than from its own steps, so the group reads. ── */
+.app.app .ap-chat .ap-log__list > .ap-step__helperhead { font: var(--ap-t-ui); color: var(--text-3); overflow-wrap: anywhere; }
+.app.app .ap-chat .ap-log__list > .ap-step__helperhead:not(:first-child) { margin-top: 4px; }
+
+/* ── motion: only for a person who has not asked for less ── */
+@media (prefers-reduced-motion: no-preference) {
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-recent > .ap-step { transition: opacity 240ms ease, color 240ms ease; }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-fold { transition: grid-template-rows 260ms cubic-bezier(.22, 1, .36, 1); }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-fold > .ap-fold__in { transition: opacity 200ms ease, visibility 0s linear 0s; }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-fold[data-folded] > .ap-fold__in { transition: opacity 160ms ease, visibility 0s linear 260ms; }
+}

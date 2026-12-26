@@ -8,7 +8,7 @@ import { LOCALES } from '../src/i18n/locales';
 const catalog = (code: string) => JSON.parse(fs.readFileSync(`src/i18n/${code}.json`, 'utf8')) as Record<string, string>;
 test("the scam-page row names Terminal on a Mac and the Run box elsewhere", () => {
   const panel = fs.readFileSync('src/features/settings/panels/anti-tracking.tsx', 'utf8');
-  assert.match(panel, /detail=\{isMac\(\) \? t\('antiTracking\.pageWarningsDetailMac'\) : t\('antiTracking\.pageWarningsDetail'\)\}/);
+  assert.match(panel, /detail=\{\(isMac\(\) \? t\('antiTracking\.pageWarningsDetailMac'\) : t\('antiTracking\.pageWarningsDetail'\)\)/);
   assert.doesNotMatch(panel, /detail="[^"]*Run box/, 'no unconditional Windows-only wording');
   const en = catalog('en');
   assert.match(en['antiTracking.pageWarningsDetailMac'], /paste it into Terminal \(ClickFix\)/);

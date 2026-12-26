@@ -1,0 +1,8 @@
+{
+  "note": "Catalog ids with NO bundled logo: the neutral monogram tile (first letter) is shown on purpose. Reason per id: no vector app icon / mark could be found on the vendor's own domain or in an open icon set (founder decision of 24 Nov 2026: every connector shows its real logo where a real vector mark exists). See CONNECTOR-ICONS.md.",
+  "monogram": [
+    "ramp",
+    "circleback",
+    "granola"
+  ]
+}

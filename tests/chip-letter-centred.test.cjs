@@ -1,5 +1,6 @@
 'use strict';
-// 13.5 · Linux report (13.4 AppImage, CachyOS): "profile picture/initial is off center in the side tab bar". The letter in a round
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
+// 13.5 · Linux tester (13.4 AppImage, CachyOS): "profile picture/initial is off center in the side tab bar". The letter in a round
 // profile chip sat about one device pixel high. Cause: the chip centred the letter on the font's ascent and descent, and on Linux
 // Blink rounds those to device pixels and, when the descent rounded down, moves one pixel from the ascent to the descent
 // (subpixel positioning), which lifts the glyph. A fallback font with other metrics moves it further. Inter's own tables agree and

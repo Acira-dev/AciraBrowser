@@ -40,8 +40,12 @@ test('A menu dropped from a toolbar button keeps its host off that button and th
   const host=place(geometry,32);
   assert.equal(host.y,32,'the shadow margin never covers the button that opened it');
   assert.ok(contains(host,geometry.bounds));
-  const low=place(popupGeometry('tab-context',state,size,pointerAnchor(400,300)),32);
-  assert.equal(low.y,302,'a menu lower down starts its host at the pointer, as before');
+  const low=place(popupGeometry('tab-context',state,size,pointerAnchor(400,200)),32);
+  assert.equal(low.y,202,'a menu lower down starts its host at the pointer, as before');
+  // 14.10: from y 300 of this 738 px window the tab menu fits on neither side of the pointer: it slides up whole (tests/pointer-menu-slide.test.ts), and its host holds all of it, off the caption
+  const slid=popupGeometry('tab-context',state,size,pointerAnchor(400,300)),slidHost=place(slid,32);
+  assert.ok(slid.bounds.y<300&&slid.bounds.y+slid.bounds.height<=size.height-12,JSON.stringify(slid.bounds));
+  assert.ok(contains(slidHost,slid.bounds)&&slidHost.y>=32,`the host holds the whole menu, off the caption: ${JSON.stringify(slidHost)}`);
 });
 
 test('A child form beside a menu in the toolbar row is never cropped either', () => {

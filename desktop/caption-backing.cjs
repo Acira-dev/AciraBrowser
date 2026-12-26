@@ -7,9 +7,9 @@
 // a few px bigger than the buttons so a square hover never pokes past the rounded edge. The overlay's own colour is left clear while it shows.
 //
 // It has no handler of its own and the native caption buttons sit above it, so the buttons work as they always did. But a plain View still swallows a real click in its
-// extra MARGIN px strips (to the left of and below the buttons) while it shows: measured on the real window, 11 Nov 2026,
+// extra MARGIN px strips (to the left of and below the buttons) while it shows: measured on the real window, 11 Nov 2026 (the design notes),
 // that click reaches neither the buttons nor the page, while a click farther away reaches the page. MARGIN = 0 swallows nothing, at the cost of a square hover poking about
-// 3 px past the rounded edge. We accepted this (11 Nov 2026, option A): MARGIN stays 6, and a click in that thin strip does nothing while the box is up. It is shown, moved and hidden only by `apply`, which main calls in the same tick as the overlay's own change (setCaption's paint), so it
+// 3 px past the rounded edge. The founder accepted this (11 Nov 2026, option A): MARGIN stays 6, and a click in that thin strip does nothing while the box is up. It is shown, moved and hidden only by `apply`, which main calls in the same tick as the overlay's own change (setCaption's paint), so it
 // appears and goes in the same frame as the buttons.
 //
 // The shape: a View has one corner radius for all four corners, so it is made larger than the box. It reaches RADIUS px above and RADIUS px past the right edge of the
@@ -23,7 +23,7 @@ const MARGIN = 6;
 const RADIUS = 12;
 /** How long the box stays once the interface's own toolbar has the caption (main.cjs passes it as `linger`): the toolbar is painted about 80 to 100 ms after its layout, and while it fades in the box, nearly its tone, hides nothing. */
 const HANDOVER_MS = 320;
-/** The tone's opacity: the caption box 13.6 drew (reported 11 Nov 2026: the same look in Seamless, Hide the toolbar and the Sidebar + address notch). */
+/** The tone's opacity: the caption box 13.6 drew (founder, 11 Nov 2026: the same look in Seamless, Hide the toolbar and the Sidebar + address notch). */
 const OPACITY = 0.88;
 
 /** '#rgb' / '#rrggbb' + alpha 0..1 -> '#aarrggbb' (Electron's View reads a hex colour with alpha as ARGB); null for anything else. */

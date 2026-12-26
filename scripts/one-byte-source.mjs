@@ -78,7 +78,8 @@ export function oneByteSource(text, limit = ASCII, {module = false} = {}) {
   out.push(text.slice(last));
   const result = out.join('');
   if (hasWideText(result, limit)) throw new Error(`A character above U+${limit.toString(16).toUpperCase().padStart(4, '0')} is left after the rewrite.`);
-  if (!module) new vm.Script(result, {filename: 'one-byte-source-check.cjs'});
+  // compiled the way Node loads a CommonJS file (as a function body), so an early return at the top level of main.cjs stays legal
+  if (!module) vm.compileFunction(result, ['exports', 'require', 'module', '__filename', '__dirname'], {filename: 'one-byte-source-check.cjs'});
   return result;
 }
 

@@ -19,7 +19,7 @@ const clean=(text,max)=>String(text||'').replace(/[\u0000-\u001f\u007f]/g,' ').t
 /** The structural projection of one profile's tabs in one window state. Returns null when nothing is eligible. */
 function project(state,profileId){
  const profile=(state?.browserProfiles||[]).find(item=>item.id===profileId);if(!profile||profile.private)return null;
- const own=(state.tabs||[]).filter(tab=>tab.browserProfileId===profileId&&!tab.privacy);
+ const own=(state.tabs||[]).filter(tab=>tab.browserProfileId===profileId&&!tab.privacy&&!tab.personOnly);// Payments (security review re-check 2): a payment or sign-in tab Acira opened for the person is never kept to be reopened as an ordinary tab
  const groups=[],groupRefs=new Map();let skipped=0;
  const tabs=[],refOf=new Map();
  // R3-57: a tab names the workspace it was in (a tab with no stamp is in the profile's first), and a group is one per workspace.

@@ -1,5 +1,5 @@
 'use strict';
-// The folder a person last uploaded from, per website (a member on Windows, 26 Nov 2026: "every site should remember on which directory I was when I uploaded something last time").
+// The folder a person last uploaded from, per website (a member on Windows and the founder, 26 Nov 2026: "every site should remember on which directory I was when I uploaded something last time").
 // Easy Files' "Browse all files…" opens the system window itself and used to name no folder, and Electron then starts such a window in Downloads, so Chromium's own memory was never asked.
 //
 //   site memory   the folder of the files last picked on that website (its origin, the top page's)

@@ -26,7 +26,7 @@ function unloadable(state: SleepScope, tab: TabSession): boolean {
 
 /** Does the tab's own menu offer Unload tab? The tab on screen only if an awake tab can take its place. (13.10 also offers a pinned tab; Beta 14's pinned menu has its own row, pinnedClose.ts.) */
 export function mayOfferSleep(state: MenuScope, tab: TabSession): boolean {
-  // Beta 14: a pinned tab's menu already has its own Unload tab row (its close puts it to sleep in place: runtime/pinnedClose.ts), so this one is not offered twice.
+  // Beta 14 P: a pinned tab's menu already has its own Unload tab row (its close puts it to sleep in place: runtime/pinnedClose.ts), so this one is not offered twice.
   if (tabIsPinned(state, tab)) return false; // a tab of a pinned folder has that row too (pinned folders)
   return unloadable(state, tab) && (tab.id !== state.activeTabId || !!unloadLanding(state as BrowserSnapshot, tab));
 }

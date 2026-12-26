@@ -170,7 +170,7 @@ test('each window resets its Tor tabs without disturbing ordinary ones: the fres
 test('"Private cleanup is still finishing." only appears if cleanup is still unfinished a few seconds later, never right before its own retry succeeds',()=>{
  const main=read('desktop/main.cjs');
  assert.match(main,/privateCleanupTimers=new Map\(\)/);
- assert.match(main,/const timer=setTimeout\(\(\)=>\{privateCleanupTimers\.delete\(status\.profileId\);if\(!privateCleanupNotices\.has\(status\.profileId\)\)return;[^\n]*Private cleanup is still finishing\.'\);\},4000\)/,'the notice waits');
+ assert.match(main,/const timer=setTimeout\(\(\)=>\{privateCleanupTimers\.delete\(status\.profileId\);if\(!privateCleanupNotices\.has\(status\.profileId\)\)return;[^\n]*toast\(tm\('main\.privateCleanupFinishing'\)\);\},4000\)/,'the notice waits');
  assert.match(main,/privateCleanupNotices\.delete\(status\.profileId\);clearTimeout\(privateCleanupTimers\.get\(status\.profileId\)\)/,'and a completed cleanup cancels it');
 });
 

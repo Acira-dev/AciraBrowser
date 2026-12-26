@@ -130,3 +130,4 @@ export const WifiOff=wrap('WifiOff');
 export const Workflow=wrap('Workflow');
 export const X=wrap('X');
 export const Zap=wrap('Zap');
+export const ZoomIn=wrap('ZoomIn');

@@ -1,10 +1,11 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Windows builds used to ship Electron's default fuses (ELECTRON_RUN_AS_NODE and NODE_OPTIONS usable by anything that starts the exe,
 // cookies unencrypted on disk) while Mac flipped them. packaging/fuses.cjs is the one list: Mac ships SHIPPED, Windows ships WINDOWS
 // (SHIPPED minus the asar checks and the --inspect fuse, for the reasons written there). These tests pin the sets, that both Windows build
 // paths burn and read them back, and that the read-back really reads a program's wire (on a copy of this machine's Electron).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { SHIPPED, WINDOWS, ENUM, forPlatform, readFuses, fuseProblems, burnFuses } = require('../packaging/fuses.cjs');
+const { SHIPPED, WINDOWS, QA_WINDOWS, RELEASE_WINDOWS, windowsFor, ENUM, forPlatform, readFuses, fuseProblems, burnFuses } = require('../packaging/fuses.cjs');
 const { createConfig } = require('../packaging/signing-config.cjs');
 const { FUSES: MAC } = require('../packaging/macos/widevine.cjs');
 const { FuseV1Options } = require('@electron/fuses');
@@ -25,8 +26,11 @@ test('Windows ships RunAsNode and NODE_OPTIONS off and cookie encryption on; it 
 });
 
 test('both Windows build paths burn the Windows set and read it back from the built program', () => {
-  assert.deepEqual(createConfig({}).electronFuses, WINDOWS, 'scripts/release.mjs (electron-builder)');
-  assert.deepEqual(createConfig({ ACIRA_BUILD_IDENTITY: 'qa' }).electronFuses, WINDOWS, 'the QA twin too');
+  assert.deepEqual(createConfig({}).electronFuses, RELEASE_WINDOWS, 'scripts/release.mjs (electron-builder) ships the sealed set by default');
+  assert.deepEqual(createConfig({ ACIRA_BUILD_IDENTITY: 'qa' }).electronFuses, QA_WINDOWS, 'the QA twin gets the open set');
+  assert.deepEqual(createConfig({ ACIRA_FUSES: 'qa' }).electronFuses, QA_WINDOWS, 'ACIRA_FUSES=qa asks for the open set');
+  assert.deepEqual(RELEASE_WINDOWS, SHIPPED); assert.equal(RELEASE_WINDOWS.enableEmbeddedAsarIntegrityValidation, true); assert.equal(RELEASE_WINDOWS.onlyLoadAppFromAsar, true); assert.equal(RELEASE_WINDOWS.enableNodeCliInspectArguments, false);
+  assert.equal(windowsFor({}), RELEASE_WINDOWS); assert.equal(windowsFor({ ACIRA_FUSES: 'qa' }), QA_WINDOWS);
   const pack = read('scripts/release-package.mjs');
   const burn = pack.indexOf("burnFuses(path.join(output,'AciraBrowser.exe'),WINDOWS_FUSES)");
   assert.ok(burn > pack.indexOf('applyWindowsResources(path.join(output'), 'npm run build:windows burns the fuses after the resource editor');
@@ -34,7 +38,7 @@ test('both Windows build paths burn the Windows set and read it back from the bu
   assert.match(pack, /'packaging\/fuses\.cjs'/, 'fuses.cjs is a recorded packaging input');
   assert.match(pack, /windowsResources,electronFuses,packagingInputs/, 'the burned set is in ACIRA-PROVENANCE.json');
   assert.match(read('qa/release-package-launch.mjs'), /fuseProblems\(executable,WINDOWS_FUSES\)/, 'native qualification reads them back from the packaged exe');
-  assert.match(read('scripts/release.mjs'), /fuseProblems\(exe, WINDOWS\)/, 'the electron-builder path reads them back from win-unpacked');
+  assert.match(read('scripts/release.mjs'), /fuseProblems\(exe, windowsFor\(/, 'the electron-builder path reads them back from win-unpacked');
 });
 
 // A copy of this machine's Electron program (the fuse wire is in Electron.exe on Windows, in the framework binary on Mac). A clone

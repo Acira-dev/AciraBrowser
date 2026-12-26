@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Memory and the in-chat memory cards (90 §11): each note is a row on THE divider (text 13/19, meta 12 fg-3);
+   unclear = caution words, failure = danger words; no boxes. Tokens only. */
+.ap-mem { display: flex; flex-direction: column; gap: 8px; }
+.ap-mem__lead, .ap-mem__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-mem__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+
+.ap-mem__ok { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-mem__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-mem__item { display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 8px 0; }
+.ap-mem__item:first-child { background: none; }
+.ap-mem__item[data-tainted] .ap-mem__meta { color: var(--acira-caution-ink); }
+.ap-mem__text { font: 400 13px/19px var(--font-ui); color: var(--text-1); word-break: break-word; }
+.ap-mem__meta { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-mem__item .ap-row { gap: 2px; margin-left: -8px; }
+.ap-mem__item .acira-button.ap-btn--sm { height: 24px; padding: 0 8px; font-size: 12px; color: var(--ip-fg-2); }
+.ap-mem__item .acira-button-danger { color: var(--danger); }
+.ap-mem__edit, .ap-mem__add { display: flex; gap: 8px; align-items: center; }
+.ap-mem__add { min-height: 48px; }
+.ap-mem__edit input, .ap-mem__add input { flex: 1; min-width: 120px; }
+.ap-mem__quote { position: relative; margin: 0; padding: 2px 0 2px 12px; font: 400 13px/19px var(--font-ui); word-break: break-word; white-space: pre-wrap; }
+.ap-mem__quote::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-mem__record { display: flex; align-items: center; gap: 8px; padding: 2px 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-mem__record[data-status="saved"] { color: var(--text-2); }
+
+.ap-mem__tidy { display: flex; flex-direction: column; gap: 6px; }
+.ap-mem__old { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); word-break: break-word; }
+.ap-mem__new { font: 400 13px/19px var(--font-ui); word-break: break-word; }
+/* lower than the other empty notes: the field and its sentence stand above it, and How this works stays in view under it */
+.app .ap-mem__none { padding: 24px 16px 16px; }

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-10-23T23:12:00Z",
+  "snapshots": [
+    {
+      "path": "docs/release/snapshots/accounts-2026-10-23T21-33-18-753Z.json",
+      "reason": "Human explicitly removed Acira-owned accounts, Supabase/backend authentication and cloud sync from this release. Snapshot is withdrawn and must never be included in publication or a package. Accounts owner is replacing it with local-only onboarding."
+    }
+  ],
+  "candidates": [
+    {
+      "sourceDigest": "6cbdc126c605713fd4c250ab4aa30af0db46b5c26f400c71adcce4debc7abd69",
+      "reason": "Old isolated build included unused account native modules. Retained for local-browser defect evidence only; rebuild with reachable local-only product modules before shipment. Its portable package is withdrawn."
+    },
+    {
+      "sourceDigest": "9fddc2bc398596fb66601a05e567951c6de10d16d06e7e1fdcad0f01fdc4c258",
+      "reason": "Superseded: credential-deletion persistence failure can restore stale encrypted session snapshot. Revocation fix is required before distribution."
+    },
+    {
+      "sourceDigest": "ea4ccae6e4585a348ee7ff3211b1eba72e2ccd9ed6aeb8b728dfa4b9c579354c",
+      "reason": "Superseded: credential-deletion persistence failure can restore stale encrypted session snapshot. Revocation fix is required before distribution."
+    }
+  ],
+  "runtimes": [
+    {
+      "electron": "44.7.0",
+      "status": "HISTORICAL_FUNCTIONAL_EVIDENCE_ONLY",
+      "advisory": "GHSA-jr5w-w6x2-84p9 / CVE-2026-115570",
+      "reason": "Known compromised-intermediate mitigation absent in this runtime. Do not promote any44.7.0package; use the frontend-qualified patched pin/hash and rerun native acceptance."
+    }
+  ]
+}

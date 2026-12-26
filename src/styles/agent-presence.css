@@ -1,0 +1,96 @@
+/* 98 §A/§C, the agent's presence in the address field (components/AgentAddressStatus.tsx): a 24 px lights button (the agent's lights, 14 px, no plate) that opens the presence menu, and one soft-accent "Review" chip when Acira needs you. Sizes, radii and states from the browser's own controls: icon
+   buttons radius 4 inside the field, hover = the menu hover ink, pressed .97, 120 ms on the browser's curve; ink, never red. No Stop square: Stop is in
+   the menu (the composer and the pill carry the others). */
+.app .address-bar .address-agent-run { position: relative; z-index: 3; flex: none; display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 6px; color: var(--ed-ink, var(--text-primary)); }
+.app .address-bar .address-agent-run[data-state=done] { color: var(--text-secondary); }
+.app .address-bar .address-agent-run-lights { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: pointer; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .address-bar .address-agent-run-lights:hover, .app .address-bar .address-agent-run-lights[aria-expanded=true] { background: var(--menu-hover); }
+.app .address-bar .address-agent-run-lights:active { transform: scale(.97); }
+/* Audit 99 D9: the Review chip is the browser's own address chip (toolbar-controls.css .address-capture): 22px, the control radius, a 12% tint of its colour behind the colour as text, 12/16 500,
+   120ms, 20% on hover, no solid fill. Its colour is the accent (needs you), as the lights beside it. Audit 99 D4: in a narrow address field (components/AgentAddressStatus.tsx AGENT_ADDRESS)
+   it is the same chip as a 22px icon, so the page's address stays in the field and the word is never cut. */
+.app .address-bar .address-agent-run-review { flex: none; height: 22px; padding: 0 8px; border: 0; border-radius: var(--radius-control, 4px); background: color-mix(in srgb, var(--ed-accentInk, var(--accent)) 12%, transparent); color: var(--ed-accentInk, var(--accent)); font: 500 12px/1 var(--font-ui); white-space: nowrap; cursor: default; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .address-bar .address-agent-run-review:hover { background: color-mix(in srgb, var(--ed-accentInk, var(--accent)) 20%, transparent); }
+.app .address-bar .address-agent-run-review:active { background: color-mix(in srgb, var(--ed-accentInk, var(--accent)) 26%, transparent); }
+.app .address-bar .address-agent-run-review[data-compact] { display: grid; place-items: center; width: 22px; padding: 0; }
+.app .address-bar :is(.address-agent-run-review, .address-agent-run-lights):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* The presence menu is the browser's own popup sheet (the 'toolbar-context' kind, node agent-presence): the tab menu's sheet, byte for byte: 4 px of
+   padding (beta 14 put every menu on the 4 px grid), no header, the rows of every popup (30 px, set in popup-menu.css), THE divider between the controls and the stops. Nothing new is drawn. */
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] { padding: 4px; }
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] > .popup-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: -1px; }
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] .menu-row { padding: 0 8px; gap: 8px; border-radius: 6px; font-size: 13px; text-align: left; }
+/* Every rule here ends in a class (costly-selectors.test.mjs). The 16 px icon box, the label's flex/ellipsis and THE divider (panels.css) are the
+   popup system's own, so they are not repeated; the label's alignment is inherited from the row; the icon takes the hover ink through --text-2,
+   the colour popup-menu.css gives a row's icon. */
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] .menu-row:is(:hover, :focus-visible) { outline: none; background: var(--hover); color: var(--hover-text); --text-2: var(--hover-text); }
+
+/* 100 section 4: the agent's lights (components/AgentTabLights.tsx, DotMatrix `lights`) on every surface are the browser's own tab loader: 14 px, round dots at .7 of the cell. The unlit grid is always drawn, in the surface's
+   ink at --dm-unlit (.085 in both themes, the one value of the whole product: a faint grid, no plate; ui/agentLights.ts LIGHTS); the lit dots are the primary ink, the accent for needs you only (the unlit grid stays ink). Colour alone: no background, ring or shadow
+   here, and the canvas never changes the size of the slot it sits in. */
+.app canvas.dot-matrix[data-lights] { --dm-unlit: .085; display: block; flex: none; }
+/* NTF-2: two or more runs wait for the person: their number, as text only (no dot, no chip), at the top right of the toolbar button's icon, in the accent. */
+.app .acira-agent-badge .acira-agent-badge-count { position: static; margin-inline-start: 6px; min-width: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 6px; background: var(--ed-accentInk, var(--accent)); color: #0d1530; font: 600 12px/18px var(--font-ui); text-align: center; pointer-events: none; }
+
+/* The Agent button's outline strength follows the toolbar's tone by itself (founder, 21 Nov: "way too dark for the white settings: fix it for all different settings automatically"): the same share of ink reads
+   much heavier as dark ink on a light toolbar than as light ink on a dark one, so a light toolbar takes about half. A site tint or a frosted material changes the ink, and the outline with it. */
+.app { --agent-edge: 18%; --agent-edge-open: 28%; }
+.app[data-chrome=light] { --agent-edge: 10%; --agent-edge-open: 16%; }
+/* SIDE-4: the side panel is shown for this tab. The browser's other toolbar toggles take a filled plate when pressed; the Acira button, by founder ruling, takes none: its glyph or lights and its word go to the
+   primary ink and its outline (Round 101, below) gets firmer. No fill at rest, no mark under the word (founder, 21 Nov: "a random line under it"), no ring, no shadow; hovering still gives the browser's hover fill. */
+.app .toolbar-actions .icon-button.active:has(.acira-agent-badge) { box-shadow: none; color: var(--ed-ink, var(--text-primary)); border-color: color-mix(in srgb, currentColor var(--agent-edge-open), transparent); }
+.app .toolbar-actions .icon-button.active:has(.acira-agent-badge):not(:hover) { background: transparent; }
+/* Settings > Acira > Behaviour > "Show the Acira button in the toolbar": off hides it (the lights on the tabs and in the address field stay). */
+.app .toolbar-actions .icon-button:has(.acira-agent-badge[data-hidden=true]) { display: none; }
+
+/* 100 section 4 / PRS-4: below 1000 px the browser's own rule (frost-preview.css) hides every toolbar action but the last, the Acira menu, so the Acira button went with them: with no run the founder saw no
+   mark at all ("it isn't even appearing"). UX pass FA (U1-08): the button now stays at rest as well (the rule below), because it is the door to the side panel and the chats menu; only the Acira button is brought back. At rest it draws in the ink of the browser's other toolbar icons at rest
+   (--ed-icon, from the button's own colour: the 16 px glyph takes currentColor) and the primary ink on hover, as every icon button does. The browser's rule for every other button is untouched. */
+@media (max-width: 1000px) {
+  .app.style-acira .toolbar-actions > .icon-button:has(.acira-agent-badge[data-lights]:not([data-hidden=true])) { display: inline-flex; }
+  /* UX pass FA (U1-08): the Acira button is the door to the side panel and to the right-click chats menu, and a window half the screen wide is about 960 px, so it stays at rest too (the person's own
+     setting "Show the Acira button in the toolbar" still hides it). It is the only button this brings back; the browser's rule for every other one is untouched. */
+  .app.style-acira .toolbar-actions > .icon-button:has(.acira-agent-badge:not([data-hidden=true])) { display: inline-flex; }
+}
+
+/* Round 101 (N1, founder): the toolbar mark is a quiet labelled button like the browser's own toolbar text buttons: the dot-matrix glyph (static at rest, the working lights while Acira works, the accent for "needs you")
+   and the word "Agent" at 12/450 in the button's own ink, inside a thin 1px outline (18% of the button's own ink, the soft light edge of the address field's family, never the divider colour: that one is near black on a tinted or frosted toolbar and read as a black box; founder, 21 Nov; no fill at rest, the browser's ordinary hover fill on hover; founder, 21 Nov: smaller word, a border not a background, more room at the sides, and 24px tall so the hover fill never touches the toolbar's top and bottom). When the row is tight the FIT takes the word away first (ui/toolbarFit.ts `agent`, marked `data-agent-compact` by ui/toolbarOverflow.ts, no media query): the button becomes
+   the 28px glyph button it was, the word folding away in 120 ms and coming back in 160 ms (the browser's own enter/exit pair; none with Reduce motion). The glyph box is 16 wide (the matrix is 14), the gap 6, the button's
+   padding 10 before and 12 after inside the 1px outline (5 and 5 without the word, where the outline is clear and the button is the browser's ordinary 28px glyph button again). */
+.app .acira-agent-badge { position: relative; display: inline-flex; align-items: center; gap: 0; height: 24px; }
+.app .acira-agent-glyph-box { position: relative; display: inline-grid; place-items: center; width: 17px; height: 24px; }
+.app .acira-agent-label { max-width: 160px; margin-inline-start: 6px; overflow: hidden; opacity: 1; font: 450 12px/16px var(--font-ui, 'Inter', 'Segoe UI', sans-serif); letter-spacing: 0; color: inherit; white-space: nowrap; transition: max-width 160ms cubic-bezier(.23, 1, .32, 1), margin-inline-start 160ms cubic-bezier(.23, 1, .32, 1), opacity 160ms cubic-bezier(.23, 1, .32, 1); }
+.app.style-acira .browser-shell .toolbar-actions > .icon-button:has(.acira-agent-badge:not([data-hidden=true])),
+.app.style-acira .browser-shell:is([data-layout=compact], [data-layout=focus]) .toolbar-actions > .icon-button:has(.acira-agent-badge:not([data-hidden=true])) { box-sizing: border-box; width: auto; min-width: 28px; max-width: none; height: 24px; min-height: 0; flex: 0 0 auto; padding-inline: 10px 12px; border: 1px solid color-mix(in srgb, currentColor var(--agent-edge), transparent); transition: padding-inline 160ms cubic-bezier(.23, 1, .32, 1), border-color 160ms cubic-bezier(.23, 1, .32, 1), height 160ms cubic-bezier(.23, 1, .32, 1); }
+/* R101 QA: panel open = the firmer outline of SIDE-4 above; the outline rule just above is more specific than SIDE-4's, so the open state kept the 18 % edge (measured) */
+.app.style-acira .browser-shell .toolbar-actions > .icon-button.active:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])),
+.app.style-acira .browser-shell:is([data-layout=compact], [data-layout=focus]) .toolbar-actions > .icon-button.active:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])) { border-color: color-mix(in srgb, currentColor var(--agent-edge-open), transparent); }
+.app.style-acira .browser-shell .toolbar-actions > .icon-button[data-agent-compact]:has(.acira-agent-badge),
+.app.style-acira .browser-shell:is([data-layout=compact], [data-layout=focus]) .toolbar-actions > .icon-button[data-agent-compact]:has(.acira-agent-badge) { height: var(--toolbar-control-size, 28px); padding-inline: 5px; border-color: transparent; transition-duration: 120ms; }
+.app .icon-button[data-agent-compact] .acira-agent-label { max-width: 0; margin-inline-start: 0; opacity: 0; transition-duration: 120ms; }
+.app[data-reduced-motion="true"] :is(.acira-agent-label, .icon-button:has(.acira-agent-badge)) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .app :is(.acira-agent-label, .icon-button:has(.acira-agent-badge)) { transition: none; } }
+
+/* Round 101 (I3, UI-8): the agent tab group's own rules are in styles/agent-group.css (imported by components/AgentGroupGlyph.tsx). */
+
+/* Round 101 (spec 105 4.3): the fork glyph. 12 px, 64 % ink, 6 px after a tab's title (strip and sidebar) and before the end note of a chat row; the rail (Mini sidebar) has no titles, so it has no glyph either. */
+.agent-fork-mark { flex: none; display: inline-grid; place-items: center; width: 12px; height: 12px; opacity: .64; }
+.browser-tab > .agent-fork-mark, .acira-sidebar .sb-tab > .agent-fork-mark { margin-inline-start: 6px; }
+.acira-sidebar.is-mini:not([data-mini=open]) .sb-tab-fork { display: none; }
+@media (forced-colors: active) { .agent-fork-mark { color: CanvasText; opacity: 1; } }
+.acira-sidebar .sb-chat > .agent-fork-mark, .agent-chat-row > .agent-fork-mark { margin-inline-start: 6px; }
+
+/* an earlier pass F1: the sidebar's address row (address-in-sidebar.css) gives every button 28 px, and the fit never runs there, so the Agent button kept its word and the word ran over the Extensions button.
+   Here it is the 28 px glyph button always: the word folded, no outline, as the fit makes it in a tight top bar (data-agent-compact above). */
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .icon-button:has(.acira-agent-badge) { width: 28px; min-width: 24px; flex: 0 1 28px; height: var(--toolbar-control-size, 28px); padding-inline: 4px; border-color: transparent; } /* 4 px, not 5: the 16 px glyph box stays whole in the 24 px a Narrow row may shrink it to (address-in-sidebar.css); at 28 px it stands where it stood */
+:root:root:root .browser-root.addr-side .sb-addr-more-in > .toolbar-actions > .icon-button:has(.acira-agent-badge) .acira-agent-label { max-width: 0; margin-inline-start: 0; opacity: 0; transition: none; }
+.app[data-theme="light"]:not([data-chrome=dark]) .acira-agent-badge .acira-agent-badge-count { color: #fff; }   /* by the FRAME, not the window: on a frame that comes out dark in Light the plate is the frame's pale accent ink and the digit stays the dark one (white on it read 1.29 to 1.33:1) */
+
+/* 24 Dec (flat keys): the Agent key has no rim of its own, as the icons beside it have none; the fill carries it: soft at rest, one step stronger under the pointer, clearly stronger while the side chat is open. The focus ring and high contrast keep their line. */
+.app { --agent-fill: 9%; --agent-fill-hover: 14%; --agent-fill-open: 22%; }
+:root:root:root .app.style-acira .browser-shell .toolbar-actions > .icon-button:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])) { border-color: transparent; box-shadow: none; background-color: color-mix(in srgb, currentColor var(--agent-fill), transparent); }
+:root:root:root .app.style-acira .browser-shell .toolbar-actions > .icon-button:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])):hover { background-color: color-mix(in srgb, currentColor var(--agent-fill-hover), transparent); }
+:root:root:root .app.style-acira .browser-shell .toolbar-actions > .icon-button.active:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])) { border-color: transparent; background-color: color-mix(in srgb, currentColor var(--agent-fill-open), transparent); }
+@media (prefers-contrast: more) { :root:root:root .app.style-acira .browser-shell .toolbar-actions > .icon-button:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])) { border-color: color-mix(in srgb, currentColor 55%, transparent); } }
+@media (forced-colors: active) { :root:root:root .app.style-acira .browser-shell .toolbar-actions > .icon-button:not([data-agent-compact]):has(.acira-agent-badge:not([data-hidden=true])) { border-color: ButtonText; } }
+

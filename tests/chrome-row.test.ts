@@ -79,7 +79,7 @@ test('Seamless has no sidebar button: the left edge (or Ctrl+Shift+E) brings the
   assert.equal(sidebarControl(state(false, 'seamless')).visible, false, 'horizontal tabs never had one');
 });
 
-/** What chromeRow answered before Beta 14 (13.8), kept here as the "before" of the table below. */
+/** What chromeRow answered before Beta 14 AA (13.8), kept here as the "before" of the table below. */
 function before(mode: 'standard' | 'compact' | 'focus', sidebarTabs: boolean) {
   const standard = mode === 'standard', focus = mode === 'focus';
   return { tabStrip: standard && !sidebarTabs, miniTabs: !standard && !sidebarTabs, tabOverview: standard ? sidebarTabs : !focus };

@@ -67,6 +67,19 @@ export const NO_BAR = 20;
  * size (the regression guard's c2 at 1280 pt, 19 Nov: the field 100 % under the native page, 496 pt narrower in one frame). With this wait the straight way is clear at every width from 900 to 1600 pt
  * (the plan played a millisecond at a time), the field is in sight the whole way and the three buttons travel as themselves. */
 export const TOP_BLOCK_LAG_MS = 300;
+/** Beta 15 (K24 follow-up; the switch back to In a sidebar felt slower than the way to Along the top, and on build 36 the page and the side chat beside it "hold about 150 ms, then step
+ * 33 px"): how long the page's top edge waits when the strip's row goes and the sidebar's column opens from nothing with NO address block (Along the top -> In a sidebar). Nothing has to
+ * cross the bar here: the tabs fade out of the top row and the toolbar rises into it at once, so the page's top edge rides right behind the toolbar's bottom edge, on the toolbar's own
+ * spring: one clock for the bar, the page and the chat that follows the page. It may not be nothing: main places the page's view at once, while what the interface draws is seen a
+ * frame or two later, so with no wait the page runs about 15 ms AHEAD of the toolbar and cuts 5 to 9 px off the field and the buttons (film, 24 Dec).
+ * Measured in the app, the toolbar's bottom against the page's top edge every 2 ms, side chat open (24 Dec, build 36 + this):
+ *   wait 180 (LAG_MS): the page sets off about 150 ms after the toolbar; wait 120: about 100 ms; wait 48: 31 to 41 ms, the gap never under 2.9 px with the interface one frame late,
+ *   but down to -1.7 px (the page over the toolbar) with it two frames late.
+ * 64 keeps the gap open with the interface two frames late and sets the page off about 50 ms after the toolbar, a third of before. The interface's delay does not get shorter with the
+ * speed setting, so the wait never goes under `TOP_STRIP_LAG_FLOOR_MS` (Fast would make it 32). */
+export const TOP_STRIP_LAG_MS = 64, TOP_STRIP_LAG_FLOOR_MS = 48;
+/** The wait above at a speed's pace, never under its floor. */
+export const topStripLag = (scale: number): number => Math.max(TOP_STRIP_LAG_FLOOR_MS, Math.round(TOP_STRIP_LAG_MS * scale));
 export function topEdgeLag(direction: Direction, scale: number, now: { block: boolean; rows: number }, to: { block: boolean; strip: boolean }): number {
   if (direction === 'in' && now.rows < NO_BAR) return 0;
   if (direction === 'in') return Math.round((now.rows > 60 && to.block ? 100 : LAG_MS) * scale);
@@ -211,7 +224,7 @@ export function pageGlide(sch: Schedule): { spring: { duration: number; bounce: 
 }
 
 // ---- Beta 14.0: the row morph ------------------------------------------------------------------------------------------------------------------------------------------
-// Sidebar <-> Sidebar + address with the sidebar standing (reported 19 Nov: "the way the address goes to the sidebar should go the smoothest way possible"). The plan above carried the
+// Sidebar <-> Sidebar + address with the sidebar standing (founder, 19 Nov: "the way the address goes to the sidebar should go the smoothest way possible"). The plan above carried the
 // field sideways along the bar, over Back / Reload / Forward and the sidebar button, and dropped it last: text over icons for 100 ms. Here nothing crosses anything, and the plan is not a
 // list of numbers for one width: it is worked out from the boxes it is given (the three sidebar widths, either side, any window) by playing the morph ahead of time.
 //   1. A button that would have to pass two or more others along one row (the sidebar button: first in the bar, last in the sidebar's row) cannot travel: on a 36 px row three glyphs

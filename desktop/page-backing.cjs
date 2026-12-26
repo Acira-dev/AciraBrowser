@@ -1,5 +1,5 @@
 'use strict';
-// D46 (reported 18 Nov, circled on a real take: a white strip at the page's far edge while the sidebar closes). What a page's view shows where its page has not
+// D46 (founder, 18 Nov, circled on a real take: a white strip at the page's far edge while the sidebar closes). What a page's view shows where its page has not
 // painted is the view's BACKING: Chromium fills it with the document's own background colour, which is the page's root colour when the root has one and the default
 // white canvas when it has none. A page whose canvas is painted by a gradient and no colour (body { background: linear-gradient(...) }) therefore has a WHITE backing
 // under a dark page, and every place the page has not reached yet shows it: the far strip of a page that is resized a frame at a time with the sidebar's glide
@@ -77,8 +77,11 @@ function backingOf(facts) {
   return top ? hex(top) : null;
 }
 
-/** `apply(entry, colour)` gives the view its backing ("#rrggbb"), `apply(entry, null)` the default back. `skip(entry)`: this entry's backing is somebody else's (a New Tab page). */
-function createPageBacking({ apply, skip = () => false, timeoutMs = 1500 }) {
+/** `apply(entry, colour)` gives the view its backing ("#rrggbb"), `apply(entry, null)` the default back. `skip(entry)`: this entry's backing is somebody else's (a New Tab page).
+ *  `entry.backingKnown` (Beta 15): the backing has been decided at least once (a page that declares no background is decided too: the white canvas; `entry.backing` stays unset for it, since nothing changed).
+ *  `told(entry)` (Beta 15): called whenever the backing has been decided again, changed or not, and when a new document starts (also for a skipped entry): the interface's card for the page wears the same colour (main.cjs tellPageColour). */
+function createPageBacking({ apply, skip = () => false, timeoutMs = 1500, told = () => {} }) {
+  const say = entry => { try { told(entry); } catch { /* a listener's fault is not the page's */ } };
   const read = wc => new Promise(resolve => {
     let done = false; const end = value => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
     const timer = setTimeout(() => end(undefined), timeoutMs);
@@ -92,10 +95,10 @@ function createPageBacking({ apply, skip = () => false, timeoutMs = 1500 }) {
     const turn = entry.backingTurn = (entry.backingTurn || 0) + 1;
     const facts = await read(wc);
     if (facts === undefined || entry.backingTurn !== turn || wc.isDestroyed?.() || skip(entry)) return;
-    set(entry, backingOf(facts));
+    entry.backingKnown = true; set(entry, backingOf(facts)); say(entry);
   }
   /** A new document has committed: the colour of the one before is not this one's. The default comes back at once; the new page's own is read when it has a body. */
-  function committed(entry) { entry.backingTurn = (entry.backingTurn || 0) + 1; if (!skip(entry)) set(entry, null); }
+  function committed(entry) { entry.backingTurn = (entry.backingTurn || 0) + 1; if (!skip(entry)) { entry.backingKnown = true; set(entry, null); } say(entry); }
   /** Watches a page's own events. Returns nothing: the listeners go with the WebContents. */
   function attach(entry) {
     const wc = entry?.view?.webContents;
@@ -110,4 +113,14 @@ function createPageBacking({ apply, skip = () => false, timeoutMs = 1500 }) {
   return { attach, refresh, committed };
 }
 
-module.exports = { createPageBacking, backingOf, parseColour, layersOf, gradientColour, READ, WORLD };
+/** Beta 15: tells a page's OWN window the colour its card wears, once per change. `entry.tellColour` is that window's callback, put on the entry where the window makes it (main.cjs): the backing itself is one
+ *  object for the whole program, and a teller kept beside it would serve only the window made last (every window overwrote it, and a closed window's was left behind). With no callback yet nothing is told
+ *  and nothing is remembered, so the first callback gets the colour. Returns whether it told. */
+function tellColour(entry, colour) {
+  if (!entry || typeof entry.tellColour !== 'function' || entry.toldColour === colour) return false;
+  entry.toldColour = colour;
+  try { entry.tellColour(colour); } catch { /* a window that is going away */ }
+  return true;
+}
+
+module.exports = { tellColour, createPageBacking, backingOf, parseColour, layersOf, gradientColour, READ, WORLD };

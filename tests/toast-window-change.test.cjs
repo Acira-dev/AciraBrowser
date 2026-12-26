@@ -34,9 +34,23 @@ test('the interface does not close the welcome on a real window resize either (i
  assert.match(app,/if \(moved && openRef\.current && openRef\.current !== 'tabs' && openRef\.current !== 'welcome'/);
 });
 
-test('a click in the page still dismisses the toasts: the page mouseDown closes any overlay',()=>{
- /* 17 Nov: named a dismissal, so a question card waiting for its answer takes it as "nobody decided" (card-question-held.test.cjs); every other overlay closes as before */
- assert.match(main,/if\(input\.type==='mouseDown'\)\{closeOverlay\(false,false,undefined,'dismiss'\);/);
+test('a click in the page still dismisses the toasts: the page mouseDown closes any overlay but the notice of a task that waits for the person',()=>{
+ /* 17 Nov: named a dismissal, so a question card waiting for its answer takes it as "nobody decided" (card-question-held.test.cjs); every other overlay closes as before.
+    17 Dec (founder): the one exception is a toast host that holds the notice of a task waiting for the person (desktop/question-toast.cjs): it stays until the question is answered. */
+ assert.match(main,/if\(input\.type==='mouseDown'\)\{if\(!questionToast\.holdsQuestion\(layout\.overlay\)\)closeOverlay\(false,false,undefined,'dismiss'\);/);
+ assert.match(main,/const questionToast=require\('\.\/question-toast\.cjs'\);/);
+ const {holdsQuestion}=require('../desktop/question-toast.cjs');
+ const host=rows=>({id:7,kind:'toast',bounds:{x:450,y:674,width:300,height:44},context:{toasts:rows}});
+ const undo={id:1,text:'Tab closed',action:{label:'Undo',command:{type:'tab.restore.batch',id:'b1'}}};
+ const plain={id:2,text:'Link copied'};
+ const question={id:3,text:'"Compare two laptops" needs your OK',tone:'info',action:{label:'Open',command:{type:'agent.chat.show',chatId:'4f1c2a8e-1b2c-4d3e-8f90-123456789abc'}}};
+ assert.equal(holdsQuestion(host([undo])),false,'an Undo toast still goes with the click');
+ assert.equal(holdsQuestion(host([plain])),false,'a plain toast still goes with the click');
+ assert.equal(holdsQuestion({id:8,kind:'toast',context:{rating:{feature:'x',phase:'ask',leaving:false}}}),false,'the rating card still goes');
+ assert.equal(holdsQuestion(host([undo,question])),true,'a stack that holds a waiting question stays (with it the rows beside it, until their own timers)');
+ assert.equal(holdsQuestion({id:9,kind:'menu',context:{toasts:[question]}}),false,'only a toast host: a menu always closes');
+ assert.equal(holdsQuestion(host([{...question,action:{...question.action,command:{type:'agent.chat.show',chatId:'../x'}}}])),false,'a row whose chat id is not one is no question');
+ assert.equal(holdsQuestion(undefined),false,'nothing up: nothing kept');
 });
 
 test('the resize\'s own layout keeps the toast stack, on the page\'s bottom edge, and drops a menu (main retired a dropped id without a word: no toast showed again)',()=>{

@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 // 13.6, bug B of the Linux report (9 Nov 2026): a pinned extension was drawn only in the toolbar row, which Sidebar + address folds behind a thin line and Seamless and
-// "Hide the toolbar" hide, so a user looked for it "in the sidebar" and found nothing. We picked B2 (Zen/Arc style): the same buttons as a row at the top of the
+// "Hide the toolbar" hide, so a tester looked for it "in the sidebar" and found nothing. The founder picked B2 (Zen/Arc style): the same buttons as a row at the top of the
 // sidebar (src/components/sidebar/SidebarExtensions.tsx). These tests hold what the row is, in both layouts' markup, and what it must not do.
 register('data:text/javascript,' + encodeURIComponent("export async function load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); }"));
 (globalThis as { window?: unknown }).window ??= { acira: { platform: 'darwin' } };

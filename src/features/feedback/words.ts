@@ -12,6 +12,8 @@ const categoryIds:Record<ReportCategory,MessageId>={broken:'feedback.kind.broken
 export const categoryName=(category:ReportCategory)=>t(categoryIds[category]);
 
 const noteRankIds:Record<Rank,MessageId>={contributor:'feedback.note.rank.contributor',trusted:'feedback.note.rank.trusted',insider:'feedback.note.rank.insider',founding:'feedback.note.rank.founding'};
+/** "You are now a Trusted Contributor": a note's rank line. */
+export const rankLine=(rank:Rank)=>t(noteRankIds[rank]);
 /** The lines of one note, in order: what the server said happened, in the person's language. */
 export function noteLines(note:FeedbackNote,reports:FeedbackReport[]):string[]{
  if(note.kind==='shipped'){
@@ -19,7 +21,8 @@ export function noteLines(note:FeedbackNote,reports:FeedbackReport[]):string[]{
   return [t(kind==='idea'?'feedback.note.shippedIdea':'feedback.note.shippedBug',{release:note.release??''})];
  }
  if(note.kind==='invited')return [t('feedback.note.invited'),...(note.points?[t('feedback.note.points',{count:note.points})]:[])];
- const lines=[t('feedback.note.accepted')];
+ // 14.9 (founder, 8 Dec): the founders' own words, when they wrote some, REPLACE the default first line (plain text, shown as written: it is never translated, never markup, never a link). The points and the rank stay.
+ const lines=[note.message||t('feedback.note.accepted')];
  if(note.points)lines.push(t('feedback.note.points',{count:note.points}));
  if(note.rank)lines.push(t(noteRankIds[note.rank]));
  return lines;

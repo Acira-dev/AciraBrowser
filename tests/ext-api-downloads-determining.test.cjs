@@ -1,5 +1,5 @@
 'use strict';
-// 13.5: chrome.downloads.onDeterminingFilename never fired, so download managers and renamers that suggest a file name or folder did
+// 13.5, review D item 5: chrome.downloads.onDeterminingFilename never fired, so download managers and renamers that suggest a file name or folder did
 // nothing; and onCreated said paused:true for the first moments of every download (the manager holds it paused while its destination is chosen).
 // Here: the pure part (suggestions, who wins, the time limit) and the whole path from the real extension-side preload through the package to the host.
 // The manager's side (the transfer waits, lands where the extension said) is in tests/ext-api-downloads-engine.test.cjs.
@@ -231,13 +231,13 @@ test('onCreated says paused:false for a download the manager holds while it name
     host.emit({type: 'created', profileId: PROFILE, record: held});
     // later updates while it is still held, then the hold ends: the manager's own records are recomputed live, so a stored copy would now say canResume:true
     host.emit({type: 'changed', profileId: PROFILE, record: {...held, receivedBytes: 10}});
-    host.emit({type: 'changed', profileId: PROFILE, record: {...held, status: 'Downloading', canPause: false, canResume: true, path: '/Users/x/Downloads/sub/report.pdf'}});
+    host.emit({type: 'changed', profileId: PROFILE, record: {...held, status: 'Downloading', canPause: false, canResume: true, path: '/Users/x/Downloads/b135/report.pdf'}});
     for (const entry of r.sent) r.world.emit(entry[1], ...entry.slice(2));
     assert.equal(created.length, 1);
     assert.deepEqual([created[0].state, created[0].paused], ['in_progress', false]);
     assert.deepEqual(changed.map(delta => Object.keys(delta).filter(key => key !== 'id')), [['filename']], 'the new file name, and nothing about pausing');
     // a pause the person asks for is still reported
-    host.emit({type: 'changed', profileId: PROFILE, record: {...held, status: 'Paused', canPause: false, canResume: true, path: '/Users/x/Downloads/sub/report.pdf'}});
+    host.emit({type: 'changed', profileId: PROFILE, record: {...held, status: 'Paused', canPause: false, canResume: true, path: '/Users/x/Downloads/b135/report.pdf'}});
     r.sent.splice(0, r.sent.length - 1); for (const entry of r.sent) r.world.emit(entry[1], ...entry.slice(2));
     assert.deepEqual(plain(changed.at(-1)).paused, {previous: false, current: true});
   } finally { r.close(); }

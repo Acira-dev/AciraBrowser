@@ -1,0 +1,264 @@
+/* Themes (acira://themes) on Library's shell (library.css: .lib, .lib-inner, .lib-head, .lib-section-head, unchanged). The premium pass, round 2 (the founder's
+   pick, 9 Dec: "A for the section of shopping themes ... premium like our founder contributors ... C when you open a certain theme ... really morphy"):
+   - the shop is a family of CARDS: each theme's world is a card's face, with the member cards' printed lettering over it (baked per picture by
+     qa/templates/bake-shop-cards.py: the page loads none of the cards' faces), the theme's name live in its own face, the Founding card's pearl edge, the
+     member card's tilt light; under each card, on the page's own surface, its line, its price word and its button;
+   - an opened theme is a ROOM: the theme's own picture, blurred and baked small, is the room's light; the picture hangs in the middle with the card's shape;
+   - the card MORPHS into the room (one view transition): its plate becomes the room, its picture the hung picture, its name the room's title.
+   One surface: no new lines; the room follows the page's appearance (light all round in Light). This file is in the page's own chunk. */
+
+/* the page's width decides the grid's and the details' layout, never a script */
+.app.style-acira .themes-page .lib-inner { container-type: inline-size; }
+.app.style-acira .themes-page .lib-head { margin-bottom: 32px; }
+.app.style-acira .themes-page .lib-head .themes-lede { max-width: 56ch; }
+
+/* ── The ground (ShopGround.tsx): behind the page, a theme's picture out of focus, made once (bake-shop-ground.py), easing into the page's own colour at the edges.
+   The page's colour is under it and the page itself is clear over it; it does not scroll. Nothing is blurred here: a still picture, and an opacity cross-fade. ── */
+.themes-ground { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--sheet, var(--surface)); }
+/* The picture has no layer of its own at rest (a will-change here held 50 to 100 MB of the graphics memory while nothing moved): only the fade gives it one. The fade
+   goes in 36 steps, so the page is drawn 40 times a second through it and not at the display's rate (half the GPU time); on grounds this soft no step shows */
+.themes-ground-pic { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity calc(900ms * var(--motion-pace, 1)) steps(36); }
+.themes-ground-pic[data-first] { transition-duration: calc(240ms * var(--motion-pace, 1)); }   /* the first one comes with the page (.lib-inner's own 240 ms) */
+.themes-ground-pic[data-on] { opacity: 1; }
+@starting-style { .themes-ground-pic[data-on] { opacity: 0; } }
+.app.style-acira .lib.themes-page { position: relative; background: transparent; }
+@media (forced-colors: active) { .themes-ground-pic { display: none; } }
+
+/* ── The grid: the family ── */
+/* a card out of view is not drawn, so its pictures are not read until it comes into view (the pictures inside it load lazily too) */
+.themes-grid > .themes-card { content-visibility: auto; contain-intrinsic-size: auto 340px; overflow-clip-margin: 80px; }   /* its shadow falls past its box: without the margin it was cut there, a grey box under the caption */
+.themes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 38px 24px; margin-top: 8px; }
+
+/* ── The card ── */
+/* the tilt (set by the page on the card only while it is pointed at; the two parts that follow it take it with inherit) */
+@property --face-rx { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --face-ry { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --face-sx { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
+.themes-face { position: relative; container-type: inline-size; aspect-ratio: 1.586; border-radius: 15px; overflow: hidden; isolation: isolate; color: rgb(255 255 255 / .96); background: #111114;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 14px 34px -10px rgb(0 0 0 / .34);
+  transition: transform 90ms ease, box-shadow var(--dur-ui, 150ms) var(--ease-ui, cubic-bezier(.2, 0, 0, 1)); }
+.app.style-acira[data-theme=light] .themes-face { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 1px 2px rgb(0 0 0 / .08), 0 14px 34px -12px rgb(0 0 0 / .28); }
+/* the press target: one button holding the picture and the name, over the whole card; its hit area and focus ring are the card's */
+.themes-card-open { all: unset; display: block; cursor: default; text-align: start; }
+.themes-face .themes-card-open { position: absolute; inset: 0; border-radius: inherit; }   /* no z-index: its picture (0) and name (2) take their places among the card's own parts */
+.themes-card-open::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.themes-card-open:focus-visible::after { box-shadow: inset 0 0 0 2px var(--focus-ring-color, var(--accent)); }
+/* the picture: the world at its focal point; it carries the card's own corners so it is whole wherever it flies */
+.themes-pic { position: relative; z-index: 1; display: block; overflow: hidden; border-radius: 4px; }
+.themes-pic .themes-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; display: block; }
+.themes-pic::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); pointer-events: none; }
+.themes-face .themes-pic { position: absolute; inset: 0; z-index: 0; border-radius: 15px; }
+.themes-face .themes-pic::after { content: none; }
+/* the printed lettering (baked) over the card's light: a lens's own falloff, darker toward the corners and the foot (the head's strength is baked with the
+   lettering, per picture), never a flat grey band */
+.themes-face-print { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; }
+.themes-face-print::after { content: ''; position: absolute; inset: 0; background: var(--face-print) 0 0 / 100% 100% no-repeat; }
+.themes-face-light { position: absolute; inset: 0;
+  /* behind the name only, a soft pool that fades out across the card: a bright horizon ran behind three names (Halftone Loop 3.3:1, Neon Coast 3.8, Rain Neon 4.1); every name reads 4.9:1 or more, the rest of the picture is untouched */
+  background: radial-gradient(62% 24% at 22% 73.5%, rgb(0 0 0 / .26) 0, rgb(0 0 0 / .224) 35%, rgb(0 0 0 / .094) 70%, rgb(0 0 0 / 0) 100%),
+    radial-gradient(140% 100% at 46% 34%, rgb(0 0 0 / 0) 46%, rgb(0 0 0 / .34) 100%),
+    linear-gradient(180deg, rgb(0 0 0 / 0) 50%, rgb(0 0 0 / .26) 68%, rgb(0 0 0 / .62) 100%); }
+/* the lockup over the print (whose ::after paints last, with the head's shade): under it, the shade dimmed the lockup as much as the sky behind it */
+.themes-face-lockup { position: absolute; z-index: 1; left: 5.4cqw; top: 5.2cqw; height: 3.3cqw; aspect-ratio: 365 / 108; background: rgb(255 255 255 / .96);
+  -webkit-mask: var(--face-lockup) 0 0 / 100% 100% no-repeat; mask: var(--face-lockup) 0 0 / 100% 100% no-repeat; }
+.themes-name { position: relative; z-index: 1; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.themes-face .themes-face-name { position: absolute; z-index: 2; left: 5.4cqw; bottom: 13.4cqw; max-width: 64%; font-size: 6.4cqw; line-height: 1.04; letter-spacing: -.004em; color: rgb(255 255 255 / .97); }
+/* the number's foil catches the light that follows the pointer (a band through the number's own glyphs) */
+.themes-face-foil { --face-sx: inherit; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; mix-blend-mode: plus-lighter; transition: opacity var(--dur-ui, 150ms);
+  -webkit-mask: var(--face-no) 0 0 / 100% 100% no-repeat; mask: var(--face-no) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(110deg, rgb(255 255 255 / 0) 43%, rgb(255 255 255 / .34) 50%, rgb(255 255 255 / 0) 57%) var(--face-sx) 0 / 300% 100% no-repeat; }
+/* the studio light: one soft band that follows the pointer (the member card's tilt light); nothing at rest */
+.themes-face-sheen { --face-sx: inherit; position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; mix-blend-mode: plus-lighter; transition: opacity var(--dur-ui, 150ms);
+  background: linear-gradient(108deg, rgb(255 255 255 / 0) 33%, rgb(255 255 255 / .09) 44%, rgb(255 255 255 / .15) 49%, rgb(255 255 255 / .04) 55%, rgb(255 255 255 / 0) 66%) var(--face-sx) 0 / 300% 100% no-repeat; }
+/* the edge: the Founding card's pearl foil, thin; a hair of light along the top */
+.themes-face-edge { position: absolute; inset: 0; z-index: 4; border-radius: inherit; padding: max(1.25px, .32cqw); pointer-events: none; opacity: .42; transition: opacity var(--dur-ui, 150ms);
+  background: conic-gradient(from 210deg, #cfeee6, #f2d6ee, #dcd6fb, #f6efcf, #d3ecf4, #cfeee6);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.themes-face::after { content: ''; position: absolute; inset: max(1.25px, .32cqw); z-index: 4; border-radius: 13.5px; pointer-events: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 0 0 1px rgb(255 255 255 / .06); }
+/* pointed at: the card turns toward the pointer (the page sets the angles; none under Reduce motion), its light and its edge come up, its shadow lengthens */
+.themes-card:hover > .themes-face { transform: perspective(1100px) rotateX(var(--face-rx)) rotateY(var(--face-ry)); box-shadow: 0 2px 4px rgb(0 0 0 / .14), 0 30px 54px -16px rgb(0 0 0 / .5); }
+.app.style-acira[data-theme=light] .themes-card:hover > .themes-face { box-shadow: 0 0 0 .5px rgb(0 0 0 / .14), 0 2px 4px rgb(0 0 0 / .08), 0 30px 54px -18px rgb(0 0 0 / .34); }
+.themes-card:hover > .themes-face > .themes-face-sheen, .themes-card:hover > .themes-face > .themes-face-foil { opacity: 1; }
+.themes-card:hover > .themes-face > .themes-face-edge { opacity: .78; }
+/* a card being held (press and hold wears the theme, R4): its shadow deepens from the first frame; nothing scales */
+.themes-card[data-held] > .themes-face { box-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 22px 46px -10px rgb(0 0 0 / .46); }
+/* the Get band (the Founding foil's: a soft band of the theme's light crossing the card once, from the lamp end; moved by the page's script) */
+.themes-band { position: absolute; top: 0; bottom: 0; left: 0; width: 60%; z-index: 3; opacity: 0; pointer-events: none; mix-blend-mode: plus-lighter;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / .05) 25%, rgb(255 255 255 / .16) 50%, rgb(255 255 255 / .05) 75%, rgb(255 255 255 / 0)); }
+
+/* under the card, on the page's own surface: its line, then its price word in the cards' capitals, and the button */
+.themes-caption { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; padding: 0 2px; }
+.themes-caption-text { display: flex; flex-direction: column; min-width: 0; }
+.themes-line { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/20px var(--font-ui); color: var(--text-1, var(--lib-text)); }
+.themes-price { color: var(--text-2, var(--lib-muted)); font: 400 13px/20px var(--font-ui); white-space: nowrap; }
+.themes-caption .themes-price { margin-top: 3px; font: 600 10px/14px var(--font-ui); letter-spacing: .14em; text-transform: uppercase; }
+/* the button: Get (primary), Use (glass), In use (the selected fill, does nothing); Get to Use changes its label and its look in the same frame (a cross-fade passed
+   through a washed-out grey that read as disabled: art lead, round 1) */
+.themes-button[aria-pressed='true'] { --btn-glass-fill: var(--selection-bg, rgb(var(--ink) / .10)); --btn-glass-fill-hover: var(--selection-bg, rgb(var(--ink) / .10)); }
+.themes-button[aria-disabled='true'] { cursor: default; }
+:root:root:root .themes-page .themes-button { transition: none; }
+
+/* "Create your own": a card like the others, your own colours its face (or Acira's own finishes as six bands) */
+.themes-face-own .themes-face-light { display: none; }
+.themes-face-own[data-ink=dark] { color: #16181c; }
+.themes-face-own[data-ink=dark] .themes-face-lockup { background: rgb(22 24 28 / .9); }
+.themes-face-own[data-ink=dark] .themes-face-name { color: #16181c; }
+.themes-own-pic { display: grid; place-items: center; }
+.themes-own-bands { display: flex; }
+.themes-own-band { flex: 1 1 0; height: 100%; }
+.themes-own-tiles { display: flex; gap: 8px; padding: 10px 12px; border-radius: 8px; background: rgb(0 0 0 / .22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+.themes-own-tile { width: 24px; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .16); }
+.themes-face-own[data-ink=dark] .themes-own-tiles { background: rgb(255 255 255 / .40); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+.themes-face-own[data-ink=dark] .themes-own-tile { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14); }
+
+/* ── The room: an opened theme ── */
+.app.style-acira .themes-page .themes-details { animation: none; }
+.themes-back { margin-bottom: 16px; }
+.themes-room { --room-ink: 255 255 255; --room-quiet: .62; position: relative; isolation: isolate; overflow: hidden; border-radius: 18px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 64px 40px 40px; color: rgb(255 255 255 / .96); background: #0b0b0e; }
+.app.style-acira[data-theme=light] .themes-room { --room-ink: 22 24 28; --room-quiet: .66; color: #16181c; background: #fff; }
+/* its light. In Dark: the world, blurred and baked small (room.webp), under a dark veil, darker toward the walls. In Light: the very picture that lies behind the page
+   (ShopGround's ground-day.webp), on white, brightest behind the hung picture, so the panel is the page's own light and not a grey sheet on it (14 Dec); the picture's
+   soft edges fall outside the panel (130 %). The quiet text's contrast on it is measured by qa/templates/bake-shop-ground.py */
+.themes-room-light { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(80% 70% at 50% 34%, rgb(0 0 0 / 0), rgb(0 0 0 / .44)), linear-gradient(rgb(0 0 0 / .46), rgb(0 0 0 / .46)), var(--room-light) 50% 50% / cover no-repeat; }
+.app.style-acira[data-theme=light] .themes-room-light {
+  background: radial-gradient(80% 70% at 50% 34%, rgb(255 255 255 / .50), rgb(255 255 255 / .30)), var(--room-light) 50% 50% / 130% 130% no-repeat; }
+.themes-room .themes-daynight { position: absolute; top: 14px; right: 16px; z-index: 2; transform: scale(.875); transform-origin: 100% 0; }
+/* the picture, hung: the card's shape and corners, its own shadow and a little of the theme's colour under it */
+.themes-room .themes-room-pic { width: min(560px, 100%); aspect-ratio: 1.586; border-radius: 14px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .08), 0 2px 4px rgb(0 0 0 / .24), 0 34px 64px -24px rgb(0 0 0 / .66), 0 46px 96px -40px color-mix(in srgb, var(--room-accent) 40%, transparent); }
+.app.style-acira[data-theme=light] .themes-room .themes-room-pic { box-shadow: 0 0 0 .5px rgb(0 0 0 / .12), 0 2px 4px rgb(0 0 0 / .10), 0 34px 64px -26px rgb(0 0 0 / .34), 0 46px 96px -40px color-mix(in srgb, var(--room-accent) 40%, transparent); }
+.themes-room-mark { margin-top: 30px; font: 600 10px/14px var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: rgb(var(--room-ink) / var(--room-quiet)); }
+.themes-room .themes-details-name { margin: 8px 0 0; max-width: 100%; font-size: 44px; line-height: 48px; letter-spacing: -.01em; color: rgb(var(--room-ink) / .96); outline: 0; }
+.themes-room .themes-world-line { margin-top: 6px; font: 400 15px/22px var(--font-ui); color: rgb(var(--room-ink) / .74); }
+.themes-details-act { display: flex; align-items: center; gap: 12px; flex: none; }
+.themes-room .themes-details-act { margin-top: 22px; }
+.themes-room .themes-price { margin-inline-end: 4px; color: rgb(var(--room-ink) / var(--room-quiet)); }
+.themes-try[aria-pressed=true] { --btn-glass-fill: var(--selection-bg, rgb(var(--ink) / .14)); --btn-glass-fill-hover: var(--selection-bg, rgb(var(--ink) / .16)); }
+/* Hold to compare: the picture, while the theme is on, is held to see your look before it */
+.themes-room .themes-world[data-compare] { cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.themes-room .themes-world[data-compare]:focus-visible { outline: 2px solid var(--focus-ring, var(--primary, var(--accent))); outline-offset: 2px; }
+.themes-compare-hint { margin: 8px 0 0; font: 400 12px/16px var(--font-ui); color: var(--text-3, var(--lib-muted)); }
+
+/* below the room: the parts, the two sentences, the facts (a small label over each value, as MEMBER SINCE over its month), the credit */
+.themes-below { margin-top: 24px; }
+.themes-parts { display: flex; flex-wrap: wrap; gap: 8px; }
+.themes-part[aria-pressed=true] { --btn-glass-fill: var(--selection-bg, rgb(var(--ink) / .10)); --btn-glass-fill-hover: var(--selection-bg, rgb(var(--ink) / .12)); gap: 6px; padding-inline-start: 10px; }
+.themes-part[aria-pressed=false] { --btn-quiet-ink: var(--text-2, var(--lib-muted)); }   /* the quiet button sets its ink from this token (its own rule outweighs a colour here) */
+/* 14.10: an off part keeps the parts' frame as a hairline, with no fill (the quiet button's bare word read as loose text beside the framed parts: Live, before it is on) */
+:root:root:root .themes-part.acira-button-quiet[aria-pressed=false], :root:root:root .themes-part.acira-button-quiet[aria-pressed=false]:hover:not(:disabled) { box-shadow: var(--btn-disabled-rim); }
+.themes-part-check { flex: none; }
+.themes-about { margin: 28px 0 0; max-width: 60ch; font: 400 15px/24px var(--font-ui); color: var(--text-1, var(--lib-text)); text-wrap: pretty; }
+.themes-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; max-width: 560px; margin: 28px 0 0; }
+.themes-fact { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.themes-fact-wide { grid-column: 1 / -1; }
+.themes-fact-label { font: 600 10px/14px var(--font-ui); letter-spacing: .16em; text-transform: uppercase; color: var(--text-2, var(--lib-muted)); }
+.themes-fact-value { margin: 0; min-width: 0; font: 400 14px/20px var(--font-ui); color: var(--text-1, var(--lib-text)); }
+.themes-colours { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
+.themes-colour { width: 24px; height: 24px; border-radius: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent); }
+.themes-quiet-line { margin: 20px 0 0; font: 400 13px/20px var(--font-ui); color: var(--text-2, var(--lib-muted)); }
+.themes-mine { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
+.themes-mine .themes-copy-code { margin-inline-start: -12px; }
+
+/* Get's word for the screen reader only */
+.themes-live:empty { margin: 0; }
+.themes-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* ── The morph: one view transition the page starts (its length is set on <html> for that time: 520 ms open, 480 ms close, times the motion pace). The
+   names, behind setup's guard as every name of ours is: the card's plate and the room are theme-plate, its picture and the hung picture theme-picture, its
+   name and the room's title theme-name, the card's printed lettering theme-print (the card's alone: it lets go as the card leaves). ── */
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .themes-face[data-vt] { view-transition-name: theme-plate; }
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .themes-room[data-vt] { view-transition-name: theme-plate; }
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .themes-pic[data-vt] { view-transition-name: theme-picture; }
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .themes-name[data-vt] { view-transition-name: theme-name; }
+:root:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .themes-face-print[data-vt] { view-transition-name: theme-print; }
+/* every part on one clock: the same length and ease, the images stretched with their box (card and room picture are the same shape; the plate and the name
+   change shape a little and cross-fade on the way) */
+:root[data-theme-switch]::view-transition-group(theme-plate),
+:root[data-theme-switch]::view-transition-group(theme-picture),
+:root[data-theme-switch]::view-transition-group(theme-name),
+:root[data-theme-switch]::view-transition-group(theme-print) { animation-duration: var(--theme-vt, 520ms); animation-timing-function: cubic-bezier(.2, 0, 0, 1); }
+:root[data-theme-switch]::view-transition-old(theme-plate),
+:root[data-theme-switch]::view-transition-new(theme-plate),
+:root[data-theme-switch]::view-transition-old(theme-picture),
+:root[data-theme-switch]::view-transition-new(theme-picture),
+:root[data-theme-switch]::view-transition-old(theme-name),
+:root[data-theme-switch]::view-transition-new(theme-name) { animation-duration: var(--theme-vt, 520ms); animation-timing-function: cubic-bezier(.2, 0, 0, 1); width: 100%; height: 100%; object-fit: fill; }
+@keyframes themes-root-out { to { opacity: 0; } }
+@keyframes themes-in { from { opacity: 0; } }
+/* the card's lettering lets go in the first quarter of the opening; on closing it comes back in the last third */
+:root[data-theme-switch=open]::view-transition-old(theme-print) { animation: themes-root-out calc(var(--theme-vt, 520ms) * .23) cubic-bezier(0, 0, .2, 1) both; }
+:root[data-theme-switch=close]::view-transition-new(theme-print) { animation: themes-in calc(var(--theme-vt, 480ms) * .33) cubic-bezier(0, 0, .2, 1) calc(var(--theme-vt, 480ms) * .67) both; }
+/* the rest of the page: the new one is there at once and the old one fades out over it, so the window's own frame (the same picture on both sides) never dims */
+:root[data-theme-switch]::view-transition-new(root) { animation: none; }
+:root[data-theme-switch]::view-transition-old(root) { z-index: 1; animation: themes-root-out 140ms cubic-bezier(0, 0, .2, 1) both; }
+/* the room's own words come in once the flight has landed; the back button from 200 ms (the page's "Themes" and its own never overlap: art lead S1) */
+.app.style-acira .themes-details[data-enter] .themes-enter, .app.style-acira .themes-details[data-enter] .themes-daynight, .app.style-acira .themes-details[data-enter] .themes-compare-hint { animation: themes-in 180ms cubic-bezier(0, 0, .2, 1) calc(var(--theme-vt, 520ms) * .65) backwards; }
+.app.style-acira .themes-details[data-enter] .themes-back { animation: themes-in 120ms linear 200ms backwards; }
+
+/* a theme code, pasted at the end of the shop */
+.themes-code { margin-top: 56px; display: flex; flex-direction: column; gap: 8px; max-width: 420px; }
+.themes-code-title { font: 500 13px/20px var(--font-ui); color: var(--text-1, var(--lib-text)); }
+.themes-code-row { display: flex; gap: 8px; }
+.themes-code-field { flex: 1; min-width: 0; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill, rgb(var(--ink) / .045)); color: var(--text-1, var(--lib-text)); font: 400 13px/20px var(--font-mono, ui-monospace); outline: 0; }
+.themes-code-field:hover { border-color: var(--line-strong, rgb(var(--ink) / .16)); }
+.themes-code-field::placeholder { color: var(--lib-muted); font-family: var(--font-ui); }
+.themes-code-bad { margin: 0; font: 400 13px/20px var(--font-ui); color: var(--btn-danger-ink, #c42b1c); }
+
+/* Make it yours: one row per dial, Acira's own controls */
+.themes-dials { margin-top: 32px; max-width: 560px; }
+.app.style-acira .themes-page .themes-head { position: relative; top: auto; z-index: auto; background: none; }
+.themes-dial { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+.themes-dial-label { flex: none; width: 96px; font: 400 13px/20px var(--font-ui); color: var(--text-1, var(--lib-text)); }
+.themes-accents { display: flex; gap: 8px; }
+.themes-accent { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; cursor: default; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent); }
+.themes-accent[aria-checked=true], .themes-accent:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; }
+.themes-range { display: flex; align-items: center; gap: 12px; }
+/* the made value: a 1 px tick under the track, where the thumb's centre sits at that value (the thumb is 16 px: its centre travels 8 px in from each end) (art lead, M2) */
+.themes-range-track { position: relative; display: flex; }
+.themes-range-made { position: absolute; top: 15px; left: calc(8px + (100% - 16px) * var(--at)); width: 1px; height: 4px; margin-left: -.5px; background: rgb(var(--ink) / .40); pointer-events: none; }
+.themes-range-value { width: 38px; text-align: end; font: 12px/16px var(--font-ui); font-variant-numeric: tabular-nums; color: var(--text-2, var(--lib-muted)); }
+.themes-range-input { -webkit-appearance: none; appearance: none; width: 180px; height: 20px; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.themes-range-input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--primary, var(--accent)) var(--fill, 50%), var(--line-strong, rgb(var(--ink) / .16)) var(--fill, 50%)); }
+.themes-range-input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--surface-content, var(--surface, #fff)); border: 2px solid var(--primary, var(--accent)); box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+.themes-as-made { margin-top: 8px; margin-inline-start: -12px; }
+/* Your window wearing it (Save picture): the picture taken after a Try, shown as a print: radius 8, a hairline inside, the Founding shadow */
+.themes-shot { margin: 24px 0 0; display: flex; flex-direction: column; gap: 12px; }
+.themes-shot-plate { position: relative; display: block; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 2px rgb(0 0 0 / .10), 0 14px 34px -10px rgb(0 0 0 / .30); }
+.app.style-acira[data-theme=light] .themes-shot-plate { box-shadow: 0 0 0 .5px rgb(0 0 0 / .18), 0 1px 2px rgb(0 0 0 / .10), 0 14px 34px -10px rgb(0 0 0 / .30); }
+.themes-shot-plate::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .10); pointer-events: none; }
+.themes-shot-img { display: block; width: 100%; height: auto; aspect-ratio: auto 16 / 10; }
+.themes-shot-act { display: flex; align-items: center; gap: 12px; }
+.themes-shot-said { font: 400 13px/20px var(--font-ui); color: var(--text-2, var(--lib-muted)); }
+/* Day | Night (the art lead, 8 Dec): the room's picture in the other light, cross-faded over 200 ms (none under Reduce motion: the page skips the leaving picture) */
+.themes-world .themes-img-was, .themes-world .themes-img-in { position: absolute; inset: 0; width: 100%; height: 100%; }
+.themes-world .themes-img-in { animation: themes-daynight 200ms var(--motion-ease-standard, ease) both; }
+@keyframes themes-daynight { from { opacity: 0; } }
+/* the words follow the picture in view and change with it, in the same 200 ms cross-fade (COPY.md, "Day and night words"); never on their own */
+.themes-details .themes-swap { display: grid; }
+.themes-details .themes-swap-item { grid-area: 1 / 1; }   /* every child of the swap cell, stacked in it */
+.themes-details .themes-swap-size { visibility: hidden; }   /* the other picture's words: they size the cell, never seen or read */
+.themes-details .themes-swap-in { animation: themes-daynight 200ms var(--motion-ease-standard, ease) both; }
+.themes-details .themes-swap-out { animation: themes-daynight-out 200ms var(--motion-ease-standard, ease) both; pointer-events: none; }
+@keyframes themes-daynight-out { to { opacity: 0; } }
+/* Live, the theme's fourth part (14.9; ThemesPage LivePart): the part toggle as it is, plus a ring of the real progress (the update download's own ring, at the check's size), the
+   size or "5 of 13 MB" at the part's quiet ink, and the power note under the row in the compare hint's own words-style */
+.themes-part-live { gap: 6px; }   /* not .themes-live: that is the page's hidden live region */
+.themes-live-ring { display: inline-grid; place-items: center; flex: none; width: 12px; height: 12px; }
+.themes-live-ring-dial { width: 12px; height: 12px; overflow: visible; }
+.themes-live-ring-track { fill: none; stroke-width: 1.8; stroke: color-mix(in srgb, currentColor 22%, transparent); }
+.themes-live-ring-fill { fill: none; stroke-width: 1.8; stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray calc(0.4s * var(--motion-scale, 1)) cubic-bezier(0.2, 0, 0, 1); }
+.themes-live-size { font-weight: 400; font-variant-numeric: tabular-nums; }   /* quieter than the word by its weight: at 62 % of the switched-off ink the size read 2.3:1 in Light */
+.themes-live-count { display: inline-grid; }
+.themes-live-room, .themes-live-now { grid-area: 1 / 1; text-align: start; }   /* stacked in the count's one cell */
+.themes-live-room { visibility: hidden; }
+.themes-live-note { margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .themes-live-ring-fill { transition: none; } }
+
+/* 23 Dec, the premium bar (new-design bug hunt): no fixed grey in the shop. Get is a step of ink over the page like every quiet key (many Get keys on one page are not "the one main key"),
+   the code field the same input step; a theme's name on its card has the room it needs (it was cut by about 4 px) */
+:root:root .themes-page .themes-button.acira-button-primary:not([aria-pressed='true']) { --btn-primary-base: rgb(var(--ink) / .1); --btn-primary-base-hover: rgb(var(--ink) / .16); --btn-primary-ink: var(--text-1, var(--lib-text)); background: rgb(var(--ink) / .1); color: var(--text-1, var(--lib-text)); box-shadow: none; }
+:root:root .themes-page .themes-button.acira-button-primary:not([aria-pressed='true']):hover { background: rgb(var(--ink) / .16); }
+:root:root .themes-page .themes-code-field { border: 0; background: rgb(var(--ink) / .07); }
+:root:root .themes-face .themes-face-name { max-width: 74%; }

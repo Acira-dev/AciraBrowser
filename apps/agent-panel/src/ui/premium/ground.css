@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel: the ground. Owner: an earlier pass. With a theme on, the pane's ground is made by the panel itself (ui/ground/Ground.tsx; the founder's
+   try build 19, 10 Dec, the team's pick A "Frame light"): the window frame's own light, coming in from the page's side, on the frame's own colour,
+   on the screen's own pixels. Its two picture layers lie under everything in the side pane and every region above them lets them through. No picture: the
+   room and window pictures of the premium pass (a 160 x 90 and a 720 x 960 lossy WebP, stretched: a mosaic on screen) are gone. With no theme, Reduce
+   transparency or forced colours, the pane is its own surface, as it always was. */
+
+html[data-ground] .app .ap-app[data-surface="side"] { position: relative; isolation: isolate; overflow: clip; }
+html[data-ground] .app .ap-app :is(.ap-main, .ap-chat, .ap-chat__body, .ap-messages-wrap, .ap-dock, .ap-header) { background-color: transparent; }
+.app .ap-ground { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* each picture keeps its own pixel size (Ground.tsx sets it), 1:1 on the device pixels, anchored where the light comes in: resized, the pane cuts
+   it and never scales it */
+.app .ap-ground .ap-ground__layer { position: absolute; left: 0; top: 0; display: block; opacity: 0; background: none 0 0 / auto no-repeat; }
+/* a new ground crossfades over the last, on the panel's motion speed; the covered one stays whole under it until it is emptied */
+.app .ap-ground .ap-ground__layer[data-leaving] { opacity: 1; z-index: 0; }
+.app .ap-ground .ap-ground__layer[data-shown] { opacity: 1; z-index: 1; transition: opacity calc(180ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+.app.opaque-glass .ap-ground { display: none; }
+@media (forced-colors: active) { .app .ap-ground { display: none; } }
+
+/* the start's copy: exactly where the start stood (the middle of what was free over the box); its parts leave the way they came (chat/startMotion.ts) */
+.app .ap-chat--ghost { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; pointer-events: none; background: none; box-sizing: border-box; }
+/* the edge (11 Dec, "make it like how the sidebar is"): the sidebar has no edge of its own, it is the frame; with the ground on, the panel is the frame
+   too (its ground continues the frame's field and light round it, template-layer.css .tpl-frame-light-side), so its own ring steps aside and its corners
+   meet the same colours. Without the ground (Reduce transparency) the ring stays; forced colours keep their border. */
+html[data-ground][data-surface="side"]:not([data-opaque-glass]) body::after { box-shadow: none; }
+
+/* 14.10 (an earlier pass): with a theme the plates and the covering pieces were the panel's own flat surface, so a step's icon stood on a slate tile and
+   the composer, the question and the "Keep a record" card were cool grey plates on the theme's warm ground. The design's rule (design.css: "the surfaces
+   here are a step of ink over it") now holds over the ground too: a plate is the ink at 6 % (5 % in Light) over the ground's own colour under it, opaque
+   (what sits in it, and its sticky answers, keep its colour), and a piece that must cover (the clearance round an icon, the soft edge behind Take over,
+   the divider's text) is painted the ground's own colour under it. Ground.tsx gives each its --ap-under; until it has, the ground's mean. A helper's own
+   view carries the ground's picture itself. */
+html[data-ground] .app.app :is(.ap-chat, .ap-dock, .ap-subview) { --ap-d-step: 6%; --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) var(--ap-d-step), var(--ap-ground-mean, var(--surface))); --raised: var(--ap-d-surface); }
+html[data-ground] .app.app[data-theme="light"] :is(.ap-chat, .ap-dock, .ap-subview) { --ap-d-step: 5%; }
+html[data-ground] .app.app .ap-app :is(.ap-ask, .ap-recchoice, .ap-status, .ap-endcard) { --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) var(--ap-d-step, 6%), var(--ap-under, var(--ap-ground-mean, var(--surface)))); --ap-plate: var(--ap-d-surface); --raised: var(--ap-d-surface); }
+html[data-ground] .app .ap-app :is(.ap-step__icon:not(:empty), .ap-livemeta__tools) { --ap-ground: var(--ap-under, var(--ap-ground-mean)); }
+html[data-ground] .app.app.app .ap-app .ap-subview { background: var(--ap-ground-pic, none), var(--ap-ground-mean, var(--ap-ground)); }

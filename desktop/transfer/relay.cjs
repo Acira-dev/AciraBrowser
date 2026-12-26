@@ -1,7 +1,7 @@
 'use strict';
-// The HTTP client for the transfer relay (protocol 2): one method per operation, an injectable `fetch`, a timeout on
+// The HTTP client for the transfer relay (supabase-transfer/supabase/functions/transfer, protocol 2): one method per operation, an injectable `fetch`, a timeout on
 // every request, retries with back-off for a connection that drops, and every answer turned into either the parsed body or a RelayError whose
-// `reason` the session understands. Section 8.4 and 12.2 of the design notes.
+// `reason` the session understands. Section 8.4 and 12.2 of the design notes
 //
 // The real `fetch` is the active profile's session.fetch (main passes it in), so a proxy the person chose is respected. Every request goes out with
 // credentials omitted, redirects refused, no referrer and a plain Acira user agent. Nothing here logs: a URL carries the slot, a header the token.

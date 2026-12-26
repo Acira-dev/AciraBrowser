@@ -61,6 +61,13 @@ function checkHandoff(handoff,{platform,version,files,acceptUnsignedHost=false})
   if(platform==='windows'&&!(handoff.signing?.authenticode==='valid'&&config.publisherName&&handoff.signing.subject))problems.push('Windows: this build asks update.acirabrowser.com first, but it is not Authenticode-signed with its publisher named in app-update.yml. Sign it (Azure Artifact Signing), or release it with --accept-unsigned-host and accept that whoever controls that address controls Windows updates.');
   if(platform==='linux')problems.push('Linux: this build asks update.acirabrowser.com first and Linux has no signature check on updates. Release it with --accept-unsigned-host to accept that.');
  }
+ if(platform==='windows'){
+  // U5 (RULED 10 Dec 2026 by the founder): the folder build (npm run build:windows) carries the OPEN fuse set the qualification rigs need (asar integrity off, --inspect on). It is a QA artefact: never published.
+  // Only a build whose own record says shippable (the sealed Widevine build) and whose program's fuses, read back, are the customer set goes out.
+  if(handoff.qa)problems.push('Windows: this is a QA build (its record says qa); it is never published.');
+  if(handoff.shippable!==true)problems.push('Windows: this build is not marked shippable. The Windows folder build (npm run build:windows) has open Electron fuses (asar integrity off, --inspect on) and is a QA artefact; only npm run build:windows:widevine makes a build that may be published.');
+  for(const open of require('./fuses.cjs').customerFuseProblems(handoff.electronFuses))problems.push('Windows: the program in this build is not a customer build: '+open+'.');
+ }
  return problems;
 }
 

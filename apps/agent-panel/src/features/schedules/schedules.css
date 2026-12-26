@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Schedules and the schedule cards (90-target-design.md §11): rows (title 13/500 + "Next ..." 12 fg-3
+   tabular), a switch on the right, quiet Run now · History · Edit · Delete on hover/focus; the form opens in place
+   with one primary Save. History is a step-style list on a 1px rule. Tokens only. */
+.ap-sched { display: flex; flex-direction: column; gap: 6px; }
+.ap-sched__lead, .ap-sched__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-sched__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+/* a missed run: one caution line (text, no box) with its two answers */
+.ap-sched__missed { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-height: 44px; padding: 6px 0; font: 400 12.5px/18px var(--font-ui); color: var(--acira-caution-ink); }
+.ap-sched__missed strong { font-weight: 500; }
+.ap-sched__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.ap-sched__item { display: flex; flex-direction: column; gap: 0; padding: 8px 0; min-height: 48px; }
+.ap-sched__item:first-child { background: none; }
+.ap-sched__item:not([data-enabled]) .ap-sched__who > strong { color: var(--text-2); }
+.ap-sched__head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.ap-sched__who { display: flex; flex-direction: column; min-width: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.ap-sched__who > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-sched__who .ap-muted { color: inherit; font-size: 12px; }
+.app .ap-settings__page .ap-sched__head > .ap-check { min-height: 19px; padding: 0; }
+/* the row's tools open from its … button (switch + … on the right, 90 §11) */
+.ap-sched__head { align-items: center; gap: 12px; }
+.ap-sched__head > .ap-sched__who { flex: 1 1 auto; }
+.ap-sched__more { flex: none; margin-left: -8px; color: var(--ip-fg-2); }
+.ap-sched__tools { gap: 2px; margin: 2px 0 0 -8px; }
+.ap-sched__tools:not([data-open]) { display: none; }
+.ap-sched__tools .acira-button { height: 24px; padding: 0 8px; font: 500 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-sched__tools .acira-button:hover:not(:disabled) { color: var(--text-1); }
+.ap-sched__tools .acira-button-danger { color: var(--danger); }
+.ap-sched__when { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.app .ap-sched__when > .ap-schedsheet__field { flex: 1 1 116px; min-width: 0; } /* side by side where there is room (Settings), one under the other in a narrow card */
+.ap-sched__new { margin-top: 8px; }
+
+/* the form, in place */
+.ap-sched__form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-top: 16px; }
+.ap-sched__formhead { margin: 0; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-sched__form textarea { width: 100%; min-height: 72px; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill); font: 400 13.5px/21px var(--font-ui); color: var(--text-1); resize: vertical; }
+.ap-sched__foot { display: flex; justify-content: flex-end; gap: 8px; }
+/* the chat card that proposes a schedule */
+.ac .ap-sched__grid { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 4px 14px; margin: 0; padding-inline: 11px; font: 400 13px/18px var(--font-ui); } /* the card's title edge; the labels' column is as wide as its longest label */
+.ap-sched__grid > dt { color: var(--ip-fg-3); }
+.ap-sched__grid > dd { margin: 0; }
+.ap-sched__grid > dd > .au-tb { margin-block: -5px; } /* on the line of what it changes; its plate makes that line no taller, so the label stands beside it */
+.ap-sched__grid > dd > .ap-muted { display: block; }
+.ap-sched__quote { white-space: pre-wrap; word-break: break-word; }
+.ap-sched__record { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); padding: 2px 0; }
+.ap-sched__record[data-status="saved"] { color: var(--text-2); }
+
+/* Run history: a step-style list on the 1px rule */
+.ap-sched__history { margin: 6px 0 4px; }
+/* two classes: the panel's list reset (.ap-app :is(ul, ol), ui/styles.css) is heavier than one, took the room beside the line and the line ran through the first letters (25 Dec) */
+.ap-app .ap-sched__runs { position: relative; list-style: none; margin: 0 0 0 7.5px; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; }
+.ap-sched__runs::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-sched__run { display: flex; flex-direction: column; gap: 2px; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); font-variant-numeric: tabular-nums; }
+.ap-sched__run[data-status="error"], .ap-sched__run[data-status="missed"] { color: var(--acira-caution-ink); }
+.ap-sched__run[data-status="done"] { color: var(--ip-fg-2); }
+.ap-sched__missedall { display: flex; justify-content: flex-end; }
+/* SMOOTH 41 (D9): the confirming Delete is the browser's own final-destructive-confirm variant (acira-button-danger + acira-button-primary, red fill from buttons.css); the one-off `.acira-btn` selector of D8 never matched (the class is `acira-button`). While confirming, the row is the question (at the text column), then Cancel (focused) and a FILLED danger Delete, right-aligned; it arrives over 90 ms */
+@keyframes sched-confirm-in { from { opacity: 0; } }
+.ap-sched__confirm { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; padding-inline-start: 8px; animation: sched-confirm-in 90ms ease-out both; }
+.ap-sched__confirm > .ap-sched__small { flex: 1 1 auto; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .ap-sched__confirm { animation: none; } }
+.app[data-reduced-motion="true"] .ap-sched__confirm { animation: none; }
+/* 14.11 Insider 2: the answer to the person's words about a schedule in the chat (ScheduleWordsReply): Settings' own rows, under Acira's line */
+.ap-schedwords .ap-schedwords__list { margin: 4px 0 0; padding: 0; padding-inline-start: var(--ap-inset); list-style: none; }
+.ap-schedwords .ap-sched__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+/* "What to do each time" in the form inside the Chats list: the same box as the name above it (input.ap-field, ui/dateTimeField.css), at rest, under the pointer and in use. The browser's own box stood there (25 Dec) */
+.app .ap-schedform-wrap textarea.ap-field { box-sizing: border-box; width: 100%; min-height: 56px; padding: 6px 10px; border: 0; border-radius: 10px; outline: none; background: rgb(var(--ink) / .07); color: inherit; font: 400 13px/18px var(--font-ui); resize: vertical; }
+.app .ap-schedform-wrap textarea.ap-field:hover { background: rgb(var(--ink) / .09); }
+.app .ap-schedform-wrap textarea.ap-field::placeholder { color: inherit; opacity: .5; }
+.app .ap-schedform-wrap textarea.ap-field:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+@media (forced-colors: active) { .app .ap-schedform-wrap textarea.ap-field:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }

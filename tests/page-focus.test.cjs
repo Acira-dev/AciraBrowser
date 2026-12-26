@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {createPageFocus, interfaceKeepsFocus, INTERFACE_FOCUS_PROBE, ACTIVATE_DELAY_MS, RETRY_MS, RETRIES} = require('../desktop/page-focus.cjs');
 
-// Reported 6 Nov: "I click a tab in the sidebar, go to another app, come back, press Space, and nothing happens". The keyboard stayed
+// Founder, 6 Nov: "I click a tab in the sidebar, go to another app, come back, press Space, and nothing happens". The keyboard stayed
 // in the interface (reproduced on the Mac: pressing the row of the tab already on screen left getFocusedWebContents() on the
 // interface, and so did coming back from another app). Chrome puts it back on the page; so does Acira now, except while the interface
 // is being typed in or driven with the keyboard.

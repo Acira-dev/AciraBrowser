@@ -6,21 +6,22 @@ import {formatCardNumber,type MemberRank} from '../memberCard/cardData';
 import {Seal,sealForm,sealStyle,type SealKind} from './Seal';
 import {PLAIN_NUMBER,TILT_FRAMES} from './sealNumbers';
 import './seal-closer.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 
-/** "Look closer" (Beta 14): where a seal is shown large (the reveal, the activation sheet, the seal screen opened from the profile viewer) a click enlarges it; while it is enlarged, moving the pointer across it
- * tilts it left and right through nine frames pre-rendered with the reference design's own renderer (reported 15 Nov 19:40: "ours look perfect"; HIS strip's camera tilt rotX -0.08 and light, rotY -0.42 to 0.42:
+/** "Look closer" (Beta 14 AI): where a seal is shown large (the reveal, the activation sheet, the seal screen opened from the profile viewer) a click enlarges it; while it is enlarged, moving the pointer across it
+ * tilts it left and right through nine frames pre-rendered with the co-founder's own renderer (founder, 15 Nov 19:40: "ours look perfect"; HIS strip's camera tilt rotX -0.08 and light, rotY -0.42 to 0.42:
  * public/seals/tilt/<kind>/t0..t8.webp). A click away (or Escape) returns it. Never a light spot that follows the cursor. The frames are fetched only when the seal is first looked at, held while it is enlarged,
  * and let go when it returns; the tilt picture fades in over the still one and out again, so nothing cuts. Motion set to Off (or reduced motion): it enlarges and stays still.
  * The frames are the plain picture's coin turned (Insider No. 0001, Founding No. 0003: PLAIN_NUMBER): an Insider or Founding seal shown with another number (its OWN per-number still) only enlarges, so the
- * number on the coin never changes while it is looked at (per-number tilt frames are a decision for the team: see the earlier work report). */
+ * number on the coin never changes while it is looked at (per-number tilt frames are a decision for the founders: see the an earlier pass report). */
 const frameUrl = (kind: SealKind, x: number) => `./seals/tilt/${kind}/t${x}.webp`;
 /** The frame for a pointer at nx in -1..1 from the seal's centre: the nearest of the nine. */
 export const frameFor = (nx: number) => Math.max(0, Math.min(TILT_FRAMES - 1, Math.round((Math.max(-1, Math.min(1, nx)) + 1) / 2 * (TILT_FRAMES - 1))));
 /** Whether the tilt frames show the same coin as the still: always for a rank without a number and for a seal with no number at all, and for Insider/Founding only when the member's number IS the plain picture's
  * (Insider No. 1, Founding No. 3). Every other number, in the rendered range or above it, is a different coin: the frames (a fallback only, since the live coin turns every number) would show another member's number. */
-export const tiltMatches = (kind: SealKind, size: number, number: number | null) => sealForm(size) !== 'full' || (kind !== 'insider' && kind !== 'founding') || !Number.isInteger(number) || (number as number) < 1 || number === PLAIN_NUMBER[kind];
+export const tiltMatches = (kind: SealKind, size: number, number: number | null) => sealForm(size) !== 'full' || (kind !== 'insider' && kind !== 'founding' && kind !== 'early') || !Number.isInteger(number) || (number as number) < 1 || number === PLAIN_NUMBER[kind];
 
-const reducedMotion = () => { try { return Boolean(document.querySelector('.app[data-motion-speed="off"],.app[data-reduced-motion="true"]')) || window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
+const reducedMotion = () => { try { return Boolean(document.querySelector('.app[data-motion-speed="off"],.app[data-reduced-motion="true"]')) || systemReducedMotion(); } catch { return false; } };
 
 /** `rest` is the seal's size at rest (CSS px), `big` its size when looked at closer. The box is always `big` wide and high, so enlarging moves nothing around it. `number` is the member's own number. */
 /** `always`: the seal is shown looked-at-closer from the first frame and stays so (the full-window viewer, src/features/welcome/Viewer.tsx, owns the way out: Escape and a click away are its own). */
@@ -46,7 +47,7 @@ export function SealCloser({ kind, rest = 128, big = 224, label, number = null, 
 
   // The look-closer is the LIVE 3D coin (the same three.js coin and shader as the Welcome's enlarged seal, public/welcome-coin/live.js; the rim legend carries the member's own number): it opens over the
   // still at the still's own pose (no jump), then follows the pointer anywhere in the window (the whole window is the trackpad, as in the Welcome) with the foil and the bevel highlights moving with it.
-  // The 17 Nov packaged -3 showed the still only for every number but the plain sprite's (the nine tilt frames carry one coin), so the team's No. 1 seal could not be moved. Reduced motion keeps the
+  // The 17 Nov packaged -3 showed the still only for every number but the plain sprite's (the nine tilt frames carry one coin), so the founder's No. 1 seal could not be moved. Reduced motion keeps the
   // still; if WebGL or the module fails the still stays (and the nine frames, where they fit, take over).
   useEffect(() => {
     if (!open || reducedMotion()) return;

@@ -1,4 +1,4 @@
-/** The sidebar's list when a LAYOUT SWITCH replaces its rows (Beta 14.0; the team's rule for every sidebar motion: one interface, nothing drawn twice).
+/** The sidebar's list when a LAYOUT SWITCH replaces its rows (Beta 14.0; founder's rule for every sidebar motion: one interface, nothing drawn twice).
  *
  * Sidebar <-> Tabs on top + sidebar swaps the list's contents in one render: the tab rows and "New tab" go and the Shelf's sections come (Reading list, History, Downloads), or back; only Bookmarks is in both
  * lists, at another place. The list's own row motion (useFlip, AciraSidebar.tsx) is built for one change at a time and starts everything at once: the leaving rows' pictures faded while the arriving rows

@@ -18,7 +18,7 @@ const name=(title:string,url:string)=>['acira://home','acira://new'].includes(ur
  * Tab / Shift+Tab (sent by main as `tab-switcher-key`), arrows and the mouse move the selection; releasing Ctrl
  * (`tab-switcher-release` or a keyup here), Enter or a click switches; Escape closes without switching. */
 export function TabSwitcher({state,dispatch,close,onNaturalHeight}:{state:BrowserSnapshot;dispatch:(action:BrowserAction)=>void;close:()=>void;onNaturalHeight?:(height:number)=>void}){
- // Beta 14: with pictures (Settings > Tabs > While switching, show) the list is the viewer: two glass sections, the page large with its name and a dock of small pictures (PictureSwitcher.tsx).
+ // Beta 14 AG: with pictures (Settings > Tabs > While switching, show) the list is the viewer: two glass sections, the page large with its name and a dock of small pictures (PictureSwitcher.tsx).
  const pictures=useMemo(()=>readCtrlTabShow()==='pictures',[]),mode=useMemo(readCtrlTabMode,[]);
  // The order is frozen when the switcher appears, so rows never move under the selection. Main decides it (the same tabs it steps through): the recently used order, or in "Next tab" the order of the list on screen.
  const tabs=useMemo(()=>{const byId=new Map(state.tabs.map(tab=>[tab.id,tab])),order=readSwitcherOrder();return (order&&order.length?order:mruOrder(state.tabs.map(tab=>tab.id),state.activeTabId,readStamps())).map(id=>byId.get(id)!).filter(Boolean);},[]);// eslint-disable-line react-hooks/exhaustive-deps

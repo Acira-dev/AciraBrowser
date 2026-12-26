@@ -1,5 +1,5 @@
 'use strict';
-// 13.3 (9 Nov 2026). The "Downloading ..." / "... downloaded" toasts and the Delete-file message shorten a long name by UTF-16 units (28 + "…" + 24). A cut between the two
+// review C (9 Nov 2026). The "Downloading ..." / "... downloaded" toasts and the Delete-file message shorten a long name by UTF-16 units (28 + "…" + 24). A cut between the two
 // halves of an emoji left a lone half on each side, which shows as "�". Names are shortened by characters.
 const test = require('node:test');
 const assert = require('node:assert/strict');

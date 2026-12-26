@@ -42,7 +42,7 @@ export function auditHistory(ref='HEAD') {
   for (const line of git('rev-list','--objects',ref).trim().split('\n')) {
     const space=line.indexOf(' ');objects.set(space<0?line:line.slice(0,space),space<0?'':line.slice(space+1));
   }
-  const report={schema:1,createdAt:new Date().toISOString(),ref,head:git('rev-parse',ref).trim(),commits:git('rev-list',ref).trim().split('\n'),blobCount:0,totalBlobBytes:0,secretFindings:[],prohibitedPaths:[],binaryInventory:[],largeBlobs:[],limitations:['Pattern scan cannot prove absence of every secret. Binary artwork/screenshot privacy and rights need human/contextual review. Archive members are audited separately. No credential values are printed. Local capture/checkpoint refs are not part of HEAD history and must never be pushed with --mirror or --all.']};
+  const report={schema:1,createdAt:new Date().toISOString(),ref,head:git('rev-parse',ref).trim(),commits:git('rev-list',ref).trim().split('\n'),blobCount:0,totalBlobBytes:0,secretFindings:[],prohibitedPaths:[],binaryInventory:[],largeBlobs:[],limitations:['Pattern scan cannot prove absence of every secret. Binary artwork/screenshot privacy and rights need human/contextual review. Archive members are audited separately. No credential values are printed. Local Codex capture/checkpoint refs are not part of HEAD history and must never be pushed with --mirror or --all.']};
   for (const [oid,file] of objects) {
     const type=git('cat-file','-t',oid).trim();if(type!=='blob')continue;
     const bytes=execFileSync('git',['cat-file','blob',oid],{maxBuffer:64*1024*1024});report.blobCount++;report.totalBlobBytes+=bytes.length;

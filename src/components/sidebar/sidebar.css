@@ -67,12 +67,14 @@
 .app.style-acira .acira-sidebar .sb-app:hover{background:color-mix(in srgb,var(--sb-tile),rgb(var(--ink)) 4%)}
 .app.style-acira .acira-sidebar .sb-app[data-editing]{background:var(--sb-selected)}
 .app.style-acira .acira-sidebar .sb-app[aria-current=page]{background:var(--sb-current);box-shadow:var(--sb-current-shadow)}
-/* No Favorite dot (reported 17 Nov, very firm: "no dot at all"). Beta 14 brought back a faint dot (3px, 7px above the tile's bottom edge) for "open in the background" and nudged the icon up 2px; both are gone, in every state and mode. A tile carries no ::after and no data-dot, and its icon stays where a tile with no dot has it. tests/favorite-tabs-in-list.test.ts fails if either comes back. */
+/* No Favorite dot (founder, 17 Nov, very firm: "no dot at all"). Beta 14 F3 brought back a faint dot (3px, 7px above the tile's bottom edge) for "open in the background" and nudged the icon up 2px; both are gone, in every state and mode. A tile carries no ::after and no data-dot, and its icon stays where a tile with no dot has it. tests/favorite-tabs-in-list.test.ts fails if either comes back. */
 .app.style-acira .acira-sidebar .sb-app-loading{display:grid;place-items:center;width:20px;height:20px;color:var(--sb-muted)}
 /* Settings keep a favorite's tab only in its tile (Favorites' tabs in the tab list: off): the tile is that tab's one place, so a sleeping tab dims there as a row does. */
 .app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.site-identity-icon,.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.acira-symbol,.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.sb-app-initial,.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.sb-app-loading,.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.sb-peek-card{opacity:var(--sb-sleeping-icon)}
+/* A sleeping Favorite without a picture shows its letter: drawn in the rest ink, as a sleeping row's icon is, because the quiet ink under the same dim read 2.6:1 on the plain Light frame (a mark: 3:1). */
+.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.sb-app-initial{color:var(--sb-rest)}
 .app.style-acira .acira-sidebar .sb-app:focus-visible{outline:2px solid var(--sb-ring);outline-offset:-2px}
-/* The active tile's ring is its site's own colour (item 10, team-approved 7 Nov), drawn in the chosen active-border look (styles/active-border.css, Beta 14: one 1px ring, not a 2px inset line),
+/* The active tile's ring is its site's own colour (item 10, founder-approved 7 Nov), drawn in the chosen active-border look (styles/active-border.css, Beta 14: one 1px ring, not a 2px inset line),
    and a light tint of the same colour in the tile. Hue and chroma come from the icon (ui/siteIconColor.ts), lightness from the theme (.58 light, .72 dark: 3:1 or more
    against the tile for every hue, Rich's tint too (20% light, 18% dark), tests/site-icon-color.test.ts), so one cached pair serves both. An icon with no real colour (grey, black, white, none)
    and Off use the accent. Strength follows Settings > Appearance > Site colour (:root[data-site-color]): Soft is the design and also applies while the
@@ -142,8 +144,13 @@
 /* One scroll region between Favorites and the footer: inset 6px, a 16px fade at the bottom edge, an overlay
    scrollbar (EdgeThumb: Rule 12, only while scrolling or with the pointer near its right edge). */
 .app.style-acira .acira-sidebar .sb-sections-wrap{position:relative;display:flex;flex-direction:column;flex:1 1 auto;min-height:0;width:100%}
+/* 14.11 PROTOTYPE, the workspace swipe's pages (ui/workspaceSwipe.ts): while they move the body clips them sideways, and the workspace coming in (or the one left) is drawn beside the list, inert */
+.app.style-acira .acira-sidebar .sb-sections-wrap[data-pager]{overflow-x:clip}
+.app.style-acira .acira-sidebar .sb-sections-wrap.sb-swipe-ghost{position:absolute;left:0;right:0;bottom:0;width:auto;pointer-events:none}
+/* 14.11: a ghost drawn ahead of the swipe (the first sideways wheel, AciraSidebar) is laid out but not seen until the pages move (ui/workspaceSwipe.ts marks the list's wrap) */
+.app.style-acira .acira-sidebar .sb-sections-wrap:not([data-pager]) ~ .sb-sections-wrap.sb-swipe-ghost{visibility:hidden}
 /* The pinned extensions: ONE line of the toolbar's buttons above the tab list (SidebarExtensions.tsx), 30 px buttons at the engine's 5 px pitch as the toolbar's, 14 px in like the rows below.
-   What does not fit the line is behind the last slot, the "more" button (Beta 14); the buttons are never shrunk and the row's height never changes with how many are pinned. */
+   What does not fit the line is behind the last slot, the "more" button (Beta 14 AD2); the buttons are never shrunk and the row's height never changes with how many are pinned. */
 .app.style-acira .acira-sidebar .sb-ext-row{flex:none;display:flex;align-items:center;padding:2px 14px 8px;min-width:0}
 .app.style-acira .acira-sidebar .sb-ext-row[hidden]{display:none}
 /* 14.1: every pinned button fits: they sit in the middle of the row (SidebarExtensions.tsx data-centred); with the "more" button the row starts at its inset as before */
@@ -209,9 +216,22 @@
    row and a keyboard-focused row are full strength again. */
 .app.style-acira .acira-sidebar .sb-tab[data-sleeping]:not([aria-current=true]):not(:hover):not(:has(.sb-tab-main:focus-visible)){color:var(--sb-sleeping,var(--sb-faint))}
 .app.style-acira .acira-sidebar .sb-tab[data-sleeping]:not([aria-current=true]):not(:hover):not(:has(.sb-tab-main:focus-visible)) .sb-tab-icon{opacity:var(--sb-sleeping-icon);color:var(--sb-rest)}
-/* A group whose tabs are all asleep: its name, count and folder go quiet like a sleeping title (the strip's group labels do the same in tab-sleeping.css). */
+/* A group whose tabs are all asleep: its name, count and folder go quiet like a sleeping title (the strip's group labels do the same in tab-sleeping.css).
+   READABLE (25 Dec): .62 is the strength, never under what reads in this look (the rules after the first, which stays as it was). After a restart every folder is asleep, and at .62 a name read 3.8:1 on the plain Light frame,
+   3.2 on its thin glass and 4.1 with a theme and your own colours. The floor is the look's own (--side-ink-floor, ui/readableFloor.ts; with a theme its side light's too, --tpl-word),
+   as a share of the .94 of the ink a name wears, two points to spare. The folder mark is a glyph (3:1) in the quieter ink: 1.25 times that floor.
+   A COLOURED name starts nearer the frame than the ink does (at .62 it read 2.8:1 in Light): it stays as it is awake in Light, .85 in Dark, and its mark at .8 says that the group sleeps. */
 @media not (forced-colors: active){.app.style-acira .acira-sidebar .sb-group[data-all-asleep]>.sb-group-header:not(:hover):not(:focus-visible) :is(.sb-group-name,.sb-group-folder,small){opacity:.62}}
+@media not (forced-colors: active){
+ .app.style-acira .acira-sidebar .sb-group[data-all-asleep]>.sb-group-header:not(:hover):not(:focus-visible) .sb-group-name{opacity:max(.62,calc((max(var(--side-ink-floor,0),var(--tpl-word,0)) + .02) / .94))}
+ .app.style-acira .acira-sidebar .sb-group[data-all-asleep]>.sb-group-header:not(:hover):not(:focus-visible) .sb-group-folder{opacity:max(.62,calc(var(--side-ink-floor,0) * 1.25))}
+ .app.style-acira .acira-sidebar .sb-group[data-all-asleep][data-tint]>.sb-group-header:not(:hover):not(:focus-visible) .sb-group-name{opacity:1}
+ .app.style-acira .acira-sidebar .sb-group[data-all-asleep][data-tint]>.sb-group-header:not(:hover):not(:focus-visible) .sb-group-folder{opacity:.8}
+ @container style(--sidebar-tone: dark){.app.style-acira .acira-sidebar .sb-group[data-all-asleep][data-tint]>.sb-group-header:not(:hover):not(:focus-visible) .sb-group-name{opacity:.85}}
+}
 .app.style-acira .acira-sidebar .sb-group[data-all-asleep]>.sb-group-header :is(.sb-group-name,.sb-group-folder,small){transition:opacity var(--sb-dur) var(--sb-ease)}
+/* It wakes the way it fell asleep: that fade is written on the sleeping folder alone, so its name was full again in one frame. (The folder mark has its own fade; the Mini bar moves the names itself.) */
+.app.style-acira .acira-sidebar:is(:not(.is-mini),.is-mini-docked) .sb-group-header>.sb-group-name{transition:opacity var(--sb-dur) var(--sb-ease)}
 /* R5-11 (founder: "the loading dots are too faint, they don't look like it's working"): the dots take the row's text colour, and a row that's not current rests in the dim ink, so a loading tab's dots drew at about half strength. A loading icon always lights in the full foreground. */
 .app.style-acira .acira-sidebar .sb-tab .sb-tab-icon[data-loading]{opacity:1;color:var(--sb-fg)}
 /* Close: a 20px button with a 12px glyph at the row's right end, on hover, on the current tab and on focus; always
@@ -270,10 +290,10 @@
 .app.style-acira .acira-sidebar .sb-group[data-collapsed]>.sb-group-header>svg{transform:rotate(-90deg)}
 /* A group's members (tabs, a split card, a linked pane) are ordinary rows moved one step in: each row's own box (its hover,
    current and split fills) starts right of the group's rail with the same 6px gap as a row's text inset, and keeps the same
-   right edge as every other row (reported 27 Oct: no fill under or left of the rail). */
+   right edge as every other row (founder, 27 Oct: no fill under or left of the rail). */
 .app.style-acira .acira-sidebar .sb-group-members{--sb-rail-x:calc(14px - var(--ng-w,2px) / 2);--sb-group-indent:21px;position:relative;display:flex;flex-direction:column;overflow:visible}
 /* overflow:visible (sidebar-controls.css gives the list overflow:hidden): a member's ring and glow (tab-glow.css) reach 16-22px past its row, and the list's box is exactly its rows, so the glow was cut flat at the first row's top, the last row's bottom and the right edge (beta.13, founder 8 Nov). The rows fit by layout (min-width:0, margin-left), nothing spills; the scroller still clips at the sidebar's own edge, as for a tab outside a group. */
-/* The team (28 Oct): the group line fades out at its two ends; the fade stays within the first and last rows (12 of their 32 px), so it is still clear which tabs belong. */
+/* Founder (28 Oct): the group line fades out at its two ends; the fade stays within the first and last rows (12 of their 32 px), so it is still clear which tabs belong. */
 .app.style-acira .acira-sidebar .sb-group-members::before{content:'';position:absolute;z-index:1;left:var(--sb-rail-x);top:0;bottom:0;width:var(--ng-w,2px);border-radius:1px;background:var(--group-color);opacity:var(--sb-rail);pointer-events:none;--sb-rail-fade:12px;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 var(--sb-rail-fade),#000 calc(100% - var(--sb-rail-fade)),transparent);mask-image:linear-gradient(to bottom,transparent,#000 var(--sb-rail-fade),#000 calc(100% - var(--sb-rail-fade)),transparent)}
 .app.style-acira .acira-sidebar .sb-group[data-collapsed]:not([data-holds-active]) .sb-group-members::before{opacity:0}
 .app.style-acira .acira-sidebar .sb-group-members>:is(.sb-tab,.sb-tab-leaving,.sb-split-group){margin-left:var(--sb-group-indent);min-width:0}
@@ -313,10 +333,10 @@
 .app.style-acira .acira-sidebar .sb-active-peek>:first-child{flex:none}
 .app.style-acira .acira-sidebar .sb-active-peek:focus-visible{outline:2px solid var(--sb-ring);outline-offset:-4px}
 @keyframes sb-peek{from{opacity:0}to{opacity:1}}
-/* With many tabs the Bookmarks zone falls below the fold: a row under the list (the header's own look, .sb-zone-toggle, with its mark) jumps there; the current tab's pill sits under it (Beta 14/A4). */
+/* With many tabs the Bookmarks zone falls below the fold: a row under the list (the header's own look, .sb-zone-toggle, with its mark) jumps there; the current tab's pill sits under it (Beta 14 A3/A4). */
 .app.style-acira .acira-sidebar .sb-jump{flex:none;margin:0 8px 2px;border-radius:var(--sb-row-radius);-webkit-app-region:no-drag}
 .app.style-acira .acira-sidebar .sb-jump>.sb-zone-chev{opacity:.8}
-/* Beta 14 (option A, the team's review): a clean separation between the tab list and what docks under it. The hairline the real Bookmarks header already has above it (the same
+/* Beta 14 A5 (option A, founder's review): a clean separation between the tab list and what docks under it. The hairline the real Bookmarks header already has above it (the same
    fading line, --sb-line) sits above the jump row too, with a little air; the current tab's pill keeps 6px from the row above it. The rule is on the jump row's own class: it first read `.sb-scroll+.sb-jump`, and the scrollbar element (EdgeThumb, rule 12) sits between the two, so the hairline and the air never showed in the real app (acceptance pass, 15 Nov). */
 .app.style-acira .acira-sidebar .sb-jump{position:relative;margin-top:8px}
 .app.style-acira .acira-sidebar .sb-jump::before{content:'';position:absolute;left:4px;right:4px;top:-5px;height:1px;background:linear-gradient(90deg,transparent,var(--sb-line) 16%,var(--sb-line) 84%,transparent);pointer-events:none}
@@ -339,7 +359,7 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 /* Sidebar-only tabs: the one sidebar toggle sits in line with back/forward/reload at the toolbar's left. */
 .app.style-acira .browser-root.side-tabs .expanded-navigation{display:flex;align-items:center;gap:4px}
 
-/* Footer (reported 24 Oct): identity on the left (22px avatar + name 13/500), places on 28px targets on the right,
+/* Footer (founder, 24 Oct): identity on the left (22px avatar + name 13/500), places on 28px targets on the right,
    48px tall, above a hairline that fades out at both ends, on the 12px edge. */
 .app.style-acira .acira-sidebar .sb-foot{position:relative;flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px;height:48px;margin-top:auto;padding:0 12px 0 8px;container:sbfoot/inline-size}
 .app.style-acira .acira-sidebar .sb-foot::before{content:'';position:absolute;top:0;left:12px;right:12px;height:1px;background:linear-gradient(90deg,transparent,var(--sb-line) 16%,var(--sb-line) 84%,transparent);pointer-events:none}
@@ -364,7 +384,7 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 .app.style-acira .acira-sidebar .sb-sp-row+.sb-foot{margin-top:0}
 .app.style-acira .acira-sidebar .sb-sp-row+.sb-foot::before{display:none}
 .app.style-acira .acira-sidebar .sb-sp{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-width:0}
-/* 14.6 (reported: "yeah same for sidepanels"): a row of six (five sites and the "+", or the six sites of a full row) is one line. Each button is its usual width where six fit, and narrower only where the sixth would have stood alone below (Narrow). */
+/* 14.6 (the founder: "yeah same for sidepanels"): a row of six (five sites and the "+", or the six sites of a full row) is one line. Each button is its usual width where six fit, and narrower only where the sixth would have stood alone below (Narrow). */
 .app.style-acira .acira-sidebar .sb-sp-row>.sb-sp[data-squeeze]{flex:1}
 .app.style-acira .acira-sidebar .sb-sp-row>.sb-sp[data-squeeze]>.sb-foot-icon{flex:1 1 0;width:auto;min-width:20px;max-width:28px}
 .app.style-acira .acira-sidebar .sb-sp.sb-sp-rail{flex-direction:column;gap:2px;margin:0;padding:0;order:0}
@@ -390,9 +410,10 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 .app.style-acira .acira-sidebar,.app.style-acira .acira-sidebar :is(button,[role=option],[role=listitem],summary,label,.sb-tab,.sb-app){cursor:default}
 .app.style-acira .acira-sidebar input{cursor:text}
 
-/* Reduced motion: state changes are instant. */
-.app.style-acira .acira-sidebar[data-reduced-motion] *,.app.style-acira .acira-sidebar[data-reduced-motion] *::after{transition:none!important;animation:none!important}
-@media(prefers-reduced-motion:reduce){.app.style-acira .acira-sidebar *,.app.style-acira .acira-sidebar *::after{transition:none!important;animation:none!important}}
+/* Reduced motion: state changes are instant. An animation takes no time instead of being taken away (taken away and given back, it would replay from its
+   first frame when the setting is switched off: frost-preview.css's blanket says the same). */
+.app.style-acira .acira-sidebar[data-reduced-motion] *,.app.style-acira .acira-sidebar[data-reduced-motion] *::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important}
+@media(prefers-reduced-motion:reduce){.app.style-acira .acira-sidebar *,.app.style-acira .acira-sidebar *::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
 @media(forced-colors:active){
  .app.style-acira .acira-sidebar :is(.sb-app,.sb-tab)[aria-current]{forced-color-adjust:none;background:Highlight;color:HighlightText}
  .app.style-acira .acira-sidebar .sb-app{outline:1px solid ButtonText}
@@ -434,13 +455,17 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 .app.style-acira .acira-sidebar .sb-tab:not([aria-current=true]) .sb-tab-mark+.sb-tab-close{margin-left:0}
 .app.style-acira .acira-sidebar .sb-tab:not([aria-current=true]):is(:hover,:has(:focus-visible)) .sb-tab-mark:has(+.sb-tab-close){opacity:0}
 @media(forced-colors:active){.app.style-acira .acira-sidebar .sb-tab-mark{color:CanvasText}}
-/* Linked copies (reported 28 Oct): a grouped tab also drawn in a loose split, one tab in two rows. The group row wears the split glyph
+/* Linked copies (founder, 28 Oct): a grouped tab also drawn in a loose split, one tab in two rows. The group row wears the split glyph
    ("Also in split view"); the card row wears a link glyph in the group's colour ("In group G") and a fainter title. Both rows read as
    current together (one glide, useCardGlide). The glyph sits left of the row's controls, so the × and Open alone keep their places. */
 .app.style-acira .acira-sidebar .sb-tab-link{flex:none;display:grid;place-items:center;width:20px;height:20px;margin-right:6px;color:var(--sb-muted);opacity:.85;cursor:default}
 .app.style-acira .acira-sidebar .sb-tab-link[data-role=group]{color:color-mix(in srgb,var(--group-color,var(--sb-muted)) 70%,var(--sb-fg))}
 .app.style-acira .acira-sidebar .sb-tab-link+:is(.sb-tab-action,.sb-tab-close){margin-left:-4px}
 .app.style-acira .acira-sidebar .sb-tab[data-link-role=split]:not([aria-current=true]) .sb-tab-title{opacity:.7}
+/* READABLE (25 Dec), beside the rule above: .7 laid over a name that already rests on the look's floor (--sb-rest, --sb-sleeping) read 2.7 to 4.3:1. The copy is the quieter row by its
+   ink instead, the sleeping tab's own (4.5:1 in every look), taken by the row, so it comes back to full under the pointer and in focus with the row's own fade. */
+.app.style-acira .acira-sidebar .sb-tab[data-link-role=split]:not([aria-current=true]) .sb-tab-main .sb-tab-title{opacity:1}
+.app.style-acira .acira-sidebar .sb-tab[data-link-role=split]:not([aria-current=true]):not(:hover):not(:has(.sb-tab-main:focus-visible)){color:var(--sb-sleeping,var(--sb-rest))}
 .app.style-acira .acira-sidebar .sb-tab[aria-current=true] .sb-tab-link{opacity:1}
 /* A copy dragged out of its card can only leave the split (its tab keeps its place in its group), so no drop line is drawn for it: its row says
    "Remove from split view" in place of its title while the pointer is over a drop that lands nowhere else (AciraSidebar startDrag, data-leaving). */
@@ -449,7 +474,7 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 .app.style-acira .acira-sidebar .sb-split-group[data-leaving] .sb-tab[data-dragging] .sb-tab-leave{display:inline-block}
 .app.style-acira .acira-sidebar .sb-split-group[data-leaving] .sb-tab[data-dragging] :is(.sb-tab-link,.sb-tab-action){display:none}
 @media(forced-colors:active){.app.style-acira .acira-sidebar .sb-tab-link{color:CanvasText}}
-/* Favorites, empty (reported 25 Oct): four quiet ghost slots, 32px, no outline, no sentence. Hover, focus or a drag
+/* Favorites, empty (founder, 25 Oct): four quiet ghost slots, 32px, no outline, no sentence. Hover, focus or a drag
    shows one short hint over them; during a drag they take the drop fill. */
 .app.style-acira .acira-sidebar .sb-apps.sb-apps-ghost{position:relative}
 .app.style-acira .acira-sidebar .sb-app.sb-app-ghost{height:40px;border-radius:6px;background:transparent;box-shadow:none;outline:1px dashed rgb(var(--ink) / .12);outline-offset:-1px;transition:opacity var(--sb-dur) var(--sb-ease),outline-color var(--sb-dur) var(--sb-ease)}
@@ -464,7 +489,7 @@ html[data-sidebar-resizing] .app.style-acira:not(.native-layer){transition:none!
 /* No favorites, a tab or link being dragged: the drop zone floats over the top of the list (the band keeps its 36px, so no row moves under the pointer),
    on the sheet material so the rows under it never show through, and fades in with the drag. */
 .app.style-acira .acira-sidebar .sb-apps-region.sb-apps-float{position:absolute;z-index:6;top:0;left:0;right:0;-webkit-app-region:no-drag;animation:sb-fav-drop calc(var(--sb-dur,160ms)*var(--motion-scale,1)) var(--sb-strong) both}
-/* It fills the caption strip exactly (reported 30 Oct): 54px tall it reached over the workspace's name and the first row, which
+/* It fills the caption strip exactly (founder, 30 Oct): 54px tall it reached over the workspace's name and the first row, which
    read as a collision. Its pill keeps the strip's own 4px inset; the hit area (appsIndexAt) is the pill. */
 .app.style-acira .acira-sidebar .sb-apps-region.sb-apps-float{bottom:0;padding:4px 12px}
 .app.style-acira .acira-sidebar .sb-apps-float .sb-apps.sb-apps-ghost{height:100%}
@@ -508,7 +533,7 @@ html:not([data-edge-float]) .app.style-acira:has(>.ed-rail.is-expanded)>.browser
 :root[data-mode-switch=layout]::view-transition-new(acira-toolbar){animation:none;opacity:1}
 @keyframes sb-slide-in{from{transform:var(--sb-slide-from,translateX(-100%))}}
 @keyframes sb-slide-out{to{transform:var(--sb-slide-from,translateX(-100%))}}
-/* Beta 14, Top + sidebar (reported 14 Nov: one layer passing over another while the Shelf slides). The tab strip is in both frames and its box moves with the column's edge (sharedMotion sets
+/* Beta 14 K, Top + sidebar (founder, 14 Nov: one layer passing over another while the Shelf slides). The tab strip is in both frames and its box moves with the column's edge (sharedMotion sets
    data-strip-glide, ui/stripGlide.ts). It had no rule of its own, so its box ran on the default 240ms expo-out while the column slid for 480ms: closing, the strip's box reached the window's edge over
    the column still leaving; opening, it stood clear of the arriving column. Now it glides on the column's clock and curve, with the toolbar and the page card, and only the new strip shows,
    revealed by its morphing box (its tabs keep their pixels: an old and a new strip crossfading drew each tab twice), the box clipping its image. A strip that arrives or leaves is not marked and keeps its fade. */
@@ -528,7 +553,7 @@ html:not([data-edge-float]) .app.style-acira:has(>.ed-rail.is-expanded)>.browser
 :root[data-mode-switch=layout][data-strip-glide]::view-transition-new(acira-strip-tone){animation:calc(480ms * var(--motion-pace, 1)) linear(0,.03361,.112,.21091,.31536,.41656,.50969,.59255,.66451,.72589,.77752,.82045,.85584,.88478,.9083,.9273,.94258,.95483,.9646,.97237,.97853,.9834,.98725,.99027,.99265,.99452,.99598,.99712,.99801,.99871,.99925,.99967,1) both sb-tone-in}
 @keyframes sb-tone-out{to{opacity:0}}
 @keyframes sb-tone-in{from{opacity:0}}
-/* The page card glides with the sidebar (reported 30 Oct: its thin outline and rounded corner stayed behind in the frame's
+/* The page card glides with the sidebar (founder, 30 Oct: its thin outline and rounded corner stayed behind in the frame's
    crossfade while the sidebar closed). Named only for a layout switch: the card, its surface and 1px outline, morphs on the
    sidebar's spring, and its content rides above in the new layout, centred and revealed by the card's box: never stretched,
    never a second copy. A website is main's native view, which glides itself the same way; here the card is only its outline. */
@@ -543,7 +568,7 @@ html:not([data-edge-float]) .app.style-acira:has(>.ed-rail.is-expanded)>.browser
 :root[data-mode-switch=layout]::view-transition-old(acira-page),
 :root[data-mode-switch=layout]::view-transition-new(acira-page){height:100%}
 /* A website's two left corners are its own, the native view's (round from the slide's first frame, page-motion.cjs), and the page and this card are on two clocks, a few pixels
-   apart on every frame: the card's outline at its left corners then showed beside the page's curve as a light crescent (reported 5 Nov). The outline begins where the curve ends. */
+   apart on every frame: the card's outline at its left corners then showed beside the page's curve as a light crescent (founder, 5 Nov). The outline begins where the curve ends. */
 :root[data-mode-switch=layout]:has(.browser-body>.page-area>.page-content[data-native])::view-transition-image-pair(acira-page){clip-path:polygon(14px -4px,calc(100% + 4px) -4px,calc(100% + 4px) calc(100% + 4px),14px calc(100% + 4px),14px calc(100% - 14px),-4px calc(100% - 14px),-4px 14px,14px 14px)}
 :root[data-mode-switch=layout]::view-transition-old(acira-page-content),
 :root[data-mode-switch=layout]::view-transition-old(acira-page-split){animation:none;opacity:0}
@@ -596,7 +621,7 @@ html:not([data-material=acrylic]):not([data-edge-float]) .app.style-acira:has(>.
    4.5%, open 7%) is the ONLY fill, painted once on the whole row, so no lighter button sits inside a darker slab. The icon is
    in the icon column, the name on the title edge, the disclosure in the close column; its members sit inside a hairline outline
    (a container is a line, never a second filled slab) and step in like a group's. split-groups.css keeps the strip's chip. */
-/* The card is exactly one row wide (reported 27 Oct: an indented card ran off the sidebar): its hairline is drawn INSIDE its own box
+/* The card is exactly one row wide (founder, 27 Oct: an indented card ran off the sidebar): its hairline is drawn INSIDE its own box
    (an inset ::after, never an outline outside it that a parent can clip), its rows sit 2px inside that line, and in a group it
    loses the indent from its width (margin, not a transform), so its right edge is every other row's right edge. */
 .app.style-acira .acira-sidebar .sb-split-group{--sb-card-line:var(--sb-line);position:relative;box-sizing:border-box;min-width:0;max-width:100%;margin:3px 0;padding:2px;border-radius:var(--sb-radius)}
@@ -605,7 +630,7 @@ html:not([data-material=acrylic]):not([data-edge-float]) .app.style-acira:has(>.
 .app.style-acira .acira-sidebar .split-group-sidebar{gap:8px;width:100%;height:var(--sb-row);margin:0;padding:0 6px;border-radius:var(--sb-row-radius);background:none;box-shadow:none;color:var(--sb-fg);-webkit-app-region:no-drag;transition:background-color var(--sb-dur) var(--sb-ease)}
 .app.style-acira .acira-sidebar .split-group-sidebar:hover{background:var(--sb-hover)}
 /* The card's stronger line says its split is on screen; the header takes no fill of its own, so after a click exactly one row
-   (the focused pane) reads as current (reported 28 Oct: "selecting more than one tab"). */
+   (the focused pane) reads as current (founder, 28 Oct: "selecting more than one tab"). */
 .app.style-acira .acira-sidebar .split-group-sidebar[data-active]{background:none;box-shadow:none}
 .app.style-acira .acira-sidebar .split-group-sidebar[data-active]:hover{background:var(--sb-hover)}
 .app.style-acira .acira-sidebar .split-group-sidebar[data-drop]{background:var(--sb-drop);box-shadow:none}
@@ -615,7 +640,7 @@ html:not([data-material=acrylic]):not([data-edge-float]) .app.style-acira:has(>.
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-open{flex:1;gap:8px;min-width:0;justify-content:flex-start;text-align:left}
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-open>svg{flex:none;width:16px;height:16px;padding:1px;color:rgb(var(--ink) / .68)}
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-open>span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font:500 var(--text-13,13px)/18px var(--font-ui,inherit);text-overflow:ellipsis}
-/* No counts in sidebar headers (reported 25 Oct); the accessible name still carries it. */
+/* No counts in sidebar headers (founder, 25 Oct); the accessible name still carries it. */
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-open>small{display:none}
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-disclosure{order:3;flex:0 0 20px;width:20px;color:var(--sb-label);opacity:0;transition:opacity var(--sb-dur) var(--sb-ease),color var(--sb-dur) var(--sb-ease)}
 .app.style-acira .acira-sidebar .split-group-sidebar .split-group-disclosure>svg{transition:transform calc(.24s * var(--motion-scale,1)) var(--sb-spring)}
@@ -627,10 +652,14 @@ html:not([data-material=acrylic]):not([data-edge-float]) .app.style-acira:has(>.
    in past the group's rail, its outline and glyph in the group's colour; its panes one more step in. */
 .app.style-acira .acira-sidebar .sb-group-members>.sb-split-group[data-nested]{--sb-card-line:color-mix(in srgb,var(--split-tint) 38%,transparent)}
 .app.style-acira .acira-sidebar .sb-group-members>.sb-split-group[data-nested]:has(>.split-group-parent[data-active]){--sb-card-line:color-mix(in srgb,var(--split-tint) 70%,transparent)}
-.app.style-acira .acira-sidebar .sb-split-group[data-nested]>.split-group-sidebar .split-group-open>svg{color:var(--split-tint)}
+/* RAIL (founder 23 Dec, circled): a split inside a group is one of the group's members: no second outline inside the group's own (the card line above stays for the pinned rule, its
+   frame is not drawn), its split mark and its tabs' icons in the rows' own ink (the group's colour stays on the group) */
+.app.style-acira .acira-sidebar .sb-group-members>.sb-split-group[data-nested]::after{border-color:transparent}
+.app.style-acira .acira-sidebar .sb-split-group[data-nested]>.split-group-sidebar .split-group-open>svg{color:rgb(var(--ink) / .68)}
+.app.style-acira .acira-sidebar .sb-group .sb-split-group[data-nested] .chat-tab-icon{color:inherit}
 .app.style-acira .acira-sidebar .sb-split-group[data-hidden]{display:none}
 .app.style-acira .acira-sidebar .sb-split-group[data-dragging]{opacity:.4}
-/* A pane's Open alone / Show split view button (reported 28 Oct): shown on hover, keyboard focus and the current pane; kept,
+/* A pane's Open alone / Show split view button (founder, 28 Oct): shown on hover, keyboard focus and the current pane; kept,
    in the text colour, while the pane is shown by itself so the way back is always in sight. */
 .app.style-acira .acira-sidebar .sb-tab-solo{opacity:0;pointer-events:none}
 .app.style-acira .acira-sidebar .sb-tab:is(:hover,[aria-current=true],:has(:focus-visible)) .sb-tab-solo,.app.style-acira .acira-sidebar .sb-tab-solo[data-persistent]{opacity:1;pointer-events:auto}

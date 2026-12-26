@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Round 101 (UI-3), spec 2.12 (board 10): the chats views on the panel and the page (the Chats popover, the page's history column, All chats). FLAT rows
+   (32, on the menu grid: a 16px state slot, the title, one note at the end), one left edge for search, labels and titles, a real empty state (H3). Imported after
+   r101.css; it wins over chats.css by order. */
+
+/* ── rows: one line; the height and the radius are the browser's for the surface they sit on: a menu row (30, 4) in the popover, a sidebar tab row (32, 8) in the page's column, a History row (40, 8) on the All chats page. The content inset is 8 everywhere: icon slot, then words ── */
+/* the agent's marks (chats/ChatMark.tsx) take the slot's quiet ink; a working chat is the full ink */
+/* the row's tools sit centred on the row */
+/* the title's own fade is 24px; the note never fades */
+
+/* ── ONE left edge (founder S1): the plus of New chat, the search's magnifier, the group label and every row's icon start on the rows' content edge (8 in from their plates); the words (row titles, New chat, the search text) start on one second edge, 16 + 8 further. The group label rule is r101-edges.css (family 2) ── */
+.app .ap-chats-pop .ap-search { margin: 4px 8px; height: 32px; padding: 0 8px; }
+.app :is(.ap-chats-pop, .ap-allchats) .ap-search > svg { margin: 0 1px; } /* the 14px magnifier in a 16px slot, like a row's 14px glyph */
+.app .ap-chats-pop .ap-search input { height: 30px; }
+/* the Chats / Scheduled segmented: left under the search, 28 tall, not stretched into a centred bar (K4-4) */
+.app .ap-chats-seg { padding: 0 8px 4px; display: flex; justify-content: flex-start; }
+.app .ap-chats-seg .acira-seg { width: auto; height: 32px; }
+.app .ap-allchats .ap-search.ap-allchats__search { margin-top: 12px; }
+.app .ap-allchats__tabs { display: flex; justify-content: flex-start; margin: 12px 0 0; }
+.app .ap-allchats__tabs .acira-seg { width: auto; height: 32px; } /* the thumb is the agent view's one segmented thumb (r101-edges.css family 6: raised in light, the ink at 18% in dark) */
+.app .ap-allchats__filters { margin: 12px 0 4px; }
+
+/* ── 1: the empty state (G-9): an icon, a short title, one line, centred as a unit in the list's own box, never under a fade ── */
+.app .ap-emptynote { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 32px 16px; text-align: center; }
+.app .ap-emptynote__ico { margin-bottom: 8px; color: rgb(var(--ink) / .58); }
+.app .ap-emptynote__ico { width: 20px; height: 20px; }
+.app .ap-emptynote > .acira-button { margin-top: 12px; }
+.app .ap-emptynote__title { font: 500 13px/18px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .7)); }
+.app .ap-emptynote__line { margin-top: 2px; font: 400 12px/16px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .68)); text-wrap: balance; }
+.app .ap-emptynote__btn { margin-top: 12px; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--btn-quiet-ink); font: 500 12px/16px var(--font-ui); transition: background-color 120ms var(--ease-ui), color 120ms var(--ease-ui); }
+.app .ap-emptynote__btn:hover { background: var(--btn-quiet-fill-hover); color: var(--btn-quiet-ink-hover); }
+/* in a list that fills its box the note sits at 45 % of it (margin auto above and below, weighted); in the popover it has its own air */
+.app .ap-allchats__list { display: flex; flex-direction: column; }
+.app .ap-allchats__list > .ap-emptynote { margin: auto 0; padding-bottom: 64px; }
+/* in the popover the note is a row of the list's own grid (a 16px glyph column, then the words), so it shares the rows' left edge: no centred block over left rows */
+.app .ap-chats-pop .ap-emptynote { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; padding: 12px 12px 16px; text-align: start; }
+.app .ap-chats-pop .ap-emptynote__ico { grid-row: 1 / span 2; width: 16px; height: 16px; margin: 1px 0 0; }
+.app .ap-chats-pop .ap-emptynote__line { margin-top: 0; }
+.app .ap-chats-pop .ap-emptynote__btn { grid-column: 2; justify-self: start; margin-left: -12px; }

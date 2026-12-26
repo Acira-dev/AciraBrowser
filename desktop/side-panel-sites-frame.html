@@ -73,6 +73,16 @@ button:hover svg path,button:hover svg rect{animation:draw 320ms var(--strong)}
 body.calm button:hover svg path,body.calm button:hover svg rect{animation:none}
 @keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 #dock[aria-pressed="true"]{color:var(--ink);background:var(--hover)}
+/* 14.9: the panel's zoom, as the address field shows a tab's (styles/page-zoom.css): the figure for two seconds after a change, then a small magnifier while it is not 100 %; a press puts it back to 100 % */
+#zoom{position:relative;overflow:hidden;width:44px;height:24px;border-radius:6px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);transition:width 160ms var(--out),height 160ms var(--out),border-radius 160ms var(--out),background-color 160ms,box-shadow 160ms,opacity 120ms}
+#zoom>*{position:absolute;inset:0;margin:auto;transition:opacity 140ms}
+#zoom-figure{display:grid;place-items:center;font:500 11px/1 Inter,"Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#zoom[data-state=text] svg,#zoom[data-state=glyph] #zoom-figure,#zoom[data-state=away]>*{opacity:0}
+#zoom[data-state=glyph]{width:22px;height:22px;border-radius:50%;background:transparent;box-shadow:none;color:var(--ink-2)}
+#zoom[data-state=glyph]:hover{background:var(--hover);color:var(--ink)}
+#zoom[data-state=away]{width:0;height:22px;margin-left:-6px;background:transparent;box-shadow:none;opacity:0;pointer-events:none}
+#zoom:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
+body.calm #zoom,body.calm #zoom>*{transition:none}
 /* The veil: the card's surface over the site's place, with the site's icon centred, until the page has painted; it fades over the page (the page is a native view under this layer then). */
 #veil{position:absolute;inset:var(--header) var(--inset) var(--inset);background:var(--veil,var(--card));border-radius:calc(var(--radius) - var(--inset));box-shadow:0 0 0 1px var(--line);display:grid;place-items:center;opacity:1}
 #veil img{width:32px;height:32px;border-radius:8px;object-fit:contain;opacity:.92}
@@ -111,7 +121,7 @@ body.crashed #veil{opacity:0;pointer-events:none}
 #grip{position:absolute;top:var(--header);bottom:0;width:8px;cursor:col-resize;z-index:2}
 /* 14.6: the edge is grabbed on the card's own rim (a floating card's frame at rest ends 1 px outside it) */
 body.right #grip{left:-1px}body.left #grip{right:-1px}
-body.docked #grip{display:none}
+/* Beta 15: docked, the same edge makes it wider or narrower; the page beside it follows (main moves its column at every step) */
 #grip::after{content:'';position:absolute;top:50%;height:36px;margin-top:-18px;width:3px;left:50%;margin-left:-1.5px;border-radius:2px;background:var(--ink-2);opacity:0;transition:opacity 120ms var(--out)}
 #grip:hover::after,body.sizing #grip::after{opacity:.5}
 body.sizing,body.sizing *{cursor:col-resize!important}
@@ -137,6 +147,7 @@ body.calm #ghost{transition:none}
  <div id="chrome"></div>
  <canvas id="snap" aria-hidden="true"></canvas>
  <div id="bar"><img id="icon" alt="" src=""><span id="name"></span>
+  <button id="zoom" type="button" data-state="away" tabindex="-1" aria-hidden="true"><span id="zoom-figure"></span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.25 7.25a5 5 0 1 1-10 0 5 5 0 0 1 10 0M13.75 13.75l-2.9-2.9" pathLength="1"/></svg></button>
   <button id="back" type="button" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3.5M7.5 3.75 3.25 8l4.25 4.25" pathLength="1"/></svg></button>
   <button id="reload" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.25 8a5.25 5.25 0 1 1-1.54-3.71M13.25 2.75v2.75H10.5" pathLength="1"/></svg></button>
   <button id="dock" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1.5" pathLength="1"/><path d="M9.5 3v10" pathLength="1"/></svg></button>
@@ -161,6 +172,20 @@ $('back').addEventListener('click',()=>api.command('back'));
 $('reload').addEventListener('click',()=>api.command('reload'));
 $('dock').addEventListener('click',()=>api.command('dock'));
 $('tab').addEventListener('click',()=>api.command('tab'));
+$('zoom').addEventListener('click',()=>api.command('zoom-reset'));
+/* 14.9: the figure shows for a change made here (state.zoomRun) of the site on the card; another site, or an opening, shows only where it rests */
+let zoomSeen={run:undefined,site:''},zoomTimer=0,zoomNow=100;
+const zoomRest=()=>zoomNow!==100?'glyph':'away';
+function zoomShow(state){
+ const button=$('zoom'),site=(state.site&&state.site.id)||'',changed=zoomSeen.run!==undefined&&state.zoomRun!==zoomSeen.run&&zoomSeen.site===site;
+ const other=zoomSeen.site!==site;zoomSeen={run:state.zoomRun,site};zoomNow=state.zoom||100;
+ const label=(state.labels&&state.labels.zoomReset)||'';
+ $('zoom-figure').textContent=zoomNow+'%';button.title=label;button.setAttribute('aria-label',zoomNow+'% · '+label);
+ const set=name=>{button.dataset.state=name;if(name==='away'){button.setAttribute('aria-hidden','true');button.tabIndex=-1;}else{button.removeAttribute('aria-hidden');button.tabIndex=0;}};
+ if(changed){clearTimeout(zoomTimer);zoomTimer=setTimeout(()=>{zoomTimer=0;set(zoomRest());},2000);set('text');return;}
+ if(other){clearTimeout(zoomTimer);zoomTimer=0;}
+ if(!zoomTimer)set(zoomRest());
+}
 $('crash-reload').addEventListener('click',()=>api.command('reload'));
 $('scrim').addEventListener('contextmenu',event=>{event.preventDefault();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')api.command('close');});
@@ -182,7 +207,7 @@ grip.addEventListener('pointermove',event=>{if(!sizing)return;follow(event);api.
 const stop=event=>{if(!sizing)return;sizing=false;sizeFrom=null;want=null;sizeRect=null;body.classList.remove('sizing');try{grip.releasePointerCapture(event.pointerId);}catch{}api.command('resize-end');};
 grip.addEventListener('pointerup',stop);grip.addEventListener('pointercancel',stop);
 grip.addEventListener('dblclick',()=>api.command('reset-width'));
-/* 14.6 (reported: "You can drag it where you want it exactly to be ... it should be on a grid"): held by its header (anywhere but its buttons) the card follows the
+/* 14.6 (the founder: "You can drag it where you want it exactly to be ... it should be on a grid"): held by its header (anywhere but its buttons) the card follows the
    pointer and, let go, glides to the nearer of its two places, the page area's left or right edge. At the press main lays a picture of the site in the card's hole UNDER
    the live page (nothing changes on screen); at the first move it makes this frame the page area, puts it over the site's page and hides the page, whose pixels the
    picture shows: from then on the card moves HERE, in the frame the pointer moves, over a faint outline of the place it will land at. Main shows the live page at the
@@ -374,6 +399,7 @@ api.onState(state=>{
  for(const [id,key] of [['back','back'],['reload','reload'],['tab','openAsTab'],['close','close']]){const label=labels[key]||'';$(id).setAttribute('aria-label',label);$(id).title=label+(id==='close'&&labels.closeKey?' ('+labels.closeKey+')':'');}
  const dock=$('dock'),dockLabel=state.docked?labels.undock:labels.dock;dock.setAttribute('aria-label',dockLabel||'');dock.title=dockLabel||'';dock.setAttribute('aria-pressed',state.docked?'true':'false');
  $('back').hidden=!state.canGoBack;
+ zoomShow(state);
  body.classList.toggle('crashed',!!state.crashed);
  $('crash-title').textContent=labels.crashTitle||'';$('crash-msg').textContent=labels.crashMessage||'';$('crash-reload').textContent=labels.reload||'';
  body.classList.toggle('veiled',state.veiled!==false);

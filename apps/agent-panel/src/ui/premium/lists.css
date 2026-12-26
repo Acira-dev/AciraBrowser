@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass: history, vault, settings rows. Owner: an earlier pass (the plan of the pass). Rules here override the old shared sheets, which nobody edits
+   during the pass; type and plate only from tokens.css (--ap-t-*, --ap-plate*). Every new rule ends in a class. */
+
+/* Specificity: the lists' own sheets (chats.css, settings.css, vault.css, rules.css ...) are imported by their components, after this file, so every rule here
+   starts with `html` (one element more than the rule it replaces) instead of leaning on order. */
+
+/* ── History: the popover, the chat page's column and All chats. Pinned, then the time groups, each under a label; rows of 36 on the 4 px grid, one line (the
+   chat's name, its time or state at the end); the row's tools only on hover; no rule between groups (space does it); search quiet until it is used. ── */
+html .app :is(.ap-chats-pop, .ap-allchats__list) [role="group"] + [role="group"] { margin-top: 0; background: none; }
+html .app .ap-chats-pop .ap-chats-foot { margin-top: 8px; padding-top: 0; background: none; }
+html .app .ap-chats-pop .ap-chats-foot .acira-menu-row { font: var(--ap-t-ui); }
+/* search on demand: the field is its magnifier and its placeholder until it is used, then it takes its fill */
+
+/* ── The panel's settings pages (Passwords & cards, Rules, Schedules, Activity, Audit log, Skills, Connectors, Memory, Privacy, Accounts): the five type sizes and nothing else,
+   separation by space and tone, never a rule between rows. A row's name is the UI size, what explains it the meta size, a page's lead the UI size in the second ink, a group's
+   head the title size, a sub-head the UI size one weight up. ── */
+html .app .ap-settings__page :is(p, .ap-muted, .ap-vault__small):not(.ap-settings__lede) { font: var(--ap-t-meta); }
+html .app .ap-settings :is(.ap-settings__lede, .ap-vault__promise, .ap-sched__lead, .ap-skills__lead, .ap-conn__lead, .ap-mem__lead, .ap-muted.ap-conn__lead, .ap-muted.ap-mem__lead) { font: var(--ap-t-ui); color: var(--text-2); max-width: 60ch; }
+html .app .ap-settings :is(.ap-set-row__title, .rl-item__name, .rl-pop__title, .ap-fold-title, summary, .ap-check, .ap-field > span, .ap-field:has(> select) > span, .rl-review__wait) { font: var(--ap-t-ui); }
+html .app .ap-settings .rl-menu__trigger, html .app .ap-settings .rl-menu__trigger * { font: var(--ap-t-ui); }
+html .app .ap-settings .ap-set-row__desc, html .app .ap-settings__page :is(.ap-check, .ap-field):has(> input, > select) :is(small, .ap-muted, span > span) { font: var(--ap-t-meta); }
+html .app .ap-settings :is(.ap-btn, .acira-button, .acira-seg button) { font: var(--ap-t-ui); }
+html .app .ap-settings kbd { font: var(--ap-t-label); }
+html .app .ap-settings__page :is(.ap-settings__grouphead, h4.ap-sub, .ap-sub) { margin: 32px 0 4px; font: var(--ap-t-title); letter-spacing: -.012em; color: var(--text-1); }
+html .app .ap-settings__page :is(h3, h4, strong.ap-sub, .ap-vault__locked strong, .ap-settings__page > div > strong) { font: var(--ap-t-ui); font-weight: 560; color: var(--text-1); }
+html .app .ap-settings__page :is(strong, b):not(.ap-sub) { font-weight: 560; }
+/* no rule between rows: the row, the form, the switch and the rule's own line are space */
+html .app .ap-settings :is(.ap-set-row, .ap-check, .ap-field, .rl-item, .rl-review__wait, .ap-aform, .ap-vault__locked, .ap-vault__foot, .ap-check--block, .ap-history > .ap-set-row + .ap-set-row) { background: none; }
+html .app .ap-settings .st-group.st-fold { margin-top: 16px; border-top: 0; }
+html .app .ap-settings .rl-item { padding: 8px 0; min-height: 36px; }
+html .app .ap-settings .ap-set-row { padding: 12px 0; }
+html .app .ap-settings__page :is(.rl-tabs, [class*="-tabs"], [role="tablist"]) button, html .app .ap-settings__page .ap-check > span:not(:has(> span)), html .app .ap-settings__page .ap-check > span > span:first-child { font: var(--ap-t-ui); }
+html .app .ap-settings__page .ap-check > span > span:not(:first-child), html .app .ap-settings__page .ap-check > span > small { font: var(--ap-t-meta); }
+html .app .ap-settings__page .ap-set-row__title strong, html .app .ap-settings__page .ap-set-row__desc strong { font-weight: inherit; }
+html .app .st-fold { border-top: 0; border-image: none; }
+html .app .ap-settings__page :is(.ap-field, .ap-check) > span:not(:has(> *)):not(.ap-muted) { font: var(--ap-t-ui); }
+html .app :is(.ap-activity, .ap-audit) :is(.ap-search kbd, kbd), html .app .ap-search kbd { font: var(--ap-t-label); }
+
+/* ── Activity and Audit log: the History page's anatomy (the browser's library.css), in the panel's type. A day is a label (no band, no rule under it), a row is one line of 36,
+   the filters are tone (no ring), search is the quiet field. ── */
+html .app :is(.ap-activity, .ap-audit) .lib-toolbar { background: none; }
+html .app :is(.ap-activity, .ap-audit) .lib-section-head { height: 32px; padding: 12px 0 0; align-items: flex-end; background: none; }
+html .app :is(.ap-activity, .ap-audit) .lib-section-head::after { display: none; }
+html .app :is(.ap-activity, .ap-audit) .lib-section-head h2 { font: var(--ap-t-label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+html .app :is(.ap-activity, .ap-audit) :is(.lib-count, .lib-time, .lib-host, .ap-activity__decision, .ap-activity__when) { font: var(--ap-t-meta); font-variant-numeric: tabular-nums; }
+html .app :is(.ap-activity, .ap-audit) .lib-row { min-height: 36px; border-radius: 8px; }
+html .app :is(.ap-activity, .ap-audit) :is(.lib-title, .lib-search input) { font: var(--ap-t-ui); }
+html .app :is(.ap-activity, .ap-audit) .lib-head p { font: var(--ap-t-ui); color: var(--text-2); }
+html .app :is(.ap-activity, .ap-audit) .lib-search { height: 36px; border-color: transparent; background: rgb(var(--ink) / .04); }
+html .app :is(.ap-activity, .ap-audit) .lib-search:hover { border-color: transparent; background: rgb(var(--ink) / .06); }
+html .app :is(.ap-activity__chip, .ap-audit__chip, .ap-activity__clear) { font: var(--ap-t-ui); box-shadow: none; background: rgb(var(--ink) / .05); }
+html .app :is(.ap-activity__chip, .ap-audit__chip, .ap-activity__clear):is(:hover, [aria-expanded='true']) { background: rgb(var(--ink) / .09); }
+html .app :is(.ap-activity, .ap-audit) .lib-search kbd { font: var(--ap-t-label); box-shadow: none; background: rgb(var(--ink) / .06); }
+html .app :is(.ap-activity, .ap-audit) :is(.lib-head p, .ap-settings__lede, .bs-lede) { font: var(--ap-t-ui); color: var(--text-2); }
+html .app .ap-audit :is(.ap-audit__counts, .ap-audit__counts span, .ap-audit__integrity, .ap-audit__end) { font: var(--ap-t-meta); }
+
+/* ── Memory, schedules, skills, connectors: an item is its words; what can be done with it appears when the pointer or the keyboard is on it (always there on a touch screen). ── */
+html .app :is(.ap-mem__text, .ap-sched__title, .ap-skills__name, .ap-conn__name) { font: var(--ap-t-ui); }
+html .app :is(.ap-mem__meta, .ap-mem__ok, .ap-mem__record) { font: var(--ap-t-meta); }
+html .app .ap-mem__item .acira-button-danger { color: var(--ip-fg-2); }
+html .app .ap-mem__item .acira-button-danger:hover { color: var(--btn-danger-ink, var(--danger)); }
+@media (hover: hover) {
+  html .app .ap-mem__item > .ap-row { opacity: 0; transition: opacity var(--dur-ui, 150ms) var(--ease-ui, ease); }
+  html .app .ap-mem__item:is(:hover, :focus-within) > .ap-row { opacity: 1; }
+}
+/* the browser's settings frame carries its own field rules at a higher weight: the same words from the same tokens, at that weight */
+html .app.style-acira .ap-settings .browser-settings.settings-acira .ap-field > span:not(.ap-muted) { font: var(--ap-t-ui); }
+html .app.style-acira .ap-settings .browser-settings.settings-acira .ap-settings__page :is(.ap-sched__item, .ap-skills__teach, .ap-skills__item, .ap-conn__item) strong { font-size: 13px; line-height: 20px; font-weight: 560; }
+html .app .ap-teach__head > strong { font: var(--ap-t-ui); font-weight: 560; }
+html .app .ap-settings__page .ap-check > span { font: var(--ap-t-ui); }
+html .app .ap-settings__page .ap-check > span > :is(span, small, .ap-muted) { font: var(--ap-t-meta); }

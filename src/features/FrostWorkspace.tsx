@@ -27,7 +27,7 @@ import { openWorkspacePage,selectWorkspaceView as selectView,useWorkspaceView } 
 import { BookmarksManager } from './BookmarksManager';
 import { NewTabPage } from './newtab/NewTabPage';
 import type { NewTabSuggest } from '../ui/newTabSuggest';
-import { TorNewTab } from './tor/TorNewTab';import { openSettings } from '../ui/settingsView';import { PrivateNewTab } from './newtab/PrivateNewTab';import { isPrivateNewTab } from './newtab/pages';import { isTorWindow, torDownloadsActive } from './tor/torClient';
+import { TorNewTab } from './tor/TorNewTab';import { openSettings } from '../ui/settingsView';import { PrivateNewTab } from './newtab/PrivateNewTab';import { PageGround } from './settings/look/PageGround';import { isPrivateNewTab } from './newtab/pages';import { isTorWindow, torDownloadsActive } from './tor/torClient';
 import { t } from '../i18n';
 type Dispatch = (action: BrowserAction) => void;
 const title = (tab: TabSession) => ['acira://home', 'acira://new'].includes(tab.url) ? t("browsermenu.newTab") : tab.title;
@@ -85,7 +85,7 @@ export function ExperimentRail({ state, dispatch }: {
   </div>;
     };
     const openFavorite=(event:MouseEvent<HTMLButtonElement>,url:string)=>{if(![0,1].includes(event.button))return;event.preventDefault();if(event.button===1||event.ctrlKey||event.metaKey||event.shiftKey){dispatch({type:'tab.new',url,browserProfileId:current.browserProfileId,background:!event.shiftKey});return;}const existing=state.tabs.find(tab=>tab.browserProfileId===current.browserProfileId&&tab.url===url);dispatch(existing?{type:'tab.select',id:existing.id}:{type:'tab.new',url,browserProfileId:current.browserProfileId});};
-    const openSaved = (event: MouseEvent<HTMLButtonElement>, url: string) => openPage(event, url, dispatch, next => dispatch({ type: 'tab.navigate', url: next }));
+    const openSaved = (event: MouseEvent<HTMLButtonElement>, url: string) => openPage(event, url, dispatch, next => dispatch({ type: 'tab.navigate', url: next, byHand: true }));
     return <aside className={`ed-rail ${expanded ? 'is-expanded' : ''}`} aria-label={t("frostworkspace.aciraNavigation")} aria-hidden={!expanded} inert={!expanded}>
     <div className="ed-rail-brand"><RailButton label={t("frostworkspace.aciraWorkspace")} onClick={() => selectView('home', state, dispatch)}><BrandLogo mark={!expanded}/></RailButton>{expanded && <><button className="ed-icon" aria-label={t("app.collapseSidebar")} onClick={toggle}><EditorGlyph name="collapse"/></button></>}</div>
     <nav aria-label={t("frostworkspace.workspaceNavigation")}>
@@ -165,8 +165,10 @@ export function GlassWorkspace({ state, dispatch, onNavigate, view: openOn, sugg
     const tab = state.tabs.find(item => item.id === state.activeTabId)!;
     const storedView = useWorkspaceView(tab.id), view = openOn ?? storedView;
     if (view === 'bookmarks') return <BookmarksManager state={state} dispatch={dispatch} onNavigate={onNavigate}/>;
-    if (isTorWindow(state)) return <TorNewTab onNavigate={onNavigate} reducedMotion={state.settings.reducedMotion} downloading={torDownloadsActive(state)} onBridgeSettings={() => openSettings(state, dispatch, { section: 'Connection', setting: 'tor-bridges' })}/>;
-    if (isPrivateNewTab(Boolean(state.browserProfiles.find(profile => profile.id === tab.browserProfileId)?.private), tab.privacy as string | undefined)) return <PrivateNewTab onNavigate={onNavigate} reducedMotion={state.settings.reducedMotion}/>;
-    return <NewTabPage state={state} tab={tab} dispatch={dispatch} onNavigate={onNavigate} suggest={suggest}/>;
+    if (isTorWindow(state)) return <div className="sx-on-ground"><PageGround state={state} profileId={tab.browserProfileId}/><TorNewTab onNavigate={onNavigate} reducedMotion={state.settings.reducedMotion} downloading={torDownloadsActive(state)} onBridgeSettings={() => openSettings(state, dispatch, { section: 'Connection', setting: 'tor-bridges' })}/></div>;
+    if (isPrivateNewTab(Boolean(state.browserProfiles.find(profile => profile.id === tab.browserProfileId)?.private), tab.privacy as string | undefined)) return <div className="sx-on-ground"><PageGround state={state} profileId={tab.browserProfileId}/><PrivateNewTab onNavigate={onNavigate} reducedMotion={state.settings.reducedMotion}/></div>;
+    // 14.12 (hunt round 2, N05): the New Tab lies on the one ground of the browser's own pages, as History, Private and Tor do; with its picture as the page (Full) the picture still covers it.
+    // Beta 15: for everyone, whatever the agent's switch says (the look follows the browser, ui/AgentGroupColors.tsx).
+    return <div className="sx-on-ground sx-on-ground--fill"><PageGround state={state} profileId={tab.browserProfileId}/><NewTabPage state={state} tab={tab} dispatch={dispatch} onNavigate={onNavigate} suggest={suggest}/></div>;
 }
 

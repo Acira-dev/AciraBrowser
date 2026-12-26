@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // A password manager's popup, worker and content script on the real engine (Bitwarden is the model; the fixture does what it does, without an account):
 // the lock state written by the popup into storage.session reaches the worker, the per-tab toolbar badge and the page's content script; the popup's
 // messages and ports reach the worker as internal senders; "make default password manager" (the optional privacy permission, then address, card and

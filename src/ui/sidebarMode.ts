@@ -13,7 +13,7 @@ export const SIDEBAR_MODE_PEEK_MS = 1300;
  *   top             tabs along the top, the toolbar over the page          (verticalTabs off, whatever addressInSidebar says)
  *   sidebar         tabs in a sidebar, the toolbar still over the page      (verticalTabs on, addressInSidebar off or unset)
  *   sidebar-address tabs, address bar and its buttons all in the sidebar    (both on: Sidebar mode, Arc and Zen's layout)
- *   top-sidebar     tabs along the top and a sidebar that never lists them  (Beta 14, the Shelf: verticalTabs off, `shelf` on; runtime/shelf.ts)
+ *   top-sidebar     tabs along the top and a sidebar that never lists them  (Beta 14 K, the Shelf: verticalTabs off, `shelf` on; runtime/shelf.ts)
  * The menu, Appearance › Layout, Settings › Tabs and setup all show and write this one choice. The Shelf is listed second (picture and menu order: Along the top, Top + sidebar, In a sidebar, Sidebar + address). */
 export type TabsLayout = 'top' | 'top-sidebar' | 'sidebar' | 'sidebar-address';
 export const tabsLayouts: readonly TabsLayout[] = ['top', 'top-sidebar', 'sidebar', 'sidebar-address'];
@@ -41,7 +41,7 @@ export function setTabsLayout(state: BrowserSnapshot, dispatch: (action: Browser
   const tab = state.tabs.find((item) => item.id === state.activeTabId) || state.tabs[0];
   const { tabs, address, shelf } = tabsLayoutSettings(layout);
   if ((state.settings.verticalTabs === true) === tabs && (state.settings.addressInSidebar === true) === address && (state.settings.shelf === true) === shelf) return;
-  // Beta 14: a layout with a sidebar comes with it open (the Shelf from Along the top has nothing else to show, and the Shelf's window is its sidebar + the page), and the whole change is one action so one snapshot reaches every window and the switch plays once.
+  // Beta 14 K: a layout with a sidebar comes with it open (the Shelf from Along the top has nothing else to show, and the Shelf's window is its sidebar + the page), and the whole change is one action so one snapshot reaches every window and the switch plays once.
   const opens = (address || (shelf && !sidebarOn(state.settings))) && !!tab && !workspaceIsOpen(state.windowUi, tab);
   // The Shelf is written only where it is on, or was (to be turned off): the three older layouts write exactly what they always wrote.
   const withShelf = shelf || state.settings.shelf === true ? { shelf } : {};

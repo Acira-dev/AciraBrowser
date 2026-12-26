@@ -4,7 +4,7 @@
 // Add-Type and showed a Windows credential prompt, which is what credential-stealing malware does. The Windows-only jobs now run in
 // Acira's own signed helper (desktop/windows-helper.cjs, packaging/installer/AciraVerify.cs). This fails when anything in desktop/
 // names a script host or interpreter again, or a script file it could write and run.
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
 const desktop = path.resolve(__dirname, '..', 'desktop');
 
 const SCRIPT_HOSTS = [
@@ -22,14 +22,34 @@ const SCRIPT_HOSTS = [
   [/\brundll32\b/i, 'rundll32'], [/\bregsvr32\b/i, 'regsvr32'], [/\bwmic\b/i, 'WMIC'], [/\binstallutil\b/i, 'InstallUtil'], [/\bcertutil\b/i, 'certutil'], [/\bbitsadmin\b/i, 'BITS'],
   [/['"`][^'"`\n]*\.(?:ps1|psm1|vbs|vbe|wsf|wsh|hta|jse|bat|cmd)['"`]/i, 'a script file'],
 ];
-// The only places a pattern may appear, and exactly where.
+// The only places a pattern may appear, and exactly where (`lines`), or which finding a file may have anywhere in it (`only`).
 const ALLOWED = {
   // Detection rules for websites that tell people to paste these commands ("ClickFix"); data, never run.
   [path.join('browser-services', 'page-risk.cjs')]: { lines: null, why: 'page-risk patterns' },
   // An extension's native messaging host that its own installer registered as a .bat or .cmd file runs through cmd.exe /d /s /c, as Chrome
   // runs every Windows native host. Only that branch: Acira writes no script, and an .exe host starts directly.
-  [path.join('browser-services', 'native-messaging.cjs')]: { lines: [/^\/\/  - the host gets the extension origin and --parent-window, and \.bat\/\.cmd hosts run through cmd\.exe\.$/, /^  return spawn\(process\.env\.ComSpec\|\|'cmd\.exe',\['\/d','\/s','\/c',/], why: 'registered .bat/.cmd native hosts' },
+  [path.join('browser-services', 'native-messaging.cjs')]: { lines: [/^\/\/  - the host gets the extension origin and --parent-window, and \.bat\/\.cmd hosts run through cmd\.exe\.$/, /^  return spawn\(fullPathOr\(process\.env\.ComSpec,'cmd\.exe'\),\['\/d','\/s','\/c',/], why: 'registered .bat/.cmd native hosts' },
+  // The agent's vault bridges look for a password manager's command-line tool. An npm or pip shim (.cmd, .bat, .ps1) is only FOUND, to tell the person to
+  // install the native build: it is never run (cli-base.cjs runs .exe and .com only, with shell: false; bitwarden-bridge.cjs returns needsNative for a shim).
+  [path.join('agent', 'bitwarden-bridge.cjs')]: { lines: [/^\s*const exts = String\(env\.PATHEXT \|\| '\.COM;\.EXE;\.BAT;\.CMD'\)\.split\(';'\)/, /^\s*for \(const ext of \['\.exe', '\.cmd', '\.ps1'\]\) if \(!exts\.includes\(ext\)\) exts\.push\(ext\);$/], why: 'a shim is found, never run' },
+  [path.join('agent', 'vault-bridges', 'cli-base.cjs')]: { lines: [/^\s*const shims = win \? \['\.cmd', '\.bat', '\.ps1'\] : \[\];$/], why: 'a shim is found, never run' },
+  // Text only: the media types of a download that might be a program (quarantine), and an install hint shown to the person.
+  [path.join('agent', 'quarantine-trial.cjs')]: { lines: [/^\s*const EXEC_MIME = \/\^\(\?:application\\\/\(\?:x-msdownload\|/], why: 'media types of downloads, matched, never run' },
+  [path.join('agent', 'vault-bridges', 'keeper.cjs')]: { lines: [/^\s*'Install Keeper Commander with the command above \(or the PowerShell installer from github\.com\/Keeper-Security\/Commander\/releases, /], why: 'an install hint' },
+  // "csc" is a card's security code there (HTML autocomplete cc-csc), never the C# compiler: only that finding, anywhere in these two files.
+  [path.join('agent', 'vault-fill.cjs')]: { only: ['the C# compiler'], why: 'csc = card security code' },
+  [path.join('agent', 'browser-host.cjs')]: { only: ['the C# compiler'], why: 'csc = card security code' },
 };
+
+// Files the build makes in desktop/ (the agent runtime, its panel and pages, the runtime and message bundles; .gitignore keeps them out of git) come from sources
+// outside desktop/ and carry the agent's own deny-lists (refusedOnWindows: "cmd", "powershell", "csc" ...) and every translation of "the card security code".
+// In those, a finding counts only on a line that also starts a process. Without git every file is checked as source.
+const START = /\b(?:spawn|spawnSync|execFile|execFileSync|execSync|fork)\s*\(|(?<![.\w])exec\s*\(|\bshell\s*:\s*(?:true|['"`])/;
+function committed() {
+  const listed = spawnSync('git', ['ls-files', '-z', '--', 'desktop'], { cwd: path.join(desktop, '..'), encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (listed.status !== 0 || !listed.stdout) return null;
+  return new Set(listed.stdout.split('\0').filter(Boolean));
+}
 
 function sources(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -40,13 +60,15 @@ function sources(dir) {
 }
 
 test('nothing in desktop/ starts PowerShell, a command prompt, a compiler or a script host, or names a script file to run', () => {
-  const found = [];
+  const found = [], tracked = committed();
   for (const file of sources(desktop)) {
     const relative = path.relative(desktop, file), allowed = ALLOWED[relative];
+    const built = tracked !== null && !tracked.has('desktop/' + relative.split(path.sep).join('/'));
     fs.readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, index) => {
       for (const [pattern, what] of SCRIPT_HOSTS) {
         if (!pattern.test(line)) continue;
-        if (allowed && (allowed.lines === null || allowed.lines.some((ok) => ok.test(line)))) continue;
+        if (built && !START.test(line)) continue;
+        if (allowed && (allowed.lines === null || allowed.lines?.some((ok) => ok.test(line)) || allowed.only?.includes(what))) continue;
         found.push(`${relative}:${index + 1} ${what}: ${line.trim().slice(0, 140)}`);
       }
     });
@@ -72,7 +94,8 @@ test('the Windows identity check, browser icons and VPN signatures all go throug
     assert.doesNotMatch(text, /System32|WindowsPowerShell|\$env:|-NoProfile|-Command\b/, file.join('/') + ' has no script left');
   }
   const helper = read('windows-helper.cjs');
-  assert.match(helper, /exec\(helper,args,\{windowsHide:true,timeout:timeoutMs,maxBuffer,env,encoding:'utf8'\}/, 'started directly: no shell, the input on stdin');
+  // the one extra option is a Stop signal, spread in only when a caller has one (the agent cancels a waiting identity check): it can only end the helper
+  assert.match(helper, /exec\(helper,args,\{windowsHide:true,timeout:timeoutMs,maxBuffer,env,encoding:'utf8',\.\.\.\(signal\?\{signal\}:\{\}\)\}/, 'started directly: no shell, the input on stdin');
   assert.doesNotMatch(helper, /shell:\s*true|spawn\(\s*['"`]|writeFile/);
   // a shell would hand the command line to cmd.exe; no child process in desktop/ asks for one
   const shells = sources(desktop).filter((file) => /shell\s*:\s*true/.test(fs.readFileSync(file, 'utf8'))).map((file) => path.relative(desktop, file));

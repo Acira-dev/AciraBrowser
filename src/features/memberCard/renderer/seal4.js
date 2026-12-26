@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Beta 14 member cards: the rank token's own number on its rim. Ported from his seal pack (the reference sample, round r5) the way earlier work ships the member's own seal (a QA rig):
+// Beta 14 member cards: the rank token's own number on its rim. Ported from his seal pack (docs/launch/beta14-samples/seals/src/seal4.js, round r5) the way an earlier pass ships the member's own seal (qa/b14-insider-cert-rig/seals/render-seals.mjs):
 // his renderer, and ONLY the words of the rim legend change, in place (each replaced word centred where his word was). No globals, no test harness; the legend font is the approved stand-in for his Windows-only Bahnschrift.
 // Round 4 holographic seal: machined coin (flat bezel, crisp chamfers, small edge radius,
 // reeded edge), diffractive foil on every rank, enamel grooves + raised polished relief,
@@ -30,7 +30,7 @@ export const LOOK = {
   founding: { foil: ['#2a2a30', '#1e1e24', '#26262e', '#22222a'], diff: 0.35, hue: [1, 0.9, 1.05], bezel: '#ffc76b', brush: 0.0, mholo: 0.1, gloss: 0.5, sun: 0.5, wedge: 1, gold: 1, dark: 1, ceramic: 1 },
 };
 LOOK.insiderB = { ...LOOK.insider, foil: ['#ffe9a0', '#ffc2e4', '#cdbfff', '#a6f1ff'], diff: 0.62, bezel: '#c9c2d8', mholo: 0.6, sun: 1.0 };
-// r4 Insider colouring, relit, pink kept (for the team's choice)
+// r4 Insider colouring, relit, pink kept (for the founder's choice)
 LOOK.insiderPink = { ...LOOK.insider, foil: ['#ffe26a', '#ff9fd2', '#b6a4ff', '#7cecff'], hue: [1, 1, 1], nopink: 0 };
 LOOK.earlyA = LOOK.early; LOOK.earlyB = LOOK.early;
 LOOK.earlyR4 = { foil: ['#ffd6bf', '#fff0cf', '#c6f1e3', '#d4e5ff'], diff: 0.5, hue: [1.08, 0.97, 0.9], bezel: '#e6d3b4', brush: 0.35, mholo: 0.12, gloss: 0.35, sun: 0.9, wedge: 0, gold: 0, dark: 0, ceramic: 0 };

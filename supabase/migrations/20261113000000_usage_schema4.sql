@@ -1,5 +1,5 @@
 -- Acira anonymous usage counts, schema 4 (Beta 14, brief section B). See docs/launch/METRICS.md and docs/SUPABASE_SETUP.md.
--- NOT APPLIED: this migration is code in a branch. It is applied only with the team's go, through the team, never from a build session.
+-- NOT APPLIED: this migration is code in a branch. It is applied only with the founder's go, through the coordinator, never from a build session.
 -- Safe to run more than once, and after 20261025000000_usage_metrics.sql, 20261026000000_usage_metrics_v2.sql, 20261027000000_usage_metrics_v3.sql and 20261103000000_usage_churn.sql.
 -- Every new column is a short value from a CLOSED list, a bucket or a fixed format (a check constraint), so no URL, site, search term, name, exact count or free text
 -- can be stored even by a hand-made request. Every new column is nullable: rows from schemas 1 to 3, and any fact a client leaves out, are NULL.
@@ -204,7 +204,7 @@ alter table public.usage_uninstalls add column if not exists reason text check (
 
 -- 4b. Real releases only (brief B9: accurate counts). The function already drops a message whose version is not a release (1.2.3, 1.2.3-beta.14, 1.2.3-beta.13.8), whose channel is not beta or stable, or whose day is
 --     more than 2 days from the server's date; a daily message is unique on (day, install id), so a second one the same day changes nothing (primary key + ignore-duplicates). These checks say the same in the database,
---     for every table that has a version, and apply to new rows only (NOT VALID: nothing already stored is touched). usage_daily_real is what every the team view, the roll-up and the public views read.
+--     for every table that has a version, and apply to new rows only (NOT VALID: nothing already stored is touched). usage_daily_real is what every founder view, the roll-up and the public views read.
 alter table public.daily_usage drop constraint if exists daily_usage_release_check;
 alter table public.daily_usage add constraint daily_usage_release_check check (channel in ('beta', 'stable') and app_version ~ '^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}(-beta\.[0-9]{1,3}(\.[0-9]{1,3})?)?$') not valid;
 alter table public.feature_ratings drop constraint if exists feature_ratings_release_check;
@@ -314,7 +314,7 @@ begin
 end $$;
 
 
--- 7. The team views (private; SQL editor and dashboards). Not reachable from the public API keys.
+-- 7. Founder views (private; SQL editor and dashboards). Not reachable from the public API keys.
 --    The id-based churn views of beta.9, now for schema 1 to 3 rows only (see the header).
 create or replace view public.usage_gone_weekly with (security_invoker = on) as
   with weekly as (
@@ -444,7 +444,7 @@ create or replace view public.usage_uninstall_reasons with (security_invoker = o
 
 -- 8. Public aggregates (for the website's public numbers, later). Every row stands for 5 or more installs (or events): a group of 1 to 4 is never shown, and a figure that would
 --    be 1 to 4 is left empty. They read the rolled-up counts (kept for ever) or, for a combination of two fields, the raw rows (13 months). NOTHING is granted to the public keys by this
---    migration: the website page comes later, and publishing these is an owner decision (a select grant on the usage_public_* views to the anon role, then).
+--    migration: the website page comes later, and publishing these is a founder decision (a select grant on the usage_public_* views to the anon role, then).
 create or replace view public.usage_public_fields with (security_invoker = on) as
   select day, field, value, installs from public.usage_rollup where installs >= 5;
 create or replace view public.usage_public_events with (security_invoker = on) as

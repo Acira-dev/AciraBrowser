@@ -8,9 +8,10 @@ import { bookmarksVisibleFrom,historyVisibleFrom,tabVisibleFrom } from './sugges
 import { t } from '../i18n';
 import { answerFor } from './addressAnswers';
 import { matchCommands,type AddressCommand } from './addressCommands';
-export type AddressSuggestionKind='tab'|'bookmark'|'history'|'url'|'search'|'answer'|'command'|'suggestion';
-/** A `suggestion` row (Beta 14) is a plain-text suggestion from the search engine the person chose: its `title` is the text, its `url` the default engine's search for it, its `detail` the service's name. It only ever comes after the person's own rows. An `answer` row (a calculation, a conversion, the time in a city) has no address: choosing it copies `copy`. A `command` row runs the registry command `commandId`, with its shortcut in `keys`. */
-export interface AddressSuggestion {id:string;kind:AddressSuggestionKind;title:string;url:string;detail:string;tabId?:string;historyId?:string;copy?:string;commandId?:string;keys?:string}
+/** DI-3: 'ask' is the Acira box's own row (what Enter does in AI mode, or the one "Ask Acira to do this" hint while typing a search): it hands the typed text to the Acira panel, never opens a URL. Round 101: one AI mode, so one kind. */
+export type AddressSuggestionKind='tab'|'bookmark'|'history'|'url'|'search'|'answer'|'command'|'suggestion'|'ask';
+/** A `suggestion` row (Beta 14 W) is a plain-text suggestion from the search engine the person chose: its `title` is the text, its `url` the default engine's search for it, its `detail` the service's name. It only ever comes after the person's own rows. An `answer` row (a calculation, a conversion, the time in a city) has no address: choosing it copies `copy`. A `command` row runs the registry command `commandId`, with its shortcut in `keys`. */
+export interface AddressSuggestion {id:string;kind:AddressSuggestionKind;title:string;url:string;detail:string;tabId?:string;historyId?:string;copy?:string;commandId?:string;keys?:string;/** The Acira hint row ("Ask Acira to do this", Tab): last in the list, after THE divider. */hint?:true}
 /** The typed row is ONE row for as long as it means the same thing (a search, or an address that is none of the stored pages): its id does not carry the text. The id is the row's React key and its
  *  motion identity (ui/suggestionMotion.ts re-forms a row it has not placed), so an id that changed with every letter re-formed the whole row, the engine's name beside it too (blurred, faded in
  *  again), once per keystroke (a member's report, 14.4). Now the row's node stays and only its text changes; a row that changes place, or becomes another kind of row, still re-forms. */
@@ -104,14 +105,15 @@ export function rankAddressSuggestions(input:string,state:Pick<BrowserSnapshot,'
  return withExtraRows(query,ordered,extras).slice(0,Math.max(1,limit));
 }
 
-/** The rows that are not places: an answer first (it is what was asked for), then the typed row Enter takes as ever, then matching commands, then the rest. Typing a URL or an ordinary search adds nothing, so Enter does what it always did. */
+/** The rows that are not places: the typed row Enter takes as ever, then an answer, then matching commands, then the rest. Typing a URL or an ordinary search adds nothing, so Enter does what it always did.
+ *  Beta 15: the answer stood first, so Enter copied "3.43" for "24/7" instead of searching: an answer is a row to click or reach with the arrow keys, never what Enter takes (it stays first only when there is no other row). */
 function withExtraRows(query:string,rows:AddressSuggestion[],extras:{commands?:readonly AddressCommand[];now?:Date}):AddressSuggestion[]{
  const answer=answerFor(query,extras.now?{now:extras.now}:{});
  const commands=matchCommands(query,extras.commands??[]);
  if(!answer&&!commands.length)return rows;
  const answerRow:AddressSuggestion[]=answer?[{id:'answer',kind:'answer',title:answer.value,url:'',detail:answer.detail,copy:answer.copy}]:[];
  const commandRows:AddressSuggestion[]=commands.map(command=>({id:`command:${command.id}`,kind:'command',title:command.name,url:'',detail:'',commandId:command.id,...command.shortcut?{keys:command.shortcut}:{}}));
- return [...answerRow,...rows.slice(0,1),...commandRows,...rows.slice(1)];
+ return [...rows.slice(0,1),...answerRow,...commandRows,...rows.slice(1)];
 }
 
 /** A typed prefix of a web address the profile already knows: "you" → youtube.com, "youtube.com/wat" → that page.
@@ -148,14 +150,41 @@ function knownSite(query:string,local:AddressSuggestion[]):AddressSuggestion|und
 export function addressSuggestionAction(suggestion:AddressSuggestion,switchToTab=false,tabId?:string,typed?:string):BrowserAction {
  if(switchToTab&&suggestion.kind==='tab'&&suggestion.tabId)return {type:'tab.select',id:suggestion.tabId};
  // `typed` is the text in the field: a row that is its default https address carries that to the reducer (carriesHttpsFirst), so a failed secure connection may offer http.
- return {type:'tab.navigate',url:suggestion.url,...tabId?{tabId}:{},...typed!==undefined&&carriesHttpsFirst(resolveNavigation(typed),suggestion.url)?{httpsFirst:true}:{}};
+ return {type:'tab.navigate',url:suggestion.url,byHand:true,...tabId?{tabId}:{},...typed!==undefined&&carriesHttpsFirst(resolveNavigation(typed),suggestion.url)?{httpsFirst:true}:{}};
 }
 
 /** What the search engine suggested for the typed text: the service's name and its plain-text suggestions (at most 5). */
-export interface EngineSuggestions{name:string;items:readonly string[]}
-/** The person's own rows first and unchanged, then the engine's suggestions as a group of their own (Beta 14): never above, never in between, so a row on screen never moves when one arrives.
+export interface EngineSuggestions{name:string;items:readonly string[];/** DI-3: the Acira box's rows ride with the engine's (see withBoxRows). */box?:BoxRows}
+/** The person's own rows first and unchanged, then the engine's suggestions as a group of their own (Beta 14 W): never above, never in between, so a row on screen never moves when one arrives.
  *  A suggestion the list already shows (a history row's title, the text of a search results page in history, the typed row) is not shown twice. Choosing one searches for it with the default engine. */
-export function withEngineSuggestions(rows:AddressSuggestion[],engine:EngineSuggestions|null|undefined,providers:SearchProviders,typed:string):AddressSuggestion[]{
+/* DI-3 the Acira box's rows (90-target-design §12; round 101, spec 105 §2.6): in AI mode (after Tab), row 1 is what Enter does ("Ask Acira: …", Enter) and the
+   web search is the alternative ("Search the web instead", Shift+Tab). While typing a search, the browser's own rows are untouched and the Acira hint is the LAST row, after THE
+   divider: "Ask Acira to do this" with one Tab key (G2: the hint exists only once something is typed, and only as a row). The window's list and the native overlay build them from the
+   same closed {mode, attach}, so their rows never differ; choosing one hands the typed text to the panel exactly as Enter in AI mode. */
+export type BoxRows = { mode: 'none' | 'search' | 'ask'; attach: boolean; field?: 'newtab' | 'address'; /** UX pass FD: false when Enter already keeps the chat beside the page (the side panel), so the extra "beside this page" row would say the same thing twice. Absent = show it. */ side?: boolean };
+export function withBoxRows(rows: AddressSuggestion[], box: BoxRows | undefined, text: string): AddressSuggestion[] {
+  const value = text.trim();
+  if (!box || !value || box.mode === 'none') return rows;
+  const short = value.length > 90 ? value.slice(0, 89) + '…' : value, detail = box.attach ? t('nt.boxRowAttached') : '';
+  if (box.mode === 'ask') {
+    // Row 1 says what Enter does in the label's words (96 §4.1); the web search is the alternative, "Search the web instead" with its key.
+    let marked = false;
+    const rest = rows.map(row => !marked && row.kind === 'search' ? (marked = true, { ...row, detail: t('nt.boxSearchInstead'), keys: 'Shift+Tab' }) : row);
+    const first: AddressSuggestion = { id: 'acira-box:ask', kind: 'ask', title: t('nt.boxRowAsk', { text: short }), url: '', detail, keys: 'Enter' };
+    // 96 §3: from a site Enter opens a new chat page with the page attached; this row keeps the conversation beside the page instead (the side panel)
+    const side: AddressSuggestion[] = box.field === 'address' && box.attach && box.side !== false ? [{ id: 'acira-box:ask:side', kind: 'ask', title: t('nt.boxSideInstead'), url: '', detail: '' }] : [];
+    return [first, ...side, ...rest];
+  }
+  const hint: AddressSuggestion = { id: 'acira-box:ask', kind: 'ask', title: t('nt.boxAskThis'), url: '', detail, keys: 'Tab', hint: true };
+  return [...rows, hint];
+}
+/** The engine's suggestions (or none) carrying the box's rows. */
+export const withBoxEngine = <T extends EngineSuggestions>(engine: T | null | undefined, box: BoxRows | undefined): T | EngineSuggestions | null | undefined => box ? { ...(engine ?? { name: '', items: [] }), box } : engine;
+export const isBoxRow = (item: AddressSuggestion | undefined): item is AddressSuggestion & { kind: 'ask' } => item?.kind === 'ask';
+/** The box row that keeps the chat beside the page (the side panel) instead of opening a chat page. */
+export const boxRowPlace = (item: AddressSuggestion | undefined): 'side' | undefined => item?.id.endsWith(':side') ? 'side' : undefined;
+export function withEngineSuggestions(rows:AddressSuggestion[],engine:EngineSuggestions|null|undefined,providers:SearchProviders,typed:string,box:BoxRows|undefined=engine?.box):AddressSuggestion[]{
+ if(box)return withBoxRows(withEngineSuggestions(rows,engine&&{name:engine.name,items:engine.items},providers,typed,undefined),box,typed);
  if(!engine?.items.length)return rows;
  const shown=new Set<string>([typed.trim().replace(/\s+/g,' ').toLocaleLowerCase()]);
  for(const row of rows){

@@ -1,4 +1,4 @@
-/* The block around the now-playing cards in the sidebar footer (Zen idea 9; the cards themselves are now-playing.css, Beta 14).
+/* The block around the now-playing cards in the sidebar footer (Zen idea 9; the cards themselves are now-playing.css, Beta 14 N).
    One card per tab that is playing sound, or was paused from here. */
 /* R4-31: 8px of clear space on both sides (fills never nearer than 8px to the edge) and 14px under the cards before the workspaces row's rule; the
    rule above the cards shows only while the list runs into them (SidebarMedia sets data-divider), and fades with the cards. */

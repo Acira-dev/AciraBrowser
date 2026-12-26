@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Ask Acira</title>
+<style>
+  :root { color-scheme: light dark; --bg:#ffffff; --fg:#1b1b1a; --muted:#6b6a66; --line:#dcd9d2; --accent:#3b6eea; --chip:#f1efe9; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1d1d1c; --fg:#f2f1ee; --muted:#a3a19b; --line:#3a3936; --chip:#2a2927; } }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 "Segoe UI", system-ui, -apple-system, sans-serif; overflow:hidden; }
+  body { box-sizing:border-box; padding:12px 14px; border:1px solid var(--line); border-radius:12px; display:flex; flex-direction:column; gap:8px; -webkit-app-region:drag; }
+  .row { display:flex; align-items:center; gap:8px; }
+  .title { font-weight:600; flex:1; }
+  .chip { max-width:55%; padding:2px 9px; border-radius:999px; background:var(--chip); color:var(--muted); font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  textarea { -webkit-app-region:no-drag; flex:1; resize:none; width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:transparent; color:inherit; font:inherit; outline:none; }
+  textarea:focus { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .hint { color:var(--muted); font-size:12px; }
+  button { -webkit-app-region:no-drag; font:inherit; font-size:12px; border:0; border-radius:8px; padding:5px 12px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.quiet { background:transparent; color:var(--muted); }
+</style>
+</head>
+<body>
+  <div class="row"><span class="title">Ask Acira</span><span class="chip" id="chip" hidden></span></div>
+  <textarea id="q" rows="2" maxlength="4000" placeholder="What should Acira do?" aria-label="Ask Acira" autofocus></textarea>
+  <div class="row"><span class="hint" id="hint">Enter to ask  -  Esc to close</span><span style="flex:1"></span><button type="button" class="quiet" id="cancel">Cancel</button><button type="button" id="go">Ask</button></div>
+<script>
+(function () {
+  var q = document.getElementById('q'), chip = document.getElementById('chip'), hint = document.getElementById('hint'), busy = false;
+  function submit() {
+    var text = q.value.trim();
+    if (!text || busy) return;
+    busy = true; hint.textContent = 'Starting...';
+    window.quickAsk.submit(text).then(function (r) { if (!r || !r.ok) { busy = false; hint.textContent = 'Could not start. Try again.'; } }, function () { busy = false; hint.textContent = 'Could not start. Try again.'; });
+  }
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
+    else if (e.key === 'Escape') { e.preventDefault(); window.quickAsk.close(); }
+  });
+  document.getElementById('go').addEventListener('click', submit);
+  document.getElementById('cancel').addEventListener('click', function () { window.quickAsk.close(); });
+  window.quickAsk.onInit(function (info) {
+    if (info && info.title) { chip.textContent = 'About: ' + info.title; chip.hidden = false; hint.textContent = 'Enter to ask about this tab  -  Esc to close'; }
+    q.focus();
+  });
+  q.focus();
+})();
+</script>
+</body>
+</html>

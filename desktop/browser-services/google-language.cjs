@@ -42,12 +42,12 @@ function target(url, hl) {
 const hasOwnChoice = (cookies) => cookies.some((cookie) => SIGNED_IN.has(cookie.name) || (cookie.name === 'PREF' && /(?:^|&)hl=/.test(String(cookie.value))));
 
 function attach(session, pipeline, languages) {
-  pipeline.useBefore(async (details) => {
+  pipeline.useBefore(Object.assign(async (details) => {
     if (details.resourceType !== 'mainFrame' || details.method !== 'GET') return {};
     let next; try { next = target(details.url, hlFor(languages()[0])); } catch { return {}; }
     if (!next) return {};
     try { if (hasOwnChoice(await session.cookies.get({ url: details.url }))) return {}; } catch { return {}; }
     return { redirectURL: next };
-  });
+  }, { label: 'google-language' }));
 }
 module.exports = { attach, target, hlFor, hasOwnChoice };

@@ -71,13 +71,14 @@ test('a newer start replaces an older one: the older install cannot overwrite th
  await new Promise(r=>setImmediate(r));first();await older;
  assert.equal(widevineState().status,'ready');
 });
-test('main starts the install without waiting for it unless the CDM is already on disk, and hands the state to refused pages',()=>{
+test('main starts the install without waiting for it unless the CDM is already on disk, on a first run only after setup, and hands the state to refused pages',()=>{
  const main=fs.readFileSync(path.join(__dirname,'../desktop/main.cjs'),'utf8');
  assert.doesNotMatch(main,/await require\('\.\/browser-services\/widevine\.cjs'\)\.prepareWidevine/,'a first run used to wait up to 20 s here before any window');
  assert.match(main,/if\(require\('\.\/browser-services\/widevine\.cjs'\)\.supported\(process\.platform,require\('electron'\)\.components\)\)\{const widevine=/,'Mac and Windows ECS runtimes start it; a stock runtime skips it');
  assert.doesNotMatch(main,/process\.platform==='darwin'&&require\('electron'\)\.components/,'no longer Mac only');
- assert.match(main,/const installing=widevine\.prepareWidevine\(\{[^}]*watch:networkWatch\(\)/);
- assert.match(main,/if\(widevine\.installedOnDisk\(app\.getPath\('userData'\)\)\)\{let timer;await Promise\.race\(\[installing,new Promise\(resolve=>\{timer=setTimeout\(resolve,2000\);\}\)\]\);/);
+ assert.match(main,/const install=\(\)=>widevine\.prepareWidevine\(\{[^}]*watch:networkWatch\(\)/);
+ assert.equal((main.match(/prepareWidevine\(/g)||[]).length,1,'no other way to start it');
+ assert.match(main,/if\(!widevine\.installedOnDisk\(app\.getPath\('userData'\)\)\)setupGate\.after\(\(\)=>\{void install\(\);\}\);else\{const installing=install\(\);let timer;await Promise\.race\(\[installing,new Promise\(resolve=>\{timer=setTimeout\(resolve,2000\);\}\)\]\);/);
  assert.match(main,/widevine\.onWidevineChange\(cdm=>require\('\.\/browser-services\/protected-media\.cjs'\)\.cdmChanged\(cdm\)\)/);
  assert.match(main,/protected-media\.cjs'\)\.refused\(event\.sender,id,emitBrowser,require\('\.\/browser-services\/widevine\.cjs'\)\.widevineState\(\)\)/);
 });

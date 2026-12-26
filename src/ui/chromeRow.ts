@@ -6,7 +6,7 @@
  *  - Focus:    "Only what you need to read and navigate." Back, the address field (always visible and editable), the
  *              sidebar button when tabs are in the sidebar, the menu and the way out. Bookmarks bar, extensions and
  *              other toolbar buttons hide. With tabs on top (the Shelf too: its tabs are on top as well) the strip becomes ONE chip, the
- *              current tab, beside the tab-list button (Beta 14); with the tabs in the sidebar nothing of that changes. */
+ *              current tab, beside the tab-list button (Beta 14 AA); with the tabs in the sidebar nothing of that changes. */
 export type ChromeMode = 'standard' | 'compact' | 'focus';
 export type ToolbarSetting = 'visible' | 'compact' | 'hidden';
 

@@ -39,7 +39,7 @@ function Thumb({file,onRemove}:{file:DraftFile;onRemove:()=>void}){
  </li>;
 }
 
-/** The report pop-up (Beta 14): two tabs, Report a bug and Suggest an idea; chips for what happened; a text box; "Include technical details"; up to 3 pictures and one video with the
+/** The report pop-up (Beta 14 E1): two tabs, Report a bug and Suggest an idea; chips for what happened; a text box; "Include technical details"; up to 3 pictures and one video with the
  * "Check that nothing personal is visible" preview; Send; the quiet credit line. After sending: "Report sent…" and the plain invitation to the Discord (a link that sends nothing). Nothing leaves before Send. */
 export function ReportPopup({dispatch,close,onOpen}:{dispatch:(action:BrowserAction)=>void;close:()=>void;onOpen?:(kind:string)=>void}){
  const view=useFeedbackView('report'),[tab,setTab]=useState<ReportKind>('bug'),[category,setCategory]=useState<ReportCategory|null>(null),[text,setText]=useState(''),[details,setDetails]=useState(false),[facts,setFacts]=useState<string[]|null>(null),[files,setFiles]=useState<DraftFile[]>([]),[problem,setProblem]=useState(''),[busy,setBusy]=useState(false),[sent,setSent]=useState<{partial:boolean}|null>(null),[over,setOver]=useState(false),textId=useId(),detailsId=useId(),fieldRef=useRef<HTMLTextAreaElement>(null);
@@ -62,7 +62,7 @@ export function ReportPopup({dispatch,close,onOpen}:{dispatch:(action:BrowserAct
  const onDrop=(event:DragEvent)=>{setOver(false);if(!event.dataTransfer?.files?.length)return;event.preventDefault();void addFiles(event.dataTransfer.files);};
  const onPaste=(event:ClipboardEvent)=>{const pasted=Array.from(event.clipboardData?.files??[]);if(pasted.length){event.preventDefault();void addFiles(pasted);}};
  const joinDiscord=()=>{if(view.inviteUrl){dispatch({type:'tab.new',url:view.inviteUrl});close();}};
- // C2 (the team notes, 17 Nov; docs/launch/POPUP_SPACING_RULEBOOK.md): grouped blocks (16 between groups, 6 / 12 / 4 inside them), the attach hint on its own line under its button, and one footer row (the credit line, then Send): no band, no separator, not sticky.
+ // C2 (founder notes, 17 Nov; docs/launch/POPUP_SPACING_RULEBOOK.md): grouped blocks (16 between groups, 6 / 12 / 4 inside them), the attach hint on its own line under its button, and one footer row (the credit line, then Send): no band, no separator, not sticky.
  return <section className="fb-panel" role="group" aria-label={t('feedback.panel')} data-over={over||undefined} onDragOver={event=>{if(event.dataTransfer?.types?.includes('Files')){event.preventDefault();setOver(true);}}} onDragLeave={()=>setOver(false)} onDrop={onDrop} onPaste={onPaste}>
   {sent?<>
    <div className="fb-sent" role="status">
@@ -87,7 +87,7 @@ export function ReportPopup({dispatch,close,onOpen}:{dispatch:(action:BrowserAct
     </div>
     {tab==='bug'&&<div className="fb-ticks">
      <label className="fb-tick"><input className="fb-tick-input" type="checkbox" aria-describedby={detailsId} checked={details} disabled={busy} onChange={event=>setDetails(event.target.checked)}/><span className="fb-tick-box" aria-hidden="true"><Check size={12}/></span><span className="fb-tick-text">{t('feedback.details')}</span></label>
-     <p id={detailsId} className="fb-fine fb-fine-tick">{t('feedback.details.what')}</p>   {/* C3 (the reference design, 17 Nov): the box adds facts the app collects itself, so what it adds is said BEFORE it is ticked */}
+     <p id={detailsId} className="fb-fine fb-fine-tick">{t('feedback.details.what')}</p>   {/* C3 (co-founder, 17 Nov): the box adds facts the app collects itself, so what it adds is said BEFORE it is ticked */}
      <p className="fb-fine fb-fine-tick"><button type="button" className="fb-link" aria-expanded={facts!==null} onClick={()=>{if(facts){setFacts(null);return;}void feedbackAct({type:'feedback.preview',kind:'bug',category:null,text:'',details:true}).then(result=>{const found=result.payload?.details;if(found)setFacts(Object.values(found));});}}>{t('feedback.details.included')}</button></p>
      {facts&&<><p className="fb-fine fb-fine-tick" dir="auto">{facts.join(' · ')}</p><p className="fb-fine fb-fine-tick">{t('feedback.details.always')}</p></>}   {/* C3 gap (17 Nov): the exact values the report would carry, from main's own preview: the same allow-listed list the report builds */}
     </div>}

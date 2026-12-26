@@ -58,7 +58,7 @@ test('a mixed query ranks sections by their best match and ends with a web searc
   assert.equal(paletteSections({ ...input, query: 'example.com' })[0].items[0].title, 'Open example.com');
 });
 
-// 13.5 (hunt-e 11): Enter on a workspace's own name ran "Close other tabs"; a command that closes things without a question is never what Enter does by default.
+// 13.5 (review 11): Enter on a workspace's own name ran "Close other tabs"; a command that closes things without a question is never what Enter does by default.
 const closers = [
   { id: 'close-tab', label: 'Close tab', category: 'Tabs', shortcut: 'Ctrl W' },
   { id: 'close-other-tabs', label: 'Close other tabs', category: 'Tabs' },

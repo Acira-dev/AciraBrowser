@@ -1,4 +1,4 @@
-/** The artwork's main colours, for the now-playing card's glow (Beta 14). Read once per picture, from a 40 x 40 look at its
+/** The artwork's main colours, for the now-playing card's glow (Beta 14 N). Read once per picture, from a 40 x 40 look at its
  * visible centre square: every pixel goes to OKLab; k-means (k = 10, farthest-point seeds, so the same picture always gives the
  * same answer and no hue is ever random) groups them by colour, not by shade (lightness counts .3); near-greys are dropped unless
  * the whole picture is grey; the rest are ranked by share x colourfulness, near-twins (hue within 20 degrees) merged, the top four

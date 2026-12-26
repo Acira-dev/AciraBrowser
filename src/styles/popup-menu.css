@@ -98,7 +98,10 @@
    the extension's icon fills the 16px icon column; a check or radio mark takes the same column. */
 .app .browser-popup .menu-heading{display:flex;align-items:center;gap:8px;min-height:30px;height:30px;padding:0 8px;font:500 12px/1.2 var(--font-ui);color:var(--text-2,var(--muted));cursor:default}
 .app .browser-popup .menu-heading>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app .browser-popup :is(.menu-row,.menu-heading)>img.menu-ext-icon{flex:0 0 16px;width:16px;height:16px;object-fit:contain;border-radius:3px}
+.app .browser-popup :is(.menu-row,.menu-heading,.menu-form-trigger)>img.menu-ext-icon{flex:0 0 16px;width:16px;height:16px;object-fit:contain;border-radius:3px}
+/* Beta 15: an extension's row in the page menu opens its items in a sub-menu BESIDE it, so its arrow keeps pointing that way while it is open (as the main menu's own
+   sub-menus do), not down as a fold that opens below (panels.css turns a disclosure's chevron when aria-expanded). Seen in trial 39, 25 Dec. */
+.app .browser-popup .menu-form-trigger:has(>img.menu-ext-icon)[aria-expanded='true']>.acira-menu-chevron{transform:none}
 .app .browser-popup :is(.menu-row,.menu-heading)[data-depth="1"]{padding-inline-start:24px}
 .app .browser-popup :is(.menu-row,.menu-heading)[data-depth="2"]{padding-inline-start:40px}
 .app .browser-popup :is(.menu-row,.menu-heading)[data-depth="3"]{padding-inline-start:56px}
@@ -107,7 +110,7 @@
 .app .browser-popup .menu-row>i.menu-dot::after{content:"";position:absolute;inset:5px;border-radius:50%;background:currentColor}
 .browser-popup .menu-preview-label{padding:6px 12px 8px;font-size:11px;line-height:16px;color:var(--text-2,var(--muted));border-bottom:1px solid rgb(var(--ink)/.08);margin-bottom:4px}
 
-/* Beta 14: a page-menu row with a second line (the first-use image search chooser): the label, then what the service is good for, quieter. The menu's own rows are held to 30px by a
+/* Beta 14 X: a page-menu row with a second line (the first-use image search chooser): the label, then what the service is good for, quieter. The menu's own rows are held to 30px by a
    rule of the system (panels.css, :root:root:root), so this one is named at the same weight and one attribute more. */
 :root:root:root .browser-popup .menu-row[data-detail]{height:46px;min-height:46px;padding-block:4px;align-items:center}
 :root:root:root .browser-popup .menu-row[data-detail]>.menu-row-text{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;flex:1;text-align:start}
@@ -117,7 +120,7 @@
 :root:root:root .browser-popup .menu-row[data-detail="wrap"]{height:auto;min-height:46px}
 :root:root:root .browser-popup .menu-row[data-detail="wrap"]>:where(.menu-row-text)>small.menu-row-detail{overflow:visible;text-overflow:clip;white-space:normal}
 
-/* C1 (the team notes, 17 Nov; docs/launch/POPUP_SPACING_RULEBOOK.md rule 8): a status line, note or hint with no text takes no space - it stays in the page, so a screen reader still hears a message when it arrives,
+/* C1 (founder notes, 17 Nov; docs/launch/POPUP_SPACING_RULEBOOK.md rule 8): a status line, note or hint with no text takes no space - it stays in the page, so a screen reader still hears a message when it arrives,
    but out of the layout, so no empty band sits under the last button. The exception is a line directly above its buttons (the code-entry screen keeps its reserved line so an error never moves them: that line carries no .popup-status). */
 .app .popup-status:empty:not(:has(+ .ins-buttons)) { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 

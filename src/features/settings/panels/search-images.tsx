@@ -7,7 +7,7 @@ import '../native-core.css';
 import { t } from '../../../i18n';
 
 /**
- * Beta 14 (Settings, Search): "Search images with", the service the right-click item "Search for this image" sends a picture to. There is no silent default: until a service is
+ * Beta 14 X (Settings, Search): "Search images with", the service the right-click item "Search for this image" sends a picture to. There is no silent default: until a service is
  * chosen here or in the first-use chooser, nothing is sent anywhere. Custom takes an address with %s where the picture's address goes, and optional POST parameters (name=value
  * lines, %s again the picture's address), as Vivaldi's custom image search does. "Ask every time" shows the chooser each time.
  */
@@ -25,8 +25,8 @@ function SearchImages({ state, dispatch }: { state: BrowserSnapshot; dispatch: (
   const options = [...(service === '' ? [{ value: '', label: t('imagesearch.optNone') }] : []), ...SERVICES.map(([value, label]) => ({ value, label })), { value: 'custom', label: t('imagesearch.optCustom') }, { value: 'ask', label: t('imagesearch.optAsk') }] as { value: Settings['imageSearch']; label: string }[];
   return (
     <>
-      <SettingGroup title={t('imagesearch.groupTitle')}>
-        <SettingRow id="image-search" title={t('imagesearch.title')} detail={t('imagesearch.detail')}>
+      {/* 22 Dec, as drawn: one row of the page's card; its note is read with it */}
+        <SettingRow id="image-search" title={t('imagesearch.title')} detail={`${t('imagesearch.detail')} ${t('imagesearch.note')}`}>
           <Select value={service} label={t('imagesearch.title')} options={options} onChange={imageSearch => update({ imageSearch })} />
         </SettingRow>
         {service === 'custom' && (
@@ -42,11 +42,10 @@ function SearchImages({ state, dispatch }: { state: BrowserSnapshot; dispatch: (
             </SettingRow>
           </>
         )}
-      </SettingGroup>
-      <SettingNote>{t('imagesearch.note')}</SettingNote>
+
     </>
   );
 }
 
-const panel: SettingsPanel = { section: 'Search', order: 35, Component: SearchImages as SettingsPanel['Component'] };
+const panel: SettingsPanel = { section: 'Search', order: 35, placed: true, Component: SearchImages as SettingsPanel['Component'] };
 export default panel;

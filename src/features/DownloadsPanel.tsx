@@ -10,13 +10,15 @@ import { isLiveDownload, panelDownloads, panelWarnsFirst, PANEL_DOWNLOAD_ROWS } 
 import { TorDownloadNotice } from './tor/TorDownloadNotice';
 import { DownloadLineSlot, canDeleteFile, downloadMeta, downloadShare, sizeOf, useDownloads, useFileDrag, type DownloadCommand } from './Downloads';
 import { FileGlyph, MiddleName } from './Library';
+import { useFileIcon } from './downloadIcons';
 import './downloads-panel.css';
 
 function PanelRow({ item, act, reduced, onOpened }: { item: BrowserDownload; act: (id: string, command: DownloadCommand) => Promise<void>; reduced: boolean; onOpened: () => void }) {
   const running = isLiveDownload(item), openable = item.status === 'Ready' && !!item.canOpen;
+  const own = useFileIcon(item);
   const matrix = running ? <DownloadMatrix phase={item.status === 'Paused' ? 'held' : 'run'} progress={downloadShare(item)} reducedMotion={reduced}/> : undefined;
   const body = <>
-    <FileGlyph name={item.name} bare>{matrix}</FileGlyph>
+    <FileGlyph name={item.name} bare own={own}>{matrix}</FileGlyph>
     <span className="acira-menu-title"><MiddleName name={item.name}/><span className="acira-menu-sub">{panelWarnsFirst(item) ? <><span data-warn>{t('dl.review')}</span> · {sizeOf(item)}</> : downloadMeta(item, false)}</span></span>
     <span/>
   </>;

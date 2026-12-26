@@ -38,7 +38,7 @@ export async function packageWindows(candidate,{widevine=null}={}){
   // The Widevine runtime is ECS of the same Electron version: the security policy above holds for it, and its own archive is pinned by SHA-256.
   if(widevine&&(widevine.electron!==installedElectron||widevine.arch!=='x64'))throw new Error('The Widevine runtime is not ECS '+installedElectron+' for x64');
   const source=widevine?widevine.runtime:runtime,shipped=file=>!file.endsWith('default_app.asar')&&!(widevine&&path.basename(file)==='electron.exe.sig'); // ECS's development VMP signature: the sealed copy gets a production one
-  const output=path.join(root,'release',`AciraBrowser-${identity.version}-win32-x64-${identity.sourceDigest.slice(0,8)}-${widevine?'widevine-twin-':''}unsigned`);
+  const output=path.join(root,'release',`AciraBrowser-${identity.version}-win32-x64-${identity.sourceDigest.slice(0,8)}-${widevine?'widevine-twin-':'NOT-SHIPPABLE-'}unsigned`); // U5 (RULED 10 Dec 2026): the folder this makes carries the OPEN fuse set (asar checks off, --inspect on) so the qualification rigs can drive it: it is never what a customer receives, and its name says so (release-publish refuses it)
   try{await fs.access(output);throw new Error('Package already exists; do not overwrite release evidence');}catch(error){if(error.code!=='ENOENT')throw error;}
   await fs.cp(source,output,{recursive:true,filter:shipped});
   await fs.rename(path.join(output,'electron.exe'),path.join(output,'AciraBrowser.exe'));

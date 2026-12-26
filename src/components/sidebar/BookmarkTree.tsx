@@ -6,7 +6,7 @@ import { TabPrivacyMark } from '../TabPrivacyMark';
 
 /**
  * The rows of the Bookmarks tree, drawn once for every surface that shows it: the sidebar's Bookmarks zone and the All
- * Bookmarks pop-up (Beta 14). What a row IS (its icon, its name, a folder's chevron, a Tor page's mark, the 32px height
+ * Bookmarks pop-up (Beta 14 AC). What a row IS (its icon, its name, a folder's chevron, a Tor page's mark, the 32px height
  * and the 12px step per level in sidebar.css) lives here; what a surface DOES with it (drag and drop, FLIP motion, which
  * click opens what, its own keyboard) comes in as `extra`, spread onto the row's button.
  */

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Beta 14, the Electron side of "Search for this image" (the policy and the services are desktop/image-search.cjs; this wires them to the page menu and to the tab):
+ * Beta 14 X, the Electron side of "Search for this image" (the policy and the services are desktop/image-search.cjs; this wires them to the page menu and to the tab):
  *  - the row, through the page menu's registration hook (context-commands.cjs registerPageMenu): on images, linked images, an image's own tab (slot 'image') and on a paused video's
  *    current frame (slot 'media'); never on a CSS background, which has no image menu;
  *  - the first-use chooser, drawn by the page menu's own popup (rows with a second line);

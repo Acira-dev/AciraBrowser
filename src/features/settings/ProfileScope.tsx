@@ -1,3 +1,4 @@
+import { Segmented } from '../../components/Segmented';
 import type { BrowserAction, BrowserSnapshot } from '../../runtime/types';
 import type { ProfileSettings } from '../../runtime/profileSettings';
 import {profileHasSetting} from '../../runtime/profileSettings';
@@ -28,16 +29,12 @@ export function ProfileScope({ state, dispatch, setting, id }: Props & { setting
       title={t("profilescope.appliesTo")}
       detail={own ? t('profilescope.onlyThisDetail', { name: profile.name }) : t('profilescope.allDetail')}
     >
-      <Select
+      {/* as drawn: All profiles or This profile, two words */}
+      <Segmented<'all' | 'profile'>
         label={t("profilescope.appliesTo")}
         value={own ? 'profile' : 'all'}
-        options={[
-          { value: 'all', label: t("profilescope.allProfiles") },
-          { value: 'profile', label: t("profilescope.thisProfile") },
-        ]}
-        onChange={(scope) =>
-          {const action=profileScopeAction(state,setting,scope==='profile');if(action)dispatch(action);}
-        }
+        options={[['all', t("profilescope.allProfiles")], ['profile', t("profilescope.thisProfile")]] as const}
+        onChange={(scope) => { const action = profileScopeAction(state, setting, scope === 'profile'); if (action) dispatch(action); }}
       />
     </SettingRow>
   );

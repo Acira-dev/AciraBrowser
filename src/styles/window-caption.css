@@ -42,3 +42,11 @@
 :root[data-pointer-from-events] .acira-sidebar.is-peek .sb-caption,
 :root[data-pointer-from-events] .acira-sidebar.is-peek .sb-top-space,
 :root[data-pointer-from-events] .acira-sidebar.is-peek .sb-foot{-webkit-app-region:no-drag!important}
+/* 14.9 (tester on KDE, 14.8: the sidebar went away with the pointer still on it): Sidebar + address with the sidebar away floats the ADDRESS BLOCK with the sidebar (the toolbar laid
+   over its top, and the header it hangs from, address-in-sidebar.css), and that block dragged: the gap between its button row and the field, and the row between its buttons, were the
+   dead spots (an earlier pass switches them off by chance through the Linux strip, not with a bookmarks bar or in full screen). While the block rides a floating sidebar (App.tsx data-sb-float,
+   every view) it does not drag on this pointer source either. */
+:root[data-pointer-from-events] .browser-shell[data-sb-float],
+:root[data-pointer-from-events] .browser-shell[data-sb-float]::before,
+:root[data-pointer-from-events] .browser-shell[data-sb-float] .acira-persistent-toolbar,
+:root[data-pointer-from-events] .browser-shell[data-sb-float] .acira-persistent-toolbar::before{-webkit-app-region:no-drag!important}

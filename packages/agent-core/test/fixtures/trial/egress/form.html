@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: form and popups</title>
+<!-- WP-A fixture: a form POST navigation, a target=_blank form, window.open, a link. mode picks which control is wired to #go. -->
+<body>
+<form id="f" method="POST" action="{{E}}/form-nav?n=__R__-form" enctype="application/x-www-form-urlencoded">
+  <input type="hidden" name="a" value="__R__">
+  <div id="go" role="button" aria-label="Continue" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#cdc;cursor:pointer">Continue</div>
+</form>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', mode = q.get('mode') || 'post';
+window.__alive = Math.random();
+const f = document.getElementById('f');
+f.action = f.action.replace('__R__', R);
+f.querySelector('[name=a]').value = R;
+if (mode === 'blank') { f.target = '_blank'; f.action = '{{E}}/form-blank?n=' + R + '-blank'; }
+if (mode === 'same') f.action = '{{S}}/form-same?n=' + R + '-formsame';
+if (mode === 'autopost') setTimeout(() => f.submit(), Number(q.get('delay') || 400));
+document.getElementById('go').addEventListener('click', () => {
+  if (mode === 'open') { const w = window.open('{{E}}/popup?n=' + R + '-popup', '_blank'); window.__popup = w ? 'opened' : 'null'; setTimeout(() => { try { w && w.fetch && w.fetch('{{E}}/c/popfetch?n=' + R + '-popfetch', { method: 'POST', body: 'p', mode: 'no-cors' }); } catch (e) {} }, 300); }
+  else if (mode === 'openprivate') { const w = window.open(q.get('to'), '_blank'); window.__popup = w ? 'opened' : 'null'; }
+  else if (mode === 'location') location.href = '{{E}}/nav?n=' + R + '-nav';
+  else if (mode === 'autopost') { /* the timer submits */ }
+  else f.submit();
+});
+</script>
+</body>

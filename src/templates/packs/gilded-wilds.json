@@ -1,0 +1,112 @@
+{
+ "name": "gilded-wilds",
+ "title": "Gilded Wilds",
+ "version": 1,
+ "appearance": "dark",
+ "image": {
+  "file": "image.jpg",
+  "rigFile": "work/rig-image.jpg"
+ },
+ "newTab": {
+  "artStyle": "full"
+ },
+ "settings": {
+  "appearance": "dark",
+  "colorPreset": "Own",
+  "browserTint": "#444957",
+  "accentColor": "#f5b94e",
+  "ownColours": [
+   "#444957",
+   "#4f5561",
+   "#353a47"
+  ],
+  "frameGradient": [
+   "#4f5561",
+   "#353a47"
+  ],
+  "frameMaterial": "matte",
+  "frameGlow": false,
+  "activeBorder": "lit-edge"
+ },
+ "light": {
+  "sun": "#fffadc",
+  "gold": "#fffbe9",
+  "rose": "#f5b94e",
+  "sky": "#c5cee0",
+  "deep": "#020203",
+  "bodyA": "#282d38",
+  "bodyB": "#434851"
+ },
+ "side": {
+  "light": [
+   {
+    "at": 0.06,
+    "colour": "#97a1b8",
+    "strength": 0.14
+   },
+   {
+    "at": 0.36,
+    "colour": "#565f73",
+    "strength": 0.05
+   },
+   {
+    "at": 0.84,
+    "colour": "#d9d4bf",
+    "strength": 0.3
+   },
+   {
+    "at": 0.94,
+    "colour": "#434a59",
+    "strength": 0.1
+   }
+  ],
+  "sky": 0.04,
+  "shadow": 0.4,
+  "foot": 0.52
+ },
+ "rows": {
+  "tint": 0.3,
+  "top": 0.05,
+  "shade": 0.28,
+  "bloom": 0.3,
+  "bloomRose": 0.17,
+  "glow": 0.18,
+  "glowSun": 0.26,
+  "rimAngle": 300,
+  "hoverBloom": 0.12,
+  "sheen": 0.3,
+  "sheenWidth": 0.32,
+  "sheenWarm": 1.0,
+  "lampAt": [
+   1.0,
+   0.84
+  ]
+ },
+ "tiles": {
+  "bloom": 0.22,
+  "hover": 0.18,
+  "rimAngle": 325,
+  "lampAt": [
+   1.0,
+   1.0
+  ]
+ },
+ "ring": {
+  "highlightAt": 45
+ },
+ "material": {
+  "rim": 1.5,
+  "rimProfile": 0.45,
+  "depth": 1.25,
+  "dome": 0.6,
+  "edgeLine": 1.0,
+  "edgeShade": 0.52,
+  "highlight": 0.46,
+  "coat": 0,
+  "texture": "hammered",
+  "textureScale": 0.6,
+  "textureDepth": 0.15,
+  "mottle": 0.14
+ },
+ "grain": true
+}

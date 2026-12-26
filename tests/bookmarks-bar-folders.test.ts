@@ -1,4 +1,4 @@
-// 13.8: the bookmarks bar showed only loose pages, never the person's folders (a Windows user, tabs on top, bar shown;
+// 13.8 final-4: the bookmarks bar showed only loose pages, never the person's folders (a Windows tester, tabs on top, bar shown;
 // barBookmarks kept nodes with a url only). The bar is Chromium's bookmark bar folder as Acira keeps it: the top-level pages and the
 // "Bookmarks bar" folder's children, pages AND folders, in order; a folder's button opens its contents as a menu (BookmarkMenu's
 // FolderContents, through the bookmark-context popup and a `node:open.<id>` ref), nested folders opening in place.
@@ -46,7 +46,7 @@ function fixture(): BrowserSnapshot {
 test('the bar lists the Bookmarks bar folder\'s pages AND folders in order, between the starred pages above and below it', () => {
   const s = fixture();
   assert.deepEqual(barBookmarks(s.bookmarkNodes, profile).map(item => item.id), ['starred', 'news', 'work', 'mail', 'empty', 'onion', 'later']);
-  assert.deepEqual(barBookmarks(s.bookmarkNodes, profile).filter(item => !item.url).map(item => item.title), ['Work', 'Empty'], 'the folders the user could not see');
+  assert.deepEqual(barBookmarks(s.bookmarkNodes, profile).filter(item => !item.url).map(item => item.title), ['Work', 'Empty'], 'the folders the tester could not see');
   assert.ok(!barBookmarks(s.bookmarkNodes, profile).some(item => ['w1', 'deep', 'd1'].includes(item.id)), 'a folder\'s own contents stay in its menu, not on the bar');
   assert.ok(!barBookmarks(s.bookmarkNodes, profile).some(item => ['other', 'o1', 'mine', 'm1'].includes(item.id)), 'other top-level folders are Chromium\'s Other bookmarks, off the bar');
   assert.deepEqual(barBookmarks(s.bookmarkNodes, 'someone-else').map(item => item.id), ['x1'], 'each profile its own bar; an empty folder still shows');

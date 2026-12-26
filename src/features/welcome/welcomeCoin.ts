@@ -1,11 +1,11 @@
 import { SEAL_DESIGN } from '../feedback/sealNumbers';
 import type { MemberRank } from '../memberCard/cardData';
 
-/** Beta 14: the enlarged coin. "Click to look closer" enlarges the seal into a LIVE WebGL coin: the reference design's own three.js scene and shader (public/welcome-coin/: live.js, seal4.js, emblems.js,
- * three; ink4.js is his with the one in-place relabel hook of earlier work, the same file the member card's token uses), drawn every frame the pose changes (pointer x/y tilt the coin and turn the studio
+/** Beta 14 AL: the enlarged coin. "Click to look closer" enlarges the seal into a LIVE WebGL coin: the co-founder's own three.js scene and shader (public/welcome-coin/: live.js, seal4.js, emblems.js,
+ * three; ink4.js is his with the one in-place relabel hook of an earlier pass, the same file the member card's token uses), drawn every frame the pose changes (pointer x/y tilt the coin and turn the studio
  * light, so the foil and the bevel highlights move with the hand). At rest the seal is the supplied sprite (byte for byte); the live coin is loaded lazily, 1.4 s after the Gift step opens.
  * Since the seal swap of 15 Nov (22:37) the design a rank wears is SEAL_DESIGN[rank] (Insider = his black 'founding' design, Founding = his compass 'insider' design), and the rim words are lettered
- * for the rank with the member's own number, in place: each replaced word centred where his word was (the hook), exactly as earlier work's numbered seals and the card's tokens. */
+ * for the rank with the member's own number, in place: each replaced word centred where his word was (the hook), exactly as an earlier pass's numbered seals and the card's tokens. */
 export interface LiveSeal {
   canvas: HTMLCanvasElement;
   draw: (rx: number, ry: number, light: number) => void;
@@ -22,8 +22,10 @@ const SOURCE = ['', 'welcome-coin', 'live.js'].join('/');
 const INK = ['', 'welcome-coin', 'ink4.js'].join('/');
 /** His rim legends as he wrote them (what is checked before anything is changed) and what they say now for the rank. */
 const LEGEND_FOR: Partial<Record<MemberRank, { was: string[]; words: (no: string) => string[] }>> = {
-  insider: { was: ['ACIRA', 'FOUNDING CONTRIBUTOR', 'No. 0001', 'EST. 2026', 'AUTHENTIC'], words: (no) => ['ACIRA', 'INSIDER', no, 'EST. 2026', 'AUTHENTIC'] },
-  founding: { was: ['ACIRA', 'INSIDER', 'CERTIFIED MEMBER', 'No. 0001', 'EST. 2026', 'AUTHENTIC'], words: (no) => ['ACIRA', 'FOUNDING', 'CERTIFIED MEMBER', no, 'EST. 2026', 'AUTHENTIC'] },
+  insider: { was: ['ACIRA', 'FOUNDING CONTRIBUTOR', 'No. 0001', 'EST. 2026', 'AUTHENTIC'], words: (no) => ['ACIRA', 'INSIDER', `No. ${no}`, 'EST. 2026', 'AUTHENTIC'] },
+  founding: { was: ['ACIRA', 'INSIDER', 'CERTIFIED MEMBER', 'No. 0001', 'EST. 2026', 'AUTHENTIC'], words: (no) => ['ACIRA', 'FOUNDING', 'CERTIFIED MEMBER', `No. ${no}`, 'EST. 2026', 'AUTHENTIC'] },
+  // an Early Member's number is the Beta the mark was earned on
+  early: { was: ['ACIRA', 'EARLY MEMBER', 'BETA 14 \u00b7 BEFORE 1.0', 'EST. 2026'], words: (no) => ['ACIRA', 'EARLY MEMBER', `BETA ${Number(no)} \u00b7 BEFORE 1.0`, 'EST. 2026'] },
 };
 type Ink = { LEGEND: Record<string, string[]>; setRelabel: (fn: ((groups: string[]) => string[] | null) | null) => void };
 /** One live coin per rank; `px` is the drawing-buffer size in device pixels; `number` is the member's own number as the card prints it ("0042"), for the rim of an Insider's or a Founding Contributor's coin. */
@@ -36,8 +38,9 @@ export const loadLiveSeal = (px: number, rank: MemberRank = 'early', number: str
     // @ts-ignore the renderer's resources module is plain JavaScript without declarations
     try { await ((await import('../memberCard/renderer/resources.js')) as { loadCardResources: () => Promise<void> }).loadCardResources(); } catch { /* the coin still draws, with the fallback face */ }
     const design = SEAL_DESIGN[rank], rim = LEGEND_FOR[rank];
+    const no = number ?? (rank === 'early' ? '0014' : '0001');
     const ink = rim ? await (import(/* @vite-ignore */ INK) as Promise<Ink>) : null;
-    if (ink && rim && JSON.stringify(ink.LEGEND[design]) === JSON.stringify(rim.was)) { const now = rim.words(`No. ${number ?? '0001'}`); ink.setRelabel((groups) => (JSON.stringify(groups) === JSON.stringify(rim.was) ? now : null)); }
+    if (ink && rim && JSON.stringify(ink.LEGEND[design]) === JSON.stringify(rim.was)) { const now = rim.words(no); ink.setRelabel((groups) => (JSON.stringify(groups) === JSON.stringify(rim.was) ? now : null)); }
     try { return wrap(((await (import(/* @vite-ignore */ SOURCE) as Promise<{ liveSeal: (r: string, look: string, px: number) => { canvas: HTMLCanvasElement; draw: LiveSeal['draw'] } }>)).liveSeal(design, design, px))); }
     finally { ink?.setRelabel(null); }
   })()).then(async (seal) => { await seal.restore(); return seal; });

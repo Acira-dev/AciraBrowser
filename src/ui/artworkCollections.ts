@@ -26,8 +26,9 @@ const shortLabels: Record<ArtworkCollection, MessageId> = {
 export const artworkCollectionShortName = (collection: ArtworkCollection) => t(shortLabels[collection]);
 
 /** Selecting a collection clears a personal-image override so the chosen collection can actually load. */
+/** 14.10: a theme's picture is the theme's, not a painting of a collection: choosing a collection while it is on makes the new tab's picture the person's again. */
 export const artworkCollectionChoice = (collection: ArtworkCollection, artwork: string): Partial<NewTabPreferences> => ({
-  collection, ...(artwork.startsWith('personal:') ? { artwork: defaultArtwork } : {}),
+  collection, ...(artwork.startsWith('personal:') || artwork.startsWith('template:') ? { artwork: defaultArtwork } : {}),
 });
 
 /** "My artworks" in the cover picker. It is a view of the person's own uploaded images, not a collection in the preferences (those stay

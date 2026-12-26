@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // intel-quit: the launch splash is a window the person cannot close (closable:false), and Electron calls off an app quit when it reaches a
 // window that cannot close. A quit while the splash was up (the installer's --acira-installer-quit, Quit, Install now) closed the browser
 // window and Acira kept running with no window: on a Mac for good, on Windows until the splash's own 20 s timer. Seen on the Intel build

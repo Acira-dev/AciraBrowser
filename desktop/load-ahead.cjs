@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: "When Acira starts, load ahead". A small, smart, optional version of "preload all pages": a few tabs the person is likely to
+// Beta 14 U: "When Acira starts, load ahead". A small, smart, optional version of "preload all pages": a few tabs the person is likely to
 // open next are loaded quietly after start-up, one at a time, while the app is idle. Off by default. Never in Private or Tor windows.
 //
 // This file is the rules and the scheduler, free of Electron so it can be tested with a fake clock; desktop/main.cjs owns the page work

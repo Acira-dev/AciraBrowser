@@ -61,7 +61,7 @@ export function sidebarCloses(now: Pick<BrowserSnapshot, 'windowUi' | 'tabs' | '
   return openFor(now.windowUi, now.tabs, now.activeTabId) && !openFor(nextUi, nextTabs, nextActiveTabId);
 }
 export function useSidebarPeek() { return useChromeEdge().side; }
-/** D135 (a press on the sidebar button that landed in the one-time warm-up did nothing, because the warm-up's own `edge.side` was taken for a hover sidebar: it sent a dismiss and returned). A press is a real
+/** D135 (an earlier pass: a press on the sidebar button that landed in the one-time warm-up did nothing, because the warm-up's own `edge.side` was taken for a hover sidebar: it sent a dismiss and returned). A press is a real
  * input: the warm-up lets go first (its 1 % sidebar is unmounted in that commit), then the question is asked of the edge as the person has it. True only for a hover sidebar that is really out. */
 /** D163 (member, Windows, 14.2: the button on the hover sidebar closed it, and with the mouse alone the sidebar could never be docked again): the
  * spec (docs/launch/LAYOUT_MODES.md, "Toggle/shortcut = docked") and the shortcut agree: a press on the button while only the hover sidebar is

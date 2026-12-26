@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* "Effect on past actions" (R101 UI-5, spec 105 §2.22, board 16). Below the fields, THE divider above, padding 12 16 4. Icon slot 16 (History; AlertTriangle when the rule loosens),
+   the line 13/18, the counts at a 24px indent (12/16 500, zero counts at 58%), up to 3 rows of 32px, "Show N more" (chevron 140 ms, list 200 ms), the footnote. Danger ink only
+   when the rule loosens something. */
+
+.app .ap-effect { display: block; margin: 0; padding: 12px 16px 4px; color: var(--text-1); font: var(--ap-t-ui); }
+.app .ap-effect--inline { padding-inline: 0; }
+.app .ap-effect__line { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; margin: 0; font: var(--ap-t-ui); max-width: none; color: inherit; text-wrap: pretty; }
+.app .ap-effect__ico { display: grid; place-items: center; width: 16px; height: 20px; color: var(--menu-t2); }
+.app .ap-effect__ico svg { display: block; }
+.app .ap-effect__text b { font-weight: 500; }
+.app .ap-effect[data-loosens] .ap-effect__line, .app .ap-effect[data-loosens] .ap-effect__ico { color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-effect[data-state='checking'] .ap-effect__text { color: var(--menu-t2); }
+.app .ap-effect[data-state='error'] .ap-effect__text { color: var(--menu-t2); }
+.app .ap-effect .ac-spinner { flex: none; display: block; color: currentColor; }
+.app .ap-effect .ac-spinner rect { fill: currentColor; opacity: .22; animation: ap-fx-spoke .8s steps(8, jump-none) infinite; animation-delay: calc((var(--spoke) - var(--spokes)) * .1s); }
+@keyframes ap-fx-spoke { from { opacity: 1; } to { opacity: .22; } }
+
+.app .ap-effect__counts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0 24px; font: var(--ap-t-meta); font-weight: 500; max-width: none; color: var(--text-1); }
+.app .ap-effect__counts > span[data-zero] { color: var(--menu-t3); }
+.app .ap-effect[data-loosens] .ap-effect__counts > span[data-d='allow']:not([data-zero]) { color: var(--btn-danger-ink, var(--danger)); }
+
+.app .ap-effect__list { display: block; margin: 8px 0 0 24px; padding: 0; list-style: none; }
+.app .ap-effect__list--more { margin: 0; overflow: hidden; min-height: 0; }
+.app .ap-effect__row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; height: 32px; font: var(--ap-t-ui); }
+.app .ap-effect__site { color: var(--menu-t2); }
+.app .ap-effect__what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-effect__when { font: var(--ap-t-meta); color: var(--menu-t3); }
+.app .ap-effect__was { display: inline-flex; align-items: center; gap: 4px; font: var(--ap-t-meta); color: var(--menu-t3); white-space: nowrap; }
+.app .ap-effect__was > b { font-weight: 500; color: var(--text-1); }
+.app .ap-effect__arrow { flex: none; }
+.app .ap-effect__row[data-loosening] .ap-effect__was > b { color: var(--btn-danger-ink, var(--danger)); }
+
+/* "Show N more": the list opens in 200 ms (a measured grid row, never a jump), the chevron turns in 140 ms */
+.app .ap-effect__more-wrap { display: grid; grid-template-rows: 0fr; margin-left: 24px; transition: grid-template-rows calc(var(--au-ms, 240ms) * var(--motion-scale, 1)) var(--au-ez, cubic-bezier(.32, .72, 0, 1)); } /* B15: the agent's one curve and length, both ways */
+.app .ap-effect__more-wrap[data-open] { grid-template-rows: 1fr; }
+.app .ap-effect__more-wrap > .ap-effect__list--more { margin-left: 0; }
+.app .ap-effect__toggle { display: inline-flex; align-items: center; gap: 4px; height: 28px; margin: 0 0 0 24px; padding: 0; border: 0; background: none; color: var(--menu-t2); font: var(--ap-t-meta); font-weight: 500; cursor: default; }
+.app .ap-effect__toggle:hover { color: var(--text-1); }
+.app .ap-effect__toggle:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; border-radius: 4px; }
+.app .ap-effect__toggle > svg { transition: transform 140ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-effect__toggle[aria-expanded='true'] > svg { transform: rotate(180deg); }
+.app .ap-effect__foot { margin: 4px 0 0 24px; font: var(--ap-t-meta); max-width: none; color: var(--menu-t3); text-wrap: pretty; }
+.app .ap-effect__foot--tight { margin-top: 0; }
+/* R101 UI-9: "See the full backtest": a quiet link-button on the footnote's own left edge (the 24 px text edge) */
+.app .ap-effect__full { display: inline-flex; align-items: center; height: 28px; margin: 0 0 0 24px; padding: 0; border: 0; background: none; color: var(--menu-t2); font: var(--ap-t-meta); font-weight: 500; text-decoration: underline; text-decoration-color: var(--menu-line, var(--line)); text-underline-offset: 3px; cursor: default; transition: color 120ms cubic-bezier(.2, 0, 0, 1), text-decoration-color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-effect__full:hover { color: var(--text-1); text-decoration-color: currentColor; }
+.app .ap-effect__full:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) {
+  .app .ap-effect__more-wrap, .app .ap-effect__more-wrap[data-open], .app .ap-effect__toggle > svg { transition: none; }
+  .app .ap-effect .ac-spinner rect { animation: none; opacity: calc(1 - .78 * (var(--spokes) - 1 - var(--spoke)) / (var(--spokes) - 1)); }
+}
+
+/* a change to an existing rule, reviewed under its row: the effect, then Cancel / Save */
+.app .rl-draft { margin: 8px 0 0; }
+.app .rl-draft__acts { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 0 8px; }
+
+/* inside a Settings page `.ap-settings__page p` (12/16, 62ch, fg-3) is more specific than the block's own lines: restore them */
+.app .ap-settings--embedded .ap-settings__page .ap-effect p.ap-effect__line { max-width: none; font: var(--ap-t-ui); color: inherit; }
+.app .ap-settings--embedded .ap-settings__page .ap-effect[data-state='checking'] p.ap-effect__line, .app .ap-settings__page .ap-effect[data-state='error'] p.ap-effect__line { color: var(--menu-t2); }
+.app .ap-settings--embedded .ap-settings__page .ap-effect[data-loosens] p.ap-effect__line { color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-settings--embedded .ap-settings__page .ap-effect p.ap-effect__counts { max-width: none; font: var(--ap-t-meta); font-weight: 500; color: var(--text-1); }
+.app .ap-settings--embedded .ap-settings__page .ap-effect p.ap-effect__foot { max-width: none; font: var(--ap-t-meta); color: var(--menu-t3); }
+.app .ap-settings--embedded .ap-settings__page .ap-effect .ap-effect__text { color: inherit; }

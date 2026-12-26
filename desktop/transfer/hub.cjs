@@ -2,7 +2,7 @@
 // What "Move to another computer" shares across the app's windows, with nothing of Electron in it (main.cjs hands in the few Electron things as functions):
 // the relay client and the transport over it, the bag every window's transfer service reads its sessions from, the name this computer gives itself, and the
 // three things that must happen around a live transfer: nudge the windows (progress at most ten times a second), keep the computer awake, and get the person's
-// attention when the other computer joins while the sheet is closed. Spec sections 5.2, 6, 12.2 and 14 of the design notes.
+// attention when the other computer joins while the sheet is closed. Spec sections 5.2, 6, 12.2 and 14 of the design notes
 const { createRelay } = require('./relay.cjs');
 const { createTransport } = require('./session.cjs');
 const { transferActive } = require('./index.cjs');

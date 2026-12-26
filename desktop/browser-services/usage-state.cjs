@@ -15,7 +15,7 @@ const facts = require('./usage-facts.cjs');
 
 /** A new random id every 28 days (brief B1). */
 const ID_DAYS = 28;
-/** The notice stays until X, a link, or this long after setup finished (brief section C). */
+/** The notice stays until X or this long after setup finished (brief section C; a link no longer ends it, 24 Dec 2026). */
 const NOTICE_MS = 24 * 3600 * 1000;
 /** After X, the Undo toast is on screen for about 8 s (12 s with a hold). The notice only settles, and the first message is only released, after this. */
 const UNDO_MS = 2 * 60 * 1000;
@@ -84,7 +84,7 @@ const inFirstDays = (installedOn, today) => installedOn && facts.daysBetween(ins
 // ---- the usage notice (section C) -----------------------------------------------------------------------------------------------------------
 /** What the notice is now. `applies`: a notice was ever due for this install (setup's initialisation, or an upgrade that was already sharing); a person who turned
  *  sharing on in Settings never had one. `visible`: the banner shows. `pending`: X was pressed and the Undo toast may still be on screen. `settled`: the first message
- *  may be sent (X's undo time is over, a link was clicked, or 24 hours passed). `how`: the noticeSeen value once settled. */
+ *  may be sent (X's undo time is over, or 24 hours passed). `how`: the noticeSeen value once settled; `link` is only read, from a file written when a link still ended the notice. */
 function noticeStatus(rawNotice, now) {
   const notice = cleanNotice(rawNotice);
   if (!notice.startedAt) return { applies: false, visible: false, pending: false, settled: true, how: 'none', expiresAt: 0 };
@@ -103,10 +103,6 @@ function noticeClose(rawNotice, now) {
 function noticeUndo(rawNotice, now) {
   const notice = cleanNotice(rawNotice);
   return (notice.how === 'x' || notice.how === 'undoneThenX') && now < notice.pendingUntil ? { ...notice, how: '', pendingUntil: 0, undone: true } : notice;
-}
-/** Either link (See exactly what we send, Turn off) was used. */
-function noticeLink(rawNotice) {
-  const notice = cleanNotice(rawNotice); return notice.startedAt && notice.how !== 'link' ? { ...notice, how: 'link', pendingUntil: 0 } : notice;
 }
 /** The 24 hours are over: remembered as `timeout` (read lazily, written at the next change). */
 function noticeTimeout(rawNotice, now) {
@@ -140,4 +136,4 @@ function topSection(sections) {
   return best;
 }
 
-module.exports = { ID_DAYS, NOTICE_MS, UNDO_MS, FIRST_DAYS, cleanState, cleanDay, cleanNotice, cleanFunnel, cleanBillboard, idDue, idResetDay, flagsFor, daysSinceInstall, inFirstDays, noticeStatus, noticeClose, noticeUndo, noticeLink, noticeTimeout, noticeStart, compareVersions, updateOutcome, topSection };
+module.exports = { ID_DAYS, NOTICE_MS, UNDO_MS, FIRST_DAYS, cleanState, cleanDay, cleanNotice, cleanFunnel, cleanBillboard, idDue, idResetDay, flagsFor, daysSinceInstall, inFirstDays, noticeStatus, noticeClose, noticeUndo, noticeTimeout, noticeStart, compareVersions, updateOutcome, topSection };

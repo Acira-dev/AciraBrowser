@@ -1,7 +1,7 @@
 'use strict';
 // "Is a VPN already running?" for the Connection choice. Looks on this computer only, never sends anything: network adapter names, and whether a known VPN app's
 // process is running. Reports just the matches (a product name and how it was seen), never the process or adapter list.
-const os = require('node:os'), { execFile } = require('node:child_process');
+const os = require('node:os'), { execFile } = require('node:child_process'), { systemTool } = require('../windows-system-tool.cjs');
 const APPS = Object.freeze([
   ['mullvad vpn.exe', 'Mullvad VPN'], ['mullvad-daemon.exe', 'Mullvad VPN'], ['protonvpn.exe', 'Proton VPN'], ['protonvpn.client.exe', 'Proton VPN'], ['protonvpnservice.exe', 'Proton VPN'],
   ['ivpn client.exe', 'IVPN'], ['ivpn-service.exe', 'IVPN'], ['openvpn.exe', 'OpenVPN'], ['openvpn-gui.exe', 'OpenVPN'], ['openvpnserv.exe', 'OpenVPN'], ['wireguard.exe', 'WireGuard'],
@@ -23,7 +23,7 @@ function matchVpn(adapterNames = [], processNames = []) {
 }
 function runningProcesses(timeoutMs = 4000) {
   return new Promise(resolve => {
-    const command = process.platform === 'win32' ? ['tasklist', ['/FO', 'CSV', '/NH']] : ['ps', ['-A', '-o', 'comm=']];
+    const command = process.platform === 'win32' ? [systemTool('tasklist.exe'), ['/FO', 'CSV', '/NH']] : ['ps', ['-A', '-o', 'comm=']];
     try {
       execFile(command[0], command[1], { timeout: timeoutMs, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (error, stdout) => {
         if (error || !stdout) return resolve([]);

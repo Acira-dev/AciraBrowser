@@ -1,0 +1,11 @@
+/* MOTION-A3 row 15: skeleton bars in the shape of the loaded rows (same height, same edge: no jump when the rows arrive). Colour: the panel's ink token at a quiet alpha. Static under reduced motion / the browser's Off. */
+.a-skel__bars { display: flex; flex-direction: column; }
+.a-skel__row { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-height: var(--a-skel-row, 48px); padding: 8px 0; box-sizing: border-box; }
+.a-skel[data-shape="chats"] .a-skel__row { padding: 4px 8px; }
+.a-skel__bar { display: block; height: 12px; border-radius: 4px; background: rgb(var(--ink) / .08); animation: a-skel-pulse calc(1400ms * var(--motion-scale, 1)) ease-in-out infinite alternate; }
+.a-skel__bar--t { width: 38%; }
+.a-skel__bar--s { width: 64%; height: 8px; }
+.a-skel[data-shape="field"] .a-skel__bar { width: 100%; height: 32px; border-radius: 6px; }
+@keyframes a-skel-pulse { to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .a-skel__bar { animation: none; } }
+.app[data-reduced-motion="true"] .a-skel__bar { animation: none; }

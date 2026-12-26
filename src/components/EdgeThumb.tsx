@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import '../styles/scroll-region.css';
 
 /**
- * Rule 12 (Beta 14, the team's, universal): a scrollbar stays hidden until the pointer is near the edge it sits on, or while the
+ * Rule 12 (Beta 14, the founder's, universal): a scrollbar stays hidden until the pointer is near the edge it sits on, or while the
  * list scrolls, then fades in and out. One thin overlay thumb for every scroller that has one: the pop-ups' ScrollRegion, the sidebar's
  * list, the Now Playing list, the cover grids. The Favorites panel's rule: it shows while the list scrolls (and 0.9 s after) and while the
  * pointer is within 22px of the scroller's right edge, never for a pointer elsewhere over the list; leaving the list fades it.

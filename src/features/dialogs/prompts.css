@@ -1,4 +1,4 @@
-/* Beta 14 (toolbar prompts): what the sample's `.g.pr` family (dlg-glass.css) gives the two prompts that have rows, a well or a second line: "Open an app?" and "Save / Update password?". Everything else they use
+/* Beta 14 AK (toolbar prompts): what the sample's `.g.pr` family (dlg-glass.css) gives the two prompts that have rows, a well or a second line: "Open an app?" and "Save / Update password?". Everything else they use
    (card, tokens, buttons, the accent tile, the checkbox) is dialogs.css. Every selector ends in a class (tests/costly-selectors). */
 /* the sample's `.s` inside a prompt (`.g.pr .s`: 12.5 / 17, the quiet ink, 1 px under the title as the markup sets it) and `.k` with the same 1 px */
 .dlg .dlg-sub-s{font-size:12.5px;line-height:17px;margin-top:1px;color:var(--ink-2);text-wrap:pretty}

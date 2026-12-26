@@ -1,6 +1,6 @@
 'use strict';
 // Beta 14 AH rules 2, 3 and 10 (and E2): THE ONE PLACE where Acira's request signature and Insider certificate are made and read. Kept small and free of Electron so another
-// codebase (a future Acira server) can match it byte for byte: tests/acira-signing.test.cjs holds fixed test vectors (a fixed key, a fixed request,
+// codebase (a future Acira server, the agent platform's credits) can match it byte for byte: tests/acira-signing.test.cjs holds fixed test vectors (a fixed key, a fixed request,
 // the expected signature; a fixed server key, a fixed payload, the expected certificate) and the Insider contract repeats them. NEVER change a format here
 // without a new prefix or version: other servers verify these bytes.
 //

@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The composer's model chip and its menu (100 §3.5, MODEL-MENU). The chip is an ordinary composer chip (chat/composer.css); this file adds what is specific to a model: the provider's mark and the
+   320px menu on the browser's panel material (`.acira-panel .acira-panel-wide`, its 4px padding). What is IN the menu is the shared ModelMenu (browser features/agent-choice/modelMenu.css): the
+   browser's own rows, label, divider, switch and scroller. */
+.app .ap-mdl-wrap { min-width: 0; }
+.app .ap-mdl-chip__name { min-width: 0; display: flex; }
+/* the model's name is cut first (the real app cut "Claude Code · Sonnet 4.6 · Max" and hid the level); the Thinking level after it stays whole */
+/* the AI's name goes first when room is short (a hundred times faster than the model), so the model is always readable: "GPT-6.1 Sol", not "ChatGPT (Codex) · GP..." */
+/* the weights alone still took half a pixel from the model (real app: "GPT-6.1 Sol" showed "GPT-6.1 ..." at the 180px chip): behind the AI's name the model never shrinks, the AI's name takes all of it */
+/* the model's name and the level after it: ONE line high, wrapping. When the chip is too narrow for both, the LEVEL wraps to a second line that the box clips (it is dropped whole, "GPT-6.2 Sol" and never "GPT-6.2 ... · High"); only when the name alone does not fit is its end cut, with a real ellipsis. (Real app, 12 Dec: the name was cut to "GPT-6.2 ..." while "· High" stayed.) */
+/* FIX19: the chosen AI's sign-in ran out: its name and model in the panel's one caution ink (the start screen's model line does the same), nothing else on the chip changes */
+/* ... and on top of its menu: one row, the state in the caution ink over the action's words; the menu's own row look (panels.css) places the icon, the words and the hover */
+.app .ap-mdl-signin { flex: none; }
+.app .ap-mdl-signin__text { display: block; min-width: 0; }
+.app .ap-mdl-signin__text > :is(.acira-menu-title, .acira-menu-sub) { display: block; }
+.app .ap-mdl-signin .acira-menu-title { color: var(--acira-caution-ink, var(--text-1)); }
+.app .ap-mdl-signin .acira-menu-icon { color: var(--acira-caution-ink, var(--menu-t2)); }
+.app .ap-mdl-chip[data-busy] { opacity: .55; cursor: default; }
+.app .ap-mdl-chip[data-busy]:hover { background: transparent; color: inherit; }
+/* a connection's mark: the provider's logo in the surrounding ink (never a letter in a square) */
+.app .ap-pmark { flex: none; color: inherit; }
+
+.app .ap-pop.ap-pop--model { width: 320px; max-width: min(320px, calc(100vw - 16px)); }
+/* the menu never scrolls as a whole: the list of models does (the browser's overlay thumb), the rows under it stay where they are. Its height is its content up to 400, or the room the Popover
+   found on its side (--pop-room). */
+.app .ap-pop.ap-pop--model[data-anchored] { display: flex; flex-direction: column; overflow: hidden; max-height: min(400px, var(--pop-room, 400px)); }
+
+/* DSNB6: the limits card (the browser's shared LimitsCard, drawn into the panel's root) read at 41 % in the dark theme. Its text colours are "currentColor at 64 %" (--menu-t2), and the card's own colour is already
+   the 64 % one, so every nested line took 64 % of 64 %. The card gets the panel's own text colours, resolved once: the title in the primary ink, every other line in the secondary ink (the panel's third
+   ink, 50 %, is under 4.5:1 on the light ground, so the card has two). A stale reading is dimmed in its bar (track and fill), never in its words. */
+.app .us-card { --menu-t2: var(--sx-quiet, rgb(var(--ink) / .68)); --menu-t3: var(--sx-quiet, rgb(var(--ink) / .68)); --us-label: var(--sx-quiet, rgb(var(--ink) / .68)); --us-muted: var(--sx-quiet, rgb(var(--ink) / .68)); color: var(--sx-quiet, rgb(var(--ink) / .68)); }
+.app .us-card .us-card__title { color: rgb(var(--ink) / max(.92, var(--sx-a, 0))); }
+.app .us-card__windows[data-stale] .us-bar { opacity: 1; }
+.app .us-card__windows[data-stale] .us-bar__track { opacity: .6; }
+
+/* The AI's own limit around its logo in the message box (AiLimitRing.tsx). 24 px on the 16 px logo, inside the button's 28 px. With no inset it stands where the logo starts, in both writing directions, and takes no
+   room; only the name moves 3 px on, so the ring never touches it. The colours and their points are the limits ring's (features/usage/usage.css). */
+.app .ap-ailimit { position: absolute; margin-inline-start: -4px; overflow: visible; pointer-events: none; transform: rotate(-90deg); transition: opacity .2s; }
+.app .ap-ailimit circle { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; transition: stroke-dasharray .74s cubic-bezier(.32, .72, 0, 1), opacity .2s, stroke .3s; }
+.app .ap-ailimit .ap-ailimit__track { stroke-dasharray: 101 100; stroke-linecap: butt; opacity: .22; }
+.app .ap-ailimit .ap-ailimit__arc { stroke-dasharray: var(--at) 101; }
+@starting-style { .app .ap-ailimit .ap-ailimit__track, .app .ap-ailimit .ap-ailimit__arc { stroke-dasharray: 0 101; } .app .ap-ailimit .ap-ailimit__arc { opacity: 0; } }
+.app .ap-ailimit[data-closing] .ap-ailimit__track, .app .ap-ailimit[data-closing] .ap-ailimit__arc { stroke-dasharray: 0 101; transition: stroke-dasharray .46s cubic-bezier(.32, .72, 0, 1), opacity .2s .26s; }
+.app .ap-ailimit[data-closing] .ap-ailimit__arc { opacity: 0; }
+.app .ap-ailimit[data-tone='caution'] .ap-ailimit__arc { stroke: var(--acira-caution-ink, var(--warning, currentColor)); }
+.app .ap-ailimit:is([data-tone='warning'], [data-tone='limit']) .ap-ailimit__arc { stroke: var(--danger, currentColor); }
+.app .ap-ailimit[data-stale] { opacity: .5; }
+.app .ap-aibtn > .au-tb__word { transition: margin-inline-start .46s cubic-bezier(.32, .72, 0, 1); }
+.app .ap-ailimit:not([data-closing]) ~ .au-tb__word { margin-inline-start: 3px; }
+/* while the logo flies between the box and "Your AI" its place is empty: the ring waits for it */
+.app .ap-aibtn:has(> .ap-brand[style*='visibility: hidden']) > .ap-ailimit { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .app .ap-ailimit, .app .ap-ailimit circle, .app .ap-aibtn > .au-tb__word { transition: none; } }
+.app[data-reduced-motion='true'] .ap-ailimit, .app[data-reduced-motion='true'] .ap-ailimit circle, .app[data-reduced-motion='true'] .ap-aibtn > .au-tb__word { transition: none; }
+@media (forced-colors: active) { .app .ap-ailimit .ap-ailimit__arc { stroke: CanvasText; } .app .ap-ailimit .ap-ailimit__track { stroke: GrayText; opacity: 1; } }

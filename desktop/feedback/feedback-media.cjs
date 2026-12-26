@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the pictures and the one video a report may carry. Up to 3 images (5 MB each) and 1 video (60 s, 25 MB). Everything is decided here from
+// Beta 14 E1: the pictures and the one video a report may carry. Up to 3 images (5 MB each) and 1 video (60 s, 25 MB). Everything is decided here from
 // the bytes, never from a file name or a type the page claimed: the kind comes from the file's own first bytes, the video's length from its own header.
 // Nothing about the file's origin leaves: the name sent is made up ("image-1.png"), and the hidden data a picture can carry (a camera's position and
 // time, an editor's notes) is cut out of PNG, JPEG, WebP and GIF files before anything is shown or sent, so the preview is the file that goes.

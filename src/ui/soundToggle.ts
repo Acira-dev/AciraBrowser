@@ -1,6 +1,6 @@
 import type { TabSound } from './tabSound';
 
-/** 14.6 (the team: the sound bars become the mute button when the pointer is on the tab). One control in the bars' slot, four looks:
+/** 14.6 (the founder: the sound bars become the mute button when the pointer is on the tab). One control in the bars' slot, four looks:
  *  playing at rest        the live bars only (as in 14.5; no speaker beside them)
  *  playing, pointer on    the bars have become the speaker: the left bars gathered into its body, the right bars bent into its two arcs, the button's plate under them
  *  muted, pointer on      the speaker with the slash, at full strength, on its plate

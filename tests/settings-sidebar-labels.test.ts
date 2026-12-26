@@ -19,8 +19,10 @@ const fullWidth = /[぀-ヿ㐀-鿿가-힯＀-￯]/u;
 
 test('the sidebar and the page title name a section with one message', () => {
   const settings = read('src/features/BrowserSettings.tsx');
-  assert.match(settings, /<span>\{translateText\(label\)\}<\/span>/);
-  assert.match(settings, /<h1 data-form-item>\{translateText\(section\)\}<\/h1>/);
+  assert.match(settings, /<span>\{sectionTitle\(label, agentOn\)\}<\/span>/);
+  assert.match(settings, /<h1 data-form-item>\{sectionTitle\(section, agentOn\)\}<\/h1>/);
+  // H15: Passwords reads what it holds (passwordsName: "Passwords & cards" while the agent is on); 14.11: one section has a name of its own beside its id: Account reads "Account and sync" (Sync lives there); every other section is its own name's message
+  assert.match(settings, /const sectionTitle = \(section: string, agentOn = false\): string => section === "Account" \? tr\("settings\.accountAndSync"\) : sectionName\(section, agentOn\);/);
   for (const section of sections) assert.ok(idOf(section), `${section} has a message`);
   assert.equal(idOf('Import & export'), 'section.importExport');
 });
@@ -40,5 +42,9 @@ test('Japanese, Chinese and Korean section names fit the Settings sidebar', () =
       const width = [...name].reduce((sum, char) => sum + (fullWidth.test(char) ? 13 : char === ' ' ? 4 : 8), 0);
       assert.ok(width <= 140, `${code}: "${name}" is about ${width}px; the sidebar has 140px`);
     }
+    // 14.11: "Account and sync" in the sidebar: full-width names are measured as above; in the other scripts, the longest name that was measured to fit (Portuguese, 137 of 140px in Inter 13px) has 21 letters
+    const own = messages['settings.accountAndSync'];
+    if (fullWidth.test(own)) assert.ok([...own].reduce((sum, char) => sum + (fullWidth.test(char) ? 13 : char === ' ' ? 4 : 8), 0) <= 140, `${code}: "${own}"`);
+    else assert.ok([...own].length <= 21, `${code}: "${own}" has ${[...own].length} letters; it would be cut in the sidebar`);
   }
 });

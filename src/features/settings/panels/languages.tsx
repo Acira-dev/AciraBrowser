@@ -2,6 +2,7 @@ import type { SettingsPanel, SettingsPanelProps } from '../panels';
 import { SettingGroup, SettingRow, Select } from '../controls';
 import { useT } from '../../../i18n';
 import { LOCALES } from '../../../i18n/locales';
+import { Hero, Inside } from '../look/Look';
 import {useEffect,useState} from 'react';
 import {runtime} from '../../../runtime/client';
 import type {WebsiteLanguageStatus} from '../../../runtime/types';
@@ -23,18 +24,17 @@ function LanguageSettings({ state, dispatch }: SettingsPanelProps) {
   const websiteValue=web?.choice?.[0]||'system';
   if(!webOptions.some(option=>option.value===websiteValue))webOptions.push({value:websiteValue,label:websiteValue});
   return (
-    <SettingGroup title={t('language.title')} id="language-group">
-      <SettingRow id="interface-language" title={t('language.title')} detail={t('language.detail')}>
+    <Hero id="languages" label={t('language.title')}><Inside><SettingGroup title={t('language.title')} id="language-group">
+      <SettingRow id="interface-language" title={t('language.title')} say={t('language.menusPages')} detail={t('language.detail')}>
         <Select value={value} label={t('language.title')} options={options} onChange={language => dispatch({ type: 'settings.update', patch: { language } })} />
       </SettingRow>
-      <SettingRow id="website-language" title={t('language.websiteTitle')} detail={t('language.websiteDetail')} info={t('language.websiteHelp')}>
+      <SettingRow id="website-language" title={t('language.websiteTitle')} say={web ? t('language.websiteCurrent',{languages:languageNames(web.visible??web.current)}) : undefined} detail={t('language.websiteDetail')} info={t('language.websiteHelp')}>
         <Select value={websiteValue} label={t('language.websiteTitle')} options={webOptions} disabled={!web||busy||web.privateMode||web.tor} onChange={value=>void chooseWebsite(value)}/>
       </SettingRow>
-      {web && <SettingNote>{t('language.websiteCurrent',{languages:languageNames(web.visible??web.current)})}</SettingNote>}
       {web?.restartRequired && <SettingNote>{t('language.websiteRestart')}</SettingNote>}
       {(web?.privateMode||web?.tor) && <SettingNote>{t('language.websitePrivate')}</SettingNote>}
       {problem && <SettingNote>{problem}</SettingNote>}
-    </SettingGroup>
+    </SettingGroup></Inside></Hero>
   );
 }
 

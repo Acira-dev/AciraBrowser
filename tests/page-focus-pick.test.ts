@@ -38,7 +38,7 @@ test('a press that is not on such a control does not',()=>{
   assert.equal(choosesPage({...press(row),target:{}}),false,'a target that cannot say');
 });
 
-// Beta 14, the team 17 Nov: a press on the Favorites stack opens the panel that holds the folded Favorites. The stack is a `.sb-app` too, so it chose a page: main handed the keyboard to the page, the interface
+// Beta 14, founder 17 Nov: a press on the Favorites stack opens the panel that holds the folded Favorites. The stack is a `.sb-app` too, so it chose a page: main handed the keyboard to the page, the interface
 // lost it in the same breath, and the panel (it folds when the interface loses the keyboard) shut as it opened; a second click then landed on the stack again, and so on. The selector is read here as the real
 // `closest()` reads it: a comma list of `[role="x"]` and `.class` parts, with `.class:not(.other)`.
 type El={classes:string[];role?:string};

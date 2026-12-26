@@ -14,6 +14,8 @@ import './styles/buttons.css';
 import './styles/subtitles.css';
 // Panels, popovers and menus: one rhythm, rows on the glass, fade-ended separators between groups only.
 import './styles/panels.css';
+// The Acira box's field tokens (--nt-field*) on the app root: the New Tab's box and the chat page's composer (the agent view imports the same file) are painted from one definition.
+import './styles/box-field.css';
 import './styles/frame.css';
 import './styles/mac-material.css';
 // Site tint study (dev flag only): re-points the frame's variables while html[data-site-tint] is set.
@@ -34,5 +36,7 @@ import './styles/active-border.css';
 import './styles/ambient.css';
 // 14.3 Tab size: Small and Large only (Standard sets nothing), after everything that draws a tab row (it sets heights only, so tab-ink.css still settles every colour last).
 import './styles/tab-size.css';
+// The one field (INPUTS PLAN, 24 Dec): every text field of the browser in one look; after everything that draws a field.
+import './styles/fields.css';
 // Tab ink on the light cards (current sidebar row, current compact tab, carried tabs): last, so it settles every surface above.
 import './styles/tab-ink.css';

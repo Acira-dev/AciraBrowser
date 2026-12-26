@@ -1,5 +1,5 @@
 /**
- * Beta 14: how many rows the toolbar's » menu holds. The menu is a popup (its own renderer), and its height is worked out before it opens from the page state alone, which does not know how
+ * Beta 14 AF: how many rows the toolbar's » menu holds. The menu is a popup (its own renderer), and its height is worked out before it opens from the page state alone, which does not know how
  * many side panel sites the fit took out of the row; the » button leaves the count here just before it opens the menu (the same hand-off the extensions' "more" list uses: ui/extensionMoreTarget.ts).
  * No imports: the popup geometry reads it for the height.
  */

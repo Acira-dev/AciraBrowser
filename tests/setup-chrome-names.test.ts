@@ -9,7 +9,8 @@ import { fileURLToPath } from 'node:url';
 // any browser element named while setup is on screen is lifted over the setup scene: the toolbar's controls (view-morph.css,
 // R4-21) flashed there without their toolbar. The rule: no element outside the setup surface carries a name while setup is
 // on screen or leaving. Every name outside setup is written under this guard.
-const GUARD = /^:root(?:\[[^\]]+\])*:not\(\[data-fr-finale\]\)(?:\[[^\]]+\])*\s+\.app(?:\.[\w-]+)*:not\(:has\(>\s*\.setup-dialog\)\)(?=[\s>])/;
+// The same guard in its cheap form: <html data-m-setup>, the mark the setup dialog carries inside itself (RootMirror), so it is there exactly while the dialog is. The build turns the :has() form into it.
+const GUARD = /^:root(?:\[[^\]]+\])*:not\(\[data-fr-finale\]\)(?:(?:\[[^\]]+\])*\s+\.app(?:\.[\w-]+)*:not\(:has\(>\s*\.setup-dialog\)\)|(?:\[[^\]]+\])*:not\(\[data-m-setup\]\)(?:\[[^\]]+\])*\s+\.app(?:\.[\w-]+)*)(?=[\s>])/;
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const walk = (dir: string): string[] =>
@@ -98,8 +99,8 @@ test('no script names a browser element: only setup names its own images (finale
 
 test('setup opens with focus on the dialog itself: no ring on Skip setup, Enter begins, Tab still reaches every control', () => {
   const app = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
-  assert.match(app, /setupVisible&&<div className="setup-dialog" tabIndex=\{-1\} role="dialog" aria-modal="true"/);
-  assert.match(app, /if\(setupVisible&&setupReady\)setupRef\.current\?\.focus\(\{preventScroll:true\}\);/);
+  assert.match(app, /\{setupShown&&<div className="setup-dialog" tabIndex=\{-1\} role="dialog" aria-modal="true"/);
+  assert.match(app, /if\(setupShown&&setupReady\)setupRef\.current\?\.focus\(\{preventScroll:true\}\);/);
   assert.doesNotMatch(app, /setupRef\.current\?\.querySelector<HTMLButtonElement>\('button'\)\?\.focus\(\)/, 'a script focus on the first button draws its ring before any input');
   // window activation's tab traversal (no key, no script) lands on Skip setup: before any input, that one move goes back to the dialog
   assert.match(app, /window\.addEventListener\('keydown',mark,true\);window\.addEventListener\('pointerdown',mark,true\);dialog\.addEventListener\('focusin',back\);return stop;/);
@@ -114,7 +115,9 @@ test('setup opens with focus on the dialog itself: no ring on Skip setup, Enter 
 test('the guard targets the element setup mounts into, and the finale attribute it sets while leaving', () => {
   const app = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
   // `.setup-dialog` is rendered as a direct child of `.app` (the fragment's parent), next to the browser.
-  assert.match(app, /setupVisible&&<div className="setup-dialog"/);
+  assert.match(app, /\{setupShown&&<div className="setup-dialog"/);
+  // the mark of the guard's cheap form is mounted inside the dialog: it comes and goes with it
+  assert.match(app, /\{setupShown&&<div className="setup-dialog"(?:(?!<\/div>).)*<RootMirror name="setup"/);
   const finale = fs.readFileSync(path.join(root, 'src/features/onboarding/finale.ts'), 'utf8');
   assert.match(finale, /root\.setAttribute\("data-fr-finale", tone\)/);
   // The theme crossfade and the capture prewarm both run while the setup dialog is mounted, so the :has() half covers

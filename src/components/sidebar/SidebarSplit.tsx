@@ -1,7 +1,7 @@
 import type { CSSProperties,KeyboardEvent,MouseEvent,PointerEvent,ReactNode } from 'react';
 import { Plus } from '../AppIcons';
 import { PreviewIcon } from '../PreviewIcon';
-import { SplitGroupHeader } from '../SplitGroupHeader';
+import { SplitGroupHeader,splitMemberIcons } from '../SplitGroupHeader';
 import { MAX_PANES,type SplitGroup } from '../../runtime/splitLayout';
 import type { BrowserAction,BrowserSnapshot,TabGroup,TabSession } from '../../runtime/types';
 import { tabGroupColor } from '../../ui/theme';
@@ -15,7 +15,7 @@ import { t } from '../../i18n';
  * its glyph and pane rail in the group's colour, hidden with the group unless it is the split on screen. */
 export function SidebarSplit({state,dispatch,split,members,reduced,row,openMenu,focusFrom,nestedIn,hidden=false,dragging=false,onPointerDown}:{
  state:BrowserSnapshot;dispatch:(action:BrowserAction)=>void;split:SplitGroup;members:TabSession[];reduced:boolean;
- row:(tab:TabSession,options:{hidden?:boolean;pane:SplitGroup;copy?:boolean})=>ReactNode;
+ row:(tab:TabSession,options:{hidden?:boolean;pane:SplitGroup;copy?:boolean;quiet?:boolean})=>ReactNode;
  /** Opens the split-context popup: at the pointer for a right-click, from the header's box for the keyboard. */
  openMenu:(node:HTMLElement,pointer?:{clientX:number;clientY:number})=>void;
  /** The sidebar's arrow-key walk, started from the button the key was pressed on. */
@@ -36,8 +36,8 @@ export function SidebarSplit({state,dispatch,split,members,reduced,row,openMenu,
  };
  const style=nestedIn?{'--split-tint':tabGroupColor(nestedIn.color)} as CSSProperties:undefined;
  return <div className="sb-split-group" data-split-container={split.id} data-nested={nestedIn?.id} data-hidden={hidden||undefined} inert={hidden||undefined} aria-hidden={hidden||undefined} data-dragging={dragging||undefined} style={style} onContextMenu={menu} onKeyDown={keys} onPointerDown={onPointerDown}>
-  <SplitGroupHeader group={split} temporary={temporary} dispatch={dispatch} sidebar reducedMotion={reduced} active={state.windowUi.split?.groupId===split.id}/>
+  <SplitGroupHeader group={split} temporary={temporary} dispatch={dispatch} sidebar reducedMotion={reduced} active={state.windowUi.split?.groupId===split.id} icons={splitMemberIcons(split,state.tabs)}/>
   {split.tabIds.length<MAX_PANES&&<button type="button" className="sb-header-add" aria-label={t("acirasidebar.newTabInSplit")} title={t("acirasidebar.newTabInSplit")} onClick={()=>dispatch({type:'split.addTab',groupId:split.id})}><PreviewIcon icon={Plus} size={14}/></button>}
-  {members.map(tab=>{const gone=hidden||split.collapsed,copy=!!split.linked?.includes(tab.id);return <div key={copy?'link:'+tab.id:tab.id} data-split-child hidden={gone}>{row(tab,{hidden:gone,pane:split,copy})}</div>;})}
+  {members.map(tab=>{const gone=hidden||split.collapsed,copy=!!split.linked?.includes(tab.id);return <div key={copy?'link:'+tab.id:tab.id} data-split-child hidden={gone}>{row(tab,{hidden:gone,pane:split,copy,quiet:!!nestedIn?.agent})}</div>;})}
  </div>;
 }

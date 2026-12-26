@@ -15,12 +15,16 @@
 // arriving page has drawn (a one-pixel capture of it resolves), bounded by HOLD_MAX_MS (a page busy that long on its return): never a blank or half-drawn page area. A press on it during
 // that time ends the wait and goes on to the arriving page.
 const KEEP_WARM = 2, SETTLE_MS = 2000, IDLE_MS = 240000, HOLD_MAX_MS = 1000, CAPTURE_MAX_MS = 3000;
-// D203 (14.6, reported by a member: going back to a split "feels clunky", the panes arrive in steps): a layout that brings in several panes, or takes several away, used to show each arriving
+// D203 (14.6, Alvindo and the founder: going back to a split "feels clunky", the panes arrive in steps): a layout that brings in several panes, or takes several away, used to show each arriving
 // view in its own step with no page being left kept on screen (the one-page hold above needs exactly one page on each side), so the panes drew their first frames one after another over a bare
 // page area. begin() names the layout's arriving panes and the pages it leaves: when an arriving pane has been hidden for DRAW_AFTER_MS or more (its frame may be gone: a Mac page that let it go,
 // a Windows page Chromium evicted), every arriving pane is shown UNDER the lowest page being left, each is captured once (a one-pixel capture resolves when it has drawn), and the pages being
 // left go in the same step as the last arrival (bounded by GROUP_HOLD_MAX_MS): one swap, never a frame with a pane missing.
 const DRAW_AFTER_MS = 1500, GROUP_HOLD_MAX_MS = 600;
+// 14.11 (the Windows laptop at 150 %, Chat -> an agent tab: the first frame showed the page area empty): the chat page is the agent panel's own view, not a page of this module, so no page was being left
+// to keep on screen. flip() marks a page shown after it was hidden for DRAW_AFTER_MS or more, or at other bounds than it was hidden at (its saved frame is the wrong size), as "in doubt"; arrival() is the
+// wait for its first frame (a one-pixel capture of it resolves), bounded by ARRIVAL_MAX_MS, for whatever stands in front of it meanwhile (panel.cjs keeps the chat page up).
+const ARRIVAL_MAX_MS = 400;
 
 function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, ms), cancel = id => clearTimeout(id), keepWarm = KEEP_WARM, settleMs = SETTLE_MS, idleMs = IDLE_MS, holdMaxMs = HOLD_MAX_MS, groupHoldMaxMs = GROUP_HOLD_MAX_MS, drawAfterMs = DRAW_AFTER_MS,
   release: letGo, restore, under = null, exempt = () => null, capture, outgoing, boundsOf = null, watchPress = null, mark = null, log = null, coverWait = null } = {}) {
@@ -74,11 +78,31 @@ function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, m
     return runs.length;
   }
   function noteShown(entry) { drop(entry); entry.everShown = true; entry.hiddenAt = null; entry.framesShownMeanwhile = true; }
-  function noteHidden(entry) { if (!entry.everShown) return; drop(entry); hidden.unshift(entry); entry.hiddenAt = now(); schedule(settleMs); }
+  function noteHidden(entry) { if (!entry.everShown) return; drop(entry); hidden.unshift(entry); entry.hiddenAt = now(); entry.hiddenBounds = boundsOf ? JSON.stringify(boundsOf(entry)) : null; schedule(settleMs); }
+  /** A page is about to be shown: is its first frame at these bounds in doubt (let go, hidden for a while, or hidden at other bounds)? */
+  function markDoubt(entry) {
+    if (!entry.everShown) return;
+    const key = boundsOf ? JSON.stringify(boundsOf(entry)) : null;
+    if (cold(entry) || (entry.hiddenAt && now() - entry.hiddenAt >= drawAfterMs) || (key && entry.hiddenBounds && entry.hiddenBounds !== key)) entry.arrivalDoubt = true;
+  }
+  /** The wait for a page's first frame after it was shown in doubt: a promise that resolves when a one-pixel capture of it has (or after maxMs, or when it cannot be captured); null when nothing is in doubt.
+   * While it waits, `entry.arrivalHeld` is true (the agent's glow, an OS window above the page area, stays away from a page that is not drawn yet). */
+  function arrival(entry, maxMs = ARRIVAL_MAX_MS) {
+    if (disposed || !entry || !entry.arrivalDoubt || !capture) return null;
+    if (entry.arrivalWait) return entry.arrivalWait;
+    let finish, timer = null; const started = now();
+    const promise = new Promise(resolve => { finish = resolve; });
+    const end = why => { if (entry.arrivalWait !== promise) return; entry.arrivalWait = null; entry.arrivalHeld = false; entry.arrivalDoubt = false; cancel(timer); log?.('arrival', entry.tabId || '', why, Math.round(now() - started) + ' ms'); finish(); };
+    entry.arrivalWait = promise; entry.arrivalHeld = true;
+    timer = later(() => end('time'), maxMs);
+    Promise.resolve().then(() => capture(entry)).then(() => end('drawn'), () => end('no capture'));
+    return promise;
+  }
   /** A page view is about to be shown (`showing`) or hidden; `run` changes the view. A page that let its frame go is put back first; while one other page is
    * on screen, the arriving page goes under it and the change that hides the other waits until the arriving page has drawn. */
   function flip(entry, run, showing, id) {
     if (disposed) { run(); return; }
+    if (showing) markDoubt(entry);
     if (group && showing && group.arriving.has(entry)) { joinGroup(entry, run, id); return; }
     if (job) {
       if (!showing && entry !== job.target && !job.targets?.has(entry)) { job.queued.set(entry, () => { run(); noteHidden(entry); }); return; }
@@ -137,9 +161,9 @@ function createPageFrames({ now = Date.now, later = (fn, ms) => setTimeout(fn, m
     if (job.targets) { for (const [entry, key] of job.boundsOf) if (key !== JSON.stringify(boundsOf(entry))) { stopHold('layout'); return; } return; }
     if (job.bounds !== JSON.stringify(boundsOf(job.target))) stopHold('layout');
   }
-  function forget(entry) { drop(entry); entry.framesReleased = false; if (job && (job.target === entry || job.targets?.has(entry) || job.queued.has(entry))) stopHold('closed'); }
+  function forget(entry) { drop(entry); entry.framesReleased = false; entry.arrivalDoubt = false; entry.arrivalHeld = false; entry.arrivalWait = null; if (job && (job.target === entry || job.targets?.has(entry) || job.queued.has(entry))) stopHold('closed'); }
   function dispose() { disposed = true; stopHold('dispose'); if (sweepTimer) cancel(sweepTimer); hidden.length = 0; }
-  return { flip, cold, sweep, relayout, forget, dispose, begin, end, get holding() { return !!job; }, get order() { return [...hidden]; } };
+  return { flip, cold, sweep, relayout, forget, dispose, begin, end, arrival, get holding() { return !!job; }, get order() { return [...hidden]; } };
 }
 
 /** The Electron side of letting a hidden page view's frame go (Mac): a one-pixel capture with `stayHidden` (the page stays hidden and sees nothing),
@@ -154,4 +178,4 @@ async function letGoOfFrame({ parent, view }) {
   parent.removeChildView(view);
   return true;
 }
-module.exports = { createPageFrames, letGoOfFrame, KEEP_WARM, SETTLE_MS, IDLE_MS, HOLD_MAX_MS, CAPTURE_MAX_MS, DRAW_AFTER_MS, GROUP_HOLD_MAX_MS };
+module.exports = { createPageFrames, letGoOfFrame, ARRIVAL_MAX_MS, KEEP_WARM, SETTLE_MS, IDLE_MS, HOLD_MAX_MS, CAPTURE_MAX_MS, DRAW_AFTER_MS, GROUP_HOLD_MAX_MS };

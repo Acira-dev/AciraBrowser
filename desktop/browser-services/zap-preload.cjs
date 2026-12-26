@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14, Zap: the page side. Runs in the main frame of every website, in the preload's own world (the page cannot see it, call it or change it), before the page's scripts.
+// Beta 14 S, Zap: the page side. Runs in the main frame of every website, in the preload's own world (the page cannot see it, call it or change it), before the page's scripts.
 //   1. Start: the rules for this site arrive in the frame's boot answer (zap.cjs through frame-boot.cjs, no extra round trip) and go in as ONE user-origin style sheet of
 //      `selector { display: none !important }` before anything is laid out: the part is never painted, never flashes, and the page can neither see that sheet nor remove it, restyle
 //      it or block it with a content security policy. Nothing is deleted from the page, so its own scripts keep finding what they look for.

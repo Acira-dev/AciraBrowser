@@ -1,5 +1,5 @@
 'use strict';
-// An extension's toolbar popup was a bare square rectangle flush against the toolbar (reported 6 Nov 2026). electron-chrome-extensions makes its
+// An extension's toolbar popup was a bare square rectangle flush against the toolbar (founder, 6 Nov 2026). electron-chrome-extensions makes its
 // window with `roundedCorners: false` and a BrowserWindow's own page cannot be clipped, so Acira makes the window (desktop/browser-services/
 // extension-popup-window.cjs): the system's rounded frame where there is one, Acira's menu radius (8 px x Interface size) on macOS, the same size
 // logic, the same lifecycle. These tests pin the frame per platform, the lifecycle the library's PopupView had, and the engine hook.

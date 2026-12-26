@@ -78,7 +78,7 @@ const COMMANDS=[
  C('command-palette','Command search','Navigation',{action:'palette'},['Mod+Shift+K']),
  C('find','Find in page','Page',{action:'find'},['Mod+F']),
  C('ai-free','Turn AI-free mode on or off','Page',{action:'ai-free'},['Mod+Shift+X']),
- C('zap','Zap element (remove a part of the page)','Page',{action:'zap'},[],['Mod+Alt+Z']),   // Beta 14: Cmd+Option+Z on a Mac. Windows and Linux start with no key: the editor refuses Alt and Ctrl+Alt letters (they type characters on some keyboards) and the free Ctrl+Shift keys are the ones its tests keep for custom keys; the menu rows and the page menu are there, and any key can be given here
+ C('zap','Zap element (remove a part of the page)','Page',{action:'zap'},[],['Mod+Alt+Z']),   // Beta 14 S: Cmd+Option+Z on a Mac. Windows and Linux start with no key: the editor refuses Alt and Ctrl+Alt letters (they type characters on some keyboards) and the free Ctrl+Shift keys are the ones its tests keep for custom keys; the menu rows and the page menu are there, and any key can be given here
  C('find-next','Find next','Page',{action:'find-next',forward:true},['F3','Mod+G']),
  C('find-prev','Find previous','Page',{action:'find-next',forward:false},['Shift+F3','Mod+Shift+G']),
  C('print','Print','Page',{action:'print'},['Mod+P']),
@@ -105,16 +105,21 @@ const COMMANDS=[
  C('clear-data','Clear browsing data','Library',{action:'clear-data'},['Mod+Shift+Delete'],['Mod+Shift+Backspace']),
  C('settings','Settings','Browser',{action:'settings'},['Mod+,']),
  // Beta 14 (AF) side panel sites: unassigned by default, set in the shortcuts editor. A key opens (or closes) the n-th pinned site of the profile, with or without the sidebar showing.
- C('side-panel-add','Add page to side panel','Browser',{action:'side-panel-add'},[]),
+ C('side-panel-add','Add site to side panel','Browser',{action:'side-panel-add'},[]),
  C('side-panel-1','Open side panel site 1','Browser',{action:'side-panel-site',index:0},[]),C('side-panel-2','Open side panel site 2','Browser',{action:'side-panel-site',index:1},[]),C('side-panel-3','Open side panel site 3','Browser',{action:'side-panel-site',index:2},[]),
  C('side-panel-4','Open side panel site 4','Browser',{action:'side-panel-site',index:3},[]),C('side-panel-5','Open side panel site 5','Browser',{action:'side-panel-site',index:4},[]),C('side-panel-6','Open side panel site 6','Browser',{action:'side-panel-site',index:5},[]),
  C('task-manager','Task manager','Browser',{action:'task-manager'},['Shift+Esc']), // Chrome's key; Esc alone still closes dialogs and stops loading
  C('menu','Open menu','Browser',{action:'menu'},['Alt+F','Alt+E'],[]),
  C('focus-toolbar','Focus the toolbar','Browser',{action:'focus-toolbar'},['Alt+Shift+T','F10'],['F10']),
  C('open-file','Open a file…','Browser',{action:'open-file'},['Mod+O']),
- // Beta 14: the now-playing card's picture-in-picture button, from the keyboard (the main card's video). Option+letter types a character on a Mac, so there it is Cmd+Option+P.
+ /* The Acira agent (stream U): from any tab, toggle its panel / stop every task it is running. Ordinary windows only (main.cjs no-ops in private and Tor windows). */
+ /* Ctrl+Shift+Y is free on Windows and Linux (no command, no native handler). On a Mac the browser's own Cmd+Shift+Y already opens History (shortcuts.cjs `key==='y'` ignores Shift), so the agent takes no chord there: the toolbar's Agent button. */
+ C('agent-panel','Show or hide your AI','Browser',{action:'agent-panel'},['Mod+Shift+Y'],[]),
+ C('agent-stop-all','Stop all agent tasks','Browser',{action:'agent-stop-all'},['Mod+Shift+.']),
+ C('agent-pause','Stop everything and pause your AI','Browser',{action:'agent-pause'},['Mod+Shift+F9']),
+ // Beta 14 N: the now-playing card's picture-in-picture button, from the keyboard (the main card's video). Option+letter types a character on a Mac, so there it is Cmd+Option+P.
  C('pip','Picture in picture','Page',{action:'pip'},['Alt+P'],['Mod+Alt+P']),
- // Beta 14: the page screenshot's menu (Area / Visible page / Full page). The brief's Ctrl/Cmd+Shift+S is Split view and Ctrl/Cmd+Shift+2 is the Top and bottom split layout, so it is Ctrl/Cmd+Shift+7: the nearest digit with no use on any platform.
+ // Beta 14 R: the page screenshot's menu (Area / Visible page / Full page). The brief's Ctrl/Cmd+Shift+S is Split view and Ctrl/Cmd+Shift+2 is the Top and bottom split layout, so it is Ctrl/Cmd+Shift+7: the nearest digit with no use on any platform.
  C('screenshot','Take screenshot','Page',{action:'screenshot'},['Mod+Shift+7']),
 ];
 const BY_ID=new Map(COMMANDS.map(c=>[c.id,c]));
@@ -171,10 +176,13 @@ function restriction(accel,platform){
  return null;
 }
 
-function createShortcutRegistry({file,platform=process.platform,arch=process.arch,now=Date.now,onChange=()=>{},recordingTtlMs=30000}={}){
+/* The agent's own commands. While the agent is off they do not exist: not listed, no keys. */
+const AGENT_COMMANDS=new Set(['agent-panel','agent-stop-all','agent-pause']);
+function createShortcutRegistry({file,platform=process.platform,arch=process.arch,now=Date.now,onChange=()=>{},recordingTtlMs=30000,agentOn=()=>false}={}){
  // The Tor commands exist where Acira ships a Tor (platform.cjs bundledTorSupported: Windows, Mac arm64/x64, Linux x64 only), so a platform alone does not say; `arch` is a seam for tests.
  const supported=command=>Boolean(command)&&(!['tor-window','tor-tab'].includes(command.id)||bundledTorSupported(platform,arch));
- const availableCommands=()=>COMMANDS.filter(supported);
+ const present=command=>supported(command)&&(!AGENT_COMMANDS.has(command.id)||agentOn()===true);
+ const availableCommands=()=>COMMANDS.filter(present);
  let custom=new Map(); // command id -> canonical accelerators (empty = deliberately unbound)
  // Keys the person gave an extension's command stay in the file while that extension is not loaded (turned off, another profile not open yet,
  // still starting): they are parked here, written back on every save and handed back when the command is registered again. Only removing
@@ -182,12 +190,14 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
  let parked=new Map();
  let recording=null;
  /* An extension's suggested key (commands.cjs gives it as the command's default) can take an ALIAS of a browser command (a default that is not the command's first): the address bar answers to Ctrl+L, Ctrl+E, Ctrl+K, F6 and Alt+D,
-    and an AI assistant extension's Ctrl+E on Windows/Linux was left unassigned because of the second, so the shortcut that closes its side panel never reached it. The command keeps its first key and its other aliases and simply loses that one. What an
+    and Claude's Ctrl+E on Windows/Linux was left unassigned because of the second, so the shortcut that closes its side panel never reached it. The command keeps its first key and its other aliases and simply loses that one. What an
     extension never takes: a command's first (own) key, a key the person gave a command, and the reserved ones (commands.cjs decides; Acira's own keys win, as before). */
  let extensionKeys=null;
  const rawDefaults=command=>(platform==='darwin'&&command.mac||command.defaults).map(accel=>expand(accel,platform)).filter(Boolean);
  const claimedByExtensions=()=>extensionKeys??=new Set(COMMANDS.filter(c=>c.dynamic&&String(c.id).startsWith('ext:')).flatMap(rawDefaults));
- const defaultsOf=command=>command.dynamic?rawDefaults(command):rawDefaults(command).filter((accel,index)=>index===0||!claimedByExtensions().has(accel));
+ const defaultsOf=command=>command.dynamic?rawDefaults(command):rawDefaults(command).filter((accel,index)=>(index===0||!claimedByExtensions().has(accel))&&!(AGENT_COMMANDS.has(command.id)&&chosenByThePerson(command.id,accel)));
+ /* a key the person gave another command (possible while the agent was off) stays theirs when the agent's commands come back */
+ const chosenByThePerson=(id,accel)=>[...custom].some(([other,accels])=>other!==id&&accels.includes(accel));
  const bindingsOf=command=>custom.has(command.id)?custom.get(command.id):defaultsOf(command);
  // A command's OWN factory key is always that command's to take back (D132: the Task manager's Shift+Esc ends in Esc, which nobody may be given, so once
  // changed it could not be typed back in and a saved file lost it at load). The rule itself is untouched: every other key, and this key for every
@@ -217,7 +227,7 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
    next.set(id,accels);
   }
   // A custom accelerator that collides with an untouched default of another command is dropped (defaults stay stable).
-  for(const command of availableCommands())if(!next.has(command.id))for(const accel of defaultsOf(command))if(seen.has(accel)&&seen.get(accel)!==command.id){
+  for(const command of availableCommands())if(!AGENT_COMMANDS.has(command.id)&&!next.has(command.id))for(const accel of defaultsOf(command))if(seen.has(accel)&&seen.get(accel)!==command.id){
    const owner=seen.get(accel);next.set(owner,(next.get(owner)||[]).filter(a=>a!==accel));
   }
   return next;
@@ -246,7 +256,7 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
   *  `add` keeps the keys it has and adds this one (Settings › Shortcuts "+"), `instead` swaps one of its keys for this one in place (a click on a key).
   *  Conflicts are refused unless replace is true, and then only THAT key leaves the other command (its other keys stay). */
  function set(id,value,{replace=false,add=false,instead=null}={}){
-  const command=BY_ID.get(id);if(!supported(command))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
+  const command=BY_ID.get(id);if(!present(command))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
   const accel=canonical(value,platform);if(!accel)return {ok:false,code:'invalid',message:tm("shortcutRegistry.thatKeyCombinationCouldNot")};
   const blocked=blockedFor(accel,id);if(blocked)return {ok:false,...blocked};
   const own=bindingsOf(command),old=instead?canonical(instead,platform):null;
@@ -262,14 +272,14 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
  }
  /** Take one key off a command and leave the others (the × on a key in Settings). The command may end with no key: it then reads "Not set". */
  function removeKey(id,value){
-  const command=BY_ID.get(id);if(!supported(command))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
+  const command=BY_ID.get(id);if(!present(command))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
   const accel=canonical(value,platform),own=bindingsOf(command);
   if(!accel||!own.includes(accel))return {ok:false,code:'invalid',message:tm("shortcutRegistry.thatKeyCombinationCouldNot")};
   custom.set(id,own.filter(a=>a!==accel));save();onChange();
   return {ok:true,commands:list()};
  }
- function clear(id){if(!supported(BY_ID.get(id)))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};custom.set(id,[]);save();onChange();return {ok:true,commands:list()};}
- function reset(id){if(!supported(BY_ID.get(id)))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
+ function clear(id){if(!present(BY_ID.get(id)))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};custom.set(id,[]);save();onChange();return {ok:true,commands:list()};}
+ function reset(id){if(!present(BY_ID.get(id)))return {ok:false,code:'unknown',message:tm("nativeCore.unknownCommand")};
   custom.delete(id);
   // Restoring defaults must not leave two commands on one key: the reset command wins, the other loses that key.
   const mine=new Set(defaultsOf(BY_ID.get(id)));
@@ -332,7 +342,7 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
    const owner=effective().get(accel);if(owner&&custom.has(owner)&&custom.get(owner).includes(accel))return {...BY_ID.get(owner).action};
   }
   const base=defaultResolver(input,platform);
-  const baseId=base&&commandForAction(base);if(baseId&&!supported(BY_ID.get(baseId)))return null;
+  const baseId=base&&commandForAction(base);if(baseId&&!present(BY_ID.get(baseId)))return null;
   if(!base||!custom.size)return base;
   const id=commandForAction(base);
   // A command the user changed or cleared no longer answers to its stock keys.
@@ -340,7 +350,7 @@ function createShortcutRegistry({file,platform=process.platform,arch=process.arc
   return base;
  }
  load();
- return {platform,setDynamic(prefix,commands){setDynamicCommands(prefix,commands);extensionKeys=null;load();onChange();},/* the combinations the system or the editing keys own (Ctrl+C, Alt+Tab ...): never an extension's; Alt+letter and the like, which a person may not record, an extension may still suggest */reservedKey:accel=>RESERVED_COMBOS.has(accel),list,set,removeKey,clear,reset,resetAll,forgetParked,exportJson,importJson,startRecording,stopRecording,isRecording,describe,resolve,load,effective,get commands(){return availableCommands();},canonical:value=>canonical(value,platform),
+ return {platform,agentChanged:()=>onChange(),setDynamic(prefix,commands){setDynamicCommands(prefix,commands);extensionKeys=null;load();onChange();},/* the combinations the system or the editing keys own (Ctrl+C, Alt+Tab ...): never an extension's; Alt+letter and the like, which a person may not record, an extension may still suggest */reservedKey:accel=>RESERVED_COMBOS.has(accel),list,set,removeKey,clear,reset,resetAll,forgetParked,exportJson,importJson,startRecording,stopRecording,isRecording,describe,resolve,load,effective,get commands(){return availableCommands();},canonical:value=>canonical(value,platform),
   /** A command's first key as menus print it ("Alt+←", "Ctrl+Shift+T"; "⇧⌘T" on macOS), or undefined when it has none. */
   menuKey(id){const command=BY_ID.get(id),first=command&&bindingsOf(command)[0];if(!first)return undefined;if(platform==='darwin')return display(first,platform);const arrows={Left:'←',Right:'→',Up:'↑',Down:'↓',PageUp:'PgUp',PageDown:'PgDn'};return first.split('+').map(key=>arrows[key]||key).join('+');},
   /** Label -> accelerator display for toolbar hints. */

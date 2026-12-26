@@ -8,7 +8,7 @@
 // layer. Differences, all from the brief:
 //   - it FLOATS over the page (the page is never resized); docked, it takes a column beside the page like the extension panel does;
 //   - it comes from the sidebar's side (the right in the top-tabs layout), is 400 px wide by default and 340 up to three quarters of the page area (14.1) by dragging its inner edge, remembered per site;
-//   - 14.6 (reported: "I should be able to still scroll on the current website"): a floating card at rest is a layer exactly its own size, so the page beside and
+//   - 14.6 (the founder: "I should be able to still scroll on the current website"): a floating card at rest is a layer exactly its own size, so the page beside and
 //     under it takes the wheel, clicks and keys as normal, and the panel stays open (it closes with its x, its sidebar icon, or Esc while it has the keyboard). The frame
 //     covers the page area only while the card moves (opening, closing, a switch, a drag, the width being dragged);
 //   - 14.6 ("you can drag it where you want it ... on a grid"): held by its header it follows the pointer and, let go, glides on its own spring to the nearer of two
@@ -127,6 +127,8 @@ function mayIdleSleep(rec,{now,keepMs,pressure=false}){
  if(pressure)return true;
  return keepMs>0&&now-(rec.lastUsedAt||0)>=keepMs;
 }
+/* 14.9: how far a press may travel and still be a click (the sidebar's own click-away uses the same, ui/sidebarClickAway.ts) */
+const OUTSIDE_SLOP=4;
 /** What the page says of Esc: true when the site has something open that Esc should close first (a dialog, a menu, an open list, a full-screen layer). Runs in the page. */
 const ESC_PROBE=`(()=>{try{const open=selector=>{for(const element of document.querySelectorAll(selector)){const box=element.getBoundingClientRect();if(box.width>0&&box.height>0)return true;}return false;};
  const active=document.activeElement;
@@ -138,12 +140,19 @@ const ESC_PROBE=`(()=>{try{const open=selector=>{for(const element of document.q
 
 function createSidePanelSites(deps){
  const {WebContentsView,getWindow,pageBounds,sitesOf,sessionOf,webPreferences,attachPage,runtime}=deps;
+ let zoomRuns=0;
  const {unreadFromTitle,staysInPanel,siteWidth,keepMinutes}=runtime;
  const live=new Map();                 // site id -> the site's page this window keeps: {id,url,view,wc,painted,lastUsedAt,audible,title,iconKey,iconChanged,open,sleeping,crashed,profileId}
  let panel=null,frameRec=null,sweepTimer=null,sizing=null,handedOver=null,runs=0,lifts=0;
  /* D208 (content in the card): each site's last picture (its page's own pixels in the site's place, with that place's size in window pixels) and its colour, kept
     while the site sleeps; the opening slides in with them and the close leaves with them, the card is never an empty surface. */
  const pictures=new Map(),colors=new Map();
+ /* 14.9 (the founder: "I can't zoom in or zoom out in that sidebar"; the site is saved at its start, not at the page it was added from): while Acira runs the panel
+    keeps where the person went inside each site, so a site that has slept comes back there (after a restart it opens its start). A private window keeps no place
+    (its panel is forgotten on close) and only its own zoom of a site, which it never saves. Both by profile and site. */
+ const places=new Map(),zooms=new Map();
+ const keyOf=id=>profileId()+'/'+id;
+ const stays=(from,to)=>deps.stays?deps.stays(from,to):staysInPanel(from,to,()=>null);
  function keepPicture(siteId,still,hole){
   if(!still||!hole)return;
   pictures.delete(siteId);pictures.set(siteId,{still,hole:{width:hole.width,height:hole.height}});
@@ -200,6 +209,7 @@ function createSidePanelSites(deps){
  }
  function create(site){
   const pid=profileId(),session=sessionOf(pid),view=new WebContentsView({webPreferences:webPreferences(pid,site)});
+  require('./page-drag.cjs').keepWindowFromPage(view.webContents);/* 14.9: the site's own drag area never moves the window */
   const wc=view.webContents,rec={id:site.id,url:site.url,view,wc,profileId:pid,painted:false,lastUsedAt:now(),audible:false,title:'',unread:0,iconKey:'',iconChanged:false,open:false,sleeping:false,crashed:false,history:0,listeners:[]};
   live.set(site.id,rec);
   const on=(emitter,name,fn)=>{emitter.on(name,fn);rec.listeners.push(()=>emitter.removeListener(name,fn));};
@@ -208,7 +218,7 @@ function createSidePanelSites(deps){
   /* this page's keys first (Esc, Cmd+W): main's shortcut handler, added by attachPage, skips an event that is already handled */
   on(wc,'before-input-event',(event,input)=>onPageKey(rec,event,input));
   try{attachPage?.(wc,{site,rec,session,host:api});}catch(error){try{deps.warn?.('Side panel page setup:',error&&error.message);}catch{}}
-  /* Beta 14: the page's sound reaches the now-playing card like a tab's (the card asks main about it by this id): playing, paused, and when it began; the page is always one somebody has opened, never an unseen one */
+  /* Beta 14 AF: the page's sound reaches the now-playing card like a tab's (the card asks main about it by this id): playing, paused, and when it began; the page is always one somebody has opened, never an unseen one */
   try{deps.attachMedia?.(site.id,wc,patch=>{if(!patch)return;let changed=false;if(Object.hasOwn(patch,'media')&&rec.media!==(patch.media||null)){rec.media=patch.media||null;changed=true;}if(typeof patch.mediaAt==='number')rec.mediaAt=patch.mediaAt;if(changed)publish();},{muted:()=>!!rec.muted,unseen:()=>false});}catch(error){try{deps.warn?.('Side panel media:',error&&error.message);}catch{}}
   on(wc,'page-title-updated',(_event,title)=>{rec.title=String(title||'');const count=unreadFromTitle(rec.title);if(count!==rec.unread){rec.unread=count;publish();}if(panel&&panel.siteId===site.id)pushFrame();});
   on(wc,'page-favicon-updated',(_event,icons)=>{
@@ -222,13 +232,18 @@ function createSidePanelSites(deps){
   on(wc,'did-fail-load',(_event,code,_description,_url,isMainFrame)=>{if(isMainFrame&&code!==-3){rec.painted=true;if(panel&&panel.siteId===site.id)settleVeil();}});
   on(wc,'did-start-navigation',event=>{if(event&&event.isMainFrame&&!event.isSameDocument){rec.crashed=false;if(panel&&panel.siteId===site.id)pushFrame();}});
   for(const name of ['did-navigate','did-navigate-in-page','did-start-loading','did-stop-loading'])on(wc,name,()=>{if(panel&&panel.siteId===site.id)pushFrame();});
+  /* the page the person is on, while it is the site's own (a sign-in page on another site is not kept) */
+  const keepPlace=()=>{let url='';try{url=wc.getURL();}catch{}if(!deps.ephemeral?.()&&/^https?:\/\//i.test(url)&&stays(site.url,url))places.set(pid+'/'+site.id,{from:site.url,url});};
+  on(wc,'did-navigate',keepPlace);on(wc,'did-navigate-in-page',keepPlace);
   on(wc,'enter-html-full-screen',()=>enterFullscreen(rec));
   on(wc,'leave-html-full-screen',()=>leaveFullscreen(rec));
   on(wc,'render-process-gone',()=>{rec.crashed=true;rec.painted=true;if(panel&&panel.siteId===site.id){place();settleVeil();pushFrame();}publish();});
   on(wc,'destroyed',()=>{rec.listeners.length=0;if(live.get(site.id)===rec){live.delete(site.id);if(panel&&panel.siteId===site.id&&!panel.closing)close();publish();}});
   try{view.setVisible(false);}catch{}
   const w=win();if(w)w.contentView.addChildView(view);
-  rec.loading=wc.loadURL(site.url).catch(()=>{});
+  /* where the person last was in it while Acira has run, else its start */
+  const kept=places.get(pid+'/'+site.id);
+  rec.loading=wc.loadURL(kept&&kept.from===site.url?kept.url:site.url).catch(()=>{});
   return rec;
  }
  /* D155: a panel page is closed the way a tab's is, with its leave handlers run (beforeunload, pagehide, unload), so what a site saves as its page goes reaches the
@@ -284,10 +299,16 @@ function createSidePanelSites(deps){
   wc.on('dom-ready',()=>{try{wc.setZoomFactor?.(scale());}catch{}});
   wc.ipc.on('acira:side-panel-sites-frame',(_event,command,x,extra)=>onFrameCommand(command,x,extra));
   wc.on('before-input-event',(event,input)=>{
-   if(!input||input.type!=='keyDown'||input.isAutoRepeat||!panel)return;
-   if(input.key==='Escape'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();void close();}
-   /* F6 moves the keyboard between the card's header buttons and the site (the two are separate views, so Tab cannot cross) */
-   else if(input.key==='F6'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();const rec=live.get(panel.siteId);if(alive(rec))try{deps.focusPage?.(rec.wc);}catch{}}
+   if(!input||!panel)return;
+   if(input.type==='keyDown'&&!input.isAutoRepeat){
+    if(input.key==='Escape'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();void close();return;}
+    /* F6 moves the keyboard between the card's header buttons and the site (the two are separate views, so Tab cannot cross) */
+    if(input.key==='F6'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();const rec=live.get(panel.siteId);if(alive(rec))try{deps.focusPage?.(rec.wc);}catch{}return;}
+    /* 14.9: with the keyboard on the card's header, Cmd/Ctrl+W closes the panel, as it does from the site (it closed the tab behind) */
+    if(closeKey(input)){event.preventDefault();void close();return;}
+   }
+   /* 14.9: the browser's other keys work from the header too (zoom, Back, a new tab) */
+   try{deps.shortcut?.(wc,event,input);}catch{}
   });
   /* D208: the frame's view is shown only once its page has loaded (place()): before that it was a visible view with nothing in it, over the page, for as long as
      the load took (a new frame: the first opening in a window, or one after a minute unused) */
@@ -313,6 +334,7 @@ function createSidePanelSites(deps){
    size:g&&!g.docked?{min:MIN_WIDTH,max:maxWidthFor(pageBounds(),{docked:false,scale:scale()}),room:Math.max(MIN_CARD,Math.round(g.frame.width-2*Math.round(MARGIN*scale())))}:null,side:g?g.side:sideNow(),docked:!!(g&&g.docked),dark:!!deps.dark?.(),speed:s,reduced:s==='off',
    lang:deps.lang?.()||'en',rtl:/^(ar|he|fa|ur)(-|$)/i.test(deps.lang?.()||''),labels,
    site:{id:site?.id||'',title:(wc&&!wc.isDestroyed()&&wc.getTitle())||site?.title||'',icon:site?.icon||''},
+   zoom:wc?zoomNow(rec):100,zoomRun:zoomRuns,
    canGoBack:!!(wc&&!wc.isDestroyed()&&wc.navigationHistory.canGoBack()),loading:!!(wc&&!wc.isDestroyed()&&wc.isLoading()),crashed:!!rec?.crashed,
    veiled:panel?!(panel.entered&&rec&&rec.painted&&!panel.switching&&(!panel.opening||panel.drawn)&&!(panel.lift&&panel.lift.phase!=='landing')):true,
    /* 14.6: the frame's bounds in each state (the card while it stands still, the page area while it moves) and the card's own rect, all in window pixels: the frame lays
@@ -355,8 +377,10 @@ function createSidePanelSites(deps){
   if(!panel)return null;
   const page=pageBounds();if(!page)return null;
   const site=siteById(panel.siteId);
-  return cardGeometry(page,{width:panel.width??siteWidth(site),side:sideNow(),docked:panel.docked,scale:scale(),place:panel.place});
+  return cardGeometry(page,{width:panel.width??widthWhenDocked()??siteWidth(site),side:sideNow(),docked:panel.docked,scale:scale(),place:panel.place});
  }
+ /* Beta 15: a docked panel's width is the window's for that side (its edge was last dragged there); a floating one keeps the site's own */
+ function widthWhenDocked(){if(!panel||!panel.docked)return null;let width=null;try{width=deps.dockWidth?.(sideNow())??null;}catch{width=null;}return Number.isFinite(width)?width:null;}
  /** 14.6: where the card would stand at each place (window pixels), for the frame's outline and glide; none for a docked card (it is undocked by the drag first). */
  function placesFor(g){
   const page=pageBounds();if(!panel||!page||!g||g.docked)return null;
@@ -373,6 +397,9 @@ function createSidePanelSites(deps){
   const w=win(),g=geometry();
   if(!w||!g){hideAll();return;}
   panel.geometry=g;
+  /* 14.9: the card is told whenever its size or place changes (a window resized while the panel is open drew it 11 px off, its edges cut away) */
+  const shape=JSON.stringify([g.card,g.frame,g.rest]),told=panel.shape;panel.shape=shape;
+  if(told!==undefined&&told!==shape&&!panel.closing)pushFrame();
   const rec=live.get(panel.siteId);
   if(panel.fullscreen&&alive(rec)){presentFullscreen(rec);return;}
   raise();
@@ -596,8 +623,9 @@ function createSidePanelSites(deps){
   if(!panel)return;
   switch(command){
    case 'close':void close();break;
-   /* 14.6: a click on the page no longer closes a floating panel (reported: "you can manage both"); at rest there is no layer over the page to catch it anyway */
-   case 'outside':break;
+   /* 14.6: a click on the page no longer closes a floating panel (the founder: "you can manage both"); at rest there is no layer over the page to catch it anyway.
+      14.9: with "close by clicking outside" on, a click beside the card while this layer is the whole page area (the card moving) closes it too */
+   case 'outside':if(closesOutside())void close();break;
    case 'drag-press':press();break;
    case 'drag-start':liftWhenReady();break;
    case 'lift-painted':if(panel.lift&&panel.lift.phase==='prep'&&(x===undefined||x===panel.lift.run)){panel.lift.painted=true;if(panel.lift.wanted)lift();}break;
@@ -616,12 +644,15 @@ function createSidePanelSites(deps){
    case 'reload':{const rec=live.get(panel.siteId);if(alive(rec)){rec.crashed=false;try{rec.wc.reload();}catch{}place();pushFrame();}break;}
    case 'dock':setDocked(!panel.docked);break;
    case 'tab':void openAsTab();break;
+   case 'zoom-reset':zoomStep(0);break;
    /* 14.6: while the edge is held the frame is the page area (the card's edge moves in it ahead of the page), and the card's own size again once it is let go */
    case 'resize-start':if(panel.lift)break;sizing={x,width:(panel.geometry?.card.width||0)/scale()};place();pushFrame();break;
    /* 14.1: as wide as the window allows (maxWidthFor: three quarters of the page area), as narrow as 340; what is saved at the end is what the person sees */
-   case 'resize-move':if(sizing&&Number.isFinite(x)){const delta=(x-sizing.x)*((panel.geometry?.side||sideNow())==='left'?1:-1)/scale(),most=maxWidthFor(pageBounds(),{docked:!!panel.geometry?.docked,scale:scale()});panel.width=clamp(Math.round(sizing.width+delta),MIN_WIDTH,most);place();pushFrame();}break;
-   case 'resize-end':if(sizing){sizing=null;if(panel.width)try{deps.setWidth?.(panel.siteId,panel.width);}catch{}place();pushFrame();}break;
-   case 'reset-width':{const id=panel.siteId;panel.width=400;sizing=null;place();pushFrame();try{deps.setWidth?.(id,400);}catch{}break;}
+   /* Beta 15: docked, the page beside it follows at every step (its column is the panel's width), so nothing moves when the edge is let go */
+   case 'resize-move':if(sizing&&Number.isFinite(x)){const delta=(x-sizing.x)*((panel.geometry?.side||sideNow())==='left'?1:-1)/scale(),most=maxWidthFor(pageBounds(),{docked:!!panel.geometry?.docked,scale:scale()});panel.width=clamp(Math.round(sizing.width+delta),MIN_WIDTH,most);place();pushFrame();if(panel.geometry?.docked&&deps.relayout)deps.relayout();}break;
+   /* a docked width is kept for its side of the window, a floating one for the site */
+   case 'resize-end':if(sizing){sizing=null;if(panel.width)try{if(panel.geometry?.docked)deps.setDockWidth?.(panel.geometry.side||sideNow(),panel.width);else deps.setWidth?.(panel.siteId,panel.width);}catch{}place();pushFrame();}break;
+   case 'reset-width':{const id=panel.siteId,docked=!!panel.geometry?.docked;panel.width=400;sizing=null;place();pushFrame();try{if(docked)deps.setDockWidth?.(panel.geometry.side||sideNow(),400);else deps.setWidth?.(id,400);}catch{}if(docked&&deps.relayout)deps.relayout();break;}
    default:break;
   }
  }
@@ -652,7 +683,7 @@ function createSidePanelSites(deps){
   const p=panel;if(!p||!p.lift||p.lift.phase!=='prep'||p.closing)return;
   timers.clear(p.lift.cap);
   const undock=!!p.geometry?.docked;
-  if(undock){p.docked=false;p.landing=false;try{deps.setDocked?.(p.siteId,false);}catch{}}
+  if(undock){p.docked=false;p.landing=false;p.width=undefined;try{deps.setDocked?.(p.siteId,false);}catch{}}
   p.lift.phase='held';p.frameOnTop=true;p.pageHidden=true;p.opening=true;p.drawn=false;p.checking=false;
   place();pushFrame();
   if(undock&&deps.relayout)deps.relayout();
@@ -685,17 +716,62 @@ function createSidePanelSites(deps){
  function setDocked(docked){
   if(!panel)return;
   /* the header's dock button on an open panel: the column is taken (or given back) at once, as before */
-  panel.docked=!!docked;panel.landing=false;place();pushFrame();
+  /* the width follows the mode: a docked panel takes the window's width for its side, a floating one the site's (Beta 15) */
+  panel.docked=!!docked;panel.landing=false;panel.width=undefined;place();pushFrame();
   try{deps.setDocked?.(panel.siteId,!!docked);}catch{}
   if(deps.relayout)deps.relayout();
  }
 
+ /* ---- the panel's own zoom, Back, Forward and Reload (14.9) ---- */
+ const shownRec=()=>{const rec=panel&&!panel.closing?live.get(panel.siteId):null;return alive(rec)?rec:null;};
+ /** The panel's zoom of a site in percent: what the person set in the panel (a private window's is its own and is never saved), else null: the page then has the profile's zoom, as a tab has it. */
+ function zoomOfSite(id){return (deps.ephemeral?.()?zooms.get(keyOf(id)):undefined)??siteById(id)?.zoom??null;}
+ const zoomNow=rec=>{try{return Math.round((deps.zoomNow?deps.zoomNow(rec.wc):rec.wc.getZoomFactor())*100)||100;}catch{return 100;}};
+ function setZoom(rec,percent,{instant=false}={}){
+  const zoom=clamp(Math.round(percent),25,500);
+  try{deps.applyZoom?.(rec.wc,zoom/100,{instant,visible:()=>alive(rec)&&!!panel&&panel.siteId===rec.id&&!panel.pageHidden});}catch{}
+  /* the header says the new figure (zoomRun tells the frame this one is a change the person made) */
+  zoomRuns++;
+  if(deps.ephemeral?.())zooms.set(keyOf(rec.id),zoom);else try{deps.saveZoom?.(rec.id,zoom);}catch{}
+  pushFrame();
+ }
+ /** Cmd/Ctrl plus (1), minus (-1) and 0 (0), by the browser's own steps. */
+ function zoomStep(change){const rec=shownRec();if(!rec)return false;setZoom(rec,change===0?100:deps.nextZoom(zoomNow(rec),change));return true;}
+ /** Ctrl+wheel as the page's preload reports it (a Mac), and Chromium's own in/out for it (Windows, Linux). */
+ function wheel(wc,input){const rec=shownRec();if(!rec||rec.wc!==wc||!deps.wheelZoom)return;const zoom=deps.wheelZoom(zoomNow(rec),input,rec.wheel||(rec.wheel={}));if(zoom!==null)setZoom(rec,zoom,{instant:true});}
+ function wheelStep(wc,direction){
+  const rec=shownRec();if(!rec||rec.wc!==wc||(direction!=='in'&&direction!=='out')||now()-(rec.wheelAt??-1e9)<16)return;
+  rec.wheelAt=now();setZoom(rec,deps.nextZoom(zoomNow(rec),direction==='in'?1:-1),{instant:true});
+ }
+ /** The keyboard is in the open panel: its site or its header. */
+ function hasKeys(wc){const rec=shownRec();return !!rec&&!!wc&&(wc===rec.wc||wc===frameRec?.view.webContents);}
+ /** A browser command given in `wc`: true when it is the panel's. Zoom is, with the keyboard in the panel or the pointer over its card; Back, Forward and Reload with the
+  *  keyboard in it. Anything else is the tab's, as before. A menu item is not typed anywhere: for it (`menu`) the keyboard is where it was left. */
+ function command(wc,cmd,{menu=false}={}){
+  const rec=shownRec();if(!rec||panel.fullscreen||!cmd)return false;
+  if(cmd.action==='zoom'){
+   let mine=hasKeys(wc);
+   if(!mine)try{mine=menu&&hasKeys(deps.focusedContents?.())||deps.pointerOver?.(panel.geometry?.card)===true;}catch{}
+   return mine?zoomStep(cmd.change):false;
+  }
+  if(!hasKeys(wc))return false;
+  const history=rec.wc.navigationHistory;
+  if(cmd.action==='back'){if(history.canGoBack())history.goBack();return true;}
+  if(cmd.action==='forward'){if(history.canGoForward())history.goForward();return true;}
+  if(cmd.action==='reload'||cmd.action==='hard-reload'){
+   rec.crashed=false;try{if(cmd.action==='hard-reload')rec.wc.reloadIgnoringCache();else rec.wc.reload();}catch{}
+   place();pushFrame();return true;
+  }
+  return false;
+ }
+
  /* ---- the site's own page ---- */
  /** Esc: closes the panel unless the site has a dialog, menu or open list that wants it first. The key is held, the page is asked, and either the panel closes or the key is given back to the page. */
+ const closeKey=input=>(input.key==='w'||input.key==='W')&&!!(process.platform==='darwin'?input.meta:input.control)&&!input.alt&&!input.shift;
  function onPageKey(rec,event,input){
   if(!panel||panel.siteId!==rec.id||panel.closing||!input||rec.replaying)return;
-  const key=String(input.key||''),mod=process.platform==='darwin'?input.meta:input.control;
-  if(input.type==='keyDown'&&(key==='w'||key==='W')&&mod&&!input.alt&&!input.shift&&!input.isAutoRepeat){event.preventDefault();void close();return;}
+  const key=String(input.key||'');
+  if(input.type==='keyDown'&&!input.isAutoRepeat&&closeKey(input)){event.preventDefault();void close();return;}
   if(key==='F6'&&input.type==='keyDown'&&!input.control&&!input.meta&&!input.alt){event.preventDefault();if(frameRec&&!frameRec.view.webContents.isDestroyed())try{if(deps.focusPage)deps.focusPage(frameRec.view.webContents);else frameRec.view.webContents.focus();}catch{}return;}
   if(key!=='Escape'||input.control||input.meta||input.alt||input.shift)return;
   if(input.type==='keyUp'){if(rec.escHeld){event.preventDefault();}return;}
@@ -717,6 +793,7 @@ function createSidePanelSites(deps){
   if(!panel)return {ok:false};
   const rec=live.get(panel.siteId);if(!alive(rec))return {ok:false};
   const url=rec.wc.getURL()||rec.url;
+  places.delete(keyOf(rec.id));
   handedOver={rec,url};
   panelDone();
   try{deps.openAsTab?.({url,profileId:rec.profileId});}catch{}
@@ -759,6 +836,23 @@ function createSidePanelSites(deps){
   if(wanted)void close({restoreFocus:false});
  }
  function fromPanel(fn){panelOpening++;try{return fn();}finally{panelOpening--;}}
+ /* 14.9 (a member's ask: "close sidepanel by clicking anywhere outside sidepanel window"): a setting, off by default (deps.closeOnOutside); off, 14.6 stands and the
+    panel stays beside the page. On, a press and release of the main button on a page of this window closes it (main hands those pages' mouse events to `pointer`; the
+    press still reaches the page). Never a drag, never a press made while a menu or pop-up was up (it only puts that away), never on the panel's own page, and never
+    while the card is held, widened or filling the window with a video. */
+ let outsidePress=null;
+ function closesOutside(){let on=false;try{on=deps.closeOnOutside?.()===true;}catch{}return on&&!!panel&&!panel.closing&&!panel.fullscreen&&!panel.lift&&!sizing;}
+ function pointer(wc,mouse){
+  if(mouse?.type==='mouseDown'){
+   let menu=false;try{menu=deps.menuUp?.()===true;}catch{}
+   outsidePress=mouse.button==='left'&&!menu&&closesOutside()&&![...live.values()].some(rec=>rec.wc===wc)?{wc,x:mouse.x,y:mouse.y}:null;
+   return;
+  }
+  if(mouse?.type!=='mouseUp')return;
+  const press=outsidePress;outsidePress=null;
+  if(!press||press.wc!==wc||mouse.button!=='left'||Math.hypot(mouse.x-press.x,mouse.y-press.y)>OUTSIDE_SLOP||!closesOutside())return;
+  void close({restoreFocus:false});
+ }
  /* D208: a site pinned in this window just now (Add to side panel, the "+") is usually opened next: its card's frame is made ready then, as the pointer's rest on an
     icon does (warm), so the first opening does not wait for the frame's page. Only on the pin itself (main hands sync the committed action): sites that appear
     otherwise (a window's saved state arriving after the host is made, a profile switch) never warm it. Never the site's own page: a page never opened is never loaded. */
@@ -770,6 +864,7 @@ function createSidePanelSites(deps){
     if(panel&&panel.siteId===rec.id){panelDone();}
     discard(rec);
   }else if(rec.url!==site.url&&!rec.open)discard(rec);}
+  if(action&&action.type==='sidepanel.unpin'){places.delete(keyOf(action.id));zooms.delete(keyOf(action.id));}
   if(panel&&!siteById(panel.siteId))panelDone();
   noteActive();
   /* every committed action comes through here: the card is only re-placed and the frame only told when something it draws changed */
@@ -795,7 +890,7 @@ function createSidePanelSites(deps){
  startSweeping();
 
  const api={
-  toggle,open,close,adopt,sync,sweep,place,raise,publish,fromPanel,
+  toggle,open,close,adopt,sync,sweep,place,raise,publish,fromPanel,pointer,command,wheel,wheelStep,zoomOfSite,
   /** A shortcut or the palette: the n-th pinned site of this profile (counted from 0), opened or, when it is the one shown, closed. */
   toggleIndex(index){const site=sites()[index];return site?toggle(site.id):Promise.resolve({ok:false,code:'unknown'});},
   /** The pointer is on a pinned icon: the card's frame (a small local page, never a site) is made while the person decides, so the click does not wait for a new process (the way the tab card is built during its delay). It goes again after a minute unused. */
@@ -812,9 +907,10 @@ function createSidePanelSites(deps){
    if(request.type==='sidepanel.toggle')return toggle(id);
    if(request.type==='sidepanel.open')return open(id);
    if(request.type==='sidepanel.close')return close().then(()=>({ok:true}));
-   /* 14.1 had a click on empty sidebar space close a floating panel. 14.6 (reported: "you can manage both"): the panel stays open beside the page; it closes with its x,
+   /* 14.1 had a click on empty sidebar space close a floating panel. 14.6 (the founder: "you can manage both"): the panel stays open beside the page; it closes with its x,
       its sidebar icon, or Esc while it has the keyboard */
-   if(request.type==='sidepanel.dismiss')return Promise.resolve({ok:false,code:panel&&!panel.closing?'kept':'none'});
+   /* 14.9: with "close by clicking outside" on, the interface asks this for a click anywhere in it that is not on the panel's own icons (ui/sidePanelOutside.ts) */
+   if(request.type==='sidepanel.dismiss'){if(closesOutside())return close({restoreFocus:false}).then(()=>({ok:true}));return Promise.resolve({ok:false,code:panel&&!panel.closing?'kept':'none'});}
    if(request.type==='sidepanel.state')return Promise.resolve(snapshot());
    if(request.type==='sidepanel.warm')return Promise.resolve({ok:true,frame:api.warm()||null});
    /* the now-playing card's volume slider at 0 (and back) on a panel site's row: the page is muted, as a tab's is by `tab.mute` */

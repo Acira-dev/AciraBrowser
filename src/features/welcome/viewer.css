@@ -5,6 +5,8 @@
 .b14v .v-seal, .b14v .v-card { display: block; }
 .b14v .v-seal-box { position: relative; display: grid; place-items: center; }
 .b14v .v-card-box { display: block; }
+/* light: the card's shadow fades out before the words under it (it took them to 3:1); --h is the card's height, the canvas has the card in its middle */
+.b14v:not([data-dark]) .v-card .mc-canvas { -webkit-mask-image: linear-gradient(#000 calc(50% + var(--h) / 2 + 8px), transparent calc(50% + var(--h) / 2 + var(--v-gap))); mask-image: linear-gradient(#000 calc(50% + var(--h) / 2 + 8px), transparent calc(50% + var(--h) / 2 + var(--v-gap))); }
 .b14v .v-label-wrap { display: block; max-width: min(36em, calc(100vw - 96px)); }
 .b14v .v-label { margin: var(--v-gap) 0 0; font-size: clamp(26px, 4.4vh, 40px); line-height: 1.1; letter-spacing: -.04em; text-align: center; text-wrap: balance; outline: none; }
 .b14v .v-actions { margin-top: clamp(16px, 2.8vh, 24px); display: flex; justify-content: center; }

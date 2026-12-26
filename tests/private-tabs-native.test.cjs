@@ -50,7 +50,7 @@ test('everything a private page opens stays private, and the exits to the ordina
   has(main, "privateTab:Boolean(entry.privateTab||tab.privacy),tor:Boolean(torMode||tab.privacy==='tor')", 'the window-open route is told whether the opener is private or Tor: such a tab never gets an opener-linked ordinary view');
   has(main, "if(moving?.privacy){dispatch({type:'toast',text:tm(\"main.aPrivateTabCanT\"),tone:'info'});return true;}", 'moving would hand the session to another window');
   has(main, "pages.get(pageOwner(pages,event.sender))?.privateTab)return;", 'Peek from a private page would open its link in the ordinary session');
-  has(main, "if(entry.privateTab)return {ok:false,error:'Extensions are not available in private tabs.'};", 'no extension install from a private page');
+  has(main, "if(entry.privateTab)return {ok:false,error:tm('ext.notInPrivateTabs')};", 'no extension install from a private page');
   for(const privacy of [undefined,'private','tor']){
     const tab={id:'fixture-tab',...(privacy?{privacy}:{})},calls=[],ordinaryView={fixture:'ordinary-peek'};
     const opened=[],result=adoptPeek(tab,{adopt:id=>{calls.push(id);return ordinaryView;}},{adopt:id=>{opened.push(id);return null;}});

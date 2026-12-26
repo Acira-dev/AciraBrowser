@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the browser's side of the six Insider functions (the Insider contract). One small JSON POST each on the profile's own session (so a proxy
+// Beta 14 AH: the browser's side of the six Insider functions (the Insider contract). One small JSON POST each on the profile's own session (so a proxy
 // the person chose is used), HTTPS, no cookies, no Referer, no cache, no redirects, SIGNED by the profile's own key exactly as rule 3 says (Acira-Key, Acira-Ts, Acira-Sig, and
 // Acira-Cert when the profile holds a certificate; desktop/insider/acira-signing.cjs). The body is exactly the contract's: {"token":...}, {"code":...} or {}. Nothing else about the
 // person is in a request: no name, no address, no setting.
@@ -26,11 +26,13 @@ const RESULTS = Object.freeze({
   invite: ['ok', 'none_left', 'revoked', 'invalid', 'rate_limited'],
   invites: ['ok', 'revoked', 'invalid'],
   moveCode: ['ok', 'revoked', 'invalid', 'rate_limited'],
-  // Automatic enrollment (reported 16 Nov): the next number while enrollment is open; closed and full are quiet ends.
+  // Automatic enrollment (founder, 16 Nov): the next number while enrollment is open; closed and full are quiet ends.
   enroll: ['ok', 'closed', 'full', 'revoked', 'rate_limited'],
+  // 14.9 (founder, 8 Dec): Insider by points (150 and up), for this profile's key, with no code. not_eligible: the server does not see the points (yet); closed: the founders have not opened it yet.
+  points: ['ok', 'not_eligible', 'closed', 'revoked', 'rate_limited'],
 });
-const FUNCTIONS = Object.freeze({ activate: 'insider-activate', redeem: 'insider-redeem', move: 'insider-move', invite: 'insider-invite', invites: 'insider-invites', moveCode: 'insider-move-code', enroll: 'insider-enroll' });
-const RETRIED = new Set(['activate', 'redeem', 'move', 'enroll']); // enroll is as safe to send again: the same key gets the same number
+const FUNCTIONS = Object.freeze({ activate: 'insider-activate', redeem: 'insider-redeem', move: 'insider-move', invite: 'insider-invite', invites: 'insider-invites', moveCode: 'insider-move-code', enroll: 'insider-enroll', points: 'insider-points' });
+const RETRIED = new Set(['activate', 'redeem', 'move', 'enroll', 'points']); // enroll and points are as safe to send again: the same key gets the same number
 const INVITE_STATES = Object.freeze(['unused', 'used', 'expired']);
 const MAX_INVITES = 50;
 
@@ -48,7 +50,7 @@ function readAnswer(kind, json) {
   if (json.result === 'rate_limited') answer.retryAfter = whole(json.retryAfter, 1, 24 * 3600);
   const left = whole(json.invitesLeft, 0, 999);
   if (left !== null && kind !== 'moveCode') answer.invitesLeft = left;
-  if ((RESULTS[kind] === CLAIMS || kind === 'enroll') && json.result === 'ok') {
+  if ((RESULTS[kind] === CLAIMS || kind === 'enroll' || kind === 'points') && json.result === 'ok') {
     if (typeof json.cert !== 'string' || !json.cert.length || json.cert.length > CERT_MAX) return null;
     answer.cert = json.cert;
   }
@@ -126,6 +128,8 @@ function createInsiderClient({ endpoint: endpointOrSource, keys, certOf = () => 
     moveCode: (profileId, session) => call('moveCode', profileId, {}, session),
     /** Automatic enrollment: the next Insider number for this profile's key, while enrollment is open ({} body, signed like every call). */
     enroll: (profileId, session) => call('enroll', profileId, {}, session),
+    /** 14.9: Insider by points: this profile's own certificate when the server sees its points at the Insider threshold ({} body, signed like every call). */
+    points: (profileId, session) => call('points', profileId, {}, session),
   };
 }
 

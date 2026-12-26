@@ -1,6 +1,6 @@
 'use strict';
-// 13.8: a background Acira came to the front and took the keyboard from the app the person was using (a full test pass: a hidden test Acira was the
-// front app for 68 s on a 13.8 candidate). When the tab on screen is shown again (it navigated by itself: a JS redirect, an auto-refresh, an OAuth
+// 13.8: a background Acira came to the front and took the keyboard from the app the person was using (an earlier pass: a hidden test Acira was the
+// front app for 68 s on 13.8 final-3). When the tab on screen is shown again (it navigated by itself: a JS redirect, an auto-refresh, an OAuth
 // return; an extension opened or chose a tab), main gave it the keyboard with webContents.focus(), and Electron's WebContents::Focus() first
 // calls owner_window()->Focus(true) on macOS and Linux (activateIgnoringOtherApps + makeKeyAndOrderFront / widget()->Activate()); on Windows a
 // focus request in an inactive widget activates it (FocusManager -> HWNDMessageHandler::Activate -> SetForegroundWindow: a flashing taskbar

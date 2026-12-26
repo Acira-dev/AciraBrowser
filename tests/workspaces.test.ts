@@ -184,7 +184,7 @@ test('at most MAX_WORKSPACES (16) workspaces in a profile', () => {
   const over = run(state, { type: 'workspace.create', name: 'One too many' });
   assert.equal(over.workspaces.length, MAX_WORKSPACES);
   assert.equal(over.toast?.i18n?.id, 'runtime.workspaceLimit');
-  assert.equal(MAX_WORKSPACES, 16, 'the limit Beta 14.0 ships (Discord ask, reported 18 Nov)');
+  assert.equal(MAX_WORKSPACES, 16, 'the limit Beta 14.0 ships (Discord ask, founder 18 Nov)');
   assert.equal(WORKSPACE_KEYS, 8, 'number keys 1-8 only (9 is the last tab); workspaces 9-16 have no number key');
   assert.equal(workspaceKeyLabel(7) !== '' && workspaceKeyLabel(8) === '' && workspaceKeyLabel(15) === '', true);
 });

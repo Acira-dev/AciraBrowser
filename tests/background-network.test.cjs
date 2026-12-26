@@ -1,7 +1,7 @@
 'use strict';
 // 13.8 exit-cleanup, the structural fix. Acira's OWN scheduled downloads (filter lists, threat lists, the site allow-list) used to leave on the first ordinary profile's session, so each was a tracked
 // request of that profile's pipeline (the count the exit cleanup waits on and the release check reads after the profile's last window is closed): the laptop's kept profiles showed the two failing
-// runs (a 13.8 candidate, 13.7) were a threat-list download still in flight on a profile with no page left. They now leave on a network context of their own (browser-services/background-network.cjs: an
+// runs (final-2, 13.7) were a threat-list download still in flight on a profile with no page left. They now leave on a network context of their own (browser-services/background-network.cjs: an
 // in-memory session with no cache, given the profile's route before each download, like the update check), never on a profile's session. content-blocking.cjs runs here as it does in the app, under a
 // stand-in for Electron; nothing starts a real Electron or a real request.
 const Module = require('node:module');
@@ -156,7 +156,8 @@ test('the stop at the quit still reaches a download on the background session (b
 
 test('main.cjs: the context is an in-memory session with no cache, follows the profile\'s route like the update check (which is left as it was), opens only when the cleanup lets the network out, and content-blocking is given it', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
-  assert.match(main, /function backgroundNetwork\(\)\{if\(backgroundNetworkInstance\)return backgroundNetworkInstance;const \{session\}=require\('electron'\),target=session\.fromPartition\('acira-background',\{cache:false\}\)/);
+  assert.match(main, /function backgroundNetwork\(\)\{if\(backgroundNetworkInstance\)return backgroundNetworkInstance;const \{session\}=require\('electron'\),target=\(own=>\{[^{}]*own\.setUserAgent\('Acira','en'\);return own;\}\)\(session\.fromPartition\('acira-background',\{cache:false\}\)\),proxy=/, 'one fixed name and language for every install: no version, no system');
+  assert.equal((main.match(/fromPartition\('acira-background'/g) || []).length, 1, 'no second place opens that session without the name');
   assert.match(main, /createUpdateRoute\(\{session:target,getSharedState:\(\)=>sharedState,getLastProfileId:\(\)=>lastNormalController\?\.profileId,liveStatus:profile=>contentBlocking\.proxy\.status\(session\.fromPartition\(profile\.partition\)\),liveRoute:profile=>contentBlocking\.proxy\.nativeRoute\(session\.fromPartition\(profile\.partition\)\)/);
   assert.match(main, /allowed:\(\)=>nativeNetwork\.isReady\(\)&&!\(profileCleanup&&!profileCleanup\.uiNetworkAllowed\(\)\)/);
   assert.match(main, /backgroundNetwork:\{download:\(\.\.\.args\)=>backgroundNetwork\(\)\.download\(\.\.\.args\),downloadText:\(\.\.\.args\)=>backgroundNetwork\(\)\.downloadText\(\.\.\.args\),fetchText:\(\.\.\.args\)=>backgroundNetwork\(\)\.fetchText\(\.\.\.args\)\}/);

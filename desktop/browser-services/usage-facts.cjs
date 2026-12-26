@@ -117,7 +117,7 @@ const USES = Object.freeze([...USES_V3.filter((name) => name !== 'mediaControls'
   'nowPlayingCardActions', 'pictureInPictureManual', 'pictureInPictureAutomatic', 'favoritesStackOpens', 'layoutPickerOpened', 'groupNested', 'groupReordered', 'tabSwitcherOpens', 'tabViewerOpens', 'bookmarksPopupOpens', 'extensionOverflowOpens', 'sidePanelOpens', 'pinnedTabSlept',
   'screenshotsArea', 'screenshotsVisible', 'screenshotsFull', 'zapUsed', 'zapRestored', 'easyFilesShown', 'easyFilesPickedClipboard', 'easyFilesPickedScreenshot', 'easyFilesPickedDownload', 'easyFilesPickedBrowse',
   ...IMAGE_SEARCH_SERVICES.map((service) => 'imageSearches' + service[0].toUpperCase() + service.slice(1)), 'searchSuggestionPicked', 'devtoolsOpenedRight', 'devtoolsOpenedBottom', 'devtoolsOpenedWindow', 'feedbackSent',
-  // Beta 14 (the Insider programme, browser side): counts only, never a code, a result text or anything of the person. Nothing is counted while the programme is hidden (no server named).
+  // Beta 14 AH (the Insider programme, browser side): counts only, never a code, a result text or anything of the person. Nothing is counted while the programme is hidden (no server named).
   'insiderSheetShown', 'insiderActivated', 'insiderDeclined', 'insiderCodeOk', 'insiderCodeInvalid', 'insiderCodeUsed', 'insiderCodeExpired', 'insiderCodeRevoked', 'insiderCodeRateLimited', 'insiderCodeOffline', 'insiderInviteCreated', 'insiderInviteCopied', 'insiderMoveCodeMade', 'insiderChannelOn', 'insiderChannelOff', 'insiderSealCloser', 'insiderCardOpened', 'insiderCardShared']);
 /** Daily highest values (kept as small integers locally, sent only as buckets). */
 const PEAKS = Object.freeze(['tabsOpen', 'windows', 'splitPanes']);

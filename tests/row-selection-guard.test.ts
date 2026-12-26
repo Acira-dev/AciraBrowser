@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import { armsRowGuard, installRowSelectionGuard } from '../src/ui/rowSelectionGuard';
 
-// Coordinator, 27 Oct: a press-and-drag on any sidebar or strip row must never leave text selected; text fields stay selectable.
+// The team, 27 Oct: a press-and-drag on any sidebar or strip row must never leave text selected; text fields stay selectable.
 const node = (inArea: boolean, editable = false) => ({ closest: (selector: string) => (selector.includes('.acira-sidebar') ? inArea : editable) || null });
 
 test('a press on a row in the sidebar or a strip arms the guard; a press in a text field or outside does not', () => {

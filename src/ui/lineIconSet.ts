@@ -120,6 +120,8 @@ export const LINE_ICONS = {
   starFilled: { slot: 'star', filled: true, paths: [{ d: 'M8 2.1L9.73 6.06L14.04 6.49L10.81 9.36L11.73 13.59L8 11.4L4.27 13.59L5.19 9.36L1.96 6.49L6.27 6.06Z', role: 'star', fill: true }] },
   downloads: { paths: [{ d: 'M8 2.25V10.25', role: 'arrow' }, { d: 'M4.75 7.25L8 10.5L11.25 7.25', role: 'arrow' }, { d: 'M2.5 10.75v1.75c0 .69.56 1.25 1.25 1.25h8.5c.69 0 1.25-.56 1.25-1.25v-1.75', role: 'tray' }] },
   new: { paths: [{ d: 'M8 8V3', role: 'arm' }, { d: 'M8 8V13', role: 'arm' }, { d: 'M8 8H3', role: 'arm' }, { d: 'M8 8H13', role: 'arm' }] },
+  // Round 101 (spec 105 §4.3): a forked chat. Three nodes (r 1.5 at 4.5/3.5, 11.5/3.5 and 8/12.5) and the branch joining them.
+  fork: { paths: [{ d: 'M3 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0', role: 'node' }, { d: 'M10 3.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0', role: 'node' }, { d: 'M6.5 12.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0', role: 'node' }, { d: 'M4.5 5v.75A2 2 0 0 0 6.5 7.75h3A2 2 0 0 0 11.5 5.75V5', role: 'branch' }, { d: 'M8 7.75V11', role: 'stem' }] },
   // 8.5 of the 16 grid (3.75 to 12.25), the approved player sample's cross: the media card's right pair weighs the same as its left, and the tab x
   // is a little closer to the Codicon x it replaced (which spans 10.6).
   x: { paths: [{ d: 'M4.5 4.5L11.5 11.5', role: 'stroke' }, { d: 'M11.5 4.5L4.5 11.5', role: 'stroke' }] },
@@ -132,8 +134,8 @@ export const LINE_ICONS = {
   bookmark: { paths: [{ d: 'M4 2.75h8a.75.75 0 0 1 .75.75V13.5L8 10.25L3.25 13.5V3.5A.75.75 0 0 1 4 2.75z', role: 'ribbon' }] },
   // The pin lies with its needle to the left, the way the Codicon it replaces does (the "Pin" glyph in the menus keeps that orientation).
   pin: { paths: [{ d: 'M13.25 6V10L9.65 9.6L7.5 11.75H6.35V4.25H7.5L9.65 6.4Z', role: 'head' }, { d: 'M6.35 8H2.5', role: 'needle' }] },
-  // Beta 14: the sidebar row's "more extensions" button (the pinned extensions that do not fit its one line). A puzzle piece in one stroke, turned a quarter, the way the Lucide puzzle (ISC licence, as the lucide-react icons the browser already uses) is drawn,
-  // scaled to the 16 grid: an upright piece with a knob on two sides read as a mug at 16-20 px in the first drafts.
+  // Beta 14 AD2: the sidebar row's "more extensions" button (the pinned extensions that do not fit its one line). A puzzle piece in one stroke, turned a quarter, the way the Lucide puzzle (ISC licence, as the lucide-react icons the browser already uses) is drawn,
+  // scaled to the 16 grid: an upright piece with a knob on two sides read as a mug at 16-20 px in the first drafts (the design notes).
   puzzle: { paths: [{ d: 'M10.26 2.927a0.667 0.667 0 0 0 1.12-0.316 1.667 1.667 0 1 1 2.009 2.01 0.667 0.667 0 0 0-0.316 1.12l1.122 1.121a1.609 1.609 0 0 1 0 2.276L13.073 10.26a0.667 0.667 0 0 1-1.12-0.316 1.667 1.667 0 1 0-2.009 2.01 0.667 0.667 0 0 1 0.316 1.12l-1.122 1.121a1.609 1.609 0 0 1-2.276 0L5.74 13.073a0.667 0.667 0 0 0-1.12 0.316 1.667 1.667 0 1 1-2.009-2.01 0.667 0.667 0 0 0 0.316-1.12l-1.122-1.121a1.609 1.609 0 0 1 0-2.276L2.927 5.74a0.667 0.667 0 0 1 1.12 0.316 1.667 1.667 0 1 0 2.009-2.01 0.667 0.667 0 0 1-0.316-1.12l1.122-1.121a1.609 1.609 0 0 1 2.276 0z', role: 'piece' }] },
   // Media (section N's now-playing card: the single-line set).
   play: { slot: 'playpause', paths: PLAY_PATHS.map(d => ({ d, role: 'shape' })) },
@@ -141,7 +143,7 @@ export const LINE_ICONS = {
   prev: { paths: [{ d: 'M3.75 3.5V12.5', role: 'bar' }, { d: 'M12.25 3.9L6.25 8L12.25 12.1Z', role: 'shape' }] },
   next: { paths: [{ d: 'M12.25 3.5V12.5', role: 'bar' }, { d: 'M3.75 3.9L9.75 8L3.75 12.1Z', role: 'shape' }] },
   pip: { paths: [{ d: 'M3.5 2.75h9a1.75 1.75 0 0 1 1.75 1.75v7a1.75 1.75 0 0 1-1.75 1.75h-9A1.75 1.75 0 0 1 1.75 11.5v-7A1.75 1.75 0 0 1 3.5 2.75Z', role: 'frame' }, { d: 'M8.75 8.25h3v2.5h-3Z', role: 'inset' }] },
-  // Beta 14 (screenshot): the optional camera button. A body with the viewfinder bump, and the lens.
+  // Beta 14 R (screenshot): the optional camera button. A body with the viewfinder bump, and the lens.
   camera: { paths: [{ d: 'M3.75 4.5H5.4L6.4 3H9.6L10.6 4.5H12.25A1.75 1.75 0 0 1 14 6.25V11.25A1.75 1.75 0 0 1 12.25 13H3.75A1.75 1.75 0 0 1 2 11.25V6.25A1.75 1.75 0 0 1 3.75 4.5Z', role: 'body' }, { d: 'M8 6.6A2.2 2.2 0 1 1 8 11A2.2 2.2 0 1 1 8 6.6Z', role: 'lens' }] },
   goto: { paths: [{ d: 'M7.25 3.25H4.75a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V8.75', role: 'frame' }, { d: 'M9.5 2.75h3.75v3.75', role: 'head' }, { d: 'M13.25 2.75L7.75 8.25', role: 'shaft' }] },
   volume: { slot: 'volume', paths: [{ d: 'M2.25 6.25h2.4L8 3.4v9.2L4.65 9.75h-2.4z', role: 'speaker' }, { d: 'M10.4 5.75a3.2 3.2 0 0 1 0 4.5', role: 'wave' }, { d: 'M12.2 4a5.7 5.7 0 0 1 0 8', role: 'wave' }] },
@@ -159,8 +161,8 @@ export const lineIconDef = (name: LineIconName): LineIconDef => LINE_ICONS[name]
  * animates (ui/lineIconPlay.ts builds them for the length of the motion). Two exceptions keep their own path: a part that takes a fill (the star), and a `split` icon.
  * Overlapping strokes of one path paint as one shape, which is what the separate paths looked like at rest. */
 export interface RestPath { d: string; fill?: boolean; cls?: string }
-/** FALSE (the decision of 14 Nov, under the team's exact-sample-parity rule): an icon at rest is drawn as the parts the approved sample draws, one `<path>` each (the star's fill and every stroke), so the
- * resting picture is the sample's, pixel for pixel (a QA rig: 0 differing rest pixels). Where two strokes of an icon meet or cross, separate paths blend their anti-aliased edges twice and one
+/** FALSE (the decision of 14 Nov, under the founder's exact-sample-parity rule): an icon at rest is drawn as the parts the approved sample draws, one `<path>` each (the star's fill and every stroke), so the
+ * resting picture is the sample's, pixel for pixel (qa/b14-icons/parity.sh: 0 differing rest pixels). Where two strokes of an icon meet or cross, separate paths blend their anti-aliased edges twice and one
  * path once; that is the whole difference. TRUE draws every stroke in one path instead: about 35 fewer elements in a Sidebar mode window (report 9d, 9e), at the price of 15 to 76 join pixels per icon. */
 export const REST_AS_ONE_PATH = false;
 const REST = new Map<LineIconName, readonly RestPath[]>();
@@ -183,7 +185,7 @@ export function restPaths(name: LineIconName): readonly RestPath[] {
 export const slotOf = (name: LineIconName): string => (LINE_ICONS[name] as LineIconDef).slot ?? name;
 
 /** The names the app's existing icon components use, for the places that map one to the other (ToolbarIcon). `new` is not here: the New tab "+" keeps
- * 13.10's filled Plus everywhere (reported 20 Nov: the line drawing looked thin and cheap, with a bright dot where its four strokes cross). */
+ * 13.10's filled Plus everywhere (founder, 20 Nov: the line drawing looked thin and cheap, with a bright dot where its four strokes cross). */
 export const lineNameFor: Record<string, LineIconName> = {
   back: 'back', forward: 'forward', reload: 'reload', home: 'home', history: 'history', sidebar: 'sidebar', sidebarClosed: 'sidebarClosed', star: 'star', starFilled: 'starFilled',
   downloads: 'downloads', bookmarks: 'bookmark', settings: 'settings', close: 'stop',

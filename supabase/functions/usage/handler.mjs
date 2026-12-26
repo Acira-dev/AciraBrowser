@@ -19,7 +19,7 @@
 // never a cookie. The source address is only ever used as a salted daily hash for the rate limit; it is never stored or logged.
 
 /** Request size limit. The longest possible schema-4 daily message (every field at its longest allowed value, both discovery lists full, five billboard cards) is
- * computed by tests/supabase-metrics-v4.test.mjs; 10 KB fits it (Beta 14 added fifteen Insider names to the lists) with room for a short version suffix and still refuses anything bigger. */
+ * computed by tests/supabase-metrics-v4.test.mjs; 10 KB fits it (Beta 14 AH added fifteen Insider names to the lists) with room for a short version suffix and still refuses anything bigger. */
 export const MAX_BYTES = 10240;
 /** A rating, off, survey or uninstall message is under 300 bytes; anything over 320 is not one. */
 export const RATING_MAX_BYTES = 256;

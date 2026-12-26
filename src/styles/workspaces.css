@@ -4,7 +4,7 @@
 
 /* ── Sidebar: the workspaces' icons above the profile footer, closed by the same fade-ended rule the footer used. ── */
 /* Only with two or more workspaces (R4-48 D1). Cells are 28px; the open one grows to carry its name while the row holds four or fewer.
-   14.5 (the team's pick): every workspace is always on screen. The cells wrap onto as many 28px lines as the column needs (up to 16 workspaces and the + at 168 / 240 / 312 px: 4, 3 or 2 lines),
+   14.5 (the founder's pick): every workspace is always on screen. The cells wrap onto as many 28px lines as the column needs (up to 16 workspaces and the + at 168 / 240 / 312 px: 4, 3 or 2 lines),
    the + is the last cell, and nothing scrolls, fades or hides. One line is 40px as before; each further line adds 28px (WorkspaceSwitcher.tsx workspaceRowLayout). */
 .app.style-acira .acira-sidebar .sb-workspaces { position: relative; flex: none; display: flex; align-items: flex-start; gap: 0; min-height: 40px; margin-top: auto; padding: 6px 8px; overflow: hidden; container-type: inline-size; }
 .app.style-acira .acira-sidebar .sb-ws-strip { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; }
@@ -75,7 +75,7 @@
 .app.style-acira .acira-sidebar .sb-ws-title-main:active { transform: scale(.98); transition: transform 80ms var(--sb-ease); }
 .app.style-acira .acira-sidebar :is(.sb-ws-title-main, .sb-ws-title-more):focus-visible { outline: 2px solid var(--sb-ring); outline-offset: -2px; }
 .sb-ws-title-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Decided (28 Oct): the count lines up with the New tab row's count (same size, colour and right edge); the ⋯ button sits in its place and swaps in on hover.
+/* Founder (28 Oct): the count lines up with the New tab row's count (same size, colour and right edge); the ⋯ button sits in its place and swaps in on hover.
    Its colour is that row's: the sidebar's quiet ink (sidebar.css), 52% on light finishes so it keeps 3:1. */
 .sb-ws-title-count { flex: none; margin-left: auto; margin-right: 2px; color: var(--sb-quiet, rgb(var(--ink) / .44)); font: 450 var(--text-12, 12px)/16px var(--font-ui, inherit); font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity var(--sb-dur, 120ms) var(--sb-ease); }
 .app.style-acira .acira-sidebar .sb-ws-title:is(:hover, :focus-within) .sb-ws-title-count, .app.style-acira .acira-sidebar .sb-ws-title:has(.sb-ws-title-more[aria-expanded=true]) .sb-ws-title-count { opacity: 0; }
@@ -167,7 +167,7 @@ html[dir='rtl'] .ws-menu-cycle > .acira-menu-icon { transform: scaleX(-1); }
    with it instead of 600ms behind it (new-tab-page.css fades the picture in on its own), so the page area never sits empty and dark. */
 :root:root[data-mode-switch='workspace'] .nt-art > img { transition-duration: calc(130ms * var(--motion-scale, 1)); }
 
-/* The list a workspace brings is never on screen together with the list it replaces (Beta 14.0, earlier work; the three-widths sweep's F5 = D66). The sidebar is one picture in the crossfade above, and the
+/* The list a workspace brings is never on screen together with the list it replaces (Beta 14.0, an earlier pass; the three-widths sweep's F5 = D66). The sidebar is one picture in the crossfade above, and the
    new list slides in 16 px from the side (ui/workspaceMotion.ts): from +17 to +92 ms the last workspace's list, fading in the old picture, and the new one, arriving in the new picture, stood 6 to 12 pt apart
    (the workspace's name twice, "New tab" twice, "Bookmarks" twice; hidden stepped frames, every width, left and right). For the length of a workspace switch the sidebar's sections (the workspace's title
    line, the list, the rows under it) are a picture of their own, so they are in neither picture of the sidebar: the sidebar's colour and glass crossfade as before, without a list in them. The old sections
@@ -196,6 +196,23 @@ html[dir='rtl'] .ws-menu-cycle > .acira-menu-icon { transform: scaleX(-1); }
 :root:root:root[data-mode-switch='workspace']::view-transition-old(acira-ws-chip) { mix-blend-mode: normal; animation: calc(50ms * var(--motion-scale, 1)) steps(1, end) both ws-list-out; }
 :root:root:root[data-mode-switch='workspace']::view-transition-new(acira-ws-chip) { mix-blend-mode: normal; animation: calc(50ms * var(--motion-scale, 1)) steps(1, end) both ws-step-in; }
 @keyframes ws-step-in { from { opacity: 0; } }
+/* 14.10 (founder, 15 Dec: "two Settings pages drawn on top of each other"): an Acira page in the page area (Settings, New Tab, History) was in the frame's crossfade, so a switch to a workspace showing another
+   Acira page drew both for its whole length ("Privacy" over "Appearance", one heading's "2" through the other). A website's view swaps at once under the crossfade; an Acira page now hands over like the strip:
+   the last page fades where it stands over 50 ms x the speed and the new one shows in one frame when it is gone. Only the page area of one pane (a split's panes stay in the crossfade: one name per picture). */
+:root[data-mode-switch='workspace']:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .page-content:not(.split-pages) > .page-pane > .page-zoom-content { view-transition-name: acira-ws-page; }
+:root:root:root[data-mode-switch='workspace']::view-transition-group(acira-ws-page) { animation-duration: calc(50ms * var(--motion-scale, 1)); animation-timing-function: steps(1, end); }
+:root:root:root[data-mode-switch='workspace']::view-transition-image-pair(acira-ws-page) { isolation: auto; }
+:root:root:root[data-mode-switch='workspace']::view-transition-old(acira-ws-page) { mix-blend-mode: normal; animation: calc(50ms * var(--motion-scale, 1)) linear both ws-list-out; }
+:root:root:root[data-mode-switch='workspace']::view-transition-new(acira-ws-page) { mix-blend-mode: normal; animation: calc(50ms * var(--motion-scale, 1)) steps(1, end) both ws-step-in; }
+/* 14.11 (the team, 17 Dec: the frames read "MWinWork" and "MainWork"): the sidebar's switcher row was in the frame's picture, so the label of the workspace left and of the one opened were
+   drawn over each other, and the glyphs the open cell's width pushes aside were drawn twice. The row is a layer of its own, drawn live (no old picture, no animation of its own): it crossfades in the
+   page instead (ui/workspaceMotion.ts switcherRowFade), where the pill, the colour bars and what stays put crossfade as before and a label or glyph that moved hands over, the old one gone before
+   the new one shows. The swipe's switch, which plays no view transition, crossfades the row the same way. */
+:root[data-mode-switch='workspace']:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) > .ed-rail.acira-sidebar .sb-workspaces { view-transition-name: acira-ws-row; }
+:root:root:root[data-mode-switch='workspace']::view-transition-group(acira-ws-row) { animation: none; }
+:root:root:root[data-mode-switch='workspace']::view-transition-image-pair(acira-ws-row) { isolation: auto; }
+:root:root:root[data-mode-switch='workspace']::view-transition-old(acira-ws-row) { display: none; }
+:root:root:root[data-mode-switch='workspace']::view-transition-new(acira-ws-row) { mix-blend-mode: normal; animation: none; opacity: 1; }
 
 /* ── R3-38 Secured workspaces: lock badge, Beta chip, create-sheet row and the lock screen. Tokens only; radii 4/6/8. */
 .ws-lock-badge { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 4px; background: var(--surface, Canvas); color: var(--text-1, currentColor); box-shadow: 0 0 0 1px var(--sb-line, rgb(0 0 0 / .12)); pointer-events: none; }

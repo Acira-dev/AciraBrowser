@@ -12,6 +12,7 @@ import { setupTabsLayouts } from "./setupLayoutFlag";
 import { tabsLayoutName } from "../../ui/tabsLayoutNames";
 import { windowViewDetail, windowViewName } from "../../ui/windowViewText";
 import { t, useT, type MessageId } from "../../i18n";
+import { holdOffers, setSheetStands } from "./firstSheet";
 import "./onboarding.css";
 
 /** "Make it yours": shown once, right after a completed setup, over the real browser. Appearance, finish, tab placement and
@@ -20,9 +21,12 @@ import "./onboarding.css";
  * Settings. Mounted outside the setup tree because setup has already closed. */
 let root: Root | null = null;
 
-export function showMakeItYours({ reducedMotion, onClosed }: { reducedMotion: boolean; onClosed?: () => void }) {
+export function showMakeItYours({ reducedMotion, onClosed, held }: { reducedMotion: boolean; onClosed?: () => void; /** The hold setup took on the page's offers for the way here (firstSheet.ts): the sheet has its own from now on. */ held?: () => void }) {
   const app = document.querySelector<HTMLElement>(".app");
-  if (!app || root) return;
+  if (!app || root) { held?.(); return; }
+  const release = holdOffers();
+  setSheetStands(true);
+  held?.();
   const host = document.createElement("div");
   host.className = "fr-yours-host";
   app.appendChild(host);
@@ -30,11 +34,13 @@ export function showMakeItYours({ reducedMotion, onClosed }: { reducedMotion: bo
   const close = () => {
     const current = root;
     root = null;
+    setSheetStands(false);
     // Let the panel evaporate before it is removed.
     setTimeout(
       () => {
         current?.unmount();
         host.remove();
+        release();
         onClosed?.();
         document.querySelector<HTMLInputElement>(".address-bar input")?.focus();
       },

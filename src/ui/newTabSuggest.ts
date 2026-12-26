@@ -1,6 +1,6 @@
 import type { FocusEvent, KeyboardEvent } from 'react';
 
-/** 13.10 (a user: "no suggestions come up on the search bar in the new tab; they do come up in the address bar").
+/** 13.10 (a tester: "no suggestions come up on the search bar in the new tab; they do come up in the address bar").
  *
  * The New Tab page's search box is the same `AddressField` as the toolbar's, but only the toolbar's was ever wired to the suggestion
  * list. The box is now the second text field that list serves: the window (App.tsx) ranks the same rows for the box's text
@@ -14,11 +14,16 @@ export interface NewTabField {
   tabId: string;
   /** What the box holds now: the text the list answers. */
   text: string;
-  input: HTMLInputElement;
+  input: HTMLInputElement | HTMLTextAreaElement; /* R101 UI-14: a textarea while the box is the Ask Acira composer */
   /** The search box the list hangs from (`.nt-search`). */
   box: HTMLElement;
   /** The page's own draft: Tab's completion writes through it, so the draft the tab keeps is what the box shows. */
   setText(next: string): void;
+  /** DI-3: the Acira box shows Ask or Agent for this text: the engine's remote suggestions stop (only local rows), so a task is never sent to a suggest service. */
+  aiMode?: boolean;
+  /** DI-3: the box's mode for this text, and how the list's Acira rows hand the text to the panel. */
+  boxRows?: { mode: 'none' | 'search' | 'ask'; attach: boolean; field?: 'newtab' | 'address'; side?: boolean };
+  runAi?(mode: 'ask'): void;
 }
 
 /** What the window gives the page for its search box. */

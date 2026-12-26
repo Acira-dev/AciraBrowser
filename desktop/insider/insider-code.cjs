@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14 rules 4, 5 and 9: what the person may type or paste into "Enter Insider code" in the profile viewer. Three kinds, told apart by their SHAPE alone (the browser never
+// Beta 14 AH rules 4, 5 and 9: what the person may type or paste into "Enter Insider code" in the profile viewer. Three kinds, told apart by their SHAPE alone (the browser never
 // decides whether one is real: only the server knows that):
 //   invite      ACIRA-XXXX-XXXX       eight characters of the server's alphabet (32 characters, none that look alike), one use      -> insider-redeem {code}
 //   move        ACIRA-XXXX-XXXX-XXXX  twelve characters of the same alphabet, made by "Move my Insider" on the old profile, one use -> insider-move {code}

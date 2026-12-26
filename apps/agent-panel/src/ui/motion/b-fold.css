@@ -1,0 +1,4 @@
+/* MOTION-B row 6: the decorative copy of an answered approval card. It is only ever a picture: inert, hidden from assistive tech, never reachable by pointer or keyboard,
+   and it is made after the answer was recorded (ui/motion/b-fold.ts). Its own entrance animations must not replay. */
+.app .b-fold-ghost { position: fixed; margin: 0; z-index: 80; pointer-events: none; user-select: none; transform-origin: 0 0; contain: layout paint; }
+.app .b-fold-ghost, .app .b-fold-ghost * { animation: none !important; pointer-events: none !important; }

@@ -35,3 +35,10 @@ test('RTL titles: aligned to their start, and the end fade and the marquee fade 
 test('RTL titles: the hover marquee runs toward the left for a right-to-left title', () => {
   assert.match(read('src/ui/titleMarquee.ts'), /end=`translateX\(\$\{getComputedStyle\(box\)\.direction==='rtl'\?distance:-distance\}px\)`/);
 });
+
+test('RTL titles: the words sit in an inline box of their own, so the title must not be laid out as plaintext (it read no direction from that box and laid Arabic left to right)', () => {
+  const css = read('src/styles/rtl.css');
+  assert.match(css, /html\[dir='rtl'\] \.app :is\(\.sb-tab-title, \.tab-title\)\[dir='auto'\] \{ unicode-bidi: isolate; \}/);
+  assert.ok(css.indexOf('unicode-bidi: isolate; }') > css.indexOf('unicode-bidi: plaintext;'), 'after the plaintext rule, and more specific');
+  assert.match(css, /html\[dir='rtl'\] \.app\.style-acira \.acira-sidebar \.sb-new-tab \{ text-align: right; \}/, 'the New tab button sits beside its plus too');
+});

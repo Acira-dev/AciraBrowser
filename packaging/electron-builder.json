@@ -72,12 +72,14 @@
     "desktop/**/*",
     "dist/**/*",
     "resources/**/*",
+    "node_modules/electron-chrome-extensions/**/*",
     "design-tokens.json",
     "page-zoom-levels.json",
     "package.json",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "!desktop/browser-services/tor-engine/win-x64/**",
+    "!desktop/agent/cloud-config.json",
     "!**/*.map"
   ],
   "extraResources": [

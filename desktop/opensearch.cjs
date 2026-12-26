@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Beta 14: pick up a site's own suggestion address (OpenSearch) when the person adds that site as a search engine.
+ * Beta 14 W: pick up a site's own suggestion address (OpenSearch) when the person adds that site as a search engine.
  *
  * A site advertises its search with <link rel="search" type="application/opensearchdescription+xml" href="..."> on its pages; the description names the engine and its
  * addresses: <Url type="text/html" template="https://site/search?q={searchTerms}"/> and <Url type="application/x-suggestions+json" template="https://site/suggest?q={searchTerms}"/>.

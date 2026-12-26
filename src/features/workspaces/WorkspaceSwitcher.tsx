@@ -57,11 +57,11 @@ function DropNote() {
   return <div className="sb-ws-drop-anchor" aria-hidden="true"><span className="sb-ws-drop-note" data-shown={hover ? '' : undefined} data-refused={note?.refused || undefined}>{note?.refused && <LockKeyhole size={14} />}<span>{note?.text}</span></span></div>;
 }
 
-/** 14.5 (the team's pick, a member's report: with more than 7 workspaces the row could not reach the last ones): every workspace is always on screen. The cells wrap onto as many 28 px lines as
+/** 14.5 (the founder's pick, a member's report: with more than 7 workspaces the row could not reach the last ones): every workspace is always on screen. The cells wrap onto as many 28 px lines as
  * the column needs (the + is the last cell), so nothing scrolls, fades or hides. This is the row's size for a count and a sidebar width (pure, so it is tested for 8, 10, 14 and 16 at 168, 240 and 312):
  * the host is 6 px of padding over the cell lines. `width` is the sidebar's width (the row has 8 px of padding on each side). */
 export const WS_CELL = 28, WS_ROW_PAD = 6, WS_SIDE_PAD = 8;
-/** 14.6 (the team picked "(b), squeezed into the last row"): the + never stands on a line of its own. When it would (8 and 16 workspaces at Standard, 10 at Narrow and at Wide, 5 and 15 at Narrow), the cells are a little narrower instead,
+/** 14.6 (the founder picked "(b), squeezed into the last row"): the + never stands on a line of its own. When it would (8 and 16 workspaces at Standard, 10 at Narrow and at Wide, 5 and 15 at Narrow), the cells are a little narrower instead,
  * so the + joins the last line and the grid has one line less: `perLine` cells to a line, each `cell` px wide (24.9 to 28; at most one cell more per line than the column holds, so never narrower than the row's width over one more cell).
  * `plain` is the 28 px grid before the squeeze. */
 export const workspaceRowLayout = (count: number, width: number) => {

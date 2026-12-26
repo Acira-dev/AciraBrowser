@@ -1,0 +1,9 @@
+/* MOTION-D2 row 20: the "needs you" banner lifts slightly and its rows open under it one after the other (40 ms apart, at most 6 steps) on the browser's island.expand spring.
+   Opacity runs on a plain ease inside the same time (it never bounces). Reduced motion / the browser's Off: no animation; the rows are simply there. */
+@keyframes d-needs-lift { from { transform: translateY(-4px); } }
+@keyframes d-needs-fade { from { opacity: 0; } }
+@keyframes d-needs-row { from { transform: translateY(-6px); } }
+#root .ap-needs[data-enter] { animation: d-needs-lift var(--d-island-ms, calc(295ms * var(--motion-scale, 1))) var(--d-island-ease, cubic-bezier(.2, .8, .2, 1)) both; }
+#root .ap-needs[data-enter] > .ap-needs__row { animation: d-needs-fade calc(var(--d-island-ms, 200ms) * .8) ease-out both, d-needs-row var(--d-island-ms, calc(295ms * var(--motion-scale, 1))) var(--d-island-ease, cubic-bezier(.2, .8, .2, 1)) both; animation-delay: calc(var(--d-i, 0) * 40ms); }
+@media (prefers-reduced-motion: reduce) { #root .ap-needs[data-enter], #root .ap-needs[data-enter] > .ap-needs__row { animation: none; } }
+#root .app[data-reduced-motion="true"] .ap-needs[data-enter], #root .app[data-reduced-motion="true"] .ap-needs[data-enter] > .ap-needs__row { animation: none; }

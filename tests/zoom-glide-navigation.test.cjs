@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.5: a website's zoom step is not glided while its main frame navigates, and a navigation that starts under a running glide lands it at once. A renderer crashed once (exit 11) with a
 // dozen Emulation.setPageScaleFactor commands in flight while the page's second navigation was committing (no dump was kept). Real Electron, the real glide, a real page and a local server
 // (tests/fixtures/zoom-glide-navigation/run.cjs); the unit tests (page-zoom-glide.test.cjs) run the same rules against a fake page.

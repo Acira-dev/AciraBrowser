@@ -15,13 +15,15 @@
 
 
 import type {SettingsEntry} from './model';
+import { subscribeAgentEnabled } from './agentSwitch';
 export * from './model';
 
 const modules = import.meta.glob<{ default: SettingsEntry[] }>('./entries/*.ts', { eager: true });
 
-const registry: SettingsEntry[] = Object.keys(modules)
-  .sort()
-  .flatMap((path) => modules[path].default);
+const collect = (): SettingsEntry[] => Object.keys(modules).sort().flatMap((path) => modules[path].default);
+const registry: SettingsEntry[] = collect();
+// R101 UI-1: Acira's own rows come and go with the agent switch (entries/acira.ts rebuilds its list first); the registry follows in place, so the Settings search never lists a row of an agent that is off.
+subscribeAgentEnabled(() => void registry.splice(0, registry.length, ...collect()));
 
 export const settingsRegistry: readonly SettingsEntry[] = registry;
 

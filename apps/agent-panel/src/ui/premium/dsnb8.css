@@ -1,0 +1,32 @@
+/* DSNB8 (look-and-feel pass, 15 Dec 2026). One sheet for the small fixes of this pass, loaded after the sheets it adjusts. */
+
+/* P8: the small grey words that were still under 4.5:1 (light theme) take the panel's own ink strengths instead of the browser menu's: where a rule applies ("on bluebottle.com"), the "Allow" word of a rule row, the empty-chats line */
+.app.app[data-theme="light"] .ap-emptynote__line { color: var(--sx-quiet, rgb(var(--ink) / .7)); }
+
+/* P9: a link the finger or pointer has to find reaches 24 px (the hit area grows round the same look; page.css does it for .ap-link-btn). The account links had none ("Show", "Forgot password?", "Refresh plan"). */
+.app .ap-acc-link { position: relative; }
+.app .ap-acc-link::after { content: ''; position: absolute; inset: -4px 0; }
+.app.app .ap-helpers__stop::after { inset: -4px -2px; } /* the helper's Stop is 20 wide: 24 with the hit area */
+
+/* P10: the line that says how a run ended ("Stopped - nothing was submitted" + "Resume"): when the next step does not fit beside the words (German, 320 wide) it wrapped under the stop mark, touching the line above it; it now hangs under the words with a 2 px gap, like the lines of a paragraph. */
+.app.app .ap-chat .ap-endline:not(.ap-endline--paused) { padding-inline-start: 24px; row-gap: 2px; }
+.app.app .ap-chat .ap-endline:not(.ap-endline--paused) > .ap-stopmark { margin-inline-start: -24px; align-self: flex-start; margin-block-start: 1px; }
+
+/* P12: the plan card's task title read up to two lines before it is cut (it was one line: "Order my usual coffee from bluebot..."), and the line under it keeps a 12 px gap to the buttons when they wrap beneath it */
+
+/* P14 (Bencho skeleton-morph, in our own words): what a list shows while its first read is under way. The shape of the list it waits for (a day's heading, rows of an icon, two lines and a time), quiet ink bars that breathe in their COLOUR (6 % to 4 %),
+   no sweep, no gradient; the real list then arrives in place (a short fade and a 6 px rise), so nothing jumps. */
+.app .ap-skel { display: flex; flex-direction: column; padding: 8px 0 0; }
+.app .ap-skel__head { display: flex; align-items: center; height: 40px; }
+.app .ap-skel__row { display: grid; grid-template-columns: 20px minmax(0, 1fr) 36px; align-items: center; column-gap: 12px; height: 48px; }
+.app .ap-skel__lines { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.app .ap-skel__bar { display: block; height: 10px; border-radius: 5px; background: rgb(var(--ink) / .06); animation: ap-skel-breathe 1.4s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 90ms); }
+.app .ap-skel__bar--sub { height: 8px; }
+.app .ap-skel__icon { width: 20px; height: 20px; border-radius: 6px; }
+.app .ap-skel__time { width: 36px; justify-self: end; }
+@keyframes ap-skel-breathe { 50% { opacity: .58; } } /* 14.10: the same breath (.06 x .58 = .035 of ink) as opacity: an endless background change repaints the panel, and so the window, every frame (tests/agent-ui-performance.test.ts) */
+.app :is(.ap-activity, .ap-audit) .lib-days { animation: ap-skel-in calc(180ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+@keyframes ap-skel-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .app .ap-skel__bar { animation: none; } .app :is(.ap-activity, .ap-audit) .lib-days { animation: none; } }
+.app[data-reduced-motion="true"] .ap-skel__bar { animation: none; }
+.app[data-reduced-motion="true"] :is(.ap-activity, .ap-audit) .lib-days { animation: none; }

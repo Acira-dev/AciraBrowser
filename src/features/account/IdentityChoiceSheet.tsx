@@ -1,17 +1,16 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import type {KeyboardEvent} from 'react';
 import {t} from '../../i18n';
-import {EditorGlyph} from '../../components/EditorGlyph';
 import {syncAct,type SyncRequest,type SyncResult,type SyncView} from '../../runtime/sync';
 import {defaultKeep,identityCards,keepLabel,runKeep,type Keep} from './identityChoiceFlow';
-import '../../styles/neutral-primary.css';
-import '../website-auth.css';
-import '../transfer/transfer.css';
-import './sync-rows.css';
+import {Question} from '../settings/look/Question';
+import {Key} from '../agent-ui/Parts';
+import {Seal} from '../feedback/Seal';
+import {trapTab} from './fields';
 
 /* The identity choice sheet ("Which points should your account keep?"): shown by the Account page exactly while the engine says a choice is needed: this computer and the account each have their own points, rank and card.
-   It is the app's own sheet (website-auth.css) with the transfer sheet's two cards, like the first-sync sheet. The suggested card (a card first, then more points) is chosen as it opens; one button follows the chosen card
-   ("Keep this computer's" / "Keep the account's"). There is NO way out without choosing (decided: they choose once, now). The set not kept stays on this computer, set aside, not deleted; the choice
+   Two big coins, the page's own box turned into the question (settings/look/Question.tsx). The suggested card (a card first, then more points) is chosen as it opens; one button follows the chosen card
+   ("Keep this computer's" / "Keep the account's"). There is NO way out without choosing (founder's picture Q5, A: they choose once, now). The set not kept stays on this computer, set aside, not deleted; the choice
    is not sent to Acira. Nothing is sent before the button is pressed. */
 
 export interface IdentityChoiceSheetProps{
@@ -39,32 +38,19 @@ export function IdentityChoiceSheet({view,profileId,call=syncAct}:IdentityChoice
  };
  const keyDown=(event:KeyboardEvent<HTMLDivElement>)=>{
   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();return;}   // no way out without choosing
-  if(event.key==='Tab'){
-   const controls=[...(panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled)')??[])],first=controls[0],last=controls.at(-1);
-   if(!first){event.preventDefault();panel.current?.focus();}
-   else if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel.current)){event.preventDefault();last?.focus();}
-   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-  }
+  trapTab(event,panel.current);
  };
- return <div className="website-auth-backdrop" data-identity-choice-sheet="">
-  <div className="website-auth-dialog first-sync" role="dialog" aria-modal="true" aria-busy={working} aria-labelledby={label+'-title'} aria-describedby={label+'-detail'} tabIndex={-1} ref={panel} onKeyDown={keyDown}>
-   <header><h2 id={label+'-title'}>{t('sync.identity.title')}</h2></header>
-   <p id={label+'-detail'}>{t('sync.identity.detail')}</p>
-   <div className="tx">
-    <div className="tx-cards" role="radiogroup" aria-label={t('sync.identity.mode')}>
-     {cards.map(card=>
-      <button key={card.keep} type="button" role="radio" aria-checked={keep===card.keep} className="tx-card first-sync-card" disabled={working} data-card={card.keep} data-initial-focus={card.keep===keep?'true':undefined} onClick={()=>setKeep(card.keep)}>
-       {card.suggested&&<span className="first-sync-suggested">{t('sync.identity.suggested')}</span>}
-       <EditorGlyph name={card.icon} className="tx-card-icon" /><b className="tx-card-name">{t(card.title)}</b>
-       <span className="tx-card-desc">{t('identity.points',{count:card.side.points})}{' · '}{card.side.hasCard?t('sync.identity.card'):t('sync.identity.noCard')}</span>
-      </button>)}
-    </div>
-    <p className="tx-lock"><EditorGlyph name="LockKeyhole" className="tx-lock-icon" /><span>{t('sync.identity.safe')}</span></p>
-   </div>
-   {error&&<p role="alert" className="website-auth-warning">{error}</p>}
-   <footer>
-    <button type="button" className="acira-button acira-button-primary acira-button-prominent" disabled={working} onClick={()=>void confirm()}>{t(keepLabel(keep))}</button>
-   </footer>
+ return <Question id={label} step="identity" title={t('sync.identity.title')} busy={working} panel={panel} onKeyDown={keyDown} marks={{'data-identity-choice-sheet':''}}>
+  <div className="sx-two" role="radiogroup" aria-label={t('sync.identity.mode')} data-row="">
+   {cards.map(card=>
+    <button key={card.keep} type="button" role="radio" aria-checked={keep===card.keep} className="sx-pick" disabled={working} data-card={card.keep} data-initial-focus={card.keep===keep?'true':undefined} onClick={()=>setKeep(card.keep)}>
+     {card.side.hasCard?<Seal kind="insider" size={104}/>:<span className="sx-circle" data-big="" aria-hidden="true">{card.side.points}</span>}<span className="sx-pick__name">{t(card.title)}</span>
+     <span>{t('identity.points',{count:card.side.points})}</span><span>{card.side.hasCard?t('sync.identity.card'):t('sync.identity.noCard')}</span>
+     {card.suggested&&<span className="sx-pick__hint">{t('sync.identity.suggested')}</span>}
+    </button>)}
   </div>
- </div>;
+  <p className="sx-small" id={label+'-detail'} data-row="">{t('sync.identity.detail')} {t('sync.identity.safe')}</p>
+  {error&&<p role="alert" className="sx-bad">{error}</p>}
+  <div className="au-keys" data-row=""><Key kind="main" busy={working} onClick={()=>void confirm()}>{t(keepLabel(keep))}</Key></div>
+ </Question>;
 }

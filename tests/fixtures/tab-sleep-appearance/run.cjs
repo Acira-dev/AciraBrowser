@@ -1,4 +1,5 @@
 'use strict';
+require('../../../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Real Electron (13.5): tabs that hold Website appearance's debugger session (Always dark; Light / Dark when they differ from Acira's own look) sleep like every other tab, and wake dark.
 // The REAL modules run against real Chromium pages: desktop/site-appearance.cjs + page-debugger.cjs (leases), desktop/tab-sleep.cjs (createTabSleep + inspectPage), and the check
 // main.cjs protectedReason makes of the debugger (`wc.isDevToolsOpened() || pageDebugger.inUseByOthers(wc)`). Each tab is a hidden window with the real page preload. The

@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import { _electron } from "playwright";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";

@@ -1,6 +1,6 @@
 // @ts-nocheck
-// Beta 14 member cards: the Founding Contributor card, "the point of contact" (the Creation of Adam hands). Ported from the reference design's pack
-// (the reference sample, card d5d, approved 16 Nov 2026, commit 143320e0f). His drawing values are kept as they were; what changed is only
+// Beta 14 member cards: the Founding Contributor card, "the point of contact" (the Creation of Adam hands). Ported from the co-founder's pack
+// (docs/launch/beta14-samples/cards/src/cards20.js, card d5d, approved 16 Nov 2026, commit 143320e0f). His drawing values are kept as they were; what changed is only
 // what the app needs: no test harness, the member's own number and month in place of the sample's, the layers and foil patches from the app bundle (never the network),
 // and no code for studies that do not ship (the other four hand layouts, the technical / blind-emboss / spark variants).
 // Base = the instrument card of r19: white paper, platinum bezel plate, holo guilloche, foil number (fit to x 1500), lockup, identity, FOUNDING / CONTRIBUTOR, the compass
@@ -181,7 +181,7 @@ const ARTS = {
   },
   // 5 the point of contact: the engraving, pressed (a soft intaglio relief), the dial as the halo round the gap,
   // the one full-spectrum glint in the gap on the dial's axis
-  // the engraving pressed as a soft intaglio relief, the dial as the halo round the gap (the team's rule: no spark in the gap on d5d)
+  // the engraving pressed as a soft intaglio relief, the dial as the halo round the gap (the founder's rule: no spark in the gap on d5d)
   contact: (c, o = {}) => {
     const { P, Lk, IMG } = c;
     const ink = (x) => x.drawImage(alphaCanvas(IMG[`${Lk}_engrave`], [84, 88, 96]), 0, 0);
@@ -189,7 +189,7 @@ const ARTS = {
     return ARTS.emboss(c, o.amp ?? 0.5, o.bump ?? 6, ink, null);
   },
 };
-// D5d (the team approved D5c B): God's thumb separated from the fingers behind it (layout DB), and the bezel plate (bezel, index bars) as smooth turned platinum:
+// D5d (founder approved D5c B): God's thumb separated from the fingers behind it (layout DB), and the bezel plate (bezel, index bars) as smooth turned platinum:
 // no per-facet flakes, concentric tool marks round the dial
 export const founding = () => foundingHands({ L: LAYOUT.hands, art: (c) => ARTS.contact(c, { spark: false }),
   token: LAYOUT.token, rosette: LAYOUT.rosette, seatRing: false, sealOpt: { ring: false, z: 0.0072 }, qExclude: LAYOUT.qExclude,

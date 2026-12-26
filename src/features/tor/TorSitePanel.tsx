@@ -15,7 +15,7 @@ export function TorSitePanel({ tab, dispatch, close }: { state: BrowserSnapshot;
     <div className="acira-menu-label tor-site-label">{t('tor.circuit.title')}</div>
     <TorCircuitView tabId={tab.id} host={hostOf(tab.url)}/>
     <button type="button" className="acira-menu-row tor-site-new" onClick={() => { void runTorCircuit(dispatch, tab.id); close(); }}>
-      <TorCircuitGlyph className="acira-menu-icon"/><span className="acira-menu-title">{t('tor.circuit.new')}</span><span className="acira-menu-meta">{torCircuitShortcut()}</span>
+      <TorCircuitGlyph className="acira-menu-icon"/><span className="acira-menu-title">{t('tor.circuit.new')}</span><span className="acira-menu-meta" dir="ltr">{torCircuitShortcut()}</span>
     </button>
     <hr className="acira-menu-sep"/>
   </section>;

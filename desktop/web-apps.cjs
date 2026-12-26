@@ -48,8 +48,8 @@ function createWebApps({dataDir=app.getPath('userData'),testMode=!!process.env.A
 
  /** What installing this page would produce, without side effects. */
  async function inspect(wc){
-  if(!wc||wc.isDestroyed())fail('Open a website first.');
-  const url=wc.getURL();if(!/^https:\/\//i.test(url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url))fail('Only secure websites can be installed.');
+  if(!wc||wc.isDestroyed())fail(require('./tm.cjs').tm('webApps.openSiteFirst'));
+  const url=wc.getURL();if(!/^https:\/\//i.test(url)&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//i.test(url))fail(require('./tm.cjs').tm('webApps.secureOnly'));
   const facts=await wc.executeJavaScriptInIsolatedWorld(1999,[{code:PAGE_FACTS}]).catch(()=>null)||{manifest:'',icons:[],title:wc.getTitle(),url,theme:''};
   let manifest=null,manifestUrl='';
   if(facts.manifest&&sameOrigin(facts.manifest,url)||facts.manifest&&/^https:/i.test(facts.manifest)){
@@ -89,15 +89,15 @@ function createWebApps({dataDir=app.getPath('userData'),testMode=!!process.env.A
  /** The first shortcut name in the folder that nothing uses: "Mail.lnk", then "Mail (Acira).lnk", "Mail (Acira 2).lnk"... A file there already is another app's (two apps called Mail: two accounts, a generic page title) or the person's own: never written over. An earlier install of this same app was removed before this runs. */
  function freeShortcut(dir,name){const base=deviceSafe(fileName(name),'win32');let target=path.join(dir,base+'.lnk');for(let n=0;fs.existsSync(target)&&n<100;n++)target=path.join(dir,base+(n?` (Acira ${n+1})`:' (Acira)')+'.lnk');return target;}
  function writeShortcuts(item){
-  if(process.platform==='darwin'){try{return [require('./browser-services/mac-web-apps.cjs').writeShortcut({root:macApps(),item,executable:process.execPath,packaged:app.isPackaged,mainFile:path.join(__dirname,'main.cjs'),testProfile:testMode?dataDir:null})];}catch{fail('The Mac app could not be created. Check that your Applications folder is writable.');}}
+  if(process.platform==='darwin'){try{return [require('./browser-services/mac-web-apps.cjs').writeShortcut({root:macApps(),item,executable:process.execPath,packaged:app.isPackaged,mainFile:path.join(__dirname,'main.cjs'),testProfile:testMode?dataDir:null})];}catch{fail(require('./tm.cjs').tm('webApps.macFailed'));}}
   const written=[];for(const dir of shortcutDirs()){try{fs.mkdirSync(dir,{recursive:true});const target=freeShortcut(dir,item.name);
    if(process.platform==='win32'&&shell.writeShortcutLink(target,'create',{target:process.execPath,args:launchArgs(item),description:`${item.name} — Acira app`,icon:item.iconIco,iconIndex:0,appUserModelId:'Acira.WebApp.'+item.id}))written.push(target);}catch{/* a missing folder or policy block leaves that shortcut out */}}
   return written;
  }
 
  async function install(wc,{profileId,privateMode}){
-  if(privateMode)fail('Apps can’t be installed from a private window.');
-  if(typeof profileId!=='string'||!profileId)fail('Choose a profile first.');
+  if(privateMode)fail(require('./tm.cjs').tm('webApps.notInPrivate'));
+  if(typeof profileId!=='string'||!profileId)fail(require('./tm.cjs').tm('webApps.chooseProfile'));
   const facts=await inspect(wc);
   fs.mkdirSync(iconDir,{recursive:true});
   const image=await pickIcon(wc.session,facts.iconUrls),png=image?image.resize({width:ICON,height:ICON,quality:'best'}).toPNG():null;
@@ -111,7 +111,7 @@ function createWebApps({dataDir=app.getPath('userData'),testMode=!!process.env.A
   return view(item);
  }
  function uninstall(id){
-  const apps=read(),item=apps.find(entry=>entry.id===id);if(!item)fail('That app is no longer installed.');
+  const apps=read(),item=apps.find(entry=>entry.id===id);if(!item)fail(require('./tm.cjs').tm('webApps.gone'));
   for(const link of item.shortcuts||[])removeShortcut(link,item.id);
   for(const file of [item.iconPng,item.iconIco])if(file)try{fs.unlinkSync(file);}catch{/* best effort */}
   write(apps.filter(entry=>entry.id!==id));return {removed:id};
@@ -125,7 +125,7 @@ function createWebApps({dataDir=app.getPath('userData'),testMode=!!process.env.A
  async function handle(request,context){
   const fields=Object.keys(request).filter(key=>key!=='type');
   const only=allowed=>{if(fields.some(key=>!allowed.includes(key)))fail('Unexpected request field.');};
-  const page=()=>{const tabId=request.tabId===undefined?context.activeTabId:request.tabId;if(typeof tabId!=='string')fail('Choose a tab.');return context.page(tabId);};
+  const page=()=>{const tabId=request.tabId===undefined?context.activeTabId:request.tabId;if(typeof tabId!=='string')fail(require('./tm.cjs').tm('webApps.chooseTab'));return context.page(tabId);};
   switch(request.type){
    case 'webapps.inspect':only(['tabId']);return {webApps:{candidate:await inspect(page())}};
    case 'webapps.install':only(['tabId']);return {webApps:{installed:await install(page(),{profileId:context.profileId,privateMode:context.privateMode}),apps:read().map(view)}};

@@ -31,6 +31,18 @@ const NOISE = 2;
 const MAX_ROWS = 6;
 /** How long before the hold fires the list's view starts to be made (ms). */
 const WARM_MS = 250;
+/**
+ * 14.11 (founder, 17 Dec: smoother swipes). The fingers' speed is a least-squares line through the swipe's positions over the last VELOCITY_MS, the way
+ * touch velocity trackers measure it, so one uneven event does not swing it; nothing moved for RESTING_MS is fingers resting (speed 0). It goes with
+ * every progress (the arrow page draws between messages with it) and decides the lift on a Mac: over FLING points a second toward the arrow it is a
+ * flick and completes at once (the coast would carry it over anyway, a moment later); resting, moving back, or crawling under COAST_SLOW points a second
+ * more than COAST_SLOW_REACH short of the threshold, no coast can carry it, and the arrow goes back at once instead of standing still for COAST_MS first.
+ */
+const VELOCITY_MS = 64, RESTING_MS = 48, FLING = 1100, COAST_SLOW = 30, COAST_SLOW_REACH = 30;
+/** At the lift the speed is read over the last LIFT_VELOCITY_MS as a curve, not a line (a second-order least-squares fit, its slope at the newest sample): a
+ * flick speeds up to the very end, and a line through it would only see its middle. With too few samples for a curve it is the line's; under LIFT_SAMPLES
+ * samples over LIFT_SPAN_MS it is not told at all (two events are not a flick: the old rule, the coast, decides). */
+const LIFT_VELOCITY_MS = 48, LIFT_SAMPLES = 3, LIFT_SPAN_MS = 16;
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
@@ -61,11 +73,18 @@ function webSwipeEnabled(platform, env, on = true) {
 
 /** Chromium's numbers for a touchpad history swipe on Windows and Linux (content/browser/renderer_host/overscroll_configuration.cc and overscroll_controller.cc,
  * Chromium 156.0.8078.75): the arrow starts after 60 DIP of sideways travel, sideways must be 2.5 times the vertical, the swipe completes at 30 % of the
- * display's longer side (the 60 included), a fling over 1100 DIP/s completes below that. `size` is the display's size in DIP. Pure. */
-const TOUCHPAD_START = 60, TOUCHPAD_COMPLETE = .3, TOUCHPAD_RATIO = 2.5, TOUCHPAD_FLING = 1100;
-function touchpadTune(size) {
+ * display's longer side (the 60 included), a fling over 1100 DIP/s completes below that. `size` is the display's size in DIP. Pure.
+ * One change from Chromium (14.9, founder: "make the swiping smooth"): the complete distance is at most TOUCHPAD_COMPLETE_MAX DIP. At 30 % a slow swipe
+ * had to cover 384 DIP on a 1280-wide laptop, 461 on 1920 x 1080 at 125 % and 1152 on a 4K display at 100 %, much of the pad's width; a deliberate
+ * slow swipe now completes at the same hand distance on every display. Quick swipes complete by speed (the fling) as before. The wheel-message road
+ * (`wheelRoad`: a touchpad without the precision driver, touchpad-phases.cjs LEGACY_*) keeps the whole 30 %: a mouse's sideways thumb wheel looks the
+ * same there, and the distance is what keeps a short turn of it from going back a page. */
+const TOUCHPAD_START = 60, TOUCHPAD_COMPLETE = .3, TOUCHPAD_COMPLETE_MAX = 300, TOUCHPAD_RATIO = 2.5, TOUCHPAD_FLING = 1100;
+function touchpadTune(size, wheelRoad = false) {
   const longest = Math.max(Number(size?.width) || 0, Number(size?.height) || 0) || 1280;
-  return {commit: Math.max(longest * TOUCHPAD_COMPLETE, TOUCHPAD_START + 40), engage: TOUCHPAD_START, progressFrom: TOUCHPAD_START, ratio: TOUCHPAD_RATIO, cancelRatio: TOUCHPAD_RATIO, flingVelocity: TOUCHPAD_FLING};
+  // coastMs 0 (14.11): the rebuilt phases end a swipe at its lift and never send a coast after it (touchpad-phases.cjs ignores the inertia), so a lift short of the
+  // distance is let go at once; waiting COAST_MS for a coast that cannot come only held the arrow still before it went back.
+  return {commit: Math.max(wheelRoad ? longest * TOUCHPAD_COMPLETE : Math.min(longest * TOUCHPAD_COMPLETE, TOUCHPAD_COMPLETE_MAX), TOUCHPAD_START + 40), engage: TOUCHPAD_START, progressFrom: TOUCHPAD_START, ratio: TOUCHPAD_RATIO, cancelRatio: TOUCHPAD_RATIO, flingVelocity: TOUCHPAD_FLING, coastMs: 0};
 }
 
 /**
@@ -93,25 +112,71 @@ function pageCanScroll(facts, direction) {
  * One gesture at a time, from the pad's phases. `opts`: enabled() (the setting, checked at the start), begin(sample) (false: not over a page),
  * canGo(direction), verdict(direction) ('go' | 'blocked' | 'wait', from the page's scroll snapshot), rows(direction) (how many earlier
  * pages a list would show), emit(effect), now/after/clear (time), config (the numbers above).
- * Effects: start {direction}, progress {progress 0..1}, armed {on}, list {open, count}, select {index}, commit {direction, steps}, cancel.
+ * Effects: start {direction}, progress {progress 0..1, velocity (progress a second, when known)}, armed {on}, list {open, count}, select {index}, commit {direction, steps}, cancel.
+ * `opts.moves` (the sidebar's pager, 14.11 prototype): start also says how far the fingers had come (`along`), and every movement after it is a
+ * move {along, velocity} (points, and points a second, along the swipe's direction; the pager follows the fingers 1:1, past the threshold too).
  */
 function createSwipeTracker(opts = {}) {
-  const base = {commit: COMMIT, engage: ENGAGE, holdMs: HOLD_MS, warmMs: WARM_MS, rowStep: ROW_STEP, factsMs: FACTS_MS, coastMs: COAST_MS, noise: NOISE, ...opts.config};
-  let cfg = base;   // a gesture may carry its own numbers (sample.tune: Windows and Linux); the Mac's never do
+  const base = {commit: COMMIT, engage: ENGAGE, holdMs: HOLD_MS, warmMs: WARM_MS, rowStep: ROW_STEP, factsMs: FACTS_MS, coastMs: COAST_MS, noise: NOISE, flingVelocity: FLING, ...opts.config};
+  let cfg = base, web = false;   // a gesture may carry its own numbers (sample.tune: Windows and Linux, whose lift says its own speed); the Mac's never do
   const now = opts.now || Date.now, after = opts.after || ((fn, ms) => setTimeout(fn, ms)), clear = opts.clear || (timer => clearTimeout(timer));
   const emit = effect => { try { opts.emit?.(effect); } catch { /* an effect that fails never breaks the gesture */ } };
   let st = 'idle', dir = null, x = 0, y = 0, p = 0, shown = false, armed = false, held = false, sel = 0, rows = 0, heldY = 0, natural = true;
   let hold = null, warm = null, wait = null, coast = null;
+  let trail = [], movedAt = null;   // the swipe's recent positions {t, x} (the speed), and when it last moved (main's clock)
 
   const timers = () => { clear(hold); clear(warm); clear(wait); clear(coast); hold = warm = wait = coast = null; };
-  const reset = () => { timers(); st = 'idle'; dir = null; x = y = p = 0; shown = armed = held = false; sel = rows = heldY = 0; };
+  const reset = () => { timers(); st = 'idle'; dir = null; x = y = p = 0; shown = armed = held = false; sel = rows = heldY = 0; trail = []; movedAt = null; };
   const along = () => dir === 'back' ? x : -x;
+  /** After a sample moved x: its position for the speed. A Windows / Linux sample carries its wheel event's own time (`t`), which IPC does not jitter. */
+  const note = (dx, dy, t) => {
+    const moved = Math.abs(dx) + Math.abs(dy) > .01;
+    if (moved) movedAt = now();
+    if (!moved && !Number.isFinite(t)) return;
+    const at = Number.isFinite(t) ? t : now();
+    trail.push({t: at, x});
+    while (trail.length > 2 && at - trail[0].t > VELOCITY_MS) trail.shift();
+  };
+  /** The swipe's speed along its own direction (points a second, toward the arrow positive) over the last `span` ms, or null while it cannot be told (too few samples, or no time between them). */
+  const speed = (span = VELOCITY_MS) => {
+    if (movedAt !== null && now() - movedAt >= RESTING_MS) return 0;   // nothing has moved for a while: the fingers rest
+    const newest = trail[trail.length - 1];
+    if (!newest) return null;
+    const points = trail.filter(point => newest.t - point.t <= span);
+    if (points.length < 2 || newest.t - points[0].t < 8) return null;
+    const mt = points.reduce((sum, point) => sum + point.t, 0) / points.length, mx = points.reduce((sum, point) => sum + point.x, 0) / points.length;
+    let sxx = 0, sxy = 0;
+    for (const point of points) { sxx += (point.t - mt) ** 2; sxy += (point.t - mt) * (point.x - mx); }
+    if (!(sxx > 0)) return null;
+    const vx = sxy / sxx * 1000;
+    return dir === 'forward' ? -vx : vx;
+  };
+  /** The speed at the lift (LIFT_VELOCITY_MS above): x = a + b·τ + c·τ² through the last samples, τ the time before the newest; b is the speed then. */
+  const liftSpeed = () => {
+    const line = speed(LIFT_VELOCITY_MS), newest = trail[trail.length - 1];
+    if (line === null || line === 0 || !newest) return line;
+    const points = trail.filter(point => newest.t - point.t <= LIFT_VELOCITY_MS);
+    if (points.length < LIFT_SAMPLES || newest.t - points[0].t < LIFT_SPAN_MS) return null;
+    if (points.length < 4) return line;
+    let n = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, y0 = 0, y1 = 0, y2 = 0;
+    for (const point of points) { const u = (point.t - newest.t) / 1000, v = point.x - newest.x; n++; s1 += u; s2 += u * u; s3 += u ** 3; s4 += u ** 4; y0 += v; y1 += u * v; y2 += u * u * v; }
+    const det = (a, b, c, d, e, f, g, h, i) => a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    const D = det(n, s1, s2, s1, s2, s3, s2, s3, s4);
+    if (!(Math.abs(D) > 1e-18)) return line;
+    const vx = det(n, y0, s2, s1, y1, s3, s2, y2, s4) / D;
+    if (!Number.isFinite(vx)) return line;
+    return dir === 'forward' ? -vx : vx;
+  };
   const done = () => { timers(); st = 'off'; shown = armed = held = false; };
   const cancel = () => { const was = shown; done(); if (was) emit({type: 'cancel'}); };
   const commit = steps => { const direction = dir; done(); emit({type: 'commit', direction, steps}); };
+  const moved = () => { if (!opts.moves) return; const v = speed(); emit(v === null ? {type: 'move', along: along()} : {type: 'move', along: along(), velocity: Math.round(v)}); };
   const progress = () => {
-    const from = cfg.progressFrom || 0, next = clamp((along() - from) / (cfg.commit - from), 0, 1);
-    if (next !== p) { p = next; emit({type: 'progress', progress: p}); }
+    const from = cfg.progressFrom || 0, span = cfg.commit - from, next = clamp((along() - from) / span, 0, 1);
+    if (next === p) return;
+    p = next;
+    const v = speed();
+    emit(v === null ? {type: 'progress', progress: p} : {type: 'progress', progress: p, velocity: Math.round(v / span * 1000) / 1000});
   };
   const armHold = () => {
     clear(hold); clear(warm);
@@ -139,7 +204,7 @@ function createSwipeTracker(opts = {}) {
     if (verdict === 'blocked') { clear(wait); wait = null; st = 'off'; return; }
     if (verdict === 'go') {
       clear(wait); wait = null; st = 'tracking'; shown = true;
-      emit({type: 'start', direction: dir});
+      emit(opts.moves ? {type: 'start', direction: dir, along: along()} : {type: 'start', direction: dir});
       progress();
       return;
     }
@@ -151,7 +216,7 @@ function createSwipeTracker(opts = {}) {
     if (sideways < -cfg.engage) { cancel(); return; }                   // the fingers went back the other way
     if (!held && Math.abs(y) > Math.max(sideways, 0) * .9 + cfg.engage * 2) { cancel(); return; } // more up-down than sideways
     if (cfg.cancelRatio && !held && sideways > cfg.engage && Math.abs(y) * cfg.cancelRatio > sideways) { cancel(); return; } // no longer clearly sideways (Chromium's 2.5)
-    progress();
+    progress(); moved();
     const moving = Math.abs(dx) + Math.abs(dy) >= cfg.noise;
     if (!armed && p >= 1) { armed = true; emit({type: 'armed', on: true}); armHold(); }
     else if (armed && !held && p < .9) { armed = false; emit({type: 'armed', on: false}); clear(hold); clear(warm); hold = warm = null; }
@@ -163,28 +228,32 @@ function createSwipeTracker(opts = {}) {
       if (p < .5) { held = false; armed = false; emit({type: 'list', open: false}); emit({type: 'armed', on: false}); }
     }
   }
-  function lift(speed = 0) {
+  /** The fingers lifted. `given` is the speed a Windows / Linux lift says (content x, DIP a second); a Mac's is measured here (speed() above). */
+  function lift(given) {
     clear(hold); clear(warm); hold = warm = null;
     if (st === 'tracking') {
       if (held) { commit(sel + 1); return; }
       if (armed) { commit(1); return; }
-      // A fast flick completes below the threshold (Chromium: over 1100 DIP/s in the swipe's direction; only a gesture that carries a velocity and the number).
-      if ((dir === 'back' ? speed : -speed) >= cfg.flingVelocity && along() > cfg.engage) { commit(1); return; }
-      // Short of the threshold with the fingers up: the swipe's coast can still carry it over; with no coast it is let go.
-      if (along() > cfg.engage) { st = 'coasting'; coast = after(() => { coast = null; if (st === 'coasting') cancel(); }, cfg.coastMs); return; }
+      const toward = given !== undefined ? (dir === 'back' ? given : -given) : liftSpeed();
+      // A fast flick completes below the threshold (Chromium: over 1100 DIP/s in the swipe's direction).
+      if (toward !== null && toward >= cfg.flingVelocity && along() > cfg.engage) { commit(1); return; }
+      // Short of the threshold with the fingers up: the swipe's coast can still carry it over; with no coast it is let go. Fingers that rested, moved back or
+      // crawled far short of it give no coast that could: let go now (14.11), rather than after a still COAST_MS.
+      const hopeless = toward !== null && (toward <= 0 || (toward < COAST_SLOW && along() + COAST_SLOW_REACH < cfg.commit));
+      if (along() > cfg.engage && cfg.coastMs > 0 && !hopeless) { st = 'coasting'; coast = after(() => { coast = null; if (st === 'coasting') cancel(); }, cfg.coastMs); return; }
       cancel();
       return;
     }
     if (st === 'probing' || st === 'watching') st = 'off';
   }
   function coasting(dx, dy) {
-    x += dx; y += dy;
+    x += dx; y += dy; note(dx, dy);
     clear(coast); coast = after(() => { coast = null; if (st === 'coasting') cancel(); }, cfg.coastMs);
-    progress();
+    progress(); moved();
     if (p >= 1) commit(1);
   }
-  function move(dx, dy) {
-    x += dx; y += dy;
+  function move(dx, dy, t) {
+    x += dx; y += dy; note(dx, dy, t);
     if (st === 'watching') decide();
     else if (st === 'probing') resolveFacts();
     else if (st === 'tracking') track(dx, dy);
@@ -193,16 +262,18 @@ function createSwipeTracker(opts = {}) {
   /** One scroll event: {phase, momentum, dx, dy, x, y, natural} (see decodeSample). */
   function feed(sample) {
     const phase = sample.phase || 'none', momentum = sample.momentum || 'none', dx = Number(sample.dx) || 0, dy = Number(sample.dy) || 0;
+    const t = Number(sample.t);
     if (phase === 'began') {
-      reset(); natural = sample.natural !== false; cfg = sample.tune ? {...base, ...sample.tune} : base;
+      reset(); natural = sample.natural !== false; web = Boolean(sample.tune); cfg = web ? {...base, ...sample.tune} : base;
       if (!opts.enabled?.() || opts.begin?.(sample) === false) { st = 'off'; return; }
       st = 'watching';
-      move(dx, dy);
+      move(dx, dy, t);
       return;
     }
     if (phase === 'cancelled') { if (st === 'tracking' || st === 'coasting') cancel(); else if (st !== 'idle') done(); return; }
-    if (phase === 'changed') { move(dx, dy); return; }
-    if (phase === 'ended') { move(dx, dy); lift(Number(sample.velocity) || 0); return; }
+    if (phase === 'changed') { move(dx, dy, t); return; }
+    // A Mac sample never carries a speed of its own: the tracker measures it. A Windows / Linux lift says it (touchpad-phases.cjs knows the coast from the fingers).
+    if (phase === 'ended') { move(dx, dy, t); lift(web ? Number(sample.velocity) || 0 : undefined); return; }
     if (momentum !== 'none') {
       if (st === 'tracking') lift();                                    // the lift was not reported: the coast says it
       if (st === 'coasting') { if (momentum === 'ended') cancel(); else coasting(dx, dy); }
@@ -227,7 +298,7 @@ function createSwipeTracker(opts = {}) {
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 const path = require('node:path');
-const {createTouchpadPhases} = require('./touchpad-phases.cjs');
+const {createTouchpadPhases, LINUX_NOTCH} = require('./touchpad-phases.cjs');
 const FILE = path.join(__dirname, 'swipe-nav.html'), PRELOAD = path.join(__dirname, 'swipe-nav-preload.cjs');
 // Interface pixels (the pages are zoomed with the interface, so a view is `px × uiScale` window pixels).
 const STRIP = 76, CHIP = 36, SHADOW = 28, REST = 12, LIST_GAP = 10, LIST_WIDTH = 300, ROW = 44, LIST_PAD = 4, EDGE = 8;
@@ -315,7 +386,7 @@ function createSwipeNav(deps) {
   function send(role, message) {
     const slot = live(role);
     if (!slot) return;
-    if (!slot.ready) { if (message.type === 'progress') { const last = slot.queue[slot.queue.length - 1]; if (last?.type === 'progress') { last.progress = message.progress; return; } } slot.queue.push(message); return; }
+    if (!slot.ready) { if (message.type === 'progress') { const last = slot.queue[slot.queue.length - 1]; if (last?.type === 'progress') { slot.queue[slot.queue.length - 1] = message; return; } } slot.queue.push(message); return; }
     try { slot.view.webContents.send('acira:swipe-nav-state', message); } catch { /* a closed view */ }
   }
   // The look: dark or light, the motion, and the interface's own popup colours (--overlay, --text, --muted, --menu-hover, --float-shadow), so the arrow and the list are the same surface as a menu.
@@ -378,7 +449,7 @@ function createSwipeNav(deps) {
         const placed = swipePlacement({page: page.bounds, side: gesture.side, scale: scaleNow()});
         show('chip', placed.chip);
         send('chip', {type: 'show', side: gesture.side, ...(gesture.glyph ? {glyph: gesture.glyph} : {}), ...common()});
-      } else if (effect.type === 'progress') send('chip', {type: 'progress', progress: effect.progress});
+      } else if (effect.type === 'progress') send('chip', effect.velocity === undefined ? {type: 'progress', progress: effect.progress} : {type: 'progress', progress: effect.progress, velocity: effect.velocity});
       else if (effect.type === 'armed') send('chip', {type: 'armed', on: effect.on});
       else if (effect.type === 'warm') { if (deps.history?.(gesture.tabId, tracker.direction)?.rows?.length >= 2) prepare('list'); }
       else if (effect.type === 'list') {
@@ -407,8 +478,16 @@ function createSwipeNav(deps) {
   let side = null;
   if (deps.sidebar) {
     let zone = null, asked = 0;
+    // 14.11 prototype (the team, 17 Dec: the sidebar follows the fingers): with `deps.sidebar.follow` the interface is told the swipe as it goes, so the
+    // workspace's title and tab list move with the fingers, the next or previous workspace's beside them like pages, and at the first or last workspace
+    // they stretch on a rubber band (the tracker then runs there too, and its end only springs back: nothing past the ends, as before). Distances go in
+    // the interface's own pixels; `sign` is the way the content moves on screen (1: to the right), `step` the workspace it goes to (-1 the one before).
+    const pager = deps.sidebarFollow || deps.sidebar, follow = typeof pager.follow === 'function';   // main hands the follower over beside `sidebar` (deps.sidebarFollow)
+    let base = 0, speedPx = 0;
+    const say = message => { try { pager.follow(message); } catch { /* the interface is going */ } };
+    const px = value => (Number(value) || 0) / (Number(pager.scale?.()) || 1);
     side = createSwipeTracker({
-      now, after, clear, config: deps.config,
+      now, after, clear, config: deps.config, moves: follow,
       enabled: () => Boolean(deps.enabled?.()) && !deps.blocked?.(),
       begin: sample => {
         if (deps.pageAt?.(sample.x, sample.y)) return false;
@@ -417,10 +496,24 @@ function createSwipeNav(deps) {
         Promise.resolve().then(() => deps.sidebar.zoneAt(sample.x, sample.y)).then(answer, () => answer('other'));
         return true;
       },
-      canGo: direction => Boolean(deps.sidebar.canStep?.(direction === 'back' ? -1 : 1)),
+      canGo: direction => Boolean(deps.sidebar.canStep?.(direction === 'back' ? -1 : 1)) || (follow && Number(pager.count?.()) > 1),
       verdict: () => (zone === null ? 'wait' : zone === 'sidebar' ? 'go' : 'blocked'),
       rows: () => 0,
-      emit: effect => { if (effect.type === 'commit') { try { deps.sidebar.step(effect.direction === 'back' ? -1 : 1); } catch { /* the window is closing */ } } },
+      emit: effect => {
+        if (follow) {
+          if (effect.type === 'start') {
+            const step = effect.direction === 'back' ? -1 : 1, sign = (effect.direction === 'back') !== Boolean(deps.rtl?.()) ? 1 : -1;
+            base = Number(effect.along) || 0; speedPx = 0;
+            say({phase: 'start', step, sign, neighbour: Boolean(deps.sidebar.canStep?.(step))});
+          } else if (effect.type === 'move') { speedPx = px(effect.velocity); say({phase: 'move', distance: px(effect.along - base), velocity: speedPx}); }
+          else if (effect.type === 'cancel') say({phase: 'cancel'});
+        }
+        if (effect.type === 'commit') {
+          const step = effect.direction === 'back' ? -1 : 1, can = Boolean(deps.sidebar.canStep?.(step));
+          if (follow) say(can ? {phase: 'commit', step, velocity: speedPx} : {phase: 'cancel'});   // told first: the switch that follows lands in the pager, not in its own motion
+          if (!follow || can) { try { deps.sidebar.step(step); } catch { /* the window is closing */ } }
+        }
+      },
     });
   }
 
@@ -437,11 +530,11 @@ function createSwipeNav(deps) {
     adapter = createTouchpadPhases({
       now, after, clear, coastDetect: deps.platform === 'win32', flingVelocity: TOUCHPAD_FLING,
       // Real touchpads only (touchpad-phases.cjs): Windows reads Chromium's precision-touchpad signature in each wheel event; Linux takes only a fling start as a lift, and waits for the first one.
-      signature: deps.platform === 'win32', flingOnly: deps.platform === 'linux', touchpadSeen: deps.platform === 'linux' ? () => flingSeen : undefined,
+      signature: deps.platform === 'win32', legacy: deps.platform === 'win32', flingOnly: deps.platform === 'linux', notchQuantum: deps.platform === 'linux' ? LINUX_NOTCH : undefined, touchpadSeen: deps.platform === 'linux' ? () => flingSeen : undefined,
       rtl: () => Boolean(deps.rtl?.()),
       emit: sample => {
         const out = source === 'page' ? {...sample, tabId: key} : {...sample};
-        if (out.phase === 'began') out.tune = touchpadTune(deps.displaySize?.());
+        if (out.phase === 'began') out.tune = touchpadTune(deps.displaySize?.(), out.road === 'wheel-message');
         target.feed(out);
       },
       snapshot: () => target.snapshot,
@@ -505,6 +598,6 @@ function createSwipeNav(deps) {
 }
 
 module.exports = {
-  createSwipeTracker, createSwipeNav, pageCanScroll, swipeEnabled, webSwipeEnabled, touchpadTune, TOUCHPAD_START, TOUCHPAD_COMPLETE, TOUCHPAD_RATIO, TOUCHPAD_FLING, decodeSample, phaseName, swipePlacement, historyRows, rowAddress,
-  COMMIT, ENGAGE, HOLD_MS, WARM_MS, ROW_STEP, FACTS_MS, FACTS_FRESH_MS, COAST_MS, NOISE, MAX_ROWS, STRIP, CHIP, SHADOW, REST, LIST_GAP, LIST_WIDTH, ROW,
+  createSwipeTracker, createSwipeNav, pageCanScroll, swipeEnabled, webSwipeEnabled, touchpadTune, TOUCHPAD_START, TOUCHPAD_COMPLETE, TOUCHPAD_COMPLETE_MAX, TOUCHPAD_RATIO, TOUCHPAD_FLING, decodeSample, phaseName, swipePlacement, historyRows, rowAddress,
+  COMMIT, ENGAGE, HOLD_MS, WARM_MS, ROW_STEP, FACTS_MS, FACTS_FRESH_MS, COAST_MS, NOISE, MAX_ROWS, VELOCITY_MS, LIFT_VELOCITY_MS, LIFT_SAMPLES, LIFT_SPAN_MS, RESTING_MS, FLING, COAST_SLOW, COAST_SLOW_REACH, STRIP, CHIP, SHADOW, REST, LIST_GAP, LIST_WIDTH, ROW,
 };

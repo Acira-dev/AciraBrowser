@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { addFavorite, favoriteToast, favoriteTabTitle, iconsToBackfill, openTabIcon, planFavorite, type FavoriteTab } from '../src/ui/favoriteAdd';
 import { addSidebarApp, readSidebarApps } from '../src/ui/sidebarApps';
 
-// One way to make a favorite (reported 6 Nov): dragging a tab up gave the good tile, the other ways gave something else. Every way now comes
+// One way to make a favorite (founder, 6 Nov): dragging a tab up gave the good tile, the other ways gave something else. Every way now comes
 // through ui/favoriteAdd.ts, so the same tab gives the same stored favorite and the same tab hand-over whichever way it is added.
 const store = new Map<string, string>();
 Object.assign(globalThis, {
@@ -122,7 +122,7 @@ test('the sidebar, the tab menu and the desktop bridge all go through the one fu
   assert.equal((sidebar.match(/addFavorite\(/g) ?? []).length, 4, 'drag, Cmd+Shift+D / command / menu, the + form and a dropped link');
   assert.match(sidebar, /const asked=event\.type==='sidebar-pin-app'\?event\.tabId:event\.type==='ui'&&\(event as \{action\?:string\}\)\.action==='favorite-tab'/, 'the keyboard and the menu take one path');
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
-  // Beta 14 (reported 14 Nov): the row stands wherever a sidebar (the Favorites' only place) exists: tabs in the sidebar and Top + sidebar, not plain tabs along the top
+  // Beta 14 (founder, 14 Nov): the row stands wherever a sidebar (the Favorites' only place) exists: tabs in the sidebar and Top + sidebar, not plain tabs along the top
   assert.match(app, /sidebarOn\(state\.settings\) && isWebsite\(context\) && !context\.privacy && \(context\.favoriteId && readSidebarApps\(context\.browserProfileId, !!state\.browserProfiles\.find\(item => item\.id === context\.browserProfileId\)\?\.private\)\.apps\.some\(app => app\.id === context\.favoriteId\) \? row\(tr\("acirasidebar\.removeFromFavorites"\), LayoutGrid, \(\) => \{ void runtime\.browserCommand\(\{ type: 'ui', tabId: tab\.id, action: 'unfavorite-tab', targetTabId: context\.id \}\); close\(\); \}\) : row\(tr\("acirasidebar\.addToFavorites"\), LayoutGrid, \(\) => \{ void runtime\.browserCommand\(\{ type: 'ui', tabId: tab\.id, action: 'favorite-tab', targetTabId: context\.id \}\); close\(\); \}\)\)/);
   assert.doesNotMatch(app, /state\.settings\.verticalTabs && isWebsite\(context\) && !context\.privacy && row\(tr\("acirasidebar\.addToFavorites"\)/, 'the old condition (tabs in the sidebar only) is gone');
   assert.match(sidebar, /action==='unfavorite-tab'\)\{const target=\(event as \{targetTabId\?:string\}\)\.targetTabId;if\(typeof target==='string'\)unfavoriteTab\(target,state,dispatch\);return;\}/, 'the sidebar removes it, with the tile\'s own Undo toast');

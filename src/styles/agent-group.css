@@ -1,0 +1,37 @@
+/* Round 101 (UI-8, founder 21 Nov evening; spec 105 section 4.1): the agent tab group.
+ *
+ * It keeps the browser's own group anatomy and tokens (the tray and the chip in the strip, the header row and its guide line in the sidebar, the rail tray in Mini) and wears ONE of the browser's palette colours,
+ * which follows what is open in it (ui/agentGroupColor.ts, written to the group's `color` by ui/useAgentGroupColors.ts). What makes it read as an agentic group at a glance is the TILE: the agent's mark (the dot
+ * matrix, components/AgentGroupGlyph.tsx) on a small tile in the group's colour, where a normal group has no icon (strip) or a folder (sidebar, Mini). The tile is the browser's own chip idiom (a 20 % tint of the colour,
+ * as the address field's Review chip) outlined by 1 px of the full palette colour (the palette tokens keep 3:1 on every surface: measured in r101/UI-8.md), radius 4 (the control radius), and the dots are the primary ink (the product's one mark, and status never rides on the group colour: working is the loader,
+ * "needs you" the accent heartbeat, on this same tile). It is the leading element of the chip, so it survives folding and every tab layout; nothing leaves the chip, the header row or the rail cell.
+ * No underline, no dashed or dotted edge, no extra tray: the strip's tray is exactly the browser's own for that colour (R101 UI-12: no rule of ours touches it any more).
+ * Chosen over a stronger tray tint (a normal group of the same colour looks almost the same, and the sidebar and Mini have no tray) and a pill silhouette (strip-only, and it fights the tabs' own radii); see
+ * .scratch/builders/UXAUDIT/r101/UI-8.md. */
+@property --agent-gc { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+/* ---- strip: the chip is `.tab-group-label`, which sets --agent-gc (the group's palette colour) inline; the tray gets it from --group-accent. A colour change takes the browser's own 200 ms. ---- */
+.tab-group-label[data-agent] { padding-left: 4px; }
+.tab-group-label[data-agent] > .agent-group-glyph { flex: 0 0 20px; display: inline-grid; place-items: center; box-sizing: border-box; width: 20px; height: 20px; border: 0; border-radius: 4px; color: var(--group-label);
+  background: color-mix(in srgb, var(--agent-gc) 20%, transparent); }
+/* Founder, 22 Nov: NO border around the dot matrix ("why would I have a border around it? I don't want that"): the tile is the tint plate and the mark, nothing drawn around it (forced colours keep a system outline below).
+   History, R101 UI-12: the tile's 1 px outline was a REAL border, the technique of the browser's own ring (active-border.css: "borders snap to whole device pixels, so the line is crisp at 100% and 150%"); an inset box-shadow of
+   1 CSS px is 1.25 / 1.5 / 1.75 device px at those scales and is painted antialiased, so the outline read as chopped. The strip's tray has NO rule here any more: an agent group's tray is the browser's own rule for that
+   colour (TabGroups.css + frost-preview.css, same radius, same 1 px inset edge at 25 %, same 6 % wash, same .18 s transitions and drop-target look), so it is pixel-identical to a normal group's of that colour
+   (tests/tab-ring-fidelity.test.mjs pins it). The group's colour reaches the tray through --group-accent (components/TabGroupSurfaces.tsx), which is all the browser's rule reads. */
+
+/* ---- sidebar and Mini rail: the folder's 16 px icon slot holds the tile (the mark is 12 px in it); --gc is the group's colour, animated by the sidebar's own transition ---- */
+.sb-group-folder[data-agent] > .agent-group-glyph { display: grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; border: 0; border-radius: 4px; color: var(--sb-fg, currentColor);
+  background: color-mix(in srgb, var(--gc) 20%, transparent); }
+/* the open agent group's backing in the Mini rail: the browser's own (miniRail.css) at the same shares, from --gc so a change of colour takes the same 240 ms as the tile */
+.app.style-acira .acira-sidebar.is-mini .sb-group:has(.sb-group-folder[data-agent]):not([data-collapsed]):has(> .sb-group-members > :is(.sb-tab, .sb-group, .sb-split-group))::before { background: color-mix(in srgb, var(--gc) 10%, transparent); box-shadow: inset 0 0 0 .67px color-mix(in srgb, var(--gc) 16%, transparent); }
+.app.style-acira[data-chrome=dark] .acira-sidebar.is-mini .sb-group:has(.sb-group-folder[data-agent]):not([data-collapsed]):has(> .sb-group-members > :is(.sb-tab, .sb-group, .sb-split-group))::before { background: color-mix(in srgb, var(--gc) 16%, transparent); box-shadow: inset 0 0 0 .67px color-mix(in srgb, var(--gc) 22%, transparent); }
+.agent-group-glyph .agent-group-mark { display: block; }
+
+/* the colour change is animated unless Reduce motion is on (the app's setting or the system's) */
+@media (prefers-reduced-motion: no-preference) {
+  .app:not([data-reduced-motion=true]) .tab-group-label[data-agent] { transition: background-color .15s, --agent-gc 200ms cubic-bezier(.2, 0, 0, 1); }
+}
+@media (forced-colors: active) {
+  .tab-group-label[data-agent] > .agent-group-glyph, .sb-group-folder[data-agent] > .agent-group-glyph { color: CanvasText; background: Canvas; border: 1px solid CanvasText; }
+}

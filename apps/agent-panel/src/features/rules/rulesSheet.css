@@ -1,0 +1,114 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Rules sheet of a chat (R101 W-RULES B, RulesSheet.tsx): the agent view's own sheet (`ap-sheet`: Activity, Keyboard shortcuts), which is the pane's edge to edge sheet in a narrow pane and the
+   560px dialog on the browser's menu material from 600px up (the same rule as the shortcuts dialog: an opaque menu surface, never text showing through). Rows are the Rules page's rows (`rl-item`, the
+   decision menu `rl-menu`), sections are `ap-section` (THE divider above each), the site chips are the composer's own tab chips, the segmented control and the dividers are the shared ones.
+   Smooth, never cut: the folded group, the floors and the Save strip open on the sheet's own 200ms curve; reduced motion: no slide. Tokens only. */
+.ap-rules-sheet.ap-sheet { z-index: 36; } /* two classes: the base .ap-sheet (z-index 20, later in the cascade) must not win, or the dialog sits under its own scrim and is dimmed by it */
+/* Round 2: the dialog is OPAQUE (the browser's menu tint laid over the pane's own solid colour: nothing of the thread shows through, in either theme) and sits on the browser's own scrim for a sheet
+   (rgb 0 0 0 / .22, as connect-ai's .cai-scrim: dark in both themes, never a light wash), over the whole window (scrim and dialog fixed to the window, the dialog centred in it, like the connect dialog). Narrow, the sheet is edge to edge and needs none. */
+/* review D37 (24 Dec): no dark layer any more; from 600 px up the dialog stands over the chat just above the message box, centred on it (RulesSheet.tsx sets --rs-x / --rs-bottom), and it opens
+   out of the Rules key and goes back into it on the menus' curve (ui/topMenu.ts openFrom / closeInto). Without those values it stays centred, as before. */
+@media (min-width: 600px) {
+  .ap-rules-sheet.ap-sheet { position: fixed; inset: auto auto var(--rs-bottom, 50%) var(--rs-x, 50%); translate: -50% var(--rs-shift, 50%); width: 560px; max-width: calc(100vw - 32px); max-height: calc(100vh - var(--rs-bottom, 16px) - 16px); border-radius: 8px; overflow: hidden; animation: none; }
+}
+/* the sheet is as tall as what it shows (up to the pane, then the body scrolls): no empty band under the last section */
+.app .ap-rules-sheet .ap-sheet__body { padding-bottom: 8px; }
+.app .ap-rules-sheet .rs-section[data-section='never'] { padding-bottom: 8px; }
+.app .ap-rules-sheet .rs-only-make { align-self: flex-start; }
+/* one alignment axis: the title starts where the body's text starts (the pane's gutter) */
+.app .ap-rules-sheet .ap-sheet__head { padding-left: var(--ap-gutter); }
+.app .ap-rules-sheet .rs-close { margin-left: auto; }
+.app .ap-rules-sheet .rs-state { margin: 0; padding: 16px 0; }
+.app .ap-rules-sheet .rs-live { margin: 0; padding: 12px 0 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+.app .ap-rules-sheet .rs-live + .rs-section { background: none; padding-top: 12px; }
+.app .ap-rules-sheet .rs-section { gap: 4px; }
+.app .ap-rules-sheet .rs-none { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+
+/* the sites of the plan: the composer's tab chips, a site taken away is struck and dimmed until Save (its x becomes "keep") */
+.app .ap-rules-sheet .rs-block { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.app .ap-rules-sheet .rs-label { margin: 0; font: 500 12px/16px var(--font-ui); color: var(--menu-t2); }
+.app .ap-rules-sheet .rs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.app .ap-rules-sheet .rs-chips:empty { display: none; }
+.app .ap-rules-sheet .rs-chip { transition: opacity calc(140ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+.app .ap-rules-sheet .rs-chip[data-removed] { opacity: .55; }
+.app .ap-rules-sheet .rs-chip[data-removed] .ap-tabchip__title { text-decoration: line-through; }
+.app .ap-rules-sheet .rs-chip[data-added] { box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-1); }
+.app .ap-rules-sheet .rs-add { display: flex; align-items: center; gap: 8px; }
+.app .ap-rules-sheet .rs-add .ap-input { flex: 1 1 auto; min-width: 0; height: 28px; }
+.app .ap-rules-sheet .rs-only { display: flex; align-items: baseline; gap: 8px; margin: 0; font: 400 13px/18px var(--font-ui); }
+.app .ap-rules-sheet .rs-only__text { min-width: 0; overflow-wrap: anywhere; }
+.app .ap-rules-sheet .rs-only[data-removed] .rs-only__text { text-decoration: line-through; color: var(--menu-t3); }
+.app .ap-rules-sheet .rs-removed { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.app .ap-rules-sheet .rs-removed li { display: flex; align-items: baseline; gap: 8px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+
+/* the three groups of rows; the first is folded */
+.app .ap-rules-sheet .rs-group__head { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 12px 0 4px; border: 0; background: none; text-align: start; font: 500 12px/16px var(--font-ui); color: var(--menu-t2); cursor: default; }
+.app .ap-rules-sheet button.rs-group__head:hover { color: var(--text-1); }
+.app .ap-rules-sheet button.rs-group__head:focus-visible { outline: 2px solid var(--nt-ring, var(--focus-ring-color, var(--accent))); outline-offset: -2px; border-radius: 4px; }
+.app .ap-rules-sheet .rs-count { font: 400 12px/16px var(--font-ui); font-variant-numeric: tabular-nums; color: var(--menu-t3); }
+.app .ap-rules-sheet .rs-fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows calc(200ms * var(--motion-scale, 1)) var(--ease-strong, cubic-bezier(.16, 1, .3, 1)); }
+.app .ap-rules-sheet .rs-fold[data-open] { grid-template-rows: 1fr; }
+.app .ap-rules-sheet .rs-fold > ul { min-height: 0; overflow: hidden; margin: 0; padding: 0; list-style: none; }
+/* once open, a row's decision menu may reach past the list (it is clipped only while the list moves) */
+.app .ap-rules-sheet .rs-fold[data-open] > ul { overflow: visible; transition: overflow 0s linear calc(200ms * var(--motion-scale, 1)); transition-behavior: allow-discrete; }
+
+/* a row: the sentence (the scope first), an arrow, the decision */
+/* three columns on one axis for every row (the sentence, the arrow, the decision), so a locked row and a row with its menu line up */
+.app .ap-rules-sheet .rs-row { display: grid; grid-template-columns: minmax(0, 1fr) 14px 128px; column-gap: 4px; align-items: center; min-height: 44px; padding: 6px 0; }
+.app .ap-rules-sheet .rs-row .rl-menu { grid-area: auto; justify-self: start; }
+.app .ap-rules-sheet .rs-row__arrow { justify-self: center; }
+.app .ap-rules-sheet .rs-row--limit { grid-template-columns: minmax(0, 1fr) auto; }
+.app .ap-rules-sheet .rs-row__name { min-width: 0; overflow-wrap: anywhere; font: 400 13px/18px var(--font-ui); color: var(--text-1); }
+.app .ap-rules-sheet .rs-row__arrow { font: 400 13px/18px var(--font-ui); color: var(--menu-t3); }
+[dir='rtl'] .ap-rules-sheet .rs-row__arrow { display: inline-block; transform: scaleX(-1); }
+.app .ap-rules-sheet .rs-row__locked { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 28px; max-width: 100%; padding: 0 8px 0 10px; font: 500 12.5px/16px var(--font-ui); color: var(--menu-t2); }
+.app .ap-rules-sheet .rs-row > :is(p, .ap-effect) { grid-column: 1 / -1; margin: 0; }
+.app .ap-rules-sheet .rs-row__why, .app .ap-rules-sheet .rs-row__was { font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+.app .ap-rules-sheet .rs-row > .ap-effect { padding-top: 8px; margin-top: 6px; }
+.app .ap-rules-sheet .rs-row--limit[data-removed] .rs-row__name { text-decoration: line-through; color: var(--menu-t3); }
+.app .ap-rules-sheet .rs-row--floor { min-height: 32px; padding: 4px 0; }
+.app .ap-rules-sheet .rs-open-all { align-self: flex-start; margin-top: 4px; }
+
+/* the Save strip / the report: at the sheet's foot, THE divider above, opened on the sheet's curve */
+.app .ap-rules-sheet .rs-foot { flex: none; display: grid; grid-template-rows: 0fr; background: var(--divider) center top / 100% 1px no-repeat; transition: grid-template-rows calc(200ms * var(--motion-scale, 1)) var(--ease-strong, cubic-bezier(.16, 1, .3, 1)); }
+.app .ap-rules-sheet .rs-foot[data-open] { grid-template-rows: 1fr; }
+.app .ap-rules-sheet .rs-foot__in { min-height: 0; overflow: hidden; }
+.app .ap-rules-sheet .rs-foot__in > * { margin: 12px var(--ap-gutter) 0; }
+.app .ap-rules-sheet .rs-foot__in > * + * { margin-top: 8px; }
+.app .ap-rules-sheet .rs-foot__in::after { content: ''; display: block; height: 12px; }
+.app .ap-rules-sheet .rs-foot__in:empty::after { display: none; }
+/* the hint and the two buttons share a line while they fit; in a narrow pane the hint takes its own line and the buttons stay together on the right */
+.app .ap-rules-sheet .rs-foot__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.app .ap-rules-sheet .rs-foot__row > .ap-muted { flex: 1 1 220px; min-width: 0; font: 400 12px/16px var(--font-ui); }
+.app .ap-rules-sheet .rs-foot__row > .ap-row { flex: none; flex-wrap: nowrap; margin-left: auto; }
+.app .ap-rules-sheet .rs-report { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.app .ap-rules-sheet .rs-report > p { margin: 0; font: 400 13px/18px var(--font-ui); color: var(--text-1); }
+.app .ap-rules-sheet .rs-report > [data-refused] { color: var(--menu-t2); }
+.app .ap-rules-sheet .rs-report > .ap-link-btn { margin-top: 4px; }
+
+/* the thread's "Open Rules" next to the note that the words could not be read as a rule change (same placement as the spending-limit row's link) */
+[data-rules-open] .ap-link-btn { margin-left: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .app .ap-rules-sheet :is(.rs-fold, .rs-foot, .rs-chip) { transition: none; }
+}
+.app[data-reduced-motion='true'] .ap-rules-sheet :is(.rs-fold, .rs-foot, .rs-chip) { transition: none; }
+
+/* 24 Dec (the team after FAMILY 1: "the new motion but still the old look"): the same glass and corner as the schedule form: the top line menus' glass (--au-glass, its blur and rim),
+   radius 24 from 600 px up; the house's field (.ap-field), key (Key) and switch row; spacing between its sections, never divider lines. Every function stays. */
+/* A2-02 (design audit, 25 Dec): that glass lay on the chat's words and they read through it, two texts on each other. A plate over words is solid, and it shows what its glass showed at rest
+   (ui/look.css, THE SOLID TWINS): beside a page the soft glass over the pane, --ap-flat; in the full chat the message box's own step, --ap-step, so the sheet and the box it stands over are one tone.
+   The chat under it steps back to nothing while the sheet is open (RulesSheet.tsx, ui/stepBack.ts). */
+.au[data-glass] .ap-rules-sheet.ap-sheet { border: 0; background: var(--ap-flat); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--au-glass-rim); }
+.au[data-glass] .ap-app[data-surface="page"] .ap-rules-sheet.ap-sheet { background: var(--ap-step); }
+.app .ap-rules-sheet.ap-sheet { color: var(--au-1, var(--text-1)); }
+@media (min-width: 600px) { .app .ap-rules-sheet.ap-sheet { border-radius: 24px; } }
+.app .ap-rules-sheet .ap-section { padding: 10px 0; background: none; }
+.app .ap-rules-sheet .ap-section + .ap-section { margin-top: 10px; }
+.app .ap-rules-sheet .rs-add { display: flex; align-items: center; gap: 8px; }
+.app .ap-rules-sheet .rs-add .ap-field { flex: 1; min-width: 0; }
+.app .ap-rules-sheet .rs-switchrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: 400 13px/18px var(--font-ui); text-align: start; }
+.app .ap-rules-sheet .rs-switchrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+/* 24 Dec, the team after the follow-up: the house's scroller (faded edges, the thin thumb only while it scrolls: ui/scrollers.ts EDGE_FADE `.rs-body`), never the full-height bar; and no line
+   under the title: on the glass the title and the body are told apart by space. */
+.app .ap-rules-sheet .ap-sheet__head { background: none; box-shadow: none; }

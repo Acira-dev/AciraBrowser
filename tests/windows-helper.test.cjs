@@ -117,7 +117,7 @@ test('the helper keeps to C# 5 on the .NET Framework 4 compiler, and never write
   assert.doesNotMatch(code, /\)\s*=>\s*[^{(]*;\s*$/m, 'no expression-bodied members (C# 6)');
   assert.doesNotMatch(code, /\{\s*get;\s*\}\s*=|\bWindows\.Foundation\b|\busing\s+Windows\./, 'no auto-property initialisers, no WinRT projection (needs SDK metadata)');
   assert.doesNotMatch(code, /Process\.Start|File\.(?:Write|Create|Append|Copy|Move|Delete)|Assembly\.Load|CSharpCodeProvider|CompileAssembly|Registry\./, 'starts, writes and compiles nothing');
-  assert.match(source, /^\/\/ \[never compiled\]/, 'marked as never compiled until it is built on Windows');
+  assert.match(source, /^\/\/ \[never compiled\]/, 'marked as never compiled until the founder builds it on Windows');
   assert.match(source, /\[MTAThread\]/);
   assert.match(source, /SetApartmentState\(ApartmentState\.STA\)/, 'the password prompt runs on an STA thread');
   assert.match(source, /Console\.OpenStandardInput\(\)/, 'input arrives on standard input');
@@ -142,7 +142,8 @@ test('the helper keeps to C# 5 on the .NET Framework 4 compiler, and never write
 
 test('both Windows build paths compile acira-verify.exe and ship it as resources/acira-verify.exe; release.mjs checks it is there and signed', () => {
   const build = read('scripts', 'build-installer-helper.cjs');
-  assert.match(build, /if\(wanted\('acira-verify\.exe'\)\)build\('acira-verify\.exe','AciraVerify\.cs'\);/);
+  // one extra reference, and only that one: System.Security holds ProtectedData, which the import's decrypt job (after the person pressed Import) needs
+  assert.match(build, /if\(wanted\('acira-verify\.exe'\)\)build\('acira-verify\.exe','AciraVerify\.cs',\['\/r:System\.Security\.dll'\]\);/);
   assert.match(build, /'\/target:winexe'/, 'no console window');
   assert.match(build, /v4\.0\.30319\\\\csc\.exe/, 'the in-box .NET Framework 4 compiler');
   // npm run build:windows: the portable package (and the installer made from it)

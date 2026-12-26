@@ -1,0 +1,9 @@
+/* ALIGN-D: the panel's one grid. Content edge = --ap-gutter; the text of an icon row sits at +24 (a 16 px icon column + an 8 px gap); line heights 16/20/24/28. Only positions and sizes:
+   no colour, material or type change. #root makes these win over the stacked older sheets (faults 4, 5, 6, 13 of DESIGN/ALIGN-LIST.md). */
+/* fault 4 + 6: the answer's byline is an icon row like every row under the answer: the mark centred in a 16 px column, the name at +24 */
+#root .app.app .ap-chat .ap-byline { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: center; }
+#root .app.app .ap-chat .ap-byline > :first-child:not(span) { justify-self: center; }
+/* fault 5: Copy / Run again / Watch replay: the first glyph sits on the answer's text edge (the button's own 5 px padding plus 1 px of its 22 px box around the 14 px glyph) */
+#root .app.app .ap-chat .ap-result__actions { margin-inline-start: -6px; }
+/* fault 13: the answer's first line on the 24 px line like the rest of the answer (the design sheet had 21) */
+#root .app.app .ap-chat .ap-bubble--agent .ap-md > p:first-child:not(.ap-md__h) { font: 400 13px/20px var(--font-ui); }

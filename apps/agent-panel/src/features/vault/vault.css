@@ -1,0 +1,82 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Passwords & cards (90-target-design.md §11): the lock state is a row with one secondary action, then
+   44px rows (site 13/500 + account 12 fg-3) on THE divider. Secrets are never rendered. No boxes, no badges. */
+.ap-vault { display: flex; flex-direction: column; gap: 6px; }
+.ap-vault__promise, .ap-vault__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-vault__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+.ap-vault__locked { margin: 0 0 8px; }
+.ap-vault__locked strong { font: 500 13px/19px var(--font-ui); }
+.ap-vault__counts { margin: 12px 0 0; font: 500 13px/19px var(--font-ui); color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ap-vault__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-vault__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 44px; padding: 6px 0; }
+.ap-vault__signins { display: flex; flex-direction: column; gap: 6px; }
+.ap-vault__add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ap-vault__add input { flex: 1 1 160px; min-width: 0; }
+.ap-vault__row:first-child { background: none; }
+.ap-vault__who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-vault__who .ap-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.ap-vault__host { font: 500 13px/19px var(--font-ui); color: var(--text-1); overflow-wrap: anywhere; }
+.app .ap-settings__page .ap-vault__row > .ap-check { min-height: 28px; padding: 0; gap: 8px; font-size: 12px; color: var(--ip-fg-2); flex-direction: row-reverse; }
+.ap-vault__foot { margin-top: 8px; }
+
+/* 2FA keys: per-login lines under each site */
+.ap-vault__totp-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; width: 100%; order: 3; }
+.ap-vault__totp { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.ap-vault__totp-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ip-fg-2); }
+.ap-vault__totp-who { overflow-wrap: anywhere; }
+.ap-vault__totp-actions { display: inline-flex; gap: 4px; margin-left: auto; }
+/* state is words (law 3) */
+.ap-vault__badge { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-vault__badge--on { color: var(--text-2); }
+.ap-vault__badge--warn { color: var(--acira-caution-ink); }
+.ap-vault__badge--bad { color: var(--danger); }
+.ap-vault__totp-add { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; }
+.ap-vault__scan { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Bitwarden (the person's own CLI): status, setup guide, session field, copy one site's login */
+.ap-bw { display: flex; flex-direction: column; gap: 8px; }
+.ap-bw__steps { margin: 0; display: flex; flex-direction: column; gap: 4px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+/* 1, 2, 3 (the panel's list reset takes a list's own numbers away): the numbers start on the edge, every line of the words stands 20 px in, clear of a 10; the start side, so right to left too */
+.ap-app .ap-bw__steps { counter-reset: ap-step; }
+.ap-app .ap-bw__steps > li { position: relative; padding-inline-start: 20px; counter-increment: ap-step; }
+.ap-app .ap-bw__steps > li::before { content: counter(ap-step); position: absolute; inset-inline-start: 0; font-variant-numeric: tabular-nums; }
+.ap-bw__form { display: flex; flex-direction: column; gap: 6px; }
+.ap-bw__code { font: 400 11px/16px var(--font-mono); }
+
+/* Connected password managers (vault.bridges): one row per manager */
+.ap-bridges { display: flex; flex-direction: column; gap: 6px; }
+.ap-bridges__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-bridge { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+.ap-bridge:first-child { background: none; }
+.ap-bridge__guide summary { font: 400 12px/16px var(--font-ui); }
+.ap-bridge__guide[open] summary { margin-bottom: 6px; }
+.ap-bridge__install { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.ap-bridge__code { flex: 1; min-width: 0; padding: 4px 8px; border-radius: 4px; background: var(--input-fill); font: 400 12px/18px var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+.ap-bridge__disconnect { align-items: center; justify-content: space-between; }
+
+/* 90 r2 review: a manager is ONE row - name + "Not installed · beta" + a quiet Connect; the rest opens from Connect */
+.ap-bridge { gap: 0; padding: 4px 0; }
+.ap-bridge__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.ap-bw__head { display: flex; flex-direction: column; min-width: 0; font: 500 13px/19px var(--font-ui); }
+.ap-bridge__sub { display: flex; flex-wrap: wrap; gap: 0 4px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-bridge__sub > * + *::before { content: '· '; }
+.ap-bridge__sub .ap-vault__badge, .ap-bridge__sub .ap-vault__small { font: inherit; color: inherit; }
+.ap-bridge__sub .ap-vault__badge--warn { text-transform: lowercase; }
+.ap-bridge__toggle { flex: none; color: var(--ip-fg-2); }
+.ap-bridge__body { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 10px; }
+.ap-bridge:not([data-open]) .ap-bridge__body { display: none; }
+.ap-bridge__check { display: none; }
+.app .ap-bridges__check { align-self: flex-start; margin-top: 4px; }
+
+.app .ap-settings__page .ap-card.ap-bridge { padding: 0; }
+.ap-bridge > [aria-live]:empty { display: none; }
+
+/* password managers that are not installed wait behind one quiet line (UX pass FC, U3-34) */
+.app .ap-bridges__others > summary { display: flex; align-items: center; min-height: 32px; cursor: pointer; font: 400 12.5px/18px var(--font-ui); color: var(--text-2); }
+.app .ap-bridges__others[open] > summary { margin-bottom: 4px; }
+
+/* UI pass (settings area): the three sub-sections of Passwords & cards (limits for the card, sites the vault may sign in on, where it signed in) were bold 13px lines on the text above with the
+   labels of their fields touching the paragraph. They get a heading size of their own, room above, and the fields get a gap. */
+.app .ap-settings__page :is(.ap-vault__guard, .ap-vault__signins) { gap: 8px; margin-top: 20px; }
+.app .ap-settings__page :is(.ap-vault__guard, .ap-vault__signins) > strong { font: var(--ap-t-ui); font-weight: 560; color: var(--text-1); }
+.app .ap-settings__page .ap-vault__guard > label.ap-field { margin-top: 4px; }

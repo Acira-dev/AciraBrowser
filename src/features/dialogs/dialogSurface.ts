@@ -1,4 +1,4 @@
-/* Beta 14: a card that sits in the pop-up system's frosted surface and wants the sample's finish for it (his frost f2, inner light, rim, shadow and radius, src/features/dialogs/dialogs.css) marks the surface with
+/* Beta 14 AK: a card that sits in the pop-up system's frosted surface and wants the sample's finish for it (his frost f2, inner light, rim, shadow and radius, src/features/dialogs/dialogs.css) marks the surface with
  * `data-dlg`; the glass slider moves the tint by his rule, (g - 64) x .009 clamped .2 to .9. DialogLayer does this for the questions main asks; the update prompt (UpdatePopover) lives in its own pop-up kind and does it here. */
 import { useLayoutEffect, type RefObject } from 'react';
 

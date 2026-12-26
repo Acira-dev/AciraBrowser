@@ -193,6 +193,7 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
   frame.setBackgroundColor('#00000000');
   const view=new WebContentsView({webPreferences:{...(typeof tabsWebPreferences==='function'?tabsWebPreferences():tabsWebPreferences),partition,contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,preload:pagePreload,disableHtmlFullscreenWindowResize:true}});
   view.setBorderRadius?.(RADIUS);
+  require('../page-drag.cjs').keepWindowFromPage(view.webContents);/* 14.9: the previewed site's own drag area never moves the window */
   const wc=view.webContents,p={frame,view,wc,url:target,sourceTabId,profileId:source.browserProfileId,geometry:null,notice:'',origin,favicon:stored(source.browserProfileId,target),listeners:[]};current=p;
   const on=(emitter,name,fn)=>{emitter.on(name,fn);p.listeners.push(()=>emitter.removeListener(name,fn));};
   configure(wc.session,source.browserProfileId);

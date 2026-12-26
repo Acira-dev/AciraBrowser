@@ -1,4 +1,6 @@
 'use strict';
+/** 14.10: set on a page's webContents the moment this file detaches its own debugger (a symbol shared through the registry: desktop/agent/page-life.cjs reads it without importing this file). */
+const OWN_DETACH = Symbol.for('acira.page-debugger.own-detach');
 // One Electron debugger per page, shared. Electron lets a page's webContents.debugger be attached once; every feature that wanted it used to attach only when it was free and
 // give up when it was not. Website appearance (13.3) keeps a page attached for as long as the page is told a colour scheme, so the others (a tab that is put to sleep, the
 // camera and microphone check, the zoom glide, a secured page) now take a lease on the same session instead: the session is attached by the first lease and detached by the last,
@@ -50,7 +52,7 @@ function acquire(wc, owner = '') {
     release() {
       if (lease.over) return;
       lease.over = true; state.leases.delete(lease);
-      if (!state.leases.size && state.ours) { state.ours = false; try { if (debug.isAttached()) debug.detach(); } catch { /* already detached */ } }
+      if (!state.leases.size && state.ours) { state.ours = false; try { wc[OWN_DETACH] = Date.now(); if (debug.isAttached()) debug.detach(); } catch { /* already detached */ } } // 14.10: our own detach is marked (Electron reports it as "target closed"; agent/page-life.cjs took the page for one being closed for 1.5 s)
     },
   };
   state.leases.add(lease);
@@ -64,7 +66,7 @@ function wantsFrames(wc, except = null) { const state = registry.get(wc); if (!s
 function held(wc) { const state = registry.get(wc); return state ? state.leases.size : 0; }
 
 /** Leases that only describe how a page looks and are held for as long as the page lives: Website appearance (13.3) keeps one on every tab it tells a colour scheme. */
-const PASSIVE = ['appearance', /* Easy Files (Beta 14): its file-chooser watch is held for as long as the page is in use */ 'easy-files'];
+const PASSIVE = ['appearance', /* Easy Files (Beta 14 AB): its file-chooser watch is held for as long as the page is in use */ 'easy-files'];
 
 /**
  * A lease marked `quiet` is the one that holds a page frozen (14.7, tab sleep's freezer, set once the freeze has landed): it must not count as somebody else, or every look at a frozen page would wake it.

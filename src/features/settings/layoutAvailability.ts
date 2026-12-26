@@ -12,7 +12,7 @@ type LayoutWindow = Pick<WindowUi, 'view' | 'app'> | null | undefined;
 
 /** Why "When the sidebar is closed" has no say right now:
  *   none        it has: a closed sidebar is Mini or Hidden as chosen
- *   address     Sidebar + address has no Mini (14.0 re-release, the team 18 Nov): its closed sidebar is always Hidden, and the window buttons go with it
+ *   address     Sidebar + address has no Mini (14.0 re-release, founder 18 Nov): its closed sidebar is always Hidden, and the window buttons go with it
  *   no-sidebar  this layout has no sidebar (Along the top), or the window is an installed web app's
  *   seamless    Seamless is just the page and brings the sidebar from its edge: Mini does not apply (Hidden is what it does) */
 export type ClosedBlock = 'none' | 'no-sidebar' | 'address' | 'seamless';

@@ -1,4 +1,4 @@
-// Windows, Sidebar mode (reported 10 Nov 2026: split view in the Sidebar + address layout "doesn't work, it's really glitchy and weird"): the window's
+// Windows, Sidebar mode (founder, 10 Nov 2026: split view in the Sidebar + address layout "doesn't work, it's really glitchy and weird"; approved "Ship both"): the window's
 // caption buttons are a notch over the window's top-right corner, which in a split is the title row of the top-right pane: its reload and close sat under minimise / maximise /
 // close. That one pane's title row now keeps its buttons left of the corner.
 import test from 'node:test';

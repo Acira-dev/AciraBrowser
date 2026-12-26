@@ -6,7 +6,7 @@ import { t, useT } from '../i18n';
 import { createSiteStore, mayReturn, ruleName, type ZapView } from './zapModel';
 import '../styles/zap-site.css';
 
-/** The site controls' list of what Zap removed on this page (Beta 14): a heading with the count, one row per part with Restore, and Restore all from two up.
+/** The site controls' list of what Zap removed on this page (Beta 14 S): a heading with the count, one row per part with Restore, and Restore all from two up.
  *  It draws nothing while there is nothing removed, so a page that was never zapped shows no new row. A restore is immediate: the part is back on the page at once and the list answers a frame later. */
 export function ZapSiteRows({ rules, onRestore, onRestoreAll }: { rules: readonly ZapRule[]; onRestore: (rule: ZapRule, index: number) => void; onRestoreAll: () => void }) {
   const heading = useId();

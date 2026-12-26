@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import {initializeReleaseProfile} from './release-initialize-profile.mjs';
 import {qualifiedElectron} from './release-runtime.mjs';
 import {completeLocalSetup} from './release-local-setup.mjs';

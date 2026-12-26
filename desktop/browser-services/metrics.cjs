@@ -28,7 +28,7 @@ const ROUTES = Object.freeze(['ok', 'held']);
 /** The message the Windows uninstaller sends (packaging/acira-installer.nsh builds the same fields in the same order). Shown in "What's sent". */
 function uninstallMessage({ installId, appVersion, arch, day, reason }) {
   const base = { event: 'uninstall', installId: String(installId), appVersion: String(appVersion), platform: 'win32', arch: String(arch), day: String(day) };
-  // Beta 14 (the plan): schema 4 adds the one word a person tapped on the uninstaller's card (one of seven, usage-facts.cjs UNINSTALL_REASONS); no tap is the message as before (schema 1, no reason)
+  // Beta 14 (brief B): schema 4 adds the one word a person tapped on the uninstaller's card (one of seven, usage-facts.cjs UNINSTALL_REASONS); no tap is the message as before (schema 1, no reason)
   return UNINSTALL_REASONS.includes(reason) ? { schema: 4, ...base, reason } : { schema: 1, ...base };
 }
 
@@ -43,7 +43,7 @@ function checkedEndpoint(value, { allowLocal = false } = {}) {
 }
 
 /** `uninstallSends`: this build's uninstaller sends the uninstall message (Windows, not a QA build); only then does "What's sent" show it.
- *  `returningMark`: the "installed here before" marker outside the data folder (install-mark.cjs, Beta 14): `get()` says whether the data folder was wiped on a computer that had Acira (the first message then carries `returning`), `leave()` writes it (macOS).
+ *  `returningMark`: the "installed here before" marker outside the data folder (install-mark.cjs, Beta 14 B9): `get()` says whether the data folder was wiped on a computer that had Acira (the first message then carries `returning`), `leave()` writes it (macOS).
  *  `installedOn`: the day this install began ('YYYY-MM-DD'), read by main from install-date.cjs (<userData>/install.json, the billboard's too; not stored here, so it survives turning sharing off).
  *  `systemVersion`: the OS version text (windows-version.cjs systemVersion), reduced to a closed OS list before it is sent. */
 function createMetrics({ directory, endpoint = '', allowLocal = false, appVersion, platform, arch, language, send, facts = async () => ({}), routeOk = () => true, ready = () => true, now = () => Date.now(), ratingQuietMs, uninstallSends = String(platform) === 'win32', installedOn = () => '', systemVersion = '', afterSend = () => {}, returningMark = { kind: 'none', get: async () => false, leave: async () => {} } }) {
@@ -195,14 +195,14 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
     if (!plan || typeof plan !== 'object') return;
     whileOn((saved) => ({ ...saved, signBackIn: { total: small(plan.total, 1000), done: small(plan.done, 1000) } }));
   }
-  /** The usage notice (section C): `close` = X, `undo` = the toast's Undo, `link` = See exactly what we send or Turn off. Returns the notice as the interface needs it. */
+  /** The usage notice (section C): `close` = X, `undo` = the toast's Undo. Reading the exact message changes nothing here. Returns the notice as the interface needs it. */
   function noticeAct(kind) {
     const time = now();
-    if (kind !== 'status') whileOn((saved) => ({ ...saved, notice: kind === 'close' ? state.noticeClose(saved.notice, time) : kind === 'undo' ? state.noticeUndo(saved.notice, time) : kind === 'link' ? state.noticeLink(saved.notice) : saved.notice }));
+    if (kind !== 'status') whileOn((saved) => ({ ...saved, notice: kind === 'close' ? state.noticeClose(saved.notice, time) : kind === 'undo' ? state.noticeUndo(saved.notice, time) : saved.notice }));
     return noticeView(current());
   }
   /** Turning it off forgets the id, the last day, every count, the discovery sets, the notice and the rating state, so turning it on later starts from a fresh random id,
-   * and sends the one `off` message (no id) that says where it happened. `where`: setup, settings, uninstaller or notice. `setup` (only with onlyIfUnset): how setup ended. */
+   * and, when this install was counted before and it did not happen on the notice, sends the one `off` message (no id) that says where it happened. `where`: setup, settings, uninstaller or notice. `setup` (only with onlyIfUnset): how setup ended. */
   function set(enabled, { onlyIfUnset = false, where = 'settings', setup = null } = {}) {
     if (typeof enabled !== 'boolean') throw new Error('Choose on or off.');
     if (typeof onlyIfUnset !== 'boolean') throw new Error('Choose a valid initialization mode.');
@@ -215,7 +215,8 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
       write({ ...saved, choice: 'on', installId: saved.installId || randomUUID(), route: saved.installId ? saved.route : '', idCreated: fresh ? today() : saved.idCreated,
         notice: fresh ? (initializing ? state.noticeStart(now()) : state.cleanNotice(null)) : saved.notice, lastVersion: fresh ? String(appVersion) : saved.lastVersion, funnel: fresh && initializing ? state.cleanFunnel(setup) : saved.funnel });
     } else {
-      const message = saved.choice !== 'off' ? offMessage(where) : null;
+      // Only an install that was counted says that it stopped; one that never sent anything stays silent. The notice's Turn off never sends: it says "Nothing is sent", also to an install that was sharing before the notice existed.
+      const message = saved.choice !== 'off' && where !== 'notice' && sentBefore(saved).ever ? offMessage(where) : null;
       write({ choice: 'off', installId: '', lastSent: '', lastSentAt: 0, uses: {}, peaks: {}, importSource: 'none', passwordsImported: false, signBackIn: null, rating: rating.clean(null), askRatings: saved.askRatings, idCreated: '', day: state.cleanDay(null), ever: {}, early: {}, funnel: null, notice: state.cleanNotice(null), lastVersion: '', billboard: [] });
       if (message) queueOff(message);
     }
@@ -245,7 +246,7 @@ function createMetrics({ directory, endpoint = '', allowLocal = false, appVersio
     try {
       // Nothing leaves while setup is still open: setup's Privacy step turns an unset choice on as soon as it shows, long before the person has finished.
       if (!ready()) return { sent: false, reason: 'setup' };
-      // The first message waits for the notice: until X (and its Undo time), a link, or 24 hours after setup finished (section C).
+      // The first message waits for the notice: until X (and its Undo time) or 24 hours after setup finished (section C).
       if (!state.noticeStatus(saved.notice, now()).settled) return { sent: false, reason: 'notice' };
       if (!routed) return { sent: false, reason: 'route' };
       sending = true;

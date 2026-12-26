@@ -8,11 +8,11 @@ import {RankMark} from './ContributorBlock';
 import {markName,pointsLabel,rankName} from './words';
 import './feedback.css';
 
-/** "View ranks" (Beta 14): inside the browser, over the page, not a new page. The four ranks in one calm row with the person's own marked; a click on a rank shows what it takes and what it gives;
+/** "View ranks" (Beta 14 E4): inside the browser, over the page, not a new page. The four ranks in one calm row with the person's own marked; a click on a rank shows what it takes and what it gives;
  * Early Member shown apart; one sentence about points; a way to the off switch. No trophies, no game art, no figures about other people. The point figures come only from the server's own
  * thresholds (OPEN in the brief): until it has said them the line names no number. Only the display of what ranks give: the perks are not built here. */
 export function RanksOverlay({state,dispatch,close}:{state:BrowserSnapshot;dispatch:(action:BrowserAction)=>void;close:()=>void}){
- // `early` is the Early Member chip under the four cards (B4, the reference design 17 Nov): chosen like a rank, its text opens in the same detail area.
+ // `early` is the Early Member chip under the four cards (B4, co-founder 17 Nov): chosen like a rank, its text opens in the same detail area.
  const view=useFeedbackView('ranks'),[chosen,setChosen]=useState<Rank|'early'|null>(null),shown:Rank|'early'=chosen??view.rank??'contributor';
  // The four cards and the chip are one group of five: the arrow keys (and Home/End) move through them and choose, as a radio group does.
  const arrows=(event:KeyboardEvent<HTMLDivElement>)=>{

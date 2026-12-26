@@ -1,0 +1,14 @@
+import type {Plugin} from 'vite';
+export const LANGUAGES: string[];
+export type Reader = (relative: string) => string;
+export function diskReader(root?: string): Reader;
+export type IdRule = string[] & {keep: Set<string>};
+export function agentPrefixes(read?: Reader): IdRule;
+export function isAgentId(id: string, prefixes: IdRule): boolean;
+export function splitCatalog(catalog: Record<string, string>, prefixes?: IdRule): {base: Record<string, string>; agent: Record<string, string>};
+export function catalogCode(file: string): string | null;
+export function agentMessagesPlugin(root?: string): Plugin;
+export function agentMessagesEsbuild(read?: Reader): {name: string; setup(build: unknown): void};
+export const agentCatalogFile: (code: string) => string;
+export function packAgentCatalog(agent: Record<string, string>): Buffer;
+export function writeAgentCatalogs(outDir: string, read?: Reader): string[];

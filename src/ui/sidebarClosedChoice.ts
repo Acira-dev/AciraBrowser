@@ -4,7 +4,7 @@ import { addressSidebarOn, sidebarClosedOf, type SidebarClosed } from '../runtim
 import { sidebarOn } from '../runtime/shelf';
 import { closedBlock, closedChoiceAvailable, type ClosedBlock } from '../features/settings/layoutAvailability';
 
-/** Beta 14 (the reference design notes, 17 Nov): "Mini is hard to find and doesn't work". One place for the three states of the sidebar as a person thinks of them, Open, Mini or Hidden, used by the main menu's
+/** Beta 14 F3 (co-founder notes, 17 Nov): "Mini is hard to find and doesn't work". One place for the three states of the sidebar as a person thinks of them, Open, Mini or Hidden, used by the main menu's
  * "Sidebar" row and by Settings › Tabs › When the sidebar is closed:
  *  - Open is the sidebar docked beside the page; Mini and Hidden are the two ways it is closed (`settings.sidebarClosed`).
  *  - Picking Mini or Hidden from the menu closes the sidebar at once, so the choice is seen straight away (the sidebar closes to the rail or away, as the toolbar's sidebar button would close it).
@@ -20,7 +20,7 @@ export function sidebarRowOf(state: Pick<BrowserSnapshot, 'settings' | 'windowUi
   const block: ClosedBlock = closedBlock(state.settings, state.windowUi);
   if (block === 'no-sidebar') return null;
   const tab = state.tabs.find(item => item.id === state.activeTabId) || state.tabs[0];
-  // Beta 14.0 re-release (reported 18 Nov): Sidebar + address has no Mini. The row still lists it, dimmed, with the reason; a closed sidebar there is Hidden.
+  // Beta 14.0 re-release (founder, 18 Nov): Sidebar + address has no Mini. The row still lists it, dimmed, with the reason; a closed sidebar there is Hidden.
   const address = block === 'address' || (block === 'seamless' && addressSidebarOn(state.settings));
   if (block === 'seamless') {
     // Seamless is just the page: its sidebar comes from the left edge (no docked state to open or close), so the row shows what it would be and gives the reason on every choice.

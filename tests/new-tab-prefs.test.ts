@@ -27,6 +27,7 @@ test('choosing either a remote or built-in collection clears a personal override
   assert.equal(next.artwork,defaultArtwork);assert.equal(next.collection,collection);assert.equal(next.artStyle,'full');assert.equal(next.caption,false);assert.equal(next.daily,true);
  }
  assert.deepEqual(artworkCollectionChoice('nature','peaks'),{collection:'nature'});
+ assert.deepEqual(artworkCollectionChoice('built-in','template:megalight'),{collection:'built-in',artwork:defaultArtwork},'14.10: a collection chosen while a theme is on makes the picture the person\'s');
 });
 
 

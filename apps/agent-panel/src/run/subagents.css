@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* PAR-U3: the Subagents block (under the progress checklist), one helper's read-only view, and the "Helper n · site" line above a helper's question.
+   Presentation only, in the browser's and the agent's own tokens (design.css section 1: ink at 92 / 64 / 50 %, one surface step, type 13 / 18 with weights 400 and 500, grid 4 / 8 / 24,
+   radii 6 and 8, the browser's fading line, the enter easing and the rise / fade the conversation already uses). No new colour, font or visual language. The rows ride on the step list's own
+   rail (.ap-log__list > .ap-step), so a helper's row sits on the same left edge as every other row. The dot matrix is the agent's AgentLights and moves only on a working row. */
+
+/* the view is a sheet outside .ap-chat, so it carries the conversation's tokens itself (the same values) */
+.app .ap-subview {
+  --text-1: rgb(var(--ink) / max(.92, var(--sx-a, 0)));
+  --text-2: var(--sx-quiet, rgb(var(--ink) / .74));
+  --text-3: var(--sx-quiet, rgb(var(--ink) / .68));
+  --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) 6%, var(--surface));
+  --ap-rail: rgb(var(--ink) / .28);
+  --ap-t-body: 400 13px/20px var(--font-ui);
+  --ap-t-ui: 400 13px/18px var(--font-ui);
+  --ap-t-meta: 400 13px/18px var(--font-ui);
+  --ap-t-label: 500 13px/18px var(--font-ui);
+  /* review C6: it comes out of the helper's row and goes back into it (ui/useComeAndGo.ts), not a rise in place */
+}
+.app[data-theme="light"] .ap-subview { --text-2: var(--sx-quiet, rgb(var(--ink) / .76)); --text-3: var(--sx-quiet, rgb(var(--ink) / .7)); --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) 5%, var(--surface)); }
+
+/* ── the block ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.app .ap-subs { gap: 6px; }
+.app .ap-subs__head { grid-template-columns: 16px auto auto; column-gap: 8px; max-width: 100%; font: var(--ap-t-ui); color: var(--text-2); }
+.app .ap-subs__head:hover { color: var(--text-1); }
+.app .ap-subs__summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-subs__sep, .app .ap-sub__sep { color: var(--text-3); }
+.app .ap-subs__count[data-strong] { color: var(--text-1); font-weight: 500; }
+.app .ap-subs__count[data-strong] .ap-subs__sep { font-weight: 400; }
+.app .ap-subs__mark { display: inline-grid; place-items: center; color: var(--text-1); }
+.app.app ul.ap-subs__list { gap: 12px; }
+
+/* a row: its node on the rail, then one button (label and time, site and line) and, at rest and quiet, its own Stop */
+.app.app .ap-sub { display: block; }
+.app .ap-sub__row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.app .ap-sub__open {
+  flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 12px; align-items: center; column-gap: 8px;
+  min-height: 40px; margin: -2px -6px; padding: 2px 6px; border: 0; border-radius: 6px; background: transparent;
+  color: inherit; font: inherit; text-align: start; cursor: pointer; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1);
+}
+@media (hover: hover) { .app .ap-sub__open:hover { background: rgb(var(--sx-step, var(--ink)) / .06); } .app .ap-sub__open:hover .ap-sub__chip { background: transparent; } } /* a mark on a lit row stands on the row, no plate on a plate: its words keep 4.5:1 */
+.app .ap-sub__open:focus-visible { background: rgb(var(--ink) / .06); outline-offset: -2px; }
+.app .ap-sub__text { min-width: 0; display: flex; flex-direction: column; }
+.app .ap-sub__l1, .app .ap-sub__l2 { display: flex; align-items: baseline; min-width: 0; }
+.app .ap-sub__l1 { gap: 8px; }
+.app .ap-sub__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ap-t-label); color: var(--text-2); }
+.app .ap-sub:is([data-state="working"], [data-state="needs"]) .ap-sub__label { color: var(--text-1); }
+.app .ap-sub:is([data-state="done"], [data-state="stopped"], [data-state="failed"]) .ap-sub__label { font-weight: 400; }
+.app .ap-sub__time { flex: none; margin-left: 8px; font: var(--ap-t-ui); color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; }
+/* DSNB5 1: the status chip (the browser's well tint, r4: the replay chip's look) and the step count, right-aligned with tabular figures; red only for a problem */
+.app .ap-sub__chip { flex: none; height: 18px; padding: 0 6px; border-radius: 4px; background: var(--ip-well, rgb(var(--ink) / .06)); font: var(--ap-t-ui); line-height: 18px; color: var(--text-2); white-space: nowrap; }
+.app .ap-sub:is([data-state="working"], [data-state="needs"]) .ap-sub__chip { color: var(--text-1); }
+.app .ap-sub[data-state="needs"] .ap-sub__chip { font-weight: 500; }
+.app .ap-sub[data-state="failed"] .ap-sub__chip { color: var(--danger); }
+.app .ap-sub__steps { flex: none; min-width: 6ch; font: var(--ap-t-ui); color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.app .ap-sub__l2 { font: var(--ap-t-ui); color: var(--text-3); }
+.app .ap-sub__site { flex: 0 1 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-sub__sep { flex: none; white-space: pre; }
+.app .ap-sub__line { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-sub[data-state="needs"] .ap-sub__line { color: var(--text-1); font-weight: 500; }
+.app .ap-sub__go { color: var(--text-3); opacity: 0; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-sub__open:is(:hover, :focus-visible) .ap-sub__go { opacity: 1; }
+@media (hover: none) { .app .ap-sub__go { opacity: 1; } }
+.app .ap-sub__stop { flex: none; color: var(--text-3); margin-right: -6px; }
+.app .ap-sub__stop:hover { color: var(--text-1); }
+.app .ap-sub__more { padding-left: 0; }
+.app .ap-sub__more .ap-link-btn {
+  min-height: 24px; font: var(--ap-t-ui); color: var(--text-2); text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); text-underline-offset: 3px;
+}
+.app .ap-sub__more .ap-link-btn:hover { color: var(--text-1); }
+
+/* the small confirm of a Stop: the one surface step, the words of what ends, two buttons */
+.app .ap-sub__confirm {
+  display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; padding: 12px; border-radius: 8px; background: var(--ap-d-surface);
+  animation: ap-d-rise calc(min(150ms * var(--motion-scale, 1), 180ms)) cubic-bezier(.2, 0, 0, 1) both;
+}
+.app .ap-subview > .ap-sub__confirm { margin: 0 var(--ap-gutter) 8px; flex: none; }
+.app .ap-sub__confirm-title { margin: 0; font: var(--ap-t-label); color: var(--text-1); }
+.app .ap-sub__confirm-body { margin: 0; font: var(--ap-t-ui); color: var(--text-2); }
+.app .ap-sub__confirm-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ── a helper's own view (read-only) ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.app .ap-subview__head { height: 40px; gap: 4px; padding: 0 var(--ap-gutter) 0 8px; }
+.app .ap-subview__back { color: var(--text-2); }
+.app .ap-subview__crumb { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 4px; font: var(--ap-t-ui); }
+.app .ap-subview__parent { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); }
+.app .ap-subview__sep { flex: none; color: var(--text-3); }
+.app .ap-subview__name { flex: 0 1 auto; min-width: 4ch; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--ap-t-label); color: var(--text-1); }
+.app .ap-subview__state { flex: none; display: inline-flex; align-items: center; gap: 6px; font: var(--ap-t-ui); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.app .ap-subview__body { padding-top: 12px; }
+.app .ap-subview__list { margin: 0; }
+.app .ap-subview .ap-step { font: var(--ap-t-meta); color: var(--text-2); }
+.app .ap-subview .ap-step[data-tone="blocked"], .app .ap-subview .ap-step[data-tone="denied"] { color: var(--text-1); }
+.app .ap-subview__say { color: var(--text-1); }
+.app .ap-subview__say .ap-step__text { font: var(--ap-t-body); color: var(--text-1); overflow-wrap: anywhere; }
+.app .ap-subview__bead { display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+.app .ap-subview__live { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font: var(--ap-t-body); color: var(--text-1); }
+.app .ap-subview__live > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-subview__needs { margin: 12px 0 0; padding-inline-start: var(--ap-inset, 24px); font: var(--ap-t-ui); color: var(--text-2); }
+.app .ap-subview__go {
+  min-height: 24px; color: var(--text-1); text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); text-underline-offset: 3px;
+}
+.app .ap-subview__empty { margin: 0; font: var(--ap-t-ui); color: var(--text-3); }
+.app .ap-subview__foot {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 12px var(--ap-gutter);
+  background: var(--divider) center top / 100% 1px no-repeat;
+}
+.app .ap-subview__stop {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / .2); color: var(--text-1); font: var(--ap-t-label);
+  transition: background-color 120ms cubic-bezier(.2, 0, 0, 1);
+}
+@media (hover: hover) { .app .ap-subview__stop:hover { background: rgb(var(--sx-step, var(--ink)) / .06); } }
+.app .ap-subview__readonly { font: var(--ap-t-ui); color: var(--text-3); }
+
+/* ── a helper's question in the main chat: whose it is, and the way to look at that helper ──────────────────────────────────────────────── */
+.app .ap-helperask { display: flex; align-items: baseline; gap: 12px; margin: 0; padding: 12px 16px 0; font: var(--ap-t-ui); color: var(--text-3); }
+.app .ap-helperask ~ .ap-approval .op-review-head { padding-top: 6px; }
+.app .ap-helperask__who { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-helperask__site { color: var(--text-2); }
+.app .ap-helperask__view {
+  flex: none; margin-inline-start: auto; min-height: 24px; color: var(--text-1); text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); text-underline-offset: 3px;
+}
+
+/* ── reduced motion: the rise becomes a plain fade, the hover fade stays out of the way ──────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .app :is(.ap-subview, .ap-sub__confirm) { animation: ap-d-fade 100ms linear both; }
+  .app :is(.ap-sub__open, .ap-sub__go, .ap-subview__stop) { transition: none; }
+}
+.app[data-reduced-motion="true"] :is(.ap-subview, .ap-sub__confirm) { animation: ap-d-fade 100ms linear both; }
+.app[data-reduced-motion="true"] :is(.ap-sub__open, .ap-sub__go, .ap-subview__stop) { transition: none; }

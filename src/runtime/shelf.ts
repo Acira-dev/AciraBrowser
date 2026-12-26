@@ -19,7 +19,7 @@ export interface ShelfSettings { verticalTabs?: boolean; shelf?: boolean; sideba
 export const shelfOn = (settings: ShelfSettings | null | undefined): boolean => !!settings && settings.shelf === true && settings.verticalTabs !== true;
 /** A sidebar exists in this layout: tabs in it (vertical), or the Shelf. This is the question every "is there a sidebar to open, to peek, to size" check asks; where the TABS are is `verticalTabs`. */
 export const sidebarOn = (settings: ShelfSettings | null | undefined): boolean => !!settings && (settings.verticalTabs === true || shelfOn(settings));
-/** 14.7 (28 Nov): the Shelf's own 52 px rail size (and `railOn`) is gone. Top + sidebar has the three sizes every layout has, and its only narrow state is Mini (the closed
+/** 14.7 (founder 28 Nov, his recording of "Rail": "what the hell is a rail"): the Shelf's own 52 px rail size (and `railOn`) is gone. Top + sidebar has the three sizes every layout has, and its only narrow state is Mini (the closed
  * sidebar, runtime/miniSidebar.ts). A profile saved on the rail is opened closed to Mini (core.ts restoreSnapshot, `retiredRail`); the `sidebarRail` key is only read for that and never written true again. */
 /** A profile saved on the retired rail size: the Shelf with `sidebarRail` on. */
 export const retiredRail = (settings: ShelfSettings | null | undefined): boolean => shelfOn(settings) && settings?.sidebarRail === true;

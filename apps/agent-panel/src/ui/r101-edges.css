@@ -1,0 +1,101 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Round 101 (UI-11, founder 21 Nov night: "fix every other similar issue everywhere"): the four families that kept coming back, each as ONE rule for the whole agent view.
+   1  scrollers   the browser's own two scrollbars and its edge fade (the registry and the thumb's driver are ui/scrollers.ts; ui/scrollers.test.ts fails a stylesheet that
+                  declares a scroll container without being listed there, or that restyles a scrollbar itself)
+   2  labels      a section label over a list sits on the content edge of the rows under it (their icon column), the way the browser's own .menu-heading does (padding 0 8px)
+   3  current     the current / selected item is the browser's selected plate (the sidebar's, History's: the ink at 7%) and ink weight 500, never a bar, a dot or a line
+   4  anatomy     one row anatomy in every menu: the 16px icon column, the label on one text edge, the trailing slot (check, switch, shortcut, note) on one right edge
+   Imported after r101-chats.css. 4px grid; tokens only. */
+
+/* ── 1  PAGE scrollers: the browser's Settings scrollbar (settings.css .bs-main): native, 10px with a 3px transparent rim so the thumb is 4px, round, clear until the pointer is over the scroller ── */
+.app ::-webkit-scrollbar { width: 10px; height: 10px; }
+.app ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.app ::-webkit-scrollbar-track, .app ::-webkit-scrollbar-corner { background: transparent; }
+.app ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: transparent; background-clip: padding-box; }
+.app *:hover::-webkit-scrollbar-thumb { background: rgb(var(--ink, 0 0 0) / .22); background-clip: padding-box; }
+.app ::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink, 0 0 0) / .4); background-clip: padding-box; }
+/* a wide answer table says it scrolls: its thumb shows without the pointer over it while the table is wider than its column (chat/ResultTable.tsx marks it) */
+.app .ap-table__scroll[data-wide]::-webkit-scrollbar-thumb { background: rgb(var(--ink, 0 0 0) / .22); background-clip: padding-box; }
+
+/* ── 1  EDGE scrollers (menus and lists): no native bar; the overlay thumb of components/EdgeThumb.tsx is drawn by ui/scrollers.ts (ink 30%, the sidebar's own value) ── */
+.app :is(.ap-chatcol__list, .ap-allchats__list, .ap-chats-list, .ap-queue__list, .ap-mdl__list, .ap-model-list, .ap-activity__list, .ap-int__grid, .rp-steps, .ap-pinned, .ap-approval__detailsbody, .ap-approval__group-list, .ap-schedsheet__in, .rs-body, .ac-words, .ap-pop, .ap-hmore__menu, .ap-mention) { scrollbar-width: none; }
+.app .ap-edge-thumb { --edge-thumb: rgb(var(--ink) / .3); position: fixed; z-index: 60; }
+
+/* ── 1  the scroll-edge fade (components/ScrollRegion.tsx, scroll-region.css): 18px into the scroller's own surface, only on the side that has more; the masks never take the pointer ── */
+.app :is(.ap-chatcol__list, .ap-allchats__list, .ap-chats-list, .ap-queue__list, .ap-mdl__list, .ap-model-list, .ap-activity__list, .ap-int__grid, .rp-steps, .ap-pinned, .ap-approval__detailsbody, .ap-schedsheet__in, .rs-body, .ac-words, .ap-approval__group-list) {
+  --fade-top: 0px; --fade-bottom: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
+}
+/* a sheet's body has the native 10px bar: the fade leaves the bar's strip alone */
+.app .ap-sheet__body {
+  --fade-top: 0px; --fade-bottom: 0px;
+  -webkit-mask: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent) 0 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
+  mask: linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent) 0 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
+}
+.app :is(.ap-chatcol__list, .ap-allchats__list, .ap-chats-list, .ap-queue__list, .ap-mdl__list, .ap-model-list, .ap-activity__list, .ap-int__grid, .rp-steps, .ap-pinned, .ap-approval__detailsbody, .ap-approval__group-list, .ap-schedsheet__in, .rs-body, .ac-words, .ap-sheet__body)[data-overflow-top="true"] { --fade-top: 18px; }
+.app :is(.ap-chatcol__list, .ap-allchats__list, .ap-chats-list, .ap-queue__list, .ap-mdl__list, .ap-model-list, .ap-activity__list, .ap-int__grid, .rp-steps, .ap-pinned, .ap-approval__detailsbody, .ap-approval__group-list, .ap-schedsheet__in, .rs-body, .ac-words, .ap-sheet__body)[data-overflow-bottom="true"] { --fade-bottom: 18px; }
+
+/* ── 2  section labels: the content edge of the rows under them (the icon column: 8px in), 11/16 500, the third ink ── */
+.app :is(.ap-pop__heading, .ap-pop .acira-menu-label) { padding: 12px 8px 4px; font: 500 11px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); }
+
+/* ── 3  the current / selected item: the browser's selected plate (--sb-selected = the ink at 7%, the sidebar's current row and History's selected row) and ink weight 500 ── */
+
+/* ── 5  horizontal dividers fade at both ends (founder S16: "make the dividers have the faded ends"): the browser's own fading line, `--divider` (panels.css: the divider ink, transparent to the ink over
+   --divider-fade, back to transparent), 1px, drawn as the border image of a 1px border so layout does not move and the line stays pixel-snapped. A line drawn as a background is already
+   `var(--divider)` (center top / 100% 1px no-repeat) and is not listed here. This is the one list of borders that become a fading line: the Settings fold and sub-group rules (the browser's
+   `st-fold` / `st-subgroup` classes, used by the agent's Settings pages). Not here by design: table and grid cell rules, the vertical chats-column seam (S10), control borders and focus rings.
+   ui/dividers.test.ts fails a stylesheet that draws a horizontal divider that is neither this nor `var(--divider)`. ── */
+.app :is(.st-fold, .st-subgroup) { border-image: var(--divider) 1; }
+
+/* ── 6  segmented controls and state changes (founder S19: "the chat and the scheduled buttons are literally sticking to each other... the colors look so similar... when I click between them there is no
+   animation, it's a straight cut... not only in these two things, like everywhere"). ONE control: the browser's `.acira-seg` (components/Segmented.tsx: a track, ONE thumb element that slides between equal
+   segments in 100ms on its own curve, weight fixed so nothing reflows, arrows move and choose). Its twin for the groups the agent view draws itself (`ap-seg`, `boundary-seg`, `rl-tabs`: radio groups
+   and tab lists whose buttons are direct children) is a single `::before` thumb moved by the chosen button's position (`:has`, no script), the same track, thumb, radius, timing and curve.
+   Colours: the track is the ink at 6%; the thumb is the raised surface in light and the ink at 18% in dark, with a rim, so the chosen segment reads at a glance in both; the chosen label is the primary
+   ink, the others the secondary. Reduced motion: no slide, no fade. ui/segmented.test.ts keeps every two-button toggle on this control. ── */
+.app { --seg-track: rgb(var(--sx-step, var(--ink)) / .06); --seg-thumb: rgb(var(--sx-step, var(--ink)) / .12); --seg-thumb-rim: 0 0 0 0 transparent; --seg-ease: cubic-bezier(.445, .05, .55, .95); }
+.app[data-theme="dark"] { --seg-thumb: rgb(var(--sx-step, var(--ink)) / .12); --seg-thumb-rim: 0 0 0 0 transparent; } /* flat (the co-founder's notes, 22 Dec): the selected part is the .12 step, no raised white, no rim or shadow */
+.app :is(.ap-seg, .boundary-seg, .rl-tabs) { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0; padding: 2px; border-radius: 6px; background: var(--seg-track); box-shadow: none; --seg-i: 0; --seg-n: 2; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs)::before { content: ''; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc((100% - 4px) / var(--seg-n)); border-radius: 4px; background: var(--seg-thumb); box-shadow: var(--seg-thumb-rim); transform: translateX(calc(var(--seg-i) * 100%)); transition: transform 100ms var(--seg-ease); pointer-events: none; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):dir(rtl)::before { left: auto; right: 2px; transform: translateX(calc(var(--seg-i) * -100%)); }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs) > button { position: relative; z-index: 1; justify-content: center; min-width: 0; background: none !important; box-shadow: none !important; color: var(--text-2); font-weight: 500; transition: color 100ms var(--seg-ease); }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs) > button:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active]) { color: var(--text-1); }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs) > button:hover:not(:is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { color: var(--text-1); }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(3)) { --seg-n: 3; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(4)) { --seg-n: 4; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(5)) { --seg-n: 5; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(6)) { --seg-n: 6; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(2):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { --seg-i: 1; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(3):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { --seg-i: 2; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(4):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { --seg-i: 3; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(5):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { --seg-i: 4; }
+.app :is(.ap-seg, .boundary-seg, .rl-tabs):has(> :nth-child(6):is([aria-checked="true"], [aria-selected="true"], [aria-pressed="true"], [data-active])) { --seg-i: 5; }
+@media (prefers-reduced-motion: reduce) { .app :is(.ap-seg, .boundary-seg, .rl-tabs)::before, .app :is(.ap-seg, .boundary-seg, .rl-tabs) > button { transition: none; } }
+.app[data-reduced-motion="true"] :is(.ap-seg, .boundary-seg, .rl-tabs)::before { transition: none; }
+/* the browser's own control wears the same tokens (the Chats | Scheduled switch, All chats, replay speed, Backtest, export format): the thumb never falls back to white on a dark pane */
+
+
+/* what a switch swaps in arrives in the same motion (no straight cut): a short fade and a 4px rise, once per change; the content's own box never jumps because the menu keeps its height */
+@keyframes ap-swap-in { from { opacity: 0; transform: translateY(4px); } }
+.app .ap-swap { animation: ap-swap-in calc(160ms * var(--motion-scale, 1)) var(--seg-ease) both; }
+@media (prefers-reduced-motion: reduce) { .app .ap-swap { animation: none; } }
+.app[data-reduced-motion="true"] .ap-swap { animation: none; }
+
+/* ── 6  the thread's own edge fade (UI-PASS): the head has no line under it and the dock none above it, so what scrolls under either is parted by a fade, never cut at a glyph. 24px at the top and 28px at
+   the bottom = the thread's padding (r101.css 2.7), so at rest no word sits inside the fade; the native 10px bar's strip stays unmasked (as a sheet's body does), on the side the bar is (RTL: left) ── */
+.app .ap-messages {
+  --thread-fade: linear-gradient(to bottom, transparent, black 24px, black calc(100% - 28px), transparent);
+  -webkit-mask: var(--thread-fade) 0 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
+  mask: var(--thread-fade) 0 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 100% 0 / 10px 100% no-repeat;
+}
+.app .ap-messages:dir(rtl) {
+  -webkit-mask: var(--thread-fade) 100% 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 0 0 / 10px 100% no-repeat;
+  mask: var(--thread-fade) 100% 0 / calc(100% - 10px) 100% no-repeat, linear-gradient(black, black) 0 0 / 10px 100% no-repeat;
+}
+/* UI-PASS 2: a permission card taller than the thread scrolls with its footer stuck (position: sticky; bottom: 0). A sticky box stops at the scroller's CONTENT edge, i.e. 28px (the thread's padding) above the
+   real edge: the footer floated 28-32px up and a half line of the card showed under it. While a card with a footer is in the thread, the thread's bottom padding becomes a spacer at the END of the content
+   (the same 28px, so at rest nothing moves) and the bottom fade is dropped: the footer sticks flush with the dock, nothing shows under it. */
+/* B1410 (founder, 16 Dec, picture 20: "Its old town is a World He↓ge site"): "Jump to latest" (r101-wait.css: 32px, 18px above the thread's bottom edge) floats over the thread while the person reads further up.
+   While it is shown, the bottom fade grows to its height: the words are gone 56px above the edge (6px clear of the arrow's top) and fade in over the 28px above that, so no word is ever drawn under the arrow.
+   A mask only: nothing moves and nothing scrolls (the land-once rule and the expander pin of Messages.tsx are untouched). A card with a sticky footer keeps its own fade (above). */

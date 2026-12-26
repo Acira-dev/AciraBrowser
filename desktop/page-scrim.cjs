@@ -14,7 +14,7 @@ const BASE = 'html,body{height:100%;margin:0;background:rgb(0 0 0 / 0)}html{tran
 
 /** The tint for a layout's overlay: 35% on dark chrome, 20% on light, none for anchored menus and toasts. */
 function scrimAlpha(overlay, appearance) {
-  // Beta 14: a dialog dims the WHOLE window (the sample's modal scrim: 30 % dark, 14 % light), in its own tints, over 300 ms on the house curve, and a click on it does not close it.
+  // Beta 14 AK: a dialog dims the WHOLE window (the sample's modal scrim: 30 % dark, 14 % light), in its own tints, over 300 ms on the house curve, and a click on it does not close it.
   if (overlay && overlay.kind === 'dialog') return appearance === 'dark' ? .30 : .14;
   return overlay && KINDS.has(overlay.kind) ? (appearance === 'dark' ? .35 : .2) : 0;
 }

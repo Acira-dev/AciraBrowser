@@ -11,11 +11,12 @@ export function openPage(event:MouseEvent,url:string,dispatch:(action:BrowserAct
 const siteOf=(url:string)=>{try{return new URL(url).hostname.replace(/^www\./,'');}catch{return '';}};
 /** A favorite's tab stays on its site: a saved page from another site (a Bookmarks, History or Reading list row in the sidebar) opens in a new tab beside it
  * instead of taking its place. Navigating the tab away left the favorite's tile ringed on its own icon while the page on screen was another site's (a 13.6
- * report: "I am on YouTube ... in the left bar it's highlighting Google Calendar"). A page of the site the tab is on still opens in place. */
+ * tester: "I am on YouTube ... in the left bar it's highlighting Google Calendar"). A page of the site the tab is on still opens in place. */
 export const favoriteStaysHome=(tab:Pick<TabSession,'favoriteId'|'url'>|undefined,url:string)=>!!tab?.favoriteId&&siteOf(tab.url)!==siteOf(url);
-/** What a plain click on a saved-page row does with the tab on screen (openPage's onNavigate). */
+/** What a plain click on a saved-page row does with the tab on screen (openPage's onNavigate). In a payment or sign-in tab it is the person who goes on to a page of their own (runtime/personLeave.ts). */
 export const navigateFromRow=(state:BrowserSnapshot,dispatch:(action:BrowserAction)=>void)=>(url:string)=>{
-  dispatch(favoriteStaysHome(state.tabs.find(tab=>tab.id===state.activeTabId),url)?{type:'tab.new',url}:{type:'tab.navigate',url});
+  const tab=state.tabs.find(tab=>tab.id===state.activeTabId);
+  dispatch(favoriteStaysHome(tab,url)?{type:'tab.new',url}:{type:'tab.navigate',url,...(tab?.personOnly?{byHand:true}:{})});
 };
 
 export const bookmarkMenuEvent='acira-study-bookmark-menu';

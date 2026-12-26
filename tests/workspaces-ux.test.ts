@@ -36,6 +36,20 @@ test('P0-1: create says the new and the previous workspace, the previous one\'s 
   assert.equal(back.activeTabId, 'b', 'Go back lands on the tab Main showed last');
 });
 
+test('14.10: going back to the previous workspace by any way ends the Go back toast; going on elsewhere keeps it', () => {
+  const before = three(), main = windowWorkspaces(before)[0];
+  const made = run(before, { type: 'workspace.create', name: 'Work' });
+  const back = run(made, { type: 'workspace.select', id: main.id });   // the key or the sidebar, not the toast's own button
+  assert.equal(back.activeWorkspaceId, main.id);
+  assert.equal(back.toast, null, 'no "Your other tabs are in Main · Go back" over Main');
+  const third = run(made, { type: 'workspace.create', name: 'Play' });
+  assert.equal(third.toast?.i18n?.id, 'workspaces.created', 'a newer offer is its own toast');
+  const work = named(third, 'Work');
+  const elsewhere = run(third, { type: 'workspace.select', id: main.id });
+  assert.deepEqual(elsewhere.toast?.action?.command, { type: 'workspace.select', id: work.id }, 'going to Main keeps Play\'s offer to go back to Work');
+  assert.equal(run(third, { type: 'workspace.select', id: work.id }).toast, null, 'going to Work ends it');
+});
+
 test('P0-1: taking every tab along says so, with the count', () => {
   const state = run(three(), { type: 'workspace.create', name: 'Work', tabs: 'move' });
   assert.equal(state.toast?.i18n?.id, 'workspaces.createdAll');

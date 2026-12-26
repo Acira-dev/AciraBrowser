@@ -18,15 +18,24 @@ html[data-site-glow] .app.style-acira:not(.native-layer) { isolation: isolate; }
   bottom: 0; height: 130px;
   background: radial-gradient(ellipse 55% 140px at 40% 100%, var(--g3, transparent) 0%, color-mix(in srgb, var(--g3, transparent) 52%, transparent) 22%, color-mix(in srgb, var(--g3, transparent) 20%, transparent) 46%, transparent 76%);
 }
-/* Beta 14 final round, item 5 (reported 03:20, circled: "a line at the bottom edge where the sidebar meets the page", in every option): the page card stands a few pixels above the window's bottom, and the bottom band's
+/* The agent's side panel with a theme on (11 Dec, the founder: "make it like how the sidebar is"): the panel paints the theme's own frame round itself
+   (agent-panel ui/ground), the frame's field and its side light, so the stretch of the frame that is the panel's (the top bar over it, its gaps, from the
+   page card's right edge to the window's) carries only that: the site's top wash fades out over the last 120 px before the page card's right edge, the top
+   bar included (a wash kept on the top bar met the panel's top as a line; one kept in the gaps met its inner edge as one). The rest of the frame keeps it.
+   Without a theme the panel is its own surface and this is off. */
+html[data-site-glow][data-template]:is([data-agent-side=open], [data-agent-side=moving]):not([data-sidebar-side=right]) .st-glow[data-band=top] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--agent-cut-r, 0px) - 126px), transparent calc(100% - var(--agent-cut-r, 0px) - 6px));
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--agent-cut-r, 0px) - 126px), transparent calc(100% - var(--agent-cut-r, 0px) - 6px));
+}
+/* Beta 14 final round, item 5 (founder 03:20, circled: "a line at the bottom edge where the sidebar meets the page", in every option): the page card stands a few pixels above the window's bottom, and the bottom band's
    light was drawn ONLY in that strip, from the sidebar's edge to the right: a lit line that began exactly where the sidebar ends (measured on a 2x composite, dark, Soft: the strip (27,32,44) against the sidebar's (22,23,26)
    beside it; with the site colour Off both are (22,22,23)). The strip is the frame's own: one surface with the sidebar (frame.css), so the band is not drawn. The layers stay (the engine, its fades and the idle-layer rules are as
    they were); a layer that does not paint costs nothing. */
 .st-glow[data-band=bottom] { display: none; }
 .st-glow[data-band=right] { display: none; }
-/* Beta 14 (reported 00:45, 18 Nov: YouTube full-in-window, Mini rail: the top bar and the rail took the video's warm light, the strip under the page and the strip beside it stayed dark): while a page FILLS the window the light goes round the whole
+/* Beta 14 (founder 00:45, 18 Nov: YouTube full-in-window, Mini rail: the top bar and the rail took the video's warm light, the strip under the page and the strip beside it stayed dark): while a page FILLS the window the light goes round the whole
    frame. siteGlowEngine.ts marks the bottom and right bands `data-fill` (App passes `fill` with the video's colour) and they are drawn, in the bottom band's colour (--g3) and with the layer's own opacity and idle rules (the fade of a band that comes in or goes out alone is the engine's), as an EVEN strip:
-   brightest at the window's edge, gone 32px in (the page card covers all but its 6px margin). The strip does not begin at the sidebar's edge in a step (the line the team circled at rest, item 5 above): it grows over the first 200px, and the
+   brightest at the window's edge, gone 32px in (the page card covers all but its 6px margin). The strip does not begin at the sidebar's edge in a step (the line the founder circled at rest, item 5 above): it grows over the first 200px, and the
    right strip over the first 120px from the top (the toolbar beside it has the top band's own light). With nothing filling, both bands are not drawn: the picture at rest is the one above. */
 .st-glow[data-band=bottom][data-fill], .st-glow[data-band=right][data-fill] { display: block; }
 .st-glow[data-band=bottom][data-fill] {
@@ -76,6 +85,15 @@ html[data-sidebar-side=right] .st-glow[data-band=right][data-fill] { left: 0; ri
 html[data-site-glow-tone=dark] .st-glow-rail { mix-blend-mode: screen; }
 html[data-sidebar-side=right] .st-glow-rail { left: -16px; right: 0; clip-path: inset(0 0 0 16px); --ab-ex: 0%; }
 .st-glow-rail[data-lit]::before, .st-glow-rail[data-lit]::after { content: ''; position: absolute; inset: 0 16px 0 0; pointer-events: none; --ab-ty: var(--ab-edge-y); }
+/* Beta 15 (the team, 24 Dec, from the look's pictures): BESIDE ONE OF ACIRA'S OWN PAGES THE LIGHT IS GONE BEFORE THE EDGE. The light is brightest on the sidebar's page-side edge and
+   the layer cuts it there ("the page covers the rest"): right beside a website's card. One of Acira's own pages lies on the ground, at the frame's own depth (<html data-page-ground>,
+   features/settings/look/PageGround.tsx): no card stands at that edge, so the light ended on a straight vertical line, 58,46,99 beside 42,30,68 (dark, one colour on Matte, History;
+   the same with two colours and on Glass). There it fades out inside the sidebar over its last 96 px (the curve the light's other fades use), so nothing ends at the edge: one more
+   gradient in the masks the two lights already have, mirrored with the sidebar on the right. No new layer and nothing repainted: the masks are still. Beside a website nothing changes. */
+:root[data-page-ground='frame'] .st-glow-rail[data-lit]::before { -webkit-mask-image: url('/edge-grain.svg'), linear-gradient(180deg, transparent calc(var(--ab-ty) - 250px), rgb(0 0 0 / .5) calc(var(--ab-ty) - 110px), #000 calc(var(--ab-ty) - 30px), #000 calc(var(--ab-ty) + 60px), rgb(0 0 0 / .64) calc(var(--ab-ty) + 240px), rgb(0 0 0 / .32) calc(var(--ab-ty) + 450px), rgb(0 0 0 / .11) calc(var(--ab-ty) + 640px), transparent calc(var(--ab-ty) + 820px)), linear-gradient(180deg, #000 calc(100% - 140px), transparent calc(100% - 6px)), linear-gradient(90deg, #000 calc(var(--ab-ex) - 96px), rgb(0 0 0 / .844) calc(var(--ab-ex) - 72px), rgb(0 0 0 / .5) calc(var(--ab-ex) - 48px), rgb(0 0 0 / .156) calc(var(--ab-ex) - 24px), transparent var(--ab-ex)); }
+:root[data-page-ground='frame'] .st-glow-rail[data-lit]::after { -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--ab-ex) - 96px), rgb(0 0 0 / .844) calc(var(--ab-ex) - 72px), rgb(0 0 0 / .5) calc(var(--ab-ex) - 48px), rgb(0 0 0 / .156) calc(var(--ab-ex) - 24px), transparent var(--ab-ex)); }
+html[data-sidebar-side=right][data-page-ground='frame'] .st-glow-rail[data-lit]::before { -webkit-mask-image: url('/edge-grain.svg'), linear-gradient(180deg, transparent calc(var(--ab-ty) - 250px), rgb(0 0 0 / .5) calc(var(--ab-ty) - 110px), #000 calc(var(--ab-ty) - 30px), #000 calc(var(--ab-ty) + 60px), rgb(0 0 0 / .64) calc(var(--ab-ty) + 240px), rgb(0 0 0 / .32) calc(var(--ab-ty) + 450px), rgb(0 0 0 / .11) calc(var(--ab-ty) + 640px), transparent calc(var(--ab-ty) + 820px)), linear-gradient(180deg, #000 calc(100% - 140px), transparent calc(100% - 6px)), linear-gradient(90deg, transparent var(--ab-ex), rgb(0 0 0 / .156) calc(var(--ab-ex) + 24px), rgb(0 0 0 / .5) calc(var(--ab-ex) + 48px), rgb(0 0 0 / .844) calc(var(--ab-ex) + 72px), #000 calc(var(--ab-ex) + 96px)); }
+html[data-sidebar-side=right][data-page-ground='frame'] .st-glow-rail[data-lit]::after { -webkit-mask-image: linear-gradient(90deg, transparent var(--ab-ex), rgb(0 0 0 / .156) calc(var(--ab-ex) + 24px), rgb(0 0 0 / .5) calc(var(--ab-ex) + 48px), rgb(0 0 0 / .844) calc(var(--ab-ex) + 72px), #000 calc(var(--ab-ex) + 96px)); }
 html[data-sidebar-side=right] .st-glow-rail[data-lit]::before, html[data-sidebar-side=right] .st-glow-rail[data-lit]::after { inset: 0 0 0 16px; }
 /* Beta 14 chrome audit D02, the closed Mini rail's share (found by the final gate, 2 to 6 levels at 100 to 150 %): the Mini wash is a fixed layer 256px wide standing at the DOCKED sidebar's place behind the page card, clipped at x = 240.
    Below the card (the 6px strip above the window's bottom edge) nothing covers it: it showed as a vertical STEP at x = 240 (light on its left, the plain frame on its right) 184px away from the rail. At rest (the rail
@@ -84,7 +102,7 @@ html[data-sidebar-side=right] .st-glow-rail[data-lit]::before, html[data-sidebar
 :root[data-sidebar-side=right]:not([data-page-fill=on]):not([data-page-fill=leaving]) .app.style-acira:has(> .sb-mini-shade[data-mini=rail]) > .st-glow-rail.sb-mini-glow { clip-path: inset(0 0 6px 16px); }
 .st-glow-rail[data-lit]::before {
   background:
-    /* No seam line (frame at rest, the team 18 Nov: "no line to it, so it blends"): the edge light used to draw a 1px line up the sidebar's page-side edge, +16 to +22 levels over the frame at Soft and Rich; the light itself, beside the row and its long reach, is what is left. */
+    /* No seam line (frame at rest, founder 18 Nov: "no line to it, so it blends"): the edge light used to draw a 1px line up the sidebar's page-side edge, +16 to +22 levels over the frame at Soft and Rich; the light itself, beside the row and its long reach, is what is left. */
     /* beside the row: the brightest part */
     radial-gradient(ellipse 200px 150px at var(--ab-ex) var(--ab-ty), var(--g1, transparent) 0%, color-mix(in srgb, var(--g1, transparent) 66%, transparent) 18%, color-mix(in srgb, var(--g1, transparent) 30%, transparent) 44%, color-mix(in srgb, var(--g1, transparent) 9%, transparent) 70%, transparent 100%),
     /* the long reach: a tall narrow light, cut short above and left long below by the mask */

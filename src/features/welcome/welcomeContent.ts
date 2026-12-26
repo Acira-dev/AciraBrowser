@@ -1,7 +1,7 @@
 import { AppWindow, AudioLines, Crop, FileClock, FolderOpen, FolderTree, GalleryHorizontalEnd, Images, Import, Layers, Moon, PanelLeft, PanelRight, PanelTop, Rocket, ScanSearch, SquareCode, SquareDashed, TextSearch, Zap } from 'lucide-react';
 
-/** Beta 14, the one-time "Welcome to Beta 14" screen: what the Welcome step says. The six highlights, then the other fourteen features on request
- * ("And 14 more in Beta 14"). Words are i18n keys (`b14welcome.f1.name`, `.line`, `b14welcome.m1.name`...); the icons are the sample's. */
+/** Beta 14 AL, the one-time "Welcome to Beta 14" screen (Beta 15 on: the same screen with its own number): what the Welcome step says. The six highlights, then the other fourteen features on request
+ * ("And 14 more in Beta 14"), only in the beta they came with (MORE_OF). Words are i18n keys (`b14welcome.f1.name`, `.line`, `b14welcome.m1.name`...); the icons are the sample's. */
 type Icon = typeof Layers;
 export interface Feature { icon: Icon; id: string }
 
@@ -30,6 +30,9 @@ export const MORE: readonly Feature[] = [
   { icon: Moon, id: 'm13' },
   { icon: SquareDashed, id: 'm14' },
 ];
+
+/** The beta the list above came with: in another one the line "And 14 more in Beta ..." would not be true, so there is none. */
+export const MORE_OF = 14;
 
 export type WelcomeStep = 'welcome' | 'gift' | 'card';
 /** The same three steps for everyone; only the words and the art change. */

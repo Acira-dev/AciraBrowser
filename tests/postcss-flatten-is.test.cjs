@@ -1,6 +1,6 @@
 // The build flattens rightmost :is() lists in every stylesheet (scripts/postcss-flatten-is.cjs, postcss.config.cjs): a rule whose last compound is a
 // :is() list is matched against every element on every style recalculation; flattened, Blink buckets each member by its class / tag / id.
-// 13.8: every file, not only the one first opted in. These tests fail on 13.8 ba6910ed (no plugin, no config).
+// 13.8 (smoothness-premium): every file, not only the one Beta 14 opted in. These tests fail on 13.8 ba6910ed (no plugin, no config).
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');

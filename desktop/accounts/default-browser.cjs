@@ -1,9 +1,11 @@
 "use strict";
 const path = require("node:path");
 const { execFile, execFileSync } = require("node:child_process");
+const { systemTool } = require("../windows-system-tool.cjs");
 // "Acira Browser", or "Acira Browser QA" in a QA build (its own registration: desktop/build-identity.cjs).
 const REGISTERED_APPLICATION = require("../build-identity.cjs").registeredApplication;
 const { tm } = require("../tm.cjs");
+const { keepLegacyDefault, writeRegistryString } = require("./windows-legacy-default.cjs");
 const { sameAsGarbled } = require("../windows-registry-text.cjs");
 
 // Where other browsers install their executables (and the icon lookup built on it) lives in browser-icons.cjs.
@@ -17,7 +19,7 @@ function readRegistryString(hive, key, name) {
   if (process.platform !== "win32" || !registryHives.includes(hive)) return null;
   try {
     return registryValue(
-      execFileSync("reg.exe", registryArgs(hive, key, name), {
+      execFileSync(systemTool("reg.exe"), registryArgs(hive, key, name), {
         encoding: "utf8",
         windowsHide: true,
         timeout: 1500,
@@ -33,7 +35,7 @@ function readRegistryString(hive, key, name) {
 function readRegistryStringAsync(hive, key, name) {
   if (process.platform !== "win32" || !registryHives.includes(hive)) return Promise.resolve(null);
   return new Promise((resolve) =>
-    execFile("reg.exe", registryArgs(hive, key, name), { encoding: "utf8", windowsHide: true, timeout: 1500 }, (error, output) =>
+    execFile(systemTool("reg.exe"), registryArgs(hive, key, name), { encoding: "utf8", windowsHide: true, timeout: 1500 }, (error, output) =>
       resolve(error ? null : registryValue(output)),
     ),
   );
@@ -49,13 +51,14 @@ function normalizedExecutable(value, env = process.env) {
     .replace(/^\\\\\?\\/, "")
     .toLowerCase();
 }
-function commandMatches(command, executable, env) {
+/** `needsLink` false: a command that is only the program (the Clients\\StartMenuInternet entry), not one that is given a link or a file as %1. */
+function commandMatches(command, executable, env, needsLink = true) {
   if (typeof command !== "string" || /[\r\n\0]/.test(command)) return false;
   const match =
     /^"([^"]+)"(.*)$/.exec(command) || /^([^\s"]+)(.*)$/.exec(command);
   return (
     !!match &&
-    /%[1L](?:["\s]|$)/i.test(match[2]) &&
+    (!needsLink || /%[1L](?:["\s]|$)/i.test(match[2])) &&
     // reg.exe prints a non-ASCII letter of the user's folder (C:\Users\José) in the console's code page, which reads back as garbage: windows-registry-text.cjs
     sameAsGarbled(normalizedExecutable(match[1], env), normalizedExecutable(executable, env))
   );
@@ -104,6 +107,34 @@ function findWindowsRegistration({
       return { hive, name };
   }
   return null;
+}
+/** What Microsoft's Default Programs structure asks of a browser's registration, checked over a registry reader (read(hive, key, name), name undefined = the key's default
+ * value; HKCR is the merged class view): the problems found, [] when whole. "not-registered" when RegisteredApplications has no entry. The app itself is more lenient
+ * (findWindowsRegistration: http and https are enough, so an install from before 14.9 is still known); this is the full list the setup writes and
+ * qa/win-default-check.ps1 prints, in the same words. */
+function registrationProblems({ executable, name = REGISTERED_APPLICATION, read, env = process.env }) {
+  let hive = null,
+    capabilities = null;
+  for (const candidate of ["HKCU", "HKLM"]) {
+    const path = read(candidate, "Software\\RegisteredApplications", name);
+    if (typeof path === "string" && /^Software\\/i.test(path) && path.length <= 600 && !/[\r\n\0]/.test(path)) {
+      hive = candidate;
+      capabilities = path;
+      break;
+    }
+  }
+  if (!capabilities) return ["not-registered"];
+  const problems = [];
+  const capability = (sub, value) => read(hive, capabilities + (sub ? "\\" + sub : ""), value);
+  const opens = (id) => typeof id === "string" && /^[a-zA-Z0-9_.-]{1,120}$/.test(id) && commandMatches(read("HKCR", id + "\\shell\\open\\command"), executable, env);
+  if (!capability("", "ApplicationDescription")) problems.push("no-description");
+  if (capability("", "ApplicationName") !== name) problems.push("name-differs");
+  for (const protocol of ["http", "https"]) if (!opens(capability("URLAssociations", protocol))) problems.push("url-" + protocol);
+  for (const extension of [".htm", ".html"]) if (!opens(capability("FileAssociations", extension))) problems.push("file-" + extension.slice(1));
+  const client = capability("Startmenu", "StartmenuInternet");
+  if (typeof client !== "string" || !client || /[\\\r\n\0]/.test(client)) problems.push("no-startmenu-link");
+  else if (!commandMatches(read(hive, "Software\\Clients\\StartMenuInternet\\" + client + "\\shell\\open\\command"), executable, env, false)) problems.push("startmenu-client");
+  return problems;
 }
 /** findWindowsRegistration with an async reader: the same checks, with the reads of each hive in parallel. */
 async function findWindowsRegistrationAsync({
@@ -170,6 +201,20 @@ function createDefaultBrowserService({
   // An explicit refreshDefault() (setup's default step, Settings > About, Make default) still asks at once.
   quietMs = 20000,
   browserIconLookup,
+  // Windows: while Acira is the default, the old-style per-user link keys follow it (windows-legacy-default.cjs). A QA, test or rig copy never writes them.
+  keepLegacy = () => {
+    const identity = require("../build-identity.cjs");
+    if (identity.qa || identity.test || process.env.ACIRA_BROWSER_TEST_DATA) return Promise.resolve(0);
+    const executable = app.getPath("exe");
+    return keepLegacyDefault({
+      executable,
+      name: registeredAppName,
+      htmlProgId: identity.progId.replace(/\.Url$/, ".Html"),
+      read: (key, value) => readRegistryStringAsync("HKCU", key, value === "" ? undefined : value),
+      write: writeRegistryString,
+      matches: (current, wanted) => current === wanted || (wanted.startsWith('"') && commandMatches(current, executable)),
+    });
+  },
   windowsBuild = require("../windows-version.cjs").currentBuild({ platform }),
 }) {
   let registration = null,
@@ -177,7 +222,8 @@ function createDefaultBrowserService({
     lookup = null;
   let windowsDefault = null,
     windowsDefaultAt = -Infinity,
-    windowsDefaultLookup = null;
+    windowsDefaultLookup = null,
+    followUp = null;
   const quietUntil = now() + quietMs;
   const iconLookup = browserIconLookup || createBrowserIcons({ app, platform });
   const accept = (found) => {
@@ -188,6 +234,20 @@ function createDefaultBrowserService({
     checkedAt = now();
   };
   /** Look the registration up again; resolves when the answer is in (at once for a synchronous getter). */
+  let legacyKept = false;
+  // Only for an installed copy with its own per-user registration, once each time it becomes the default.
+  async function settleLegacy() {
+    if (windowsDefault === false) legacyKept = false;
+    if (windowsDefault !== true || legacyKept) return;
+    await refresh();
+    if (registration?.hive !== "HKCU" || legacyKept) return;
+    legacyKept = true;
+    try {
+      await keepLegacy();
+    } catch {
+      legacyKept = false;
+    }
+  }
   function refresh() {
     if (platform !== "win32" || !app.isPackaged) return Promise.resolve();
     if (lookup) return lookup;
@@ -208,14 +268,30 @@ function createDefaultBrowserService({
   /** Ask Windows again which program opens web links; resolves when status() has the new answer. Cheap (no program is started). */
   function refreshDefault() {
     if (platform !== "win32" || !app.isPackaged) return Promise.resolve();
-    windowsDefaultLookup ||= new Promise((resolve) => resolve(getWindowsDefault()))
-      .catch(() => null)
-      .then((answer) => {
-        windowsDefault = typeof answer === "boolean" ? answer : null;
-        windowsDefaultAt = now();
-      })
-      .finally(() => (windowsDefaultLookup = null));
-    return windowsDefaultLookup;
+    // A question asked while an older lookup is still being read must not take that one's answer: the person may have chosen in Settings after it started
+    // (the window gets focus and asks again). It waits for the older one and then reads again; every caller still gets one answer read after its question.
+    const startLookup = () => {
+      const started = new Promise((resolve) => resolve(getWindowsDefault()))
+        .catch(() => null)
+        .then((answer) => {
+          windowsDefault = typeof answer === "boolean" ? answer : null;
+          windowsDefaultAt = now();
+          void settleLegacy().catch(() => {});
+        })
+        .finally(() => {
+          if (windowsDefaultLookup === started) windowsDefaultLookup = null;
+        });
+      return (windowsDefaultLookup = started);
+    };
+    if (!windowsDefaultLookup) return startLookup();
+    if (!followUp) {
+      // one follow-up is enough for any number of callers that come while the older read is still going
+      followUp = windowsDefaultLookup.then(() => {
+        followUp = null;
+        return startLookup();
+      });
+    }
+    return followUp;
   }
   function registered(force = false) {
     if (platform !== "win32" || !app.isPackaged) return null;
@@ -227,12 +303,20 @@ function createDefaultBrowserService({
   setTimeout(() => {
     void refresh();
   }, 4000).unref?.();
+  // Once, well after the start-up work: a person who chose Acira in Windows long ago need not open About for the link keys to follow (settleLegacy).
+  if (platform === "win32") setTimeout(() => void refreshDefault(), 90000).unref?.();
   function status() {
     let isDefault = false,
       statusKnown = true;
     if (platform === "win32" && now() >= quietUntil && now() - windowsDefaultAt >= 5000) void refreshDefault();
-    if (platform === "win32" && app.isPackaged && windowsDefault !== null) isDefault = windowsDefault;
-    else if (app.isPackaged)
+    if (platform === "win32") {
+      // Only Windows' own answer counts. The old-style class that app.isDefaultProtocolClient reads is no sign of anything: Windows Settings never writes it, and
+      // Acira now does itself (windows-legacy-default.cjs), so it would go on saying "yes" after another browser was chosen. Asked and no answer: not known.
+      if (app.isPackaged) {
+        isDefault = windowsDefault === true;
+        if (windowsDefault === null && windowsDefaultAt !== -Infinity) statusKnown = false;
+      }
+    } else if (app.isPackaged)
       try {
         isDefault =
           app.isDefaultProtocolClient("http") &&
@@ -281,6 +365,8 @@ function createDefaultBrowserService({
     }
     const http = app.setAsDefaultProtocolClient("http"),
       https = app.setAsDefaultProtocolClient("https");
+    // Linux refuses both for a bare AppImage whose .desktop file is not installed: without a word the button seemed to do nothing. Say what to do.
+    if (platform === "linux" && !http && !https) return { ...status(), requested: false, note: tm("defaultbrowser.noteLinuxRefused") };
     return { ...status(), requested: http || https };
   }
   /** Setup's import step shows installed browsers' icons; reading them spawns registry queries, so only a first run warms them up early. */
@@ -294,6 +380,7 @@ module.exports = {
   browserExecutables,
   readRegistryString,
   commandMatches,
+  registrationProblems,
   findWindowsRegistration,
   findWindowsRegistrationAsync,
   readRegistryStringAsync,

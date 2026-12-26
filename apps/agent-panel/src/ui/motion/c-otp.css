@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* MOTION-C row 8: six drawn cells over one real input. Browser tokens only; the cell look is the panel's input look (fill, radius, mono digits). */
+.ap-otp { --c-otp-w: 36px; --c-otp-gap: 8px; position: relative; display: block; width: calc(var(--c-otp-w) * 6 + var(--c-otp-gap) * 5); max-width: 100%; height: 40px; }
+/* the real input covers the cells: it takes every click, focus, paste and autofill; its own text and caret are not drawn while the cells draw them */
+.ap-acc-code .ap-otp .ap-otp__input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; background: transparent; box-shadow: none; opacity: 1; color: transparent; caret-color: transparent; -webkit-text-fill-color: transparent; letter-spacing: calc(var(--c-otp-w) + var(--c-otp-gap) - 1ch); text-indent: calc((var(--c-otp-w) - 1ch) / 2); }
+.ap-acc-code .ap-otp .ap-otp__input::placeholder { color: transparent; -webkit-text-fill-color: transparent; }
+.ap-acc-code .ap-otp .ap-otp__input::selection { background: transparent; }
+.ap-otp__cells { position: absolute; inset: 0; display: flex; gap: var(--c-otp-gap); pointer-events: none; }
+.ap-otp__cell { position: relative; flex: none; width: var(--c-otp-w); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 1px solid rgb(var(--ink) / .12); border-radius: 4px; background: var(--input-fill); color: var(--text-1); font: 500 17px/24px var(--font-mono); overflow: hidden; }
+.ap-otp__cell[data-active] { border-color: rgb(var(--ink) / .35); }
+/* while the field has focus the WHOLE field wears the browser's focus ring (the six cells together, filled or not), in light and dark */
+.ap-otp[data-focus] .ap-otp__cell { border-color: var(--focus-ring-color, var(--accent)); }
+.ap-otp[data-focus]:has(:focus-visible) { border-radius: 4px; outline: 1px solid var(--focus-ring-color, var(--accent)); outline-offset: 3px; }
+.ap-otp__d { display: block; animation: ap-otp-rise var(--c-otp-rise-ms, 0ms) var(--c-otp-rise, linear) both, ap-otp-fade 90ms ease-out both; }
+.ap-otp__caret { position: absolute; left: calc((var(--c-otp-w) - 1px) / 2); top: 10px; width: 1px; height: 20px; background: var(--text-1); transform: translateX(calc(var(--c-otp-i, 0) * (var(--c-otp-w) + var(--c-otp-gap)))); transition: transform var(--c-otp-move-ms, 0ms) var(--c-otp-move, linear); }
+.ap-otp__caret[data-hidden] { visibility: hidden; }
+/* a code that does not fit the cells (never cut): the plain field */
+.ap-otp[data-plain] { width: 100%; }
+.ap-otp[data-plain] .ap-otp__cells { display: none; }
+.ap-acc-code .ap-otp[data-plain] .ap-otp__input { position: static; padding: 0 10px; background: var(--input-fill); color: var(--text-1); -webkit-text-fill-color: currentcolor; caret-color: auto; letter-spacing: normal; text-indent: 0; border-radius: 4px; height: 40px; width: 100%; font: 500 17px/24px var(--font-mono); }
+.ap-otp[data-plain] .ap-otp__input::placeholder { color: var(--ip-fg-3); -webkit-text-fill-color: var(--ip-fg-3); }
+/* one small shake for a wrong code: 4 px, three swings, about 0.4 s (the error text carries the meaning) */
+.ap-otp[data-shake] { animation: ap-otp-shake 400ms cubic-bezier(.36, .07, .19, .97) both; }
+@keyframes ap-otp-rise { from { transform: translateY(7px); } to { transform: translateY(0); } }
+@keyframes ap-otp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ap-otp-shake { 0%, 100% { transform: translateX(0); } 17% { transform: translateX(-4px); } 33% { transform: translateX(4px); } 50% { transform: translateX(-4px); } 67% { transform: translateX(4px); } 83% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .ap-otp__d, .ap-otp[data-shake] { animation: none; } .ap-otp__caret { transition: none; } }
+.ap-otp[data-still] .ap-otp__d, .ap-otp[data-still][data-shake] { animation: none; }
+.ap-otp[data-still] .ap-otp__caret { transition: none; }

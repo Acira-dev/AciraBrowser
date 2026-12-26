@@ -8,8 +8,14 @@
 //  - only while that page is on screen (the active page, or a pane of the split on screen): a page in the background stays quiet and may
 //    ask again later; profiles as spaces: never in another profile's space (like "Pop-up blocked").
 const NOTICE = 'main.passkeysUnavailableMac';
+// Windows (Beta 15): passkeys are on unless the person turned them off; then a page's own passkey request is refused (the guard and the
+// Permissions-Policy header) and the site words it as its own failure. The same quiet notice says passkeys are off in Acira, with the way
+// to the switch (Settings > Protection > Passkeys and security keys).
+const NOTICE_OFF = 'main.passkeysOffWindows';
+const SETTINGS_ACTION = Object.freeze({labelId: 'browsermenu.settings', command: Object.freeze({type: 'tab.new', url: 'acira://settings'}), settings: 'passkeys'});
 
-function createPasskeyNotice({controllers, tm}) {
+function createPasskeyNotice({controllers, tm, platform = process.platform}) {
+  const off = platform === 'win32';
   return function passkeyRefused(event) {
     try {
       const contents = event && event.sender, frame = event && event.senderFrame;
@@ -20,7 +26,8 @@ function createPasskeyNotice({controllers, tm}) {
           if (entry.view.webContents !== contents) continue;
           if (entry.tabProfileId && entry.tabProfileId !== c.state.activeBrowserProfileId) return false;
           if (!entry.view.getVisible()) return false;
-          c.toast(tm(NOTICE), {i18n: {id: NOTICE}, tone: 'info'});
+          if (off) c.toast(tm(NOTICE_OFF), {i18n: {id: NOTICE_OFF}, tone: 'info', action: {...SETTINGS_ACTION, label: tm(SETTINGS_ACTION.labelId)}});
+          else c.toast(tm(NOTICE), {i18n: {id: NOTICE}, tone: 'info'});
           return true;
         }
       }
@@ -29,4 +36,4 @@ function createPasskeyNotice({controllers, tm}) {
   };
 }
 
-module.exports = {createPasskeyNotice, NOTICE};
+module.exports = {createPasskeyNotice, NOTICE, NOTICE_OFF};

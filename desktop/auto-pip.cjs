@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: automatic picture in picture ("Pop the video out when I leave its tab"; Settings > Tabs; off by default). Built on section N's
+// Beta 14 Y: automatic picture in picture ("Pop the video out when I leave its tab"; Settings > Tabs; off by default). Built on section N's
 // plumbing (the same page request the card's button and Alt+P make). The now-playing card itself never pops a video out on its own.
 //
 // When a video that was ON SCREEN goes OFF SCREEN inside Acira (the person switches to another tab or workspace, opens a new tab, or leaves or closes a split view; never because they only switch to another app or
@@ -214,11 +214,11 @@ function createAutoPip({ setting, activeTabId, tabs, frames, tor = () => false, 
       suppressed.add(tabId); if (video) pausedSince.add(tabId); note({ k: 'closed-by-hand', tab: tabId, how: 'x' }); return 'x';
     }
     suppressed.delete(tabId);
-    // ONLY A REAL PRESS ON BACK TO TAB MAY BRING ACIRA FORWARD (14.6): the window's button runs no page code, so a window the page itself closed (its script, a new source, fullscreen, picture in picture
+    // ONLY A REAL PRESS ON BACK TO TAB MAY BRING ACIRA FORWARD (14.6, the team): the window's button runs no page code, so a window the page itself closed (its script, a new source, fullscreen, picture in picture
     // forbidden, a failed video), one closed in a frame whose own exits cannot be seen, and one that went while nobody touched the computer all leave the person exactly where they are, in whatever app.
     if (video.site || !touched) { note({ k: 'returned', tab: tabId, how: video.site ? 'site:' + video.site : 'nobody-pressed' }); return 'returned'; }
     // D204, 26 Nov: Back to tab is told by the video still playing when the window goes away, whichever app is in front: the small window is Chromium's own and does not always activate Acira when its button is pressed
-    // (reported: "sometimes it redirects, sometimes it doesn't"), so waiting for the app to be active made the same press land on the tab only now and then. Acira's own exits, a swapped element and a paused video
+    // (the founder: "sometimes it redirects, sometimes it doesn't"), so waiting for the app to be active made the same press land on the tab only now and then. Acira's own exits, a swapped element and a paused video
     // (Close) were settled above and never reach this point.
     note({ k: 'back-to-tab', tab: tabId, appActive: active() });
     // a pop-out by hand can go back from the very tab that is in front (the person went to another app): the window still comes forward

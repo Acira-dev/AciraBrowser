@@ -102,7 +102,9 @@ test('GPU warm-up happens early and at idle, never on the last card or an input 
   assert.match(onboarding, /if \(step !== "appearance" \|\| decoded\.current\.length\) return;/);
   assert.match(onboarding, /void image\.decode\(\)\.catch\(\(\) => \{\}\);/);
   assert.match(onboarding, /stage !== "dialog" \|\| step === "finish"\) return;/);
-  assert.match(onboarding, /performance\.now\(\) - input >= 700 \? prewarmCapture\(stageRef\.current\)/);
+  // 14.10: the quiet-then-idle loop is src/features/onboarding/quietPrewarm.ts (its stop cancels the idle callback; tests/onboarding-quiet-prewarm.test.ts)
+  assert.match(onboarding, /return quietPrewarm\(\(\) => prewarmCapture\(stageRef\.current\), pageQuietEnv\(\)\);/);
+  assert.match(read('src/features/onboarding/quietPrewarm.ts'), /if \(env\.now\(\) - input >= 700\) run\(\); else attempt\(\);/);
   assert.match(finale, /prewarmEffects\(stage\);\s*if \(captureWarm\) return;/);
 });
 
@@ -127,7 +129,9 @@ test('R4-01 + R4-52: on a first run the main window waits for setup, a splash wi
   assert.match(main, /function splashWindow\(options,body,maximize\)\{const window=new BrowserWindow\(\{\.\.\.options,show:false,paintWhenInitiallyHidden:true,webPreferences:\{sandbox:true,contextIsolation:true,nodeIntegration:false,javascript:false/);
   assert.match(main, /window\.once\('ready-to-show',\(\)=>\{if\(splash!==window\|\|window\.isDestroyed\(\)\)return;if\(maximize\)window\.maximize\(\);[^]*?window\.show\(\);startupTrace\.mark\('splash-shown'\);\}\);/);
   assert.match(main, /background:\$\{options\.backgroundColor\}/);
-  assert.match(main, /splash=splashWindow\(\{\.\.\.bounds,minWidth:900,minHeight:600,title:tm\("browsersettings\.acira"\),\.\.\.startupChrome,backgroundColor:'#000000'/);
+  // black, unless a theme is on: then the theme's own frame colour (THEME-DESIGN-STUDY-2 1b, desktop/startup-tint.cjs)
+  assert.match(main, /const tint=require\('\.\/startup-tint\.cjs'\)\.readStartupTint\(app\.getPath\('userData'\),nativeTheme\.shouldUseDarkColors,name=>typeof templateNamed!=='function'\|\|!!templateNamed\(name\)\),base=tint\|\|'#000000';/);
+  assert.match(main, /splash=splashWindow\(\{\.\.\.bounds,minWidth:900,minHeight:600,title:tm\("browsersettings\.acira"\),\.\.\.startupChrome,backgroundColor:base,/);
   assert.doesNotMatch(main, /splash=new BaseWindow|splash\.maximize\(\)|splash\.show\(\)/);
   assert.match(main, /chrome\.titleBarOverlay=\{\.\.\.chrome\.titleBarOverlay,color:SETUP_BASE,symbolColor:'#ededef'\}/);
   assert.match(main, /const SETUP_BASE='#030509'/);

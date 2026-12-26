@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // uBlock's $redirect stand-ins: the engine's data: answers become acira-resource:// addresses whose handler serves the same bytes, and a real Electron page
 // gets the neutered googletag (Chromium refuses a redirect to data:, net::ERR_UNSAFE_REDIRECT, which is what pages got before).
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');

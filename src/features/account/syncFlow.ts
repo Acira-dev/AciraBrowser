@@ -44,6 +44,15 @@ export function listOf(names:readonly string[]):string{
  try{return new Intl.ListFormat(currentLocale(),{style:'long',type:'conjunction'}).format(names);}catch{return names.join(', ');}
 }
 
+/** What is synced, in one line for the folded "What to sync" group: the kinds that are on, in the page's order, the first three by name and the rest as a count
+ *  ("On: Bookmarks, Workspaces, Favorites and 7 more."). `sections` are the rows the page draws (visibleSections); none on reads "Nothing is chosen yet." */
+export function whatIsSynced(view:SyncView,sections:readonly {section:string;title:MessageId}[]):string{
+ const on=sections.filter(({section})=>view.sections[section]?.on).map(({title})=>t(title));
+ if(!on.length)return t('sync.what.none');
+ const names=on.length>4?[...on.slice(0,3),t('sync.what.more',{count:on.length-3})]:on;
+ return t('sync.what.on',{names:listOf(names)});
+}
+
 export type StorageLevel='normal'|'near'|'full';
 /** `fraction` 0..1 for the bar; 'near' from 90 %, 'full' at the limit. */
 export function storageState(storage:{used:number;limit:number}):{fraction:number;level:StorageLevel;used:number;limit:number}{

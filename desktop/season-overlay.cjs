@@ -1,12 +1,12 @@
 'use strict';
-// Noël, "Snowfall: Over the whole window" (the opt-in snow): the snow that crosses the toolbar and the page. The page itself is never touched: the flakes are drawn in a
+// Noël, "Snowfall: Over the whole window" (PLAN.md sections 3, 6 and 8): the snow that crosses the toolbar and the page. The page itself is never touched: the flakes are drawn in a
 // separate transparent window glued to the page area (a BaseWindow child of the browser window holding one WebContentsView), above the page views, that
 //   - takes no input at all (setIgnoreMouseEvents, not focusable, no shadow, not in the task bar) and, like everything a person sees, shows in a screenshot or a recording (D169, the team 24 Nov 03:58: no content protection; a
 //     recording without the snow read as a fault; it still rests while Acira itself shares its window);
 //   - exists only while it snows: it is made when the choice is on and the snow may fall, and torn down once its last flake has melted, so at rest it costs nothing;
 //   - hides for the length of a window move or resize and comes back after (a Windows child window does not follow its parent by itself; on a Mac the system does, and this file only
 //     re-fits it), and for the length of any change of the page area's size (a sidebar motion), so it is never seen out of place.
-// It is drawn fainter over a website and never settles on one. With Keep snowing (Settings, on by default; the team 24 Nov: "it should be constantly snowing") it falls whenever
+// It is drawn fainter over a website and never settles on one. With Keep snowing (Settings, on by default; founder 24 Nov: "it should be constantly snowing") it falls whenever
 // the window can be seen: it stops only while a PAGE is in full screen (a video; the window's own full screen keeps it), while the person types in the page (back 2 s after the
 // last key), while Acira shares its window, with either Reduce motion, in a private or secured tab, and when the window is hidden, minimised or (on a Mac) fully covered.
 // With Keep snowing off it also stops when the window is not the active one, while the active tab plays sound, and after 2 min without input (30 s on battery).

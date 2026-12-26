@@ -15,7 +15,7 @@ import { pickH264, encodeMp4, clipSize } from './mp4.js';
 const BUILD = { early, contributor, trusted: CARDS16.trusted, insider: CARDS16.insider, founding };
 // How far the member's name may run on each card, in master pixels (1600 wide), so it never reaches the number, the token, the rule or the edge.
 const NAME_MAX = { early: 650, contributor: 650, trusted: 1100, insider: 950, founding: 1300 };
-// Tilt (the sample, Shimmer): "rotate the card up to about 0.34 rad left-right and 0.15 rad up-down, and turn the light with it".
+// Tilt (HANDOVER, Shimmer): "rotate the card up to about 0.34 rad left-right and 0.15 rad up-down, and turn the light with it".
 const AMP = 0.34;
 export const CARD_ASPECT = 2 / 3;
 
@@ -37,7 +37,7 @@ async function makeSpec(data) {
 }
 
 /** Tilt for a pointer position: x and y run from -1 to 1 across the card (y down). His clip's pose: yaw, pitch, a hair of roll, and the light turning with it. */
-// `flat` is the stills' fixed studio sheen: full head-on, so the card at rest is the picture the team approved, gone by the time it has turned a little.
+// `flat` is the stills' fixed studio sheen: full head-on, so the card at rest is the picture the founder approved, gone by the time it has turned a little.
 export function tiltPose(x, y) { const ry = AMP * x, rx = 0.15 * y; return { ry, rx, rz: 0.02 * x, env: 0.35 * x, flat: Math.max(0, 1 - Math.hypot(ry / 0.10, rx / 0.07)) }; }
 export const REST_POSE = { ry: 0, rx: 0, rz: 0, env: 0, flat: 1 };
 

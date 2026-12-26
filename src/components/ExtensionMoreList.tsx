@@ -14,7 +14,7 @@ export function runExtension(target:MoreTarget,row:MoreRow,eventType:'click'|'co
  close();
 }
 /**
- * Beta 14: the extensions that do not fit the sidebar row's one line, as a list: each with its icon, its name and its badge. A click runs it exactly as its button would (the
+ * Beta 14 AD2: the extensions that do not fit the sidebar row's one line, as a list: each with its icon, its name and its badge. A click runs it exactly as its button would (the
  * engine's own `activate`, with the "more" button's box as the anchor: its popup opens from where the list was); a right click gives the same menu as the button (Unpin, Manage...).
  * Drawn in the popup layer like Acira's other menus (its rows are the menu rows), the content of the `extension-more` popup (App.tsx).
  */

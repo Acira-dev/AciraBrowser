@@ -86,7 +86,7 @@ test('the messages that name the edge have a twin for the right, in every langua
 
 test('the Left / Right choice is in Settings › Tabs › Sidebar only, and Reset puts it back', () => {
   const rows = readFileSync(new URL('../src/features/settings/SidebarRows.tsx', import.meta.url), 'utf8');
-  assert.match(rows, /<SettingRow id="sidebar-side"[^>]*>\s*<Select<SidebarSide>[\s\S]*?options=\{\[\{ value: 'left', label: t\('sidebar\.sideLeft'\) \}, \{ value: 'right', label: t\('sidebar\.sideRight'\) \}\]\}/);
+  assert.match(rows, /<SettingRow id="sidebar-side"[^>]*>[\s\S]*?<Segmented<SidebarSide>[\s\S]*?options=\{\[\['left', t\('sidebar\.sideLeft'\)\], \['right', t\('sidebar\.sideRight'\)\]\] as const\}/, 'as drawn: Left or Right, two words');
   const panel = readFileSync(new URL('../src/features/settings/panels/sidebar.tsx', import.meta.url), 'utf8');
   assert.match(panel, /<SidebarSideRow state=\{state\} dispatch=\{dispatch\} always \/>/, 'Tabs › Sidebar shows it, next to Show sidebar');
   assert.match(panel, /sidebarWidth: to\.settings\.sidebarWidth, (?:sidebarRail: false, )?sidebarSide: to\.settings\.sidebarSide/, 'the reset of the sidebar layout writes the side from the shared list');

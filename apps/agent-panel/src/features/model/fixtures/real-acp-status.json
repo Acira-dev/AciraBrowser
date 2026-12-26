@@ -1,0 +1,218 @@
+{
+ "agents": [
+  {
+   "id": "claude",
+   "name": "Claude Code",
+   "label": "Use Claude Code (your subscription)",
+   "installUrl": "https://docs.claude.com/en/docs/claude-code/setup",
+   "selected": false,
+   "isolation": "verified",
+   "isolationNote": "Checked on this version: its session has no file, shell or web tools of its own, only Acira's browser tools. If one ever runs, Acira stops the task.",
+   "acknowledged": false,
+   "installed": true,
+   "version": "2.1.119",
+   "path": "C:\\Users\\person\\AppData\\Roaming\\npm\\claude.cmd",
+   "login": "signed_in",
+   "adapter": "needs_setup",
+   "status": "needs_setup",
+   "guidance": "One click to finish: Acira downloads Anthropic's Agent SDK once (about 5 MB, from the npm registry) into its own folder so it can talk to your Claude Code. Nothing is installed globally.",
+   "setupLines": [
+    {
+     "sentence": "Acira downloads the Anthropic Agent SDK once, about 5 MB, from the npm registry.",
+     "say": {
+      "id": "say.acp.setup.sdk.l1"
+     }
+    },
+    {
+     "sentence": "It is kept in its own Acira folder, and nothing is installed globally.",
+     "say": {
+      "id": "say.acp.setup.sdk.l2"
+     }
+    },
+    {
+     "sentence": "It lets Acira talk to your Claude Code.",
+     "say": {
+      "id": "say.acp.setup.sdk.l3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "codex",
+   "name": "Codex CLI",
+   "label": "Use Codex CLI (your ChatGPT plan)",
+   "installUrl": "https://github.com/openai/codex#installing-and-running-codex-cli",
+   "selected": false,
+   "isolation": "limited",
+   "isolationNote": "Limited isolation. Codex's own file reading and shell cannot be fully switched off from outside, and it has not been verified. Acira turns off what it can, runs it read-only in an empty folder and stops the task if one of its own tools runs or a secret would leave, but a file on this computer could still be read.",
+   "acknowledged": false,
+   "isolationLines": [
+    {
+     "sentence": "Its own file reading and shell cannot be fully switched off, so a file on this computer could still be read.",
+     "say": {
+      "id": "say.acp.iso.codex.can"
+     }
+    },
+    {
+     "sentence": "Acira turns off what it can, runs it read-only in an empty folder, and stops the task if one of its own tools runs or a secret would leave.",
+     "say": {
+      "id": "say.acp.iso.codex.does"
+     }
+    },
+    {
+     "sentence": "Not verified by Acira yet.",
+     "say": {
+      "id": "say.acp.iso.unverified"
+     }
+    }
+   ],
+   "installed": true,
+   "version": "0.133.0",
+   "path": "C:\\Users\\person\\AppData\\Roaming\\npm\\codex.cmd",
+   "login": "signed_in",
+   "plan": "ChatGPT",
+   "adapter": "needs_setup",
+   "status": "needs_setup",
+   "guidance": "One click to finish: Acira adds a small connector for Codex CLI in its own folder (nothing is installed globally, and it is removed with Acira).",
+   "setupLines": [
+    {
+     "sentence": "Acira adds a small connector for Codex CLI in its own folder.",
+     "say": {
+      "id": "say.acp.setup.connector.l1",
+      "p": {
+       "name": "Codex CLI"
+      }
+     }
+    },
+    {
+     "sentence": "Nothing is installed globally on your computer.",
+     "say": {
+      "id": "say.acp.setup.connector.l2"
+     }
+    },
+    {
+     "sentence": "It is removed with Acira.",
+     "say": {
+      "id": "say.acp.setup.connector.l3"
+     }
+    }
+   ]
+  },
+  {
+   "id": "gemini",
+   "name": "Gemini CLI",
+   "label": "Use Gemini CLI (your Google account)",
+   "installUrl": "https://github.com/google-gemini/gemini-cli#installation",
+   "selected": false,
+   "isolation": "limited",
+   "isolationNote": "Limited isolation. Gemini's own web search and file reading cannot be switched off from outside, and it has not been verified. Acira rejects every tool it asks about and stops the task if a secret would leave, but it can still search the web and read some files on its own.",
+   "acknowledged": false,
+   "isolationLines": [
+    {
+     "sentence": "Its own web search and file reading cannot be switched off, so it can still search the web and read some files on its own.",
+     "say": {
+      "id": "say.acp.iso.gemini.can"
+     }
+    },
+    {
+     "sentence": "Acira rejects every tool it asks about and stops the task if a secret would leave.",
+     "say": {
+      "id": "say.acp.iso.reject.does"
+     }
+    },
+    {
+     "sentence": "Not verified by Acira yet.",
+     "say": {
+      "id": "say.acp.iso.unverified"
+     }
+    }
+   ],
+   "installed": false,
+   "login": "unknown",
+   "adapter": "not_needed",
+   "status": "not_installed",
+   "guidance": "Gemini CLI is not installed on this computer. Install the Gemini CLI from the link, then come back."
+  },
+  {
+   "id": "opencode",
+   "name": "opencode",
+   "label": "Use opencode (your own provider login)",
+   "installUrl": "https://opencode.ai/docs/",
+   "selected": false,
+   "isolation": "limited",
+   "isolationNote": "Limited isolation. opencode's own file, shell and web tools cannot be switched off from outside, and it has not been verified. Acira rejects every tool it asks about and stops the task if a secret would leave, but it may still read files on this computer on its own.",
+   "acknowledged": false,
+   "isolationLines": [
+    {
+     "sentence": "Its own file, shell and web tools cannot be switched off, so it may still read files on this computer on its own.",
+     "say": {
+      "id": "say.acp.iso.tools.can"
+     }
+    },
+    {
+     "sentence": "Acira rejects every tool it asks about and stops the task if a secret would leave.",
+     "say": {
+      "id": "say.acp.iso.reject.does"
+     }
+    },
+    {
+     "sentence": "Not verified by Acira yet.",
+     "say": {
+      "id": "say.acp.iso.unverified"
+     }
+    }
+   ],
+   "installed": false,
+   "login": "unknown",
+   "adapter": "not_needed",
+   "status": "not_installed",
+   "guidance": "opencode is not installed on this computer. Install opencode from the link, then come back."
+  },
+  {
+   "id": "hermes",
+   "name": "Hermes Agent",
+   "label": "Use Hermes Agent (your own model setup)",
+   "installUrl": "https://hermes-agent.nousresearch.com/docs/",
+   "selected": false,
+   "isolation": "limited",
+   "isolationNote": "Limited isolation. Hermes' own file, shell and web tools cannot be switched off from outside, and it has not been verified. Acira rejects every tool it asks about and stops the task if a secret would leave, but it may still read files on this computer on its own.",
+   "acknowledged": false,
+   "isolationLines": [
+    {
+     "sentence": "Its own file, shell and web tools cannot be switched off, so it may still read files on this computer on its own.",
+     "say": {
+      "id": "say.acp.iso.tools.can"
+     }
+    },
+    {
+     "sentence": "Acira rejects every tool it asks about and stops the task if a secret would leave.",
+     "say": {
+      "id": "say.acp.iso.reject.does"
+     }
+    },
+    {
+     "sentence": "Not verified by Acira yet.",
+     "say": {
+      "id": "say.acp.iso.unverified"
+     }
+    }
+   ],
+   "installed": true,
+   "version": "0.21.3",
+   "path": "C:\\Users\\person\\AppData\\Local\\hermes\\bin\\hermes.exe",
+   "login": "unknown",
+   "adapter": "not_needed",
+   "status": "ready",
+   "guidance": "Hermes Agent is installed. Acira cannot tell whether you are signed in; if a task does not start, open a terminal, run hermes setup, and choose a provider. Acira never sees your login.",
+   "loginCommand": "hermes"
+  }
+ ],
+ "engine": "",
+ "policy": {
+  "files": false,
+  "terminal": false,
+  "browser": "through_acira_gate",
+  "note": "A coding agent you pick here only works through Acira's browser tools, under the same rules, approvals and Stop as Acira's own agent. It gets no access to your files or a terminal. Browser tasks only."
+ },
+ "running": []
+}

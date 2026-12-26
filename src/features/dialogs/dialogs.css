@@ -1,4 +1,4 @@
-/* Beta 14: dialogs, prompts and notifications in frosted glass. The values are the reference design's sample (the dialogs sample, dlg-glass.css):
+/* Beta 14 AK: dialogs, prompts and notifications in frosted glass. The values are the co-founder's sample (docs/launch/beta14-samples/dialogs: NOTES.md rounds 3 and 4, code/new/desktop/dlg-glass.css):
    one glass, one rim, one shadow, one button set, one 4/8 spacing scale. The glass itself (the page's colours blooming through, blurred 32 px) is the pop-up system's frozen snapshot, drawn by
    PopupSurface; this file is the card's content and the surface's finish. Every selector ends in a class (tests/costly-selectors). */
 .dlg{--ink:rgb(242 242 246/.96);--ink-2:rgb(236 237 242/.66);--ink-3:rgb(236 237 242/.46);
@@ -39,10 +39,10 @@
 .dlg[data-theme=light] .dlg-btn-primary{color:#fff;background:#17171a}
 .dlg[data-theme=light] .dlg-btn-primary:hover{background:#2c2c31}
 .dlg[data-theme=light] .dlg-btn-primary:active{background:#000}
-.dlg-btn-glass{background:rgb(255 255 255/.10);box-shadow:inset 0 0 0 .5px rgb(255 255 255/.10)}
+.dlg-btn-glass{background:rgb(255 255 255/.10)}
 .dlg-btn-glass:hover{background:rgb(255 255 255/.16)}
 .dlg-btn-glass:active{background:rgb(255 255 255/.06)}
-.dlg[data-theme=light] .dlg-btn-glass{background:rgb(255 255 255/.58);box-shadow:inset 0 0 0 .5px rgb(0 0 0/.06)}
+.dlg[data-theme=light] .dlg-btn-glass{background:rgb(255 255 255/.58)}
 .dlg[data-theme=light] .dlg-btn-glass:hover{background:rgb(255 255 255/.85)}
 .dlg[data-theme=light] .dlg-btn-glass:active{background:rgb(255 255 255/.4)}
 .dlg-btn-danger{color:#fff;background:#e5534b}
@@ -55,7 +55,7 @@
 .dlg-btn-icon:hover{background:var(--hover);color:var(--ink)}
 .dlg-x{position:absolute;top:12px;right:12px}
 /* the keyboard's ring only (the card turns data-keys on at the first Tab, never after a click): 1.5 px, the accent at 72 %, 2 px outside, following the control's radius */
-/* the app's global `.app.style-acira :is(button,a,[role=separator]):focus-visible{outline-color:var(--focus-ring)}` reads --focus-ring as a colour and ties this rule: our own name, and one more class of weight (found in testing: the ring read grey) */
+/* the app's global `.app.style-acira :is(button,a,[role=separator]):focus-visible{outline-color:var(--focus-ring)}` reads --focus-ring as a colour and ties this rule: our own name, and one more class of weight (found by an earlier pass: the ring read grey) */
 :root .dlg[data-keys] .dlg-btn:focus-visible,:root .dlg[data-keys] .dlg-chk-input:focus-visible{outline:var(--dlg-ring);outline-offset:2px}
 /* the quiet checkbox row (the same 36 line as the buttons) */
 .dlg-chk{display:inline-flex;align-items:center;gap:8px;height:36px;font-size:13px;color:var(--ink-2)}
@@ -118,20 +118,22 @@
 .app .acira-popup-surface[data-dlg][data-material-provider=opaque] .popup-backdrop-base{background:#1c1d22!important}
 .app .acira-popup-surface[data-dlg=light][data-material-provider=opaque] .popup-backdrop-base{background:#f7f7f9!important}
 .app .acira-popup-surface[data-dlg][data-material-provider=opaque] .popup-backdrop-tint{background:transparent!important}
-/* his solid halves the inner light (`body.solid .g>.mat>.inner{opacity:.5}`): the same gradient at half the alpha under the opaque and native providers (found in testing solid matrix: the top strip read 46 instead of 37) */
+/* his solid halves the inner light (`body.solid .g>.mat>.inner{opacity:.5}`): the same gradient at half the alpha under the opaque and native providers (found by an earlier pass's solid matrix: the top strip read 46 instead of 37) */
 .app .acira-popup-surface[data-dlg][data-material-provider=opaque] .popup-material,.app .acira-popup-surface[data-dlg][data-material-provider=native] .popup-material{background:linear-gradient(180deg,rgb(255 255 255/.045),rgb(255 255 255/.01) 40%,rgb(255 255 255/0) 70%)!important}
 .app .acira-popup-surface[data-dlg=light][data-material-provider=opaque] .popup-material,.app .acira-popup-surface[data-dlg=light][data-material-provider=native] .popup-material{background:linear-gradient(180deg,rgb(255 255 255/.25),rgb(255 255 255/.04) 45%,rgb(255 255 255/0) 70%)!important}
-.app .acira-popup-surface[data-dlg][data-material-provider=native] .popup-sheet-material{background:#1c1d22}
-.app .acira-popup-surface[data-dlg=light][data-material-provider=native] .popup-sheet-material{background:#f7f7f9}
+/* no picture of the page to frost (native): the solid fill is the plate's own. It was painted on the whole sampling area, which reaches 24 px past the plate on every side, so a second, larger plate
+   lay behind every dialog and took its shadow; now nothing is around the plate and the shadow falls on the page (24 Dec) */
+.app .acira-popup-surface[data-dlg][data-material-provider=native] .popup-material{background-color:#1c1d22!important}
+.app .acira-popup-surface[data-dlg=light][data-material-provider=native] .popup-material{background-color:#f7f7f9!important}
 
-/* Beta 14: the sign-in card (the sample's "auth"): a note row in the warn colour, then labelled fields; the focused field wears the ring the sample's `.field.on` does. */
+/* Beta 14 AK: the sign-in card (the sample's "auth"): a note row in the warn colour, then labelled fields; the focused field wears the ring the sample's `.field.on` does. */
 .dlg-warn{display:flex;align-items:center;gap:8px;margin-top:12px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,transparent);color:var(--warn);font-size:12.5px}
 .dlg-warn-ico{flex:none;width:16px;height:16px}
 .dlg-group{margin-top:16px}.dlg-group+.dlg-group{margin-top:12px}
 .dlg-lbl{display:block;font-size:12px;line-height:16px;color:var(--ink-3);margin:0 0 6px 2px}
 .dlg-group .dlg-field{margin-top:0;box-shadow:inset 0 0 0 1px var(--well-line)}
 .dlg-group .dlg-field:focus-within{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 34%,transparent),0 0 0 3px color-mix(in srgb,var(--ink) 7%,transparent)}
-/* the card itself takes focus when it opens (Esc and Enter work at once) and never draws the browser's own ring: it showed a thick blue line round the whole card whenever the last input was the keyboard */
+/* (an earlier pass) the card itself takes focus when it opens (Esc and Enter work at once) and never draws the browser's own ring: it showed a thick blue line round the whole card whenever the last input was the keyboard */
 .dlg:focus,.dlg:focus-visible{outline:none}
-/* a long text (an extension's list of what it can access, a form-resubmit paragraph) keeps its line breaks and scrolls inside the card; the card fits a 1280 x 720 window */
+/* (an earlier pass) a long text (an extension's list of what it can access, a form-resubmit paragraph) keeps its line breaks and scrolls inside the card; the card fits a 1280 x 720 window */
 .dlg-sub{white-space:pre-line;max-height:min(340px,calc(100vh - 250px));overflow-y:auto}

@@ -9,7 +9,7 @@ import {appTheme,useDialogSurface} from '../dialogs/dialogSurface';
 import '../dialogs/dialogs.css';
 import '../dialogs/prompts.css';
 
-/** Beta 14 rule 4: the activation sheet ("Activate Insider on this profile?"). It opens in the Insider pop-up (InsiderPopup.tsx). The sheet is a card of the
+/** Beta 14 AH rule 4: the activation sheet ("Activate Insider on this profile?"). It opens in the Insider pop-up (InsiderPopup.tsx). The sheet is a card of the
  * AK glass dialog family (src/features/dialogs: the surface's finish and the card's classes), as every centred dialog is. */
 
 /** The member's lines on the Insider card: "Member No. 7, since November 2026" and who invited. */
@@ -64,7 +64,7 @@ export function ActivateSheet({ close, glass = 64 }: { close: () => void; glass?
 }
 
 /** What the sheet draws for one state of the question (pure: the tests render every state). `offer` undefined: the answer from main is on its way; null: there is no question any more.
- * Beta 14: a centred card of the glass dialog family (src/features/dialogs): the surface takes his finish (useDialogSurface: radius 16, the glass slider's tint), the card his classes. The window's
+ * Beta 14 AK: a centred card of the glass dialog family (src/features/dialogs): the surface takes his finish (useDialogSurface: radius 16, the glass slider's tint), the card his classes. The window's
  * profile picture stands where a centred dialog has its 40 px icon; Not now is glass, the answer that goes on is the primary, last. The card takes focus when it opens: Enter is the primary, Esc is
  * Not now, Tab turns the keyboard ring on (and only the keyboard does). */
 export function ActivateView({ offer, busy = false, glass = 64, onActivate, onNotNow, onDone, onClose }: { offer: InsiderOffer | null | undefined; busy?: boolean; glass?: number; onActivate: () => void; onNotNow: () => void; onDone: () => void; onClose: () => void }) {

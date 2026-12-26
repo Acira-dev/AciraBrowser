@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Beta 14 member cards: the scene. Ported from the sample pack's card12.js (the reference sample, round r19).
+// Beta 14 member cards: the scene. Ported from the sample pack's card12.js (docs/launch/beta14-samples/cards/src/card12.js, round r19).
 // The vertex and fragment shaders below are his, character for character. What changed: no module-level renderer (a card makes its own, so the
 // page owns the WebGL context and can dispose it), the backdrop is optional (the app draws the card on its own surface; the saved picture clips
 // the corners), the soft shadow is made once and only moved while the card tilts, and the card's plates can be repainted (the Founding number's foil).

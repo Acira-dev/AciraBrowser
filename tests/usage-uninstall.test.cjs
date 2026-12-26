@@ -323,7 +323,7 @@ test('the longest uninstall message fits the server limit', async () => {
   assert.ok(bytes < 180 && bytes < UNINSTALL_MAX_BYTES, `longest is ${bytes} bytes`);
 });
 
-// ---- Beta 14, the plan: the optional one-tap reason --------------------------------------------------------------------------------------------------------------------------------------
+// ---- Beta 14, brief B: the optional one-tap reason --------------------------------------------------------------------------------------------------------------------------------------
 // The branded remover (packaging/installer/AciraUninstall.cs) asks "Why are you removing Acira?" before it removes anything, only while sharing is on, and runs the real uninstaller with
 // /ACIRA_REASON=<word> after a tap. un.AcUsageUninstalled puts one of seven words into the message (schema 4); anything else, or Skip, sends the message as before (schema 1).
 const reasonsOf = () => require('../desktop/browser-services/usage-facts.cjs').UNINSTALL_REASONS;

@@ -1,5 +1,5 @@
 'use strict';
-// Keyboard focus follows the page, as in Chrome (reported 6 Nov: "I click a tab in the sidebar, go to another app, come back,
+// Keyboard focus follows the page, as in Chrome (founder, 6 Nov: "I click a tab in the sidebar, go to another app, come back,
 // press Space, and nothing happens"). Acira's interface and every website are separate web contents, and only one of them holds the
 // keyboard. A press in the sidebar gives it to the interface, and nothing gave it back unless the tab on screen changed, so Space
 // (pause), the arrow keys and Page Down went to the sidebar. Two rules put it back, each only when the interface holds it and is not

@@ -5,7 +5,7 @@
 //   AciraUninstall.cs + AciraChoose.cs -> acira-uninstall.exe  branded uninstall question (scenes from scripts/uninstall-art-main.cjs, embedded) and the
 //                      installer's Repair / Update / Open question when an Acira is already installed (--choose)
 //   AciraVerify.cs    -> acira-verify.exe   ships in the app's resources folder: Windows Hello / account password check, executable icons,
-//                      Authenticode signatures for Acira itself (desktop/windows-helper.cjs), so the app never runs a script host
+//                      Authenticode signatures for Acira itself, and DPAPI unprotect of browser data the person imports (desktop/windows-helper.cjs), so the app never runs a script host
 // Pass names to build only those (node scripts/build-installer-helper.cjs acira-verify.exe): the portable package builds the app helper alone.
 // Sources are UTF-8 (/codepage:65001): the helpers carry their sentences in every installer language.
 const {spawnSync}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
@@ -19,7 +19,7 @@ if(!csc)throw new Error('The .NET Framework C# compiler was not found.');
 const DETAILS={
  'acira-progress.exe':'Acira Browser progress window',
  'acira-uninstall.exe':'Acira Browser removal and repair assistant',
- 'acira-verify.exe':'Acira Browser identity check (Windows Hello, account password), icons and signatures'
+ 'acira-verify.exe':'Acira Browser identity check (Windows Hello, account password), icons, signatures, decryption of browser data you import (only after you press Import; sends nothing anywhere)' // Acira Agentic MVP: the helper also opens DPAPI data the person imports (dpapi-unprotect), and says so
 };
 function fileVersion(version){const m=String(version).match(/^(\d+)\.(\d+)\.(\d+)(?:-[a-zA-Z.-]*?(\d+)(?:\.\d+)?)?$/);if(!m)throw new Error('Unsupported application version');return [m[1],m[2],m[3],m[4]||'0'].join('.');}
 function detailsSource(out){
@@ -52,4 +52,4 @@ if(wanted('acira-uninstall.exe')){
 const resources=fs.readdirSync(art).filter(f=>/\.(jpg|png|txt)$/.test(f)).map(f=>'/resource:'+path.join(art,f)+','+f);
 build('acira-uninstall.exe','AciraUninstall.cs',resources,['AciraChoose.cs']);
 }
-if(wanted('acira-verify.exe'))build('acira-verify.exe','AciraVerify.cs');
+if(wanted('acira-verify.exe'))build('acira-verify.exe','AciraVerify.cs',['/r:System.Security.dll']); // System.Security: ProtectedData (the dpapi-unprotect job)

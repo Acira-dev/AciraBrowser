@@ -10,7 +10,9 @@
    HOW IT IS DRAWN. The ring is a real 1px border on a pseudo-element of the surface (borders snap to whole device pixels, so the line is crisp at 100% and 150%),
    painted by a gradient and cut to the border with a mask. Tiles and rows use ::before, fields use ::after (the address bar's ::before is the frost). The pseudo-element
    exists at rest (opacity 0) so it can LEAVE as well as arrive: one number, --ab-t (0 resting, 1 active), is transitioned, and everything that moves is a function of it.
-   The way out therefore is the way in played backwards (the same number, the mirrored curve, quicker), never a cut.
+   The way out therefore is the way in played backwards (the same number), never a cut. A FIELD's ring (::after, and the text inputs of 4b) goes back along the
+   same path on the arrival's own curve, at .8 of its arrival time (the founder, 24 Dec: "when we go out, it should have this nice same vibe, same professionalism"); a tile's or row's leaves quicker,
+   so switching tabs or Favorites never shows two rings at once for long.
 
    THE TOKENS (everyone else reads these; they are set on the surface, so the ring inherits them):
      --ab-c                the ring's colour: the site's colour where site colour applies, otherwise the accent (the focus colour for a field)
@@ -22,8 +24,9 @@
    TO GIVE A NEW SURFACE THE RING: add its selector to the lists of section 3 (a tile or row: ::before, with its active state in the ACTIVE list; a field: ::after),
    set --ab-c and one of the three strength profiles of section 2 on it. Nothing else; the five looks, the motion and the keyboard hairline come with the lists.
 
-   MOTION (F2, approved in the videos). Appear with a short motion on the animation-speed setting (--motion-scale: Premium 1.7, Fast 0.6, Off 0), leave with the reverse,
-   quicker. Motion Off or reduced motion: a plain quick fade (80ms, never a cut). Lit edge fades in while the light travels round from the bright corner; Divider fade grows from
+   MOTION (F2, approved in the videos). Appear with a short motion on the animation-speed setting (--motion-scale: Premium 1.7, Fast 0.6, Off 0), leave with the reverse:
+   a field at .8 of the appear on the appear's own curve (each part of the way in played back, in the reverse order: the fade last, Inner light's two bloom steps swapped),
+   a tile or row quicker on the curve mirrored in time. Motion Off or reduced motion: a plain quick fade (80ms, never a cut). Lit edge fades in while the light travels round from the bright corner; Divider fade grows from
    the centre outward, ends fading as it goes; Hairline and Plain fade softly; Inner light blooms inward from the edge. */
 
 @property --ab-t { syntax: '<number>'; inherits: false; initial-value: 0; }
@@ -54,7 +57,7 @@
   --ab-inner-line: 16%; --ab-inner-glow: 34%; --ab-inner-depth: 10px; --ab-plain: 78%; --ab-key: 80%;
 }
 :root[data-site-color=rich] .app.style-acira .acira-sidebar .sb-app, :root[data-site-color=rich] .app.style-acira .acira-sidebar .sb-apps > .sb-glide, :root[data-site-color=rich] .app.style-acira .ab-demo-tile { --ab-inner-glow: 44%; }
-/* the Favorites stack (earlier work L2): its button is only the hit area, so the selected Favorite at the front wears the tile's ring on the FRONT PLATE (b14 integration).
+/* the Favorites stack (an earlier pass L2): its button is only the hit area, so the selected Favorite at the front wears the tile's ring on the FRONT PLATE (b14 integration).
    --sb-site is registered and does not inherit (sidebar.css): the stack hands the colour down as --sb-stack-ring; the ring follows the plate's squircle. */
 .app.style-acira .acira-sidebar .sb-app-stack .sb-stack-i[data-depth='0']>.sb-plate { --ab-c: var(--sb-stack-ring); }
 .app.style-acira .acira-sidebar .sb-app-stack .sb-stack-i[data-depth='0']>.sb-plate::before { corner-shape: inherit; }
@@ -68,18 +71,19 @@
 }
 .app.style-acira .acira-sidebar .sb-glide[data-glow]:not(.sb-apps > .sb-glide) { --ab-c: var(--glow-c); }
 /* field: the address bar while typing in it */
-.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search) {
+.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search) {
   --ab-c: var(--focus-ring-color, var(--accent));
   --ab-lit-1: 100%; --ab-lit-1-at: 12%; --ab-lit-2: 62%; --ab-lit-2-at: 50%; --ab-lit-3: 45%;
   --ab-hair-top: 100%; --ab-hair-mid: 86%; --ab-hair-mid-at: 40%; --ab-hair-bottom: 72%;
   --ab-div-end: 8%; --ab-div-run: 90%; --ab-div-edge: 16%;
   --ab-inner-line: 24%; --ab-inner-glow: 34%; --ab-inner-depth: 12px; --ab-plain: 100%; --ab-key: 100%;
 }
-.app.style-acira:not([data-chrome=dark]) :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search) { --ab-lit-2: 84%; --ab-lit-3: 72%; }
+.app.style-acira:not([data-chrome=dark]) :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search) { --ab-lit-2: 84%; --ab-lit-3: 72%; }
 /* search fields (Settings, shortcuts, library, the new tab's): the field profile in the field's own focus colour. They have a 1px transparent border, so the ring sits over it. */
 .app.style-acira :is(.st-search-field, .sk-search) { --ab-c: var(--st-ring, var(--focus-ring-color, var(--accent))); --ab-inset: -1px; }
 .app.style-acira .lib-search { --ab-c: var(--lib-ring, var(--focus-ring-color, var(--accent))); --ab-inset: -1px; }
-.app.style-acira .nt-page .nt-search { --ab-c: var(--nt-ring, var(--focus-ring-color, var(--accent))); --ab-inset: -1px; }   /* the light theme holds the dim end at 72% so the far end keeps 3:1 */
+.app.style-acira .nt-page .nt-search { --ab-c: var(--nt-ring, var(--focus-ring-color, var(--accent))); --ab-inset: -1px; }
+.app.style-acira :is(.cai-field, .cai-search) { --ab-c: var(--focus-ring-color, var(--accent)); --ab-inset: 0; }   /* R101 UI-2: the Connect component's fields (key, address, search) wear the same ring; no border of their own, so it sits on their edge */   /* the light theme holds the dim end at 72% so the far end keeps 3:1 */
 
 /* the search fields added when F1 was finished (b14 handle round): the tab-search and command-palette field (a popup's own, no border of its own: the ring sits on its edge), the Passwords search,
    the Frost page's search and the list searches (a real 1px border at rest: the ring sits over it). Same profile, the field's own focus colour. */
@@ -136,18 +140,21 @@
 :root:root .app.style-acira .acira-sidebar .sb-tab:not([data-drop]):not([data-split-insert])::before { border-radius: var(--sb-row-radius); }
 
 /* The same ring for a field. */
-:is(.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)) {
+:is(.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)) {
   &::after {
     --ab-hi: color-mix(in oklab, var(--ab-c, transparent) var(--ab-hi-amount), var(--ab-hi-toward));
     --ab-t: 0; --ab-k: 0; --ab-ba1: 0; --ab-ba2: 0;
+    /* the way out is the way in played back at .8 of its time, on the arrival's own curve: the sweep starts going back at once and settles as it ends (mirrored in time,
+       the curve held the full ring for most of the way and dropped it at the end, which read as a lag and then a cut); its fade the same share of the way, at the end */
+    --ab-out: calc(var(--ab-in, 280ms) * .8); --ab-out-fade: calc(var(--ab-in-fade, 84ms) * .8); --ab-out-fade-delay: calc(var(--ab-out) - var(--ab-out-fade)); --ab-out-ease: var(--ab-in-ease, cubic-bezier(.2, 0, 0, 1));
     content: ''; position: absolute; inset: var(--ab-inset, 0); border-radius: inherit; border: 1px solid transparent; pointer-events: none; z-index: 0;
     -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
     opacity: 0;
-    transition: --ab-t var(--ab-out) var(--ab-out-ease), opacity var(--ab-out-fade) var(--ab-out-ease) var(--ab-out-fade-delay), --ab-k var(--ab-key-ms) var(--motion-ease-enter, ease), --ab-ba1 var(--ab-out) var(--ab-out-ease), --ab-ba2 var(--ab-out) var(--ab-out-ease);
+    transition: --ab-t var(--ab-out) var(--ab-out-ease), opacity var(--ab-out-fade) var(--ab-out-ease) var(--ab-out-fade-delay), --ab-k var(--ab-key-ms) var(--motion-ease-enter, ease), --ab-ba2 calc(var(--ab-out) * .75) var(--ab-out-ease), --ab-ba1 calc(var(--ab-out) * .25) var(--ab-out-ease) calc(var(--ab-out) * .75);
   }
 }
 /* A press that holds the at-rest text for a drag leaves the ring until the release (address-glide.css: the ring goes with the text). */
-.app.style-acira .browser-shell .address-bar:focus-within:not(:has(.address-field[data-glide][data-holding]))::after, .app.style-acira .ab-demo-field[data-ab-active]::after, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search):focus-within::after {
+.app.style-acira .browser-shell .address-bar:focus-within:not(:has(.address-field[data-glide][data-holding]))::after, .app.style-acira .ab-demo-field[data-ab-active]::after, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search):focus-within::after {
   --ab-t: 1; --ab-ba1: 1.5; --ab-ba2: -.5; opacity: 1;
   transition: --ab-t var(--ab-in) var(--ab-in-ease), opacity var(--ab-in-fade) var(--ab-in-ease), --ab-k var(--ab-key-ms) var(--motion-ease-enter, ease), --ab-ba1 calc(var(--ab-in) * .25) var(--ab-in-ease), --ab-ba2 calc(var(--ab-in) * .75) var(--ab-in-ease) calc(var(--ab-in) * .25);
 }
@@ -156,7 +163,7 @@
 /* Every selector below says "this look, on the ring of any surface in the lists above": the chosen look on the root, or (a Settings preview) the card's own on the surface. */
 .app.style-acira {
   --ab-key-ms: max(80ms, calc(120ms * var(--motion-scale, 1)));
-  --ab-out: calc(120ms * var(--motion-scale, 1));                            /* leaving: quicker than arriving */
+  --ab-out: calc(120ms * var(--motion-scale, 1));                            /* a tile or row leaving: quicker than arriving (a field sets its own on its ring: .8 of its appear) */
   --ab-out-fade: max(80ms, calc(var(--ab-out) * .35));
   --ab-out-fade-delay: max(0ms, calc(var(--ab-out) - var(--ab-out-fade)));     /* the fade is the LAST part of the way out, as it was the first part of the way in */
 }
@@ -216,22 +223,21 @@
 }
 
 /* the same five looks on a field's ring (::after): the rules are the ones above, with the pseudo-element changed */
-:is(.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)) {
+:is(.app.style-acira .browser-shell .address-bar, .app.style-acira .ab-demo-field, .app.style-acira :is(.st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)) {
   :root[data-active-border=lit-edge] &:not([data-ab-demo])::after, &[data-ab-demo=lit-edge]::after {
-    --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .35); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+    --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .35);
     background: linear-gradient(135deg, var(--ab-hi) 0%, color-mix(in oklab, var(--ab-c) var(--ab-lit-1), transparent) var(--ab-lit-1-at), color-mix(in oklab, var(--ab-c) var(--ab-lit-2), transparent) var(--ab-lit-2-at), color-mix(in oklab, var(--ab-c) var(--ab-lit-3), transparent) 100%) border-box;
     -webkit-mask: linear-gradient(135deg, #000 calc(var(--ab-t) * 130% - 30%), transparent calc(var(--ab-t) * 130%)) border-box, linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
     -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
   }
   :root[data-active-border=hairline] &:not([data-ab-demo])::after, &[data-ab-demo=hairline]::after {
     --ab-in: var(--motion-popover-enter, calc(180ms * var(--motion-scale, 1))); --ab-in-ease: var(--motion-ease-enter, cubic-bezier(.23, 1, .32, 1)); --ab-in-fade: var(--ab-in);
-    --ab-out: var(--motion-popover-exit, calc(120ms * var(--motion-scale, 1))); --ab-out-ease: var(--motion-ease-exit, cubic-bezier(.4, 0, 1, 1)); --ab-out-fade: max(80ms, var(--ab-out)); --ab-out-fade-delay: 0ms;
     background: linear-gradient(180deg, color-mix(in oklab, var(--ab-hi) var(--ab-hair-top), transparent) 0%, color-mix(in oklab, var(--ab-c) var(--ab-hair-mid), transparent) var(--ab-hair-mid-at), color-mix(in oklab, var(--ab-c) var(--ab-hair-bottom), transparent) 100%) border-box;
   }
   :root[data-active-border=divider-fade] &:not([data-ab-demo])::after, &[data-ab-demo=divider-fade]::after {
     --ab-g: calc(.04 + .96 * var(--ab-t));
     border-color: color-mix(in oklab, var(--ab-c) calc(var(--ab-key) * var(--ab-k)), transparent);
-    --ab-in: calc(280ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .3); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+    --ab-in: calc(280ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .3);
     background: linear-gradient(90deg,
       color-mix(in oklab, var(--ab-c) calc(var(--ab-div-end) * var(--ab-g)), transparent) calc(50% - 50% * var(--ab-g)),
       color-mix(in oklab, var(--ab-c) var(--ab-div-run), transparent) calc(50% - (50% - var(--ab-div-edge)) * var(--ab-g)),
@@ -239,7 +245,7 @@
       color-mix(in oklab, var(--ab-c) calc(var(--ab-div-end) * var(--ab-g)), transparent) calc(50% + 50% * var(--ab-g))) border-box;
   }
   :root[data-active-border=inner-light] &:not([data-ab-demo])::after, &[data-ab-demo=inner-light]::after {
-    --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .25); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+    --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-in-fade: calc(var(--ab-in) * .25);
     -webkit-mask: none; mask: none;
     --ab-line-t: calc(var(--ab-inner-line) + (70% - var(--ab-inner-line)) * (1 - var(--ab-t)));
     border-color: color-mix(in oklab, var(--ab-c) calc(var(--ab-line-t) + (var(--ab-key) - var(--ab-line-t)) * var(--ab-k)), transparent);
@@ -247,7 +253,6 @@
   }
   :root[data-active-border=plain] &:not([data-ab-demo])::after, &[data-ab-demo=plain]::after {
     --ab-in: var(--motion-popover-enter, calc(180ms * var(--motion-scale, 1))); --ab-in-ease: var(--motion-ease-enter, cubic-bezier(.23, 1, .32, 1)); --ab-in-fade: var(--ab-in);
-    --ab-out: var(--motion-popover-exit, calc(120ms * var(--motion-scale, 1))); --ab-out-ease: var(--motion-ease-exit, cubic-bezier(.4, 0, 1, 1)); --ab-out-fade: max(80ms, var(--ab-out)); --ab-out-fade-delay: 0ms;
     -webkit-mask: none; mask: none; border-color: color-mix(in oklab, var(--ab-c) var(--ab-plain), transparent);
   }
   :root[data-input-modality=keyboard]:is([data-active-border=divider-fade], [data-active-border=inner-light]) &:not([data-ab-demo])::after { --ab-k: 1; }
@@ -276,7 +281,8 @@
   --ab-div-end: 8%; --ab-div-run: 90%; --ab-div-edge: 16%;
   --ab-inner-line: 24%; --ab-inner-glow: 34%; --ab-inner-depth: 12px; --ab-plain: 100%; --ab-key: 100%;
   --ab-t: 0; --ab-k: 0; --ab-ba1: 0; --ab-ba2: 0;
-  transition: --ab-t var(--ab-out) var(--ab-out-ease, ease), --ab-k var(--ab-key-ms) var(--motion-ease-enter, ease), --ab-ba1 var(--ab-out) var(--ab-out-ease, ease), --ab-ba2 var(--ab-out) var(--ab-out-ease, ease);
+  --ab-out: calc(var(--ab-in, 180ms) * .8); --ab-out-ease: var(--ab-in-ease, ease); /* a field: the way in played back at .8 of its time on the arrival's own curve, as the wrapped fields' ring (section 3) */
+  transition: --ab-t var(--ab-out) var(--ab-out-ease, ease), --ab-k var(--ab-key-ms) var(--motion-ease-enter, ease), --ab-ba2 calc(var(--ab-out) * .75) var(--ab-out-ease, ease), --ab-ba1 calc(var(--ab-out) * .25) var(--ab-out-ease, ease) calc(var(--ab-out) * .75);
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
 }
 .app.style-acira :where(.browser-settings) input.ab-input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color], [type=button], [type=submit], [type=reset], [type=image], .bs-search-input):not(.st-search-field *, .sk-search *, .pw-search *, .lib-search *):focus,
@@ -301,7 +307,6 @@
 :root[data-active-border=plain] .app.style-acira .m-inline-input {
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
   --ab-in: var(--motion-popover-enter, calc(180ms * var(--motion-scale, 1))); --ab-in-ease: var(--motion-ease-enter, cubic-bezier(.23, 1, .32, 1));
-  --ab-out: var(--motion-popover-exit, calc(120ms * var(--motion-scale, 1))); --ab-out-ease: var(--motion-ease-exit, cubic-bezier(.4, 0, 1, 1));
   outline: 1px solid color-mix(in oklab, var(--ab-c) calc(var(--ab-plain) * var(--ab-t)), transparent);
 }
 /* Hairline: one even 1px ring at about half strength, a faint light top edge. */
@@ -315,7 +320,6 @@
 :root[data-active-border=hairline] .app.style-acira .m-inline-input {
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
   --ab-in: var(--motion-popover-enter, calc(180ms * var(--motion-scale, 1))); --ab-in-ease: var(--motion-ease-enter, cubic-bezier(.23, 1, .32, 1));
-  --ab-out: var(--motion-popover-exit, calc(120ms * var(--motion-scale, 1))); --ab-out-ease: var(--motion-ease-exit, cubic-bezier(.4, 0, 1, 1));
   outline: 1px solid color-mix(in oklab, var(--ab-c) calc(var(--ab-hair-mid) * var(--ab-t)), transparent);
   background-image: linear-gradient(color-mix(in oklab, var(--ab-hi) calc(var(--ab-hair-top) * var(--ab-t) * .5), transparent), color-mix(in oklab, var(--ab-hi) calc(var(--ab-hair-top) * var(--ab-t) * .5), transparent)); background-size: 100% 1px; background-position: top;
 }
@@ -329,7 +333,7 @@
 :root[data-active-border=lit-edge] .app.style-acira :where(.group-editor) input.ab-input,
 :root[data-active-border=lit-edge] .app.style-acira .m-inline-input {
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
-  --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+  --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1);
   --ab-lit-line: linear-gradient(90deg, color-mix(in oklab, var(--ab-hi) calc(var(--ab-lit-1) * var(--ab-t)), transparent), transparent 70%);
   outline: 1px solid color-mix(in oklab, var(--ab-c) calc(var(--ab-lit-2) * var(--ab-t)), transparent);
   background-image: var(--ab-lit-line), linear-gradient(180deg, color-mix(in oklab, var(--ab-hi) calc(var(--ab-lit-1) * var(--ab-t)), transparent), transparent 70%); background-size: 100% 1px, 1px 100%; background-position: top left, top left;
@@ -344,7 +348,7 @@
 :root[data-active-border=divider-fade] .app.style-acira :where(.group-editor) input.ab-input,
 :root[data-active-border=divider-fade] .app.style-acira .m-inline-input {
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
-  --ab-in: calc(280ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+  --ab-in: calc(280ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1);
   --ab-g: calc(.04 + .96 * var(--ab-t));
   --ab-div-line: linear-gradient(90deg,
     color-mix(in oklab, var(--ab-c) calc(var(--ab-div-end) * var(--ab-g) * var(--ab-t)), transparent) calc(50% - 50% * var(--ab-g)),
@@ -364,7 +368,7 @@
 :root[data-active-border=inner-light] .app.style-acira :where(.group-editor) input.ab-input,
 :root[data-active-border=inner-light] .app.style-acira .m-inline-input {
   outline-offset: -1px; background-repeat: no-repeat; background-origin: padding-box;
-  --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1); --ab-out-ease: cubic-bezier(1, 0, .8, 1);
+  --ab-in: calc(300ms * var(--motion-scale, 1)); --ab-in-ease: cubic-bezier(.2, 0, 0, 1);
   --ab-glow: color-mix(in oklab, var(--ab-c) calc(var(--ab-inner-glow) * (var(--ab-ba1) + var(--ab-ba2))), transparent);
   --ab-line-t: calc(var(--ab-inner-line) + (70% - var(--ab-inner-line)) * (1 - var(--ab-t)));
   outline: 1px solid color-mix(in oklab, var(--ab-c) calc((var(--ab-line-t) + (var(--ab-key) - var(--ab-line-t)) * var(--ab-k)) * var(--ab-t)), transparent);
@@ -432,7 +436,7 @@
 .app[data-reduced-motion=true] :is(
   .acira-sidebar .sb-app:not([data-drop]):not(.sb-app-stack), .acira-sidebar .sb-app-stack .sb-stack-i[data-depth='0']>.sb-plate, .acira-sidebar .sb-tab:not([data-drop]):not([data-split-insert]), .acira-sidebar .sb-glide,
   .tab-strip-container:not(.vertical) .tab-strip-selection, .acira-compact-selection, .ab-demo-tile, .ab-demo-row
-)::before, .app[data-reduced-motion=true] :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after {
+)::before, .app[data-reduced-motion=true] :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after {
   transition: opacity 80ms linear !important;
 }
 
@@ -443,7 +447,7 @@
 /* ---------- 6. Forced colours and high contrast ----------
    Forced colours: the system's own marks (Highlight) and no ring of ours. More contrast: the ring becomes one flat 1px line at full strength, whatever the look. */
 @media (forced-colors: active) {
-  .app :is(.sb-app, .sb-plate, .sb-tab, .sb-glide, .tab-strip-selection, .acira-compact-selection, .ab-demo-tile, .ab-demo-row)::before, .app :is(.address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after { display: none; }
+  .app :is(.sb-app, .sb-plate, .sb-tab, .sb-glide, .tab-strip-selection, .acira-compact-selection, .ab-demo-tile, .ab-demo-row)::before, .app :is(.address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after { display: none; }
 }
 @media (prefers-contrast: more) {
   :root:root:root:root:root :is(
@@ -454,7 +458,7 @@
     .app.style-acira .tab-strip-container:not(.vertical) .tab-strip-selection,
   .app.style-acira .acira-compact-selection,
     .app.style-acira .ab-demo-tile, .app.style-acira .ab-demo-row
-  )::before, :root:root:root:root:root .app.style-acira :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after {
+  )::before, :root:root:root:root:root .app.style-acira :is(.browser-shell .address-bar, .ab-demo-field, .st-search-field, .sk-search, .lib-search, .nt-page .nt-search, .cai-field, .cai-search, .browser-popup .popup-search, .pw-search, .ed-search-glass, .ed-list-search)::after {
     background: none; -webkit-mask: none; mask: none; box-shadow: none; border-color: var(--ab-c);
   }
 }

@@ -4,7 +4,7 @@
  * It used to be the interface's job: main heard the key, sent `tab-switcher-open` to the interface, the interface worked out the tab and asked main to select it
  * (an "optimistic" select, which main then showed only after the interface's own layout came back), and the key's release took the same road. Every step waited
  * for the interface's thread; while tabs were loading (titles, icons, progress, the tab list redone for each) a press was answered late or not at all, and a held key
- * queued one message per repeat that the interface took in slowly and played back long after the keys were let go (reported 13 Nov). The 13.8 handler also gave up
+ * queued one message per repeat that the interface took in slowly and played back long after the keys were let go (founder, 13 Nov). The 13.8 handler also gave up
  * on a release more than 10 s after the last Tab, which left "Recent tabs" open and unable to open again.
  *
  * Now main owns the whole key: it tells the tab to select the moment the key arrives (the page is shown in that same step, fast-switch.cjs, like Ctrl+1…9), and
@@ -15,12 +15,12 @@
  *    at once, whenever it comes: there is no time limit on it;
  *  - "Next tab" selects on every press, "Recently used" counts presses and selects when Ctrl is let go before HOLD_MS (a quick tap is instant and shows nothing), or
  *    asks the interface for the list when it is still held after HOLD_MS (the list's own steps and release go to it as before), "Tab viewer" opens the viewer.
- *  - Beta 14, "While switching, show": the viewer with page pictures (or the names list) is drawn when Ctrl is still held after HOLD_MS, in either order. In "Next tab" the tab has
+ *  - Beta 14 AG, "While switching, show": the viewer with page pictures (or the names list) is drawn when Ctrl is still held after HOLD_MS, in either order. In "Next tab" the tab has
  *    already been switched to on every press, so the viewer only shows where you are (the row in the list's order, the current tab lit) and releasing Ctrl changes nothing; in "Recently used"
  *    the viewer is the one that picks, as the names list was. With "Nothing" nothing is ever drawn: Ctrl+Tab just switches. The switch never waits for the viewer.
  *  - D188 part 2 (24 Nov): with Pictures or Names on, the viewer is asked for ON THE PRESS, for a tap as for a hold (it used to wait HOLD_MS, so a Ctrl+Tab let go at about that time showed nothing, a
  *    flash after Ctrl was up, or the viewer: "sometimes"). Nothing never asks. A release in "Recently used" that the viewer has not stepped switches to the counted tab here, at once, whatever the viewer does.
- *  - D188 (reported 24 Nov: "it works first, sometimes, and then Ctrl+Tab just switches"): the viewer must come on EVERY hold, not only when the last one was long gone. (1) A viewer that is
+ *  - D188 (founder, 24 Nov: "it works first, sometimes, and then Ctrl+Tab just switches"): the viewer must come on EVERY hold, not only when the last one was long gone. (1) A viewer that is
  *    still LEAVING (its 140 ms reverse and the close, up to ~250 ms after Ctrl went up) belongs to the PREVIOUS hold: it never counts as "the viewer is up" for this one (it used to, and then no
  *    viewer was asked for: the tab switched and nothing came); the new viewer waits until the old one is gone (LEAVE_POLL_MS, at most LEAVE_WAIT_MS). (2) A hold whose viewer closed on a Ctrl
  *    release main never heard (Chromium drops key-ups after a handled key, or the key-up went to a page that was hidden) must not outlive it: a Tab press that finds its own viewer gone (asked

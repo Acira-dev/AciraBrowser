@@ -13,3 +13,6 @@ export function releaseVersion(version: string) {
 
 /** The part after the release in About > Updates: " (Chromium 152)", or nothing when the engine's version is not known. */
 export const chromiumSuffix = (chromium?: string) => (chromium ? ` (Chromium ${chromium})` : ''); // i18n-ignore: product name and its version, not words
+
+/** The beta an Acira version belongs to ('0.1.0-beta.15.2' is 15), or null when it is not a beta. */
+export const betaNumber = (version: string): number | null => { const match = /-beta\.(\d+)/.exec(version); return match ? Number(match[1]) : null; };

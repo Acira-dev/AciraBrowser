@@ -1,6 +1,6 @@
 'use strict';
 const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {repairPath}=require('../windows-registry-text.cjs');
+const {repairPath}=require('../windows-registry-text.cjs'),{systemTool,fullPathOr}=require('../windows-system-tool.cjs');
 
 // Native messaging that behaves like Chrome (replaces the handlers electron-chrome-extensions registers):
 //  - a missing, forbidden or dying host ends the call: sendNativeMessage gets its callback with chrome.runtime.lastError, a connectNative
@@ -34,7 +34,7 @@ class FrameReader{
 function regQuery(key,view){
  return new Promise(resolve=>{
   if(process.platform!=='win32')return resolve(null);
-  let output='';const child=spawn('reg',['query',key,'/ve',...(view==='32'||view==='64'?['/reg:'+view]:[])],{windowsHide:true});
+  let output='';const child=spawn(systemTool('reg.exe'),['query',key,'/ve',...(view==='32'||view==='64'?['/reg:'+view]:[])],{windowsHide:true});
   child.stdout.setEncoding('utf8');child.stdout.on('data',d=>{output+=d;});child.on('error',()=>resolve(null));
   child.on('close',code=>{if(code!==0)return resolve(null);const line=output.split(/\r?\n/).find(l=>/REG_SZ/i.test(l));if(!line)return resolve(null);resolve(line.split(/REG_SZ/i).pop().trim()||null);});
  });
@@ -80,7 +80,7 @@ function launch(exe,origin,windowHandle){
  const args=[origin];if(process.platform==='win32'&&windowHandle)args.push(`--parent-window=${windowHandle}`);
  if(process.platform==='win32'&&/\.(bat|cmd)$/i.test(exe)){
   const quoted=value=>`"${String(value).replace(/"/g,'""')}"`;
-  return spawn(process.env.ComSpec||'cmd.exe',['/d','/s','/c',`"${[quoted(exe),...args.map(quoted)].join(' ')}"`],{shell:false,windowsHide:true,windowsVerbatimArguments:true,cwd:path.dirname(exe)});
+  return spawn(fullPathOr(process.env.ComSpec,'cmd.exe'),['/d','/s','/c',`"${[quoted(exe),...args.map(quoted)].join(' ')}"`],{shell:false,windowsHide:true,windowsVerbatimArguments:true,cwd:path.dirname(exe)});
  }
  return spawn(exe,args,{shell:false,windowsHide:true,cwd:path.dirname(exe)});
 }

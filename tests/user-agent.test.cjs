@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
@@ -64,6 +65,36 @@ test('Google authentication receives no language or fingerprint prototype patche
   assert.notEqual(scriptFor(['fr'], { topUrl: 'https://example.com/' }), '');
   assert.notEqual(scriptFor(['en-US'], { topUrl: auth, allowNativeAuthentication: false }), '', 'Tor retains its language policy');
   assert.ok(reduceClientHints({ url: 'https://example.com/', requestHeaders: { 'Sec-CH-UA-Arch': 'arm' } }, 'strict').requestHeaders);
+});
+
+test('AI Studio reads the engine\'s own values: its API key calls carry Google\'s check of the page, which a language or fingerprint patch fails (403)', () => {
+  // Tester report on 14.8 (Windows): aistudio.google.com/api-keys, ListCloudApiKeys answered 403. AI Studio's own script attaches a snapshot of the page
+  // (waa-pa.clients6.google.com) to ListCloudApiKeys, GenerateCloudApiKey and CreateCloudProject; a getter that is not native or a page value that a worker
+  // reports differently fails it. AI Studio's own documents get what Google Account pages get: no language or fingerprint patches.
+  const studio = 'https://aistudio.google.com/api-keys', other = 'https://abc123.scf.usercontent.goog/index.html';
+  for (const url of [studio, 'https://aistudio.google.com/', 'https://AISTUDIO.GOOGLE.COM/u/1/api-keys?project=x']) {
+    assert.equal(nativeAuthenticationContext(url), true, url);
+    assert.equal(nativeAuthenticationContext('https://example.com/', url), true, 'the frame itself is AI Studio');
+    assert.equal(scriptFor(['fr'], { topUrl: url }), '', url);
+  }
+  assert.equal(scriptFor(['fr'], { topUrl: 'https://example.com/', frameUrl: studio }), '', 'a navigation commits before the tab reports its new address: the frame decides');
+  assert.equal(nativeAuthenticationContext(studio, other), false, 'a frame of another site inside AI Studio keeps its protection');
+  assert.notEqual(scriptFor(['fr'], { topUrl: studio, frameUrl: other }), '');
+  assert.notEqual(scriptFor(['fr'], { topUrl: studio, allowNativeAuthentication: false }), '', 'Tor retains its language policy');
+  for (const url of ['http://aistudio.google.com/', 'https://aistudio.google.com.evil.test/', 'https://evil.test/aistudio.google.com', 'https://aistudio.google.com@evil.test/', 'https://user@aistudio.google.com/', 'https://www.aistudio.google.com/', 'https://gemini.google.com/', 'https://www.google.com/', 'https://ai.google.dev/']) {
+    assert.equal(nativeAuthenticationContext(url), false, url);
+    assert.notEqual(scriptFor(['fr'], { topUrl: url }), '', url);
+  }
+  for (const level of ['standard', 'strict']) {
+    const farbling = createFarbling({ getLevel: () => level });
+    assert.equal(farbling.scriptFor(studio), '', level);
+    assert.equal(farbling.scriptFor('https://example.com/', studio), '', level);
+    assert.notEqual(farbling.scriptFor(studio, other), '', 'another site\'s frame inside it is still protected');
+    assert.notEqual(farbling.scriptFor(studio, studio, { allowNativeAuthentication: false }), '', 'Tor retains fingerprint protection');
+    assert.notEqual(farbling.scriptFor('https://aistudio.google.com.evil.test/'), '');
+    // Its requests to other sites still lose the high-entropy hints, as on any page.
+    assert.ok(reduceClientHints({ url: 'https://www.gstatic.com/probe', referrer: studio, requestHeaders: { 'Sec-CH-UA-Arch': 'arm' } }, level).requestHeaders);
+  }
 });
 
 test('website languages keep their preference without modifying UAData or Function.prototype.toString', () => {

@@ -13,7 +13,7 @@ export const cardSideFor = (sidebarRow: boolean, rowCentre: number, windowWidth:
 export interface CardBox { x: number; y: number; width: number; height: number }
 
 /** The box a card is placed against. A sidebar row sits inside the sidebar with room around it, so a card measured from the ROW lands a few pixels inside the sidebar:
- * glued to its edge, or under it while the sidebar floats over the page (the team's 16 Nov 19:45 picture). The card is measured from the sidebar's edge on the
+ * glued to its edge, or under it while the sidebar floats over the page (the founder's 16 Nov 19:45 picture). The card is measured from the sidebar's edge on the
  * side it opens to, so the designed gap (tab-card.cjs GAP) shows between the two, docked and floated, on the left and on the right. A strip tab, or a row with no
  * sidebar around it, is its own box. */
 export const cardAnchorFor = (row: CardBox, sidebar: CardBox | null, side: 'below' | 'right' | 'left'): CardBox => {

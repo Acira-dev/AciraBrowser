@@ -36,6 +36,8 @@ test('every file the main process opens by path is shipped by the release builds
     const text = await fs.readFile(file, 'utf8');
     for (const match of text.matchAll(/(?:join|resolve)\(\s*__dirname\s*,\s*((?:'[^']*'\s*,?\s*)+)\)/g)) {
       const target = rel(path.resolve(path.dirname(file), ...[...match[1].matchAll(/'([^']*)'/g)].map(part => part[1])));
+      // a name with `${` is code inside a template string that the program writes out and runs itself (agent-core's ACP wrapper and its hook, written beside each other at run time): not a file a build ships
+      if (match[1].includes('${')) continue;
       if (!known.some(item => target === item || target.startsWith(item + '/'))) unaccounted.push(`${rel(file)} opens ${target}`);
     }
   }
@@ -119,7 +121,10 @@ test('the bundle is one file: every sibling inlined, only the intended packages 
     const result = await bundleDesktop({root, output, plugins: [runtimeAlias(root), workingTreeSource(root)]});
     assert.deepEqual(result.warnings, []);
     const code = await fs.readFile(path.join(output, 'desktop/main.cjs'), 'utf8');
-    assert.equal(/require\(\s*["']\.{1,2}\//.test(code), false, 'no relative require is left');
+    // the one exception: the agent is NOT in main.cjs, it is the file desktop/agent/modules.cjs beside it, read only when the agent is turned on (bundleAgent)
+    const relatives = [...code.matchAll(/require\(\s*["'](\.{1,2}\/[^"']*)["']/g)].map(match => match[1]);
+    assert.deepEqual([...new Set(relatives)], ['./agent/modules.cjs'], 'no relative require is left but the agent\'s own bundle');
+    assert.deepEqual(Object.keys(result.metafile.inputs).filter(item => /(?:^|\/)desktop\/agent\//.test(item)), [], 'none of the agent\'s code is in main.cjs');
     const bare = new Set([...code.matchAll(/require\(\s*"([^".][^"]*)"\s*\)/g)].map(match => match[1]));
     const allowed = name => name.startsWith('node:') || builtinModules.includes(name) || EXTERNAL.some(external => name === external || name.startsWith(external + '/')) || ['electron'].includes(name);
     assert.deepEqual([...bare].filter(name => !allowed(name)), [], 'every other package is inside the bundle');

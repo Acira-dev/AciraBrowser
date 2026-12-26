@@ -4,7 +4,7 @@
  * rendering each change is work nobody can see, so it keeps only the newest one; the moment a popup opens, that held state is applied in the same task as the
  * popup's layout (desktop/main.cjs placeHost sends the layout in one message), so React renders the two together, once: the popup's first frame already has
  * current facts and comes no later. A changed setting is rendered at once (a language loads its strings, the appearance and the scale change what it draws), as before.
- * (Replaces the 14.4 state gate in main, earlier work: that one sent the held state first INSIDE the open, two messages and two renders before
+ * (Replaces the 14.4 state gate in main, an earlier pass: that one sent the held state first INSIDE the open, two messages and two renders before
  * the popup's first frame; measured 24 Nov: All open tabs 1.5 ms later at the median.)
  */
 type WithSettings = { settings?: unknown } | null | undefined;

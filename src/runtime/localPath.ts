@@ -1,4 +1,4 @@
-/** A local file path typed or pasted into the address bar (13.5, hunt-f 11).
+/** A local file path typed or pasted into the address bar (13.5, review 11).
  *
  * Explorer's "Copy as path" gives `"C:\Users\me\Documents\salary 2026.xlsx"`, and people type `C:\temp\a.html`. The address bar read those as a search
  * (the file's name and folders went to the search provider) or, for `\\server\share\x.txt`, as the plain-http address `http://server/share/x.txt`.

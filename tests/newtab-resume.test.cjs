@@ -13,7 +13,9 @@ const css = read('src/styles/new-tab-page.css').replace(/\/\*[\s\S]*?\*\//g, '')
 test('decoded pictures are remembered per tab and as the last one shown, and only within the same profile owner', () => {
   assert.match(page, /const seenByTab = new Map<string, Seen>\(\)/);
   assert.match(page, /let lastSeen: Seen \| null = null/);
-  assert.match(page, /own\?\.owner === owner \? own : lastSeen\?\.owner === owner \? lastSeen : null/, 'a private or other-profile picture is never carried over');
+  assert.match(page, /const fits = \(seen: Seen \| undefined \| null\) => Boolean\(seen\) && seen!\.owner === owner && /, 'a private or other-profile picture is never carried over');
+  assert.match(page, /\(!seen!\.artwork\.id\.startsWith\('template:'\) \|\| seen!\.artwork\.id === initial\.id\)/, '14.10: a theme\'s picture only to a page that shows that theme');
+  assert.match(page, /fits\(own\) \? own! : fits\(lastSeen\) \? lastSeen : null/);
   assert.match(page, /seenByTab\.size > 24/, 'the per-tab memory is bounded');
   assert.match(page, /held\.size > 8/, 'the retained decoded images are bounded');
 });
@@ -50,4 +52,26 @@ test('a remote collection on a daily or hourly interval changes its picture on t
   // clock itself on every render, so the picture swapped right after midnight or the hour while a search was being typed.
   assert.match(page, /prefs\.hourly \? artworkDay\.toISOString\(\)\.slice\(0, 13\) : prefs\.daily \? artworkDay\.toDateString\(\) : 'fixed'/);
   assert.doesNotMatch(page, /new Date\(\)/, 'nothing in the page reads the clock during render');
+});
+
+test('reduced motion never swaps a New Tab animation for another: switching the setting with a New Tab on screen replays nothing (no dark frame)', () => {
+  const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
+  for (const file of ['src/styles/new-tab-page.css', 'src/features/newtab/empty-page.css', 'src/features/newtab/aura-tip.css']) {
+    const css = fs.readFileSync(path.join(root, file), 'utf8');
+    // every rule that applies only with motion reduced (Acira's setting, the system's, or the page's own data-reduced) may change timing and the movement variables, never the animation itself
+    const reducedRules = [...css.matchAll(/([^{}]*(?:data-reduced-motion|data-reduced\]|prefers-reduced-motion)[^{}]*)\{([^{}]*)\}/g)];
+    for (const [, selector, body] of reducedRules) assert.doesNotMatch(body, /(^|[;\s])animation(-name)?\s*:/, `${file}: ${selector.trim().slice(0, 90)}`);
+    // and every rule inside the system setting's own block (@media (prefers-reduced-motion: reduce) { ... })
+    for (const [, inner] of css.matchAll(/@media[^{]*prefers-reduced-motion[^{]*\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}/g))
+      for (const [, selector, body] of inner.matchAll(/([^{}]*)\{([^{}]*)\}/g)) assert.doesNotMatch(body, /(^|[;\s])animation(-name)?\s*:/, `${file}: @media reduce ${selector.trim().slice(0, 80)}`);
+  }
+  // the app's own blankets (Acira's look, important, and the plain one): nothing moves, nothing is taken away (a removed animation given back replays)
+  const frost = fs.readFileSync(path.join(root, 'src/frost-preview.css'), 'utf8'), plain = fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+  assert.match(frost, /\.app\.style-acira\[data-reduced-motion=true\] \*::after\{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important\}/);
+  assert.match(plain, /\.app\[data-reduced-motion=true\] \*:after\{transition:none;animation-duration:0s;animation-delay:0s;animation-iteration-count:1\}/);
+  for (const [name, text] of [['frost-preview.css', frost], ['styles.css', plain]]) assert.doesNotMatch(text, /\.app(\.style-acira)?\[data-reduced-motion=true\] \*(::?after)?\{[^}]*animation:none/, `${name}: the blanket never takes an animation away`);
+  const page = fs.readFileSync(path.join(root, 'src/styles/new-tab-page.css'), 'utf8');
+  assert.match(page, /@keyframes nt-image-swap \{ from \{ opacity: 0; transform: scale\(var\(--nt-swap-scale, 1\.008\)\); \}/, 'the picture\'s own swap, its movement a variable');
+  assert.match(page, /\.app\[data-reduced-motion='true'\] \.nt-art > img\[data-current\] \{ animation-duration: 80ms; animation-timing-function: linear; --nt-swap-scale: 1; \}/);
+  assert.match(page, /\.app\[data-reduced-motion='true'\] \.nt-page \.nt-vapor \{ animation-duration: 90ms; animation-timing-function: linear; animation-delay: 0s; --nt-rise: 0px; --nt-vapor-blur: 0px; \}/);
 });

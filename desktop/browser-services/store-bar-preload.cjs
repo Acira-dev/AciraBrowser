@@ -12,11 +12,13 @@ button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:8px 16px
 .error{color:#d9534f}
 :host{--bg:#fff;--fg:#17181a;--muted:#5d6168;--line:#d8dbe0;--accent:#17181a;--on:#fff}
 @media (prefers-color-scheme:dark){:host{--bg:#222427;--fg:#eceef0;--muted:#a3a8af;--line:#3a3d42;--accent:#f2f3f5;--on:#17181a}}`;
-const STATUS_WORDS={works:'Tested in Acira: works.',limited:'Tested in Acira: limited.',unsupported:'Tested in Acira: does not work.'};
+/* 14.10: the words are main's, in the interface language, with every answer (extension-store-bar.cjs words()); English stands in only until the first answer */
+const ENGLISH={add:'Add to Acira',added:'Added to Acira',adding:'Adding\u2026',tryAgain:'Try again',addedNote:'Added to this Acira profile.',addsNote:'Adds it to this Acira profile. You review its access first.',reviewAccess:'Review the access in the window that opened.',notAdded:'The extension was not added.',region:'Acira extension install',thisExtension:'This extension',works:'Tested in Acira: works.',limited:'Tested in Acira: limited.',unsupported:'Tested in Acira: does not work.'};
 const make=(tag,props={},...children)=>{const element=document.createElement(tag);Object.assign(element,props);for(const child of children)element.append(child);return element;};
 if(window===window.top&&/^https:\/\/(?:chromewebstore|chrome)\.google\.com\//.test(pageAddress())){
  let host=null,shadow=null,current=null,state='add',message='',info=null,name='',retries=0,lastTry=0;
- const title=()=>document.title.replace(/\s*[-\u2013\u2014]\s*Chrome Web Store\s*$/i,'').trim()||'This extension';
+ const say=key=>(info&&info.words&&typeof info.words[key]==='string'&&info.words[key])||ENGLISH[key];
+ const title=()=>document.title.replace(/\s*[-\u2013\u2014]\s*Chrome Web Store\s*$/i,'').trim()||say('thisExtension');
  const remove=()=>{if(host){host.remove();host=null;shadow=null;}};
  function render(){
   if(!current||!info||!info.available){remove();return;}
@@ -24,12 +26,12 @@ if(window===window.top&&/^https:\/\/(?:chromewebstore|chrome)\.google\.com\//.te
   if(!host||!host.isConnected){host=make('acira-store-bar');host.id='acira-store-bar';shadow=host.attachShadow({mode:'open'});document.documentElement.append(host);}
   name=title();
   const installed=state==='added'||info.installed&&state==='add';
-  const note=message||(installed?'Added to this Acira profile.':info.compat?[STATUS_WORDS[info.compat.status]||'',info.compat.note||''].filter(Boolean).join(' '):'Adds it to this Acira profile. You review its access first.');
-  const label=installed?'Added to Acira':state==='adding'?'Adding\u2026':state==='error'?'Try again':'Add to Acira';
+  const note=message||(installed?say('addedNote'):info.compat?[(['works','limited','unsupported'].includes(info.compat.status)?say(info.compat.status):''),info.compat.note||''].filter(Boolean).join(' '):say('addsNote'));
+  const label=installed?say('added'):state==='adding'?say('adding'):state==='error'?say('tryAgain'):say('add');
   const button=make('button',{type:'button',textContent:label,disabled:installed||state==='adding'});
-  button.addEventListener('click',()=>{if(button.disabled)return;state='adding';message='Review the access in the window that opened.';render();
-   ipcRenderer.invoke('acira:store-install',{id:current}).then(result=>{if(result&&result.ok){state='added';message='';info={...info,installed:true};}else if(result&&result.cancelled){state='add';message='';}else{state='error';message=(result&&result.error)||'The extension was not added.';}render();}).catch(()=>{state='error';message='The extension was not added.';render();});});
-  shadow.replaceChildren(make('style',{textContent:STYLE}),make('div',{className:'bar',role:'region',ariaLabel:'Acira extension install'},make('div',{className:'text'},make('span',{className:'name',textContent:name}),make('span',{className:'note'+(state==='error'?' error':''),textContent:note})),button));
+  button.addEventListener('click',()=>{if(button.disabled)return;state='adding';message=say('reviewAccess');render();
+   ipcRenderer.invoke('acira:store-install',{id:current}).then(result=>{if(result&&result.ok){state='added';message='';info={...info,installed:true};}else if(result&&result.cancelled){state='add';message='';}else{state='error';message=(result&&result.error)||say('notAdded');}render();}).catch(()=>{state='error';message=say('notAdded');render();});});
+  shadow.replaceChildren(make('style',{textContent:STYLE}),make('div',{className:'bar',role:'region',ariaLabel:say('region')},make('div',{className:'text'},make('span',{className:'name',textContent:name}),make('span',{className:'note'+(state==='error'?' error':''),textContent:note})),button));
  }
  // The browser may still be starting when the page asks (a restored tab); it answers retry, and the bar asks again every two seconds for a while.
  async function fetchInfo(){const id=current;lastTry=Date.now();retries++;try{info=await ipcRenderer.invoke('acira:store-status',{id});}catch{info=null;}if(id!==current)return;render();}

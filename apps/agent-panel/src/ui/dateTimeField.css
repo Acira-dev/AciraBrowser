@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The house date and time fields (DateTimeField.tsx): the panel's quiet input, soft glass (the input step of the ground's ink, radius 10 at 32 high), numbers in even widths.
+   `input.`: a form row wears the class ap-field too (a label round its words and its field), and got this plate, this hover and this padding behind both (24 Dec, build 36). */
+.app input.ap-field { box-sizing: border-box; width: 100%; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 10px; outline: none; background: rgb(var(--ink) / .07); color: inherit; font: 400 13px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.app input.ap-field:hover { background: rgb(var(--ink) / .09); }
+.app input.ap-field::placeholder { color: inherit; opacity: .5; }
+.app input.ap-field:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); } /* the one field's thin line, as in every other box (build 36) */
+@media (forced-colors: active) { .app input.ap-field:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }
+/* two dates in a menu (DateRange.tsx): the words in one column, the fields in the other, both on the menu's 8 px edge */
+.app .ap-daterange { display: grid; grid-template-columns: minmax(56px, max-content) minmax(0, 1fr); align-items: center; gap: 8px; padding: 4px 8px; }
+.app .ap-daterange > label { font: 500 12px/16px var(--font-ui); color: var(--menu-t2); }

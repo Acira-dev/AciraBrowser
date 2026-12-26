@@ -1,5 +1,5 @@
 /**
- * Noël's snow, as numbers (a port of the motion study's physics, the design notes).
+ * Noël's snow, as numbers (a port of the motion study's physics, `the motion study`).
  * No DOM in this file: the world is plain data, every function takes it first, and a seeded `rnd` makes a run repeatable, so a test can hold the rules.
  *
  *  - A LEDGE is a cushion of snow on something with a top edge (the selected tab's plate, the address field, New Tab's search box). Its heights are
@@ -27,6 +27,8 @@ export interface Ledge {
   y: number;
   /** The deepest the snow gets (px), how much of a landing flake it keeps (1), and the radius of the plate's rounded corners (0: none). */
   max: number; catch: number; rad: number;
+  /** CORNERS: the cap lies inside its plate (a field, New Tab's box, a clipped pill), its line `y` in from the plate's outline: its snow never rises past that outline on a corner. */
+  inside?: boolean;
   /** One height per 2 px column. */
   h: Float32Array;
   spark: number[]; jag: Float32Array; shape: Float32Array;
@@ -83,7 +85,7 @@ export interface World {
   trick: number; trickT: number;
   /** The last frame's flurry strength (0 to 1). */
   flu: number;
-  /** D176 (reported 24 Nov: "either make it a nice snowy pile ... or just don't make any precipitation"; the team's pick between the team's two outcomes: none): with no drift, a flake
+  /** D176 (founder 24 Nov: "either make it a nice snowy pile ... or just don't make any precipitation"; the team's pick between the founder's two outcomes: none): with no drift, a flake
    *  melts away over the last FOOT_MELT px before the bottom instead of settling there. Set by the sidebar's controller; the snow window's page has its own fade. */
   footMelt: boolean;
   /** "Shake the globe" (the tree's menu): when it started (ms), 0 when none runs. */
@@ -290,7 +292,7 @@ export function burst(w: World): void {
 /** How strong the flurry is (1 for 6 s, thinning to 0 at 9 s; the controller keeps its own 14 s shape on top of it). */
 export function flurryEnv(w: World, now: number): number { if (!w.flurry) return 0; const t = (now - w.flurry) / 1000; if (t < 0) return 0; if (t < 6) return 1; if (t < 9) return 1 - (t - 6) / 3; w.flurry = 0; return 0; }
 export function startFlurry(w: World, now: number): void { w.flurry = now; burst(w); }
-/* ---------- "Shake the globe" (the tree's menu; the team 24 Nov: "it should actually shake the globe") ----------
+/* ---------- "Shake the globe" (the tree's menu; founder 24 Nov: "it should actually shake the globe") ----------
  * Stronger than the tree's press (which stays the flurry above, untouched): what lies in the drift and on the caps is thrown up, two quick alternating pushes carry
  * everything left and right, a swirl carries it round inside the sidebar (the globe's glass: nothing leaves it), and then it all settles back into the fall, with the
  * flurry after it. GLOBE_MS long; during it nothing lands, so the caps and the drift fill again only afterwards, from the fall. */

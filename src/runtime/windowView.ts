@@ -37,8 +37,15 @@ export const sidebarPeekOf = (settings: { sidebarPeek?: Partial<SidebarPeek> } |
 export const hideToolbarOn = (settings: { hideToolbar?: boolean; verticalTabs?: boolean; addressInSidebar?: boolean } | null | undefined, view: WindowView): boolean =>
   settings?.hideToolbar === true && settings.verticalTabs === true && settings.addressInSidebar !== true && view !== 'seamless';
 
+/** Linux (14.9): with the address in the sidebar nothing but Acira's own window buttons stands along the top (Linux has no system title bar, desktop/platform.cjs windowChrome), so the strip that holds them
+ * hides at rest and comes out at the window's top edge as the hidden top bar does (the Seamless reveal, edge-reveal.cjs). Layouts with a toolbar along the top keep their buttons in it, and
+ * Seamless without the address in the sidebar and Hide the toolbar already hide the bar with the buttons. Pure and shared with main, which watches the top edge for it. The Mac's lights and Windows'
+ * caption are never this strip: `platform` is the process' (main) or the interface's (data-platform). */
+export const linuxStripOn = (settings: { verticalTabs?: boolean; addressInSidebar?: boolean } | null | undefined, platform: string): boolean =>
+  platform === 'linux' && settings?.addressInSidebar === true && settings.verticalTabs === true;
+
 /** Sidebar + address (tabs and the address bar both in the sidebar) used to HOLD ITS SIDEBAR OPEN (13.5: the address field, Back, Reload, Forward and the window's own buttons sit in it, so no button, key or command
- * closed it, and a saved window that had it closed got it open again). Beta 14 (the reference design notes, 17 Nov) drops the rule: the sidebar closes there like in every sidebar layout, with the sidebar button back at the
+ * closed it, and a saved window that had it closed got it open again). Beta 14 F2 (co-founder notes, 17 Nov) drops the rule: the sidebar closes there like in every sidebar layout, with the sidebar button back at the
  * end of the Back / Reload / Forward row, and what a closed sidebar is follows "When the sidebar is closed" (Mini or Hidden; with Hidden or Seamless it comes back from the window's edge, Ctrl/Cmd+Shift+E or Ctrl/Cmd+L).
  * Nothing is held open any more. The function and the three that use it (`sidebarHeldOpenIn`, `withSidebarHeldOpen`, `patchKeepingSidebarOpen`) stay as the one place a rule like this would live, answering "no" for
  * every layout, so each caller (the reducer, main, the interface, Settings) keeps its shape; they can be deleted in 14.1. Pure and shared: the renderer, the reducer and main (through the runtime bundle) read it from here. */

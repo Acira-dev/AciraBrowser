@@ -7,13 +7,14 @@ import { t } from '../../i18n';
 import { mediaToggle } from '../../ui/mediaRows';
 import { closedPanel, createVolumeSender, keyLevel, levelAt, muteToggle, rememberLevel, rememberedLevel, shownLevel, stepPanel, volumeChange, volumeGlyph, wheelLevel, type VolumeChange, type VolumeInput, type VolumePanel } from '../../ui/mediaVolume';
 import { clock, glowColors, soundLookOf, pipState, positionNow, seekAt, seekRatio, trackText, type PlayerInfo } from '../../ui/nowPlaying';
-import { heightCurve, landed } from '../../ui/nowPlayingMotion';
+import { flightCurve, flightStops, lineTrack, revealAt, rowTrack, wavesTrack, type Track } from '../../ui/nowPlayingMotion';
 import { paletteFromColor, samplePalette } from '../../ui/nowPlayingPalette';
 import { isMac } from '../../ui/platform';
 import { MEDIA_REF, openBookmarkMenu } from '../../ui/bookmarkMenu';
-import { animateSpring, motionSpeed } from '../../ui/sharedMotion';
+import { motionSpeed } from '../../ui/sharedMotion';
 import { shortcutFor, useShortcutKeys } from '../../ui/shortcutKeys';
 import { useAura } from '../../ui/useAura';
+import type { AuraSize } from '../../ui/nowPlayingAura';
 import { stepTheLine } from '../../ui/nowPlayingLine';
 import { useMediaInfo } from '../../ui/useMediaInfo';
 import { noteUse } from '../../features/metrics/noteUse';
@@ -23,9 +24,9 @@ import { Line, PlayPause, Speaker } from './NowPlayingIcons';
 import { useWindowInactive } from '../../ui/windowActive';
 import './now-playing.css';
 
-/** The now-playing card (Beta 14, approved look 13 Nov): a mini player for one tab that plays sound. Compact (48 px: artwork,
- * title, artist, the dot matrix) until a click opens it; open (122 px) it adds the seek bar and the controls, with a moving
- * glow of the artwork's own colours along its bottom edge. A click on a compact card opens it and keeps it open; a click on the
+/** The now-playing card (Beta 14 N, approved look 13 Nov): a mini player for one tab that plays sound. Compact (48 px: artwork,
+ * title, artist, the dot matrix) until a click opens it; open (122 px) it adds the seek bar and the controls. Both have a moving
+ * glow of the artwork's own colours along the bottom edge (14.9: lower in the compact card). A click on a compact card opens it and keeps it open; a click on the
  * open card's header, anywhere else, or Esc folds it. Going to the tab is deliberate: the artwork, or the Go to tab button.
  * Every control reaches the page through main (desktop/media-controls.cjs); what the card shows is what the page says it plays. */
 
@@ -37,47 +38,91 @@ const MINI_RAIL_CLOSED = '.acira-sidebar.is-mini:not([data-mini=open])';
 // ── The glow: the aura waves (src/ui/nowPlayingAura.ts, drawn by src/ui/useAura.ts) ─────────────────────────────────────────────
 /** No artwork palette (yet): a quiet neutral light, four near-greys. */
 const NEUTRAL_AURA = ['oklch(.74 .012 270)', 'oklch(.74 .01 250)', 'oklch(.74 .012 270)', 'oklch(.74 .01 250)'];
+/** The card's glow size (14.9, founder 10 Dec 01:38: "the glow ... a little more better, like more bigger, but more logical"): crests a quarter
+ * higher and 6 % more light than the new tab's tip (the shared default). Measured at six wave moments: the open seek row keeps at least 4.5:1
+ * (dark 4.8, light 4.5 to 4.7; one and a half times higher crests fell to 3.7); the compact card squeezes the waves to today's height
+ * (now-playing.css), so its artist line keeps today's contrast exactly, and its lining is this glow's own bottom. */
+const NP_GLOW: AuraSize = { crest: 1.25, gain: 1.06 };
 
-// ── Opening and folding: one set of keyframes, played forward to open and backward to close (the exit is the entrance reversed) ──
-interface Flight { list: Animation[]; dir: 1 | -1 }
-function flightFor(card: HTMLElement, open: boolean, flight: Flight | null): Flight | null {
-  if (flight && flight.list.some(a => a.playState === 'running')) {         // interrupted: the same flight turns round where it is
-    if ((flight.dir === 1) !== open) { flight.list.forEach(a => a.reverse()); flight.dir = open ? 1 : -1; }
-    return flight;
-  }
+// ── Opening and folding (14.9, founder 10 Dec: "it's a little glitchy ... how it glitches when it collapses and expands") ──────────
+// Every part of the card moves along ONE progress x (0 compact, 1 open) on ONE timing (ui/nowPlayingMotion.ts), so on every frame the
+// box, the artwork, the lines, the right end, the rows and the glow agree. The box's height is layout, drawn by the interface's own
+// frame; every keyframe also carries `--np-fly` (x), which the compositor cannot draw, so no part runs a frame ahead of the box on a busy
+// Mac (his 1.150 s frame: the artwork a quarter of the way while the box was at a sixth). Opening: the box grows on the house spring and
+// each row forms once the box's edge has passed it (never drawn cut). Folding: the rows dissolve, then the box closes on the same spring
+// (the old fold played the opening backwards: a quarter of a second of nearly nothing, then a rush into a hard stop). Turning round
+// mid-way starts a new flight from where every part is. The card lays out open for the whole flight (`data-full`; `data-fly` while
+// it flies, `data-fold` while it heads for compact) and the parts stand where the compact card has them; a fold removes `data-full`
+// when it lands, on the frame the parts reach the compact places, so the hand-over shows nothing.
+interface Part { el: HTMLElement; track: Track; css: (v: number[]) => Keyframe }
+interface Plan { parts: Part[]; rows: Part[]; travel: number }
+interface Flight { plan: Plan; geo: Animation[]; rows: Animation[]; from: number; to: 0 | 1 }
+const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
+
+/** Both layouts, measured once per flight from rest (a flight that turns round keeps its plan). Leaves the card laid out open. */
+function planFor(card: HTMLElement): Plan | null {
+  const q = (selector: string) => card.querySelector<HTMLElement>(selector);
   // The text that glides is the inner `.np-text.np-in` (the sample's own choice), not its button: the button is stretched to the header's height, so measuring it left the title 6 px low at the first frame.
-  const art = card.querySelector<HTMLElement>('.np-art'), text = card.querySelector<HTMLElement>('.np-text.np-in'), more = card.querySelector<HTMLElement>('.np-more');
-  const dots = card.querySelector<HTMLElement>('.np-dots'), glow = card.querySelectorAll<HTMLElement>('.np-glow');
-  if (!art || !text || !more || !dots) return null;
-  // Both layouts are measured; the card animates while laid out full (folding removes `data-full` when it lands).
-  const was = card.hasAttribute('data-full');
+  const art = q('.np-art'), text = card.querySelector<HTMLElement>('.np-text.np-in'), right = q('.np-right'), waves = q('.np-aura'), line = q('.np-aura-line');
+  if (!art || !text || !right) return null;
   card.removeAttribute('data-full');
-  const compact = { h: card.getBoundingClientRect().height, art: art.getBoundingClientRect(), text: text.getBoundingClientRect(), dots: dots.getBoundingClientRect(), card: card.getBoundingClientRect() };
+  const box = (el: Element) => el.getBoundingClientRect();
+  const c = { card: box(card), art: box(art), text: box(text), right: box(right) };
+  const wv = waves ? getComputedStyle(waves) : null, squeeze = wv && wv.transform !== 'none' ? new DOMMatrixReadOnly(wv.transform).d : 1, light = wv ? Number.parseFloat(wv.opacity) : 1;
   card.setAttribute('data-full', '');
-  const full = { h: card.getBoundingClientRect().height, art: art.getBoundingClientRect(), text: text.getBoundingClientRect(), dots: dots.getBoundingClientRect(), card: card.getBoundingClientRect() };
-  if (!was && !open) card.removeAttribute('data-full');
-  const list: Animation[] = [], opts = { fill: 'both' as FillMode, direction: (open ? 'normal' : 'reverse') as PlaybackDirection };
-  const run = (el: Element, keys: Keyframe[], extra: KeyframeAnimationOptions = {}, shape?: (animation: Animation) => void) => {
-    const a = animateSpring(el, keys, 'panel.expand', { ...opts, ...extra }, true);
-    if (!a) return;
-    const effect = a.effect as KeyframeEffect; effect.updateTiming({ easing: landed(String(effect.getTiming().easing)) });
-    shape?.(a); list.push(a);
-  };
-  const dy = (a: DOMRect, b: DOMRect, ca: DOMRect, cb: DOMRect) => (a.top - ca.top) - (b.top - cb.top);
-  run(card, [{ height: `${compact.h}px` }, { height: `${full.h}px` }], {}, a => { const e = a.effect as KeyframeEffect, timing = e.getTiming(); e.updateTiming(heightCurve(String(timing.easing), Number(timing.duration), Math.abs(full.h - compact.h), devicePixelRatio)); });
-  run(art, [{ transform: `translate(${compact.art.left - full.art.left}px,${dy(compact.art, full.art, compact.card, full.card)}px) scale(${compact.art.width / full.art.width})` }, { transform: 'none' }]);
-  run(text, [{ transform: `translate(${compact.text.left - full.text.left}px,${dy(compact.text, full.text, compact.card, full.card)}px)` }, { transform: 'none' }]);
-  // The one dot matrix glides with the header: it is the same element at the right end in both layouts.
-  run(dots, [{ transform: `translate(${compact.dots.left - full.dots.left}px,${dy(compact.dots, full.dots, compact.card, full.card)}px)` }, { transform: 'none' }]);
-  run(more, [{ opacity: 0, filter: 'blur(4px)', transform: 'translateY(-6px)' }, { opacity: 0, filter: 'blur(4px)', transform: 'translateY(-5px)', offset: .22 }, { opacity: 1, filter: 'blur(0px)', transform: 'none' }]);
-  glow?.forEach(g => run(g, [{ opacity: 0 }, { opacity: 0, offset: .15 }, { opacity: 1 }]));
-  if (!list.length) { if (!open) card.removeAttribute('data-full'); return null; }
-  const mine: Flight = { list, dir: open ? 1 : -1 };
-  void Promise.all(list.map(a => a.finished)).then(() => {
-    if (mine.dir === -1) card.removeAttribute('data-full');
-    list.forEach(a => a.cancel());
+  const f = { card: box(card), art: box(art), text: box(text), right: box(right) };
+  const dy = (a: DOMRect, ca: DOMRect, b: DOMRect, cb: DOMRect) => (a.top - ca.top) - (b.top - cb.top);
+  const parts: Part[] = [
+    { el: card, track: { xs: [0, 1], vals: [[c.card.height], [f.card.height]] }, css: ([h]) => ({ height: px(h) }) },
+    { el: art, track: { xs: [0, 1], vals: [[c.art.left - f.art.left, dy(c.art, c.card, f.art, f.card), c.art.width / f.art.width], [0, 0, 1]] }, css: ([x, y, k]) => ({ transform: `translate(${px(x)},${px(y)}) scale(${k})` }) },
+    // The lines glide as one block whose right edge stays where the compact card ends them (the block is wider there by what the smaller
+    // artwork leaves), so a long title is cut at the same place all the way, never 14 px sooner on the first frame.
+    { el: text, track: { xs: [0, 1], vals: [[c.text.left - f.text.left, dy(c.text, c.card, f.text, f.card), f.text.width - c.text.width], [0, 0, 0]] }, css: ([x, y, w]) => ({ transform: `translate(${px(x)},${px(y)})`, marginRight: px(w) }) },
+    // The right end glides as one: the dot matrix and, on a compact card under the pointer, its play / pause (which fades as it goes).
+    { el: right, track: { xs: [0, 1], vals: [[c.right.left - f.right.left, dy(c.right, c.card, f.right, f.card)], [0, 0]] }, css: ([x, y]) => ({ transform: `translate(${px(x)},${px(y)})` }) },
+  ];
+  // The glow rises with the box from the bottom edge (transform-origin is the bottom in every layout); the compact lining hands over to
+  // the open waves through the two complementary masks (ui/nowPlayingMotion.ts wavesTrack, lineTrack).
+  if (waves) parts.push({ el: waves, track: wavesTrack(squeeze, Number.isFinite(light) ? light : 1), css: ([k, o, h1]) => ({ transform: `scaleY(${k})`, opacity: o, '--np-h1': px(h1) }) });
+  if (line) parts.push({ el: line, track: lineTrack(), css: ([l1]) => ({ '--np-l1': px(l1) }) });
+  const rows: Part[] = [];
+  for (const row of [q('.np-more .np-seek'), q('.np-more .np-ctrl')]) if (row) rows.push({ el: row, track: rowTrack(revealAt(box(row).bottom - f.card.top, c.card.height, f.card.height)), css: ([o, y]) => ({ opacity: o, transform: `translateY(${px(y)})` }) });
+  return { parts, rows, travel: f.card.height - c.card.height };
+}
+/** A part's keyframes from x `from` to x `to`, each carrying its x as `--np-fly` (the interface's own frame draws it). */
+const keysOf = (part: Part, from: number, to: number): Keyframe[] => flightStops(part.track, from, to).map(stop => ({ ...part.css(stop.v), '--np-fly': stop.x, offset: stop.offset }));
+function fly(card: HTMLElement, open: boolean, now: { current: Flight | null }): void {
+  const was = now.current, to: 0 | 1 = open ? 1 : 0;
+  const stop = (f: Flight | null) => { f?.geo.forEach(a => a.cancel()); f?.rows.forEach(a => a.cancel()); };
+  const rest = () => { stop(was); now.current = null; card.toggleAttribute('data-full', open); card.removeAttribute('data-fly'); card.removeAttribute('data-fold'); };
+  // Where the card is: the flight under way (its box's eased progress), else the rest it is at.
+  const progress = was?.geo[0]?.effect?.getComputedTiming().progress;
+  const x = was ? was.from + (was.to - was.from) * (typeof progress === 'number' ? progress : 0) : open ? 0 : 1;
+  if (motionSpeed() === 'off') { rest(); return; }
+  const plan = was?.plan ?? planFor(card), timing = plan && flightCurve(motionSpeed(), Math.abs(to - x) * plan.travel, devicePixelRatio);
+  if (!plan || !timing) { rest(); return; }
+  // The rows: from rest they are hidden (compact) or there (open); a flight turned round reads where they are drawn now (half formed or half gone).
+  const held = plan.rows.map(row => { if (!was) return open ? { o: 0, y: -3 } : { o: 1, y: 0 }; const style = getComputedStyle(row.el); return { o: Number.parseFloat(style.opacity) || 0, y: style.transform === 'none' ? 0 : new DOMMatrixReadOnly(style.transform).f }; });
+  card.setAttribute('data-full', ''); card.setAttribute('data-fly', ''); card.toggleAttribute('data-fold', !open);
+  let hold = 0;
+  const rows = plan.rows.map((row, i) => {
+    if (open) {   // they form on the flight's own x once the box's edge is past them, from where they are
+      const keys = keysOf(row, x, 1); Object.assign(keys[0], { opacity: held[i].o, transform: `translateY(${px(held[i].y)})` });
+      return row.el.animate(keys, { duration: timing.duration, easing: timing.easing, fill: 'both' });
+    }
+    const ms = Math.round(timing.hold * held[i].o); hold = Math.max(hold, ms);   // they dissolve first, before the edge can reach them
+    return row.el.animate([{ opacity: held[i].o, transform: `translateY(${px(held[i].y)})` }, { opacity: 0, transform: 'translateY(-3px)' }], { duration: Math.max(1, ms), easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' });
+  });
+  const geo = plan.parts.map(part => part.el.animate(keysOf(part, x, to), { duration: timing.duration, easing: timing.easing, delay: hold, fill: 'both' }));
+  stop(was);   // after the new ones exist: no frame without either
+  const mine: Flight = { plan, geo, rows, from: x, to };
+  now.current = mine;
+  void Promise.all(geo.map(a => a.finished)).then(() => {
+    if (now.current !== mine) return;
+    if (to === 0) card.removeAttribute('data-full');
+    card.removeAttribute('data-fly'); card.removeAttribute('data-fold');
+    stop(mine); now.current = null;
   }, () => {});
-  return mine;
 }
 
 // ── One card ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -122,14 +167,14 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   const auraColors = useMemo(() => glowColors({ palette, pictureComing: !!art || !!info?.artSrc, siteTint, neutral: NEUTRAL_AURA }), [palette, art, info?.artSrc, siteTint]);
   // 14.5 (battery): while the window is not the active one the glow holds its frame and the dots rest (nobody is looking at them; the title's marquee pauses in now-playing.css)
   const inactive = useWindowInactive(), calm = reduced || inactive;
-  useAura(wrap, auraColors, full, playing, calm);
+  // The glow is drawn in both layouts (14.9); paused it eases down and holds still, and a card that is not on screen is not painted (ui/useAura.ts).
+  useAura(wrap, auraColors, true, playing, calm, NP_GLOW);
 
   // ── Open and fold (the card's `data-full` is owned here, never by render, so a folding card keeps its layout until it lands) ──
   useLayoutEffect(() => { card.current?.toggleAttribute('data-full', full); }, []);// eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const el = card.current; if (!el || shown.current === full) return; shown.current = full;
-    const f = flightFor(el, full, flight.current); flight.current = f;
-    if (!f) el.toggleAttribute('data-full', full);
+    fly(el, full, flight);
   }, [full]);
 
   // ── Volume: the other controls step aside and the slider forms from the speaker (the existing slider, same timing rules) ──
@@ -175,7 +220,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
     if (!panel.open) { const mine = [...morph.current]; void Promise.all(mine.map(a => a.finished)).then(() => mine.forEach(a => a.cancel()), () => {}); }
     else sliderEl.current?.focus({ preventScroll: true });
   }, [panel.open]);
-  useEffect(() => () => { morph.current.forEach(a => a.cancel()); flight.current?.list.forEach(a => a.cancel()); }, []);
+  useEffect(() => () => { morph.current.forEach(a => a.cancel()); flight.current?.geo.forEach(a => a.cancel()); flight.current?.rows.forEach(a => a.cancel()); }, []);
   // The wheel needs a listener that may cancel (React's is passive): over the slider it sets the level and never scrolls the list.
   useEffect(() => {
     const el = volume.current; if (!el || !panel.open) return;
@@ -229,7 +274,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   // ── The other controls ──
   const toggle = () => { void runtime.browserCommand(mediaToggle(tab)).catch(() => {}); refresh(300); };
   const skip = (direction: -1 | 1) => { void sendMedia(tab.id, { action: 'skip', direction }).then(() => refresh(250)); };
-  // Beta 14 (usage counts): one use of picture in picture per entry, counted when main answers that the video went in ('active'), never when it comes back.
+  // Beta 14 B (usage counts): one use of picture in picture per entry, counted when main answers that the video went in ('active'), never when it comes back.
   const popOut = () => { if (pip === 'none') return; void sendMedia(tab.id, { action: 'pip' }).then((result: unknown) => { if (result === 'active') noteUse('pictureInPictureManual'); refresh(250); }); };
   const stop = () => { void sendMedia(tab.id, { action: 'stop' }); };
   const pipKeys = shortcutFor('pip', isMac() ? 'Ctrl Alt P' : 'Alt P');
@@ -252,11 +297,11 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
         // A click on the open card's header (title, artist, the empty space) folds it; a click anywhere on a compact card but its
         // artwork and its play button opens it. The artwork and the buttons act for themselves.
         const target = event.target as Element; if (target.closest('button,.np-seek,.np-vol')) return;
-        // In the closed Mini rail the card is only its artwork's tile: a click anywhere on the tile goes to the playing tab, as the artwork does (reported 20 Nov); the card never opens there.
+        // In the closed Mini rail the card is only its artwork's tile: a click anywhere on the tile goes to the playing tab, as the artwork does (founder, 20 Nov); the card never opens there.
         if (event.currentTarget.closest(MINI_RAIL_CLOSED)) { go(); return; }
         if (full && target.closest('.np-head')) onFold(); else if (!full) onOpen();
       }}>
-      <div className="np-glow" aria-hidden="true"><div className="np-dim"><canvas className="np-aura"/><span className="np-aura-css"/><div className="np-edge"><canvas className="np-aura-edge"/></div></div></div>
+      <div className="np-glow" aria-hidden="true"><div className="np-dim"><canvas className="np-aura"/><canvas className="np-aura-line"/><span className="np-aura-css"/><div className="np-edge"><canvas className="np-aura-edge"/></div></div></div>
       <div className="np-head">
         <button type="button" className="np-art" data-art={art || undefined} data-sb-focus aria-label={goLabel} title={t('rewindpage.goToTab')} onClick={go}>
           <span key={key ?? 'first'} className="np-art-face np-in" onAnimationEnd={event => { if (event.target === event.currentTarget) setOld(null); }}>
@@ -280,7 +325,7 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
           <span className="np-dots" data-on={look || undefined} aria-hidden="true"><SoundToggle variant="card" sound={look ?? 'playing'} reducedMotion={calm}/></span>
           <button type="button" className="np-btn np-play np-hplay" data-sb-focus aria-label={playing ? t('sidebarmedia.pause') : t('sidebarmedia.play')} tabIndex={full ? -1 : 0} aria-hidden={full || undefined} onClick={toggle}><PlayPause playing={playing}/></button>
         </span>
-        {/* The closed Mini rail's player (Beta 14 final round, the team 01:34 / 03:13): the artwork is the rail's tile and this is its play / pause, on the tile's corner like the site's icon on the open card's artwork. It is drawn in the rail only
+        {/* The closed Mini rail's player (Beta 14 final round, founder 01:34 / 03:13): the artwork is the rail's tile and this is its play / pause, on the tile's corner like the site's icon on the open card's artwork. It is drawn in the rail only
             (miniRail.css; everywhere else it is display: none, so it is neither seen nor focusable) and goes away with the text when the sidebar opens. */}
         <button type="button" className="np-btn np-rail-play" data-sb-focus aria-label={playing ? t('sidebarmedia.pause') : t('sidebarmedia.play')} title={playing ? t('sidebarmedia.pause') : t('sidebarmedia.play')} onClick={toggle}><PlayPause playing={playing}/></button>
       </div>

@@ -27,7 +27,7 @@ test('downloading: the dots, "Downloading update" and the version; a ring with t
   assert.match(html, /<button type="button" class="update-ring" aria-label="Pause update download" aria-describedby="update-pop-detail">/);
   assert.match(html, /class="update-ring-fill"[^>]*stroke-dasharray="42 100"/, 'the ring is filled with the real progress');
   assert.match(html, /<p class="update-pop-note update-pop-detail" id="update-pop-detail">160 of 382 MB · 3 min left<\/p>/);
-  assert.match(html, /<button type="button" class="acira-button acira-button-quiet">What&#x27;s new<\/button>/, 'What\'s new is the quiet button Read more is');
+  assert.match(html, /<button type="button" class="acira-button acira-button-quiet">What’s new<\/button>/, 'What’s new is the quiet button Read more is');
   assert.match(html, /data-preset="progress"/);
 });
 
@@ -84,7 +84,7 @@ test('the toolbar\'s dots are a control in every phase: they open the panel and 
   assert.match(css, /@media \(forced-colors: active\) \{ \.update-ring-track/);
   assert.doesNotMatch(css.replace(/var\(--font-ui, 'Inter', sans-serif\)/g, ''), /font-family|'Inter'|Geist|Plex/, 'one typeface: the UI font (Inter) only');
   const app = read('src/App.tsx');
-  assert.match(app, /kind==='update'\?tr\(\(\{ready:'update\.readyTitle',downloading:'update\.downloadingTitle',paused:'update\.pausedTitle',error:'update\.errorTitle'\} as const\)\[updatePanelPhase\(\)\]\)/, 'the panel is named for what it shows');
+  assert.match(app, /kind==='update'\?tr\(\(\{available:'update\.availableTitle',ready:'update\.readyTitle',downloading:'update\.downloadingTitle',paused:'update\.pausedTitle',error:'update\.errorTitle'\} as const\)\[updatePanelPhase\(\)\]\)/, 'the panel is named for what it shows');
   for (const file of ['src/features/updates/UpdatePopover.tsx', 'src/features/updates/UpdatePill.tsx']) assert.doesNotMatch(read(file), /dangerouslySetInnerHTML|innerHTML|autoFocus/);
 });
 
@@ -95,8 +95,9 @@ test('Settings > About: the row\'s button pauses Acira\'s own download, as the p
   assert.deepEqual(rowAction(status({ status: 'downloading', available: '0.1.0-beta.9', progress: 42, pausable: true })), { action: 'update.pause', disabled: false });
   assert.deepEqual(rowAction(status({ status: 'downloading', available: '0.1.0-beta.9', progress: 42, pausable: false })), { action: 'update.check', disabled: true }, 'electron-updater\'s own download cannot pause: the button stays as it was');
   assert.deepEqual(rowAction(status({ status: 'downloading', available: '0.1.0-beta.9', progress: 100, transferred: 382e6, total: 382e6, pausable: false })), { action: 'update.check', disabled: true }, 'D131: at the last byte main says pausable false, and the row offers no Pause');
-  assert.match(read('src/features/settings/panels/updates.tsx'), /button\.action === 'update\.pause'\s+\? <button type="button" className="st-button" onClick=\{\(\) => void act\('update\.pause'\)\}>\{t\('updates\.pause'\)\}<\/button>/, 'a quiet button (not primary): pausing is the lesser act');
-  assert.match(read('src/features/settings/panels/updates.tsx'), /button\.action === 'update\.resume'\s+\? <button type="button" className="st-button primary" onClick=\{\(\) => void act\('update\.resume'\)\}>\{t\('updates\.resume'\)\}<\/button>/);
+  // 22 Dec, as drawn: the box's one key under the version (a quiet key pauses, the main key resumes)
+  assert.match(read('src/features/settings/panels/updates.tsx'), /button\.action === 'update\.pause' \? <Key onClick=\{\(\) => void act\('update\.pause'\)\}>\{t\('updates\.pause'\)\}<\/Key>/, 'a quiet button (not primary): pausing is the lesser act');
+  assert.match(read('src/features/settings/panels/updates.tsx'), /button\.action === 'update\.resume' \? <Key kind="main" onClick=\{\(\) => void act\('update\.resume'\)\}>\{t\('updates\.resume'\)\}<\/Key>/);
 });
 
 // beta.10: Settings > About read the status only while it checked or downloaded. Resumed from the toolbar's panel (or a download the 6-hourly look
@@ -134,7 +135,7 @@ test('the ready pill reads on every finish and toolbar colour: never below what 
   }
   assert.ok(fixedDeep.length >= 6, 'the page accent alone is unreadable on several deep frames in light mode: ' + fixedDeep.join(', '));
   const css = read('src/features/updates/update-pill.css');
-  assert.match(css, /@container style\(--toolbar-tone: dark\) \{\s*\.app \.update-pill\[data-phase='ready'\] \{ color: var\(--ed-blue, var\(--accent, #3b6eea\)\); background: color-mix\(in srgb, var\(--ed-blue, var\(--accent, #3b6eea\)\) 13%, transparent\); \}/);
+  assert.match(css, /@container style\(--toolbar-tone: dark\) \{\s*\.app \.update-pill:is\(\[data-phase='ready'\], \[data-phase='available'\]\) \{ color: var\(--ed-blue, var\(--accent, #3b6eea\)\); background: color-mix\(in srgb, var\(--ed-blue, var\(--accent, #3b6eea\)\) 13%, transparent\); \}/);
   assert.doesNotMatch(css, /data-chrome='dark'\] \.update-pill/, 'not keyed on the frame: a toolbar colour repaints the toolbar');
   assert.match(read('src/frost-preview.css'), /--ed-blue:var\(--chrome-accent\)/, 'the toolbar scope maps --ed-blue to the frame\'s accent');
   assert.match(read('src/ui/semanticColors.ts'), /'--toolbar-tone':toolbarDark\?'dark':'light'/, 'a toolbar colour sets the tone, else the frame does');

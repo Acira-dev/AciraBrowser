@@ -1,5 +1,5 @@
 'use strict';
-// Surfshark's toolbar popup was cut off on a Windows laptop (reported Nov 2026). Chrome sizes a popup to its page, up to 800 x 600; Acira's window was
+// Surfshark's toolbar popup was cut off on a Windows laptop (tester, Nov 2026). Chrome sizes a popup to its page, up to 800 x 600; Acira's window was
 // exactly the size the page asked for, so anything that takes room from the page cut it off: a scrollbar (15 px on Windows, an overlay that takes
 // none on a Mac) once the page is taller than 600 or wider than 800, and the whole-pixel rounding at 125 % and 150 % display scale. The window
 // now measures the page after each resize (extension-popup-fit.cjs) and grows by what is missing. These tests pin the rule, the fixture the

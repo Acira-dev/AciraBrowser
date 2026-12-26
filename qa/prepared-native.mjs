@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import fs from'node:fs/promises';import path from'node:path';import{spawn}from'node:child_process';import{createRequire}from'node:module';import{randomUUID}from'node:crypto';import{_electron}from'playwright';
 /** Explicit existing-install precondition for UI/lifecycle fixtures. Fresh-key
  * product acceptance uses the separate bare startup-main-native journey. */

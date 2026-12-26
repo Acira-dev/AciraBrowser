@@ -1,5 +1,5 @@
 'use strict';
-// 13.3 (9 Nov 2026). Retry starts its transfer in the profile's source tab. With no website tab open that tab is not on a web page, and the 13.2 safety net (navigation-rescue.cjs)
+// review C (9 Nov 2026). Retry starts its transfer in the profile's source tab. With no website tab open that tab is not on a web page, and the 13.2 safety net (navigation-rescue.cjs)
 // took a Retry of an image or a page (no attachment header) for a navigation that became a download by itself: it cancelled the transfer and loaded the address in the tab instead.
 // The Retry did nothing the first time (no new row, no message). A Retry is a save the person asked for.
 const test = require('node:test');

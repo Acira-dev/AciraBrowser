@@ -94,17 +94,30 @@ function headersReceived(state, details) {
   return { statusLine: 'HTTP/1.1 307 Temporary Redirect', responseHeaders: next };
 }
 
-/** One per session, after the session's other request participants. remember: keep the list in the profile's folder (ordinary profiles only). */
-function attach(session, pipeline, { remember: keep = false, dark = () => require('electron').nativeTheme.shouldUseDarkColors } = {}) {
-  if (states.has(session)) return states.get(session);
+/** One per session, after the session's other request participants. remember: keep the list in the profile's folder (ordinary profiles only).
+ * dark(details): true or false when the request's tab is told a scheme, undefined when it follows Acira. A session is shared by every window of its profile, and
+ * each window knows only its own tabs (Website appearance, site-appearance.cjs, is one per window): every window that sets the session up adds its own, the first
+ * that knows the tab answers, and with none knowing it the hint follows Acira (nativeTheme). Until 14.10 the first window's alone was kept, so a tab in a second
+ * window (and every tab once the first window had closed) sent Acira's scheme while its page was told the other one. release() takes a closed window's out. */
+function attach(session, pipeline, { remember: keep = false, dark } = {}) {
+  const known = states.get(session);
+  if (known) { if (typeof dark === 'function') known.askers.add(dark); return known; }
   let folder = null; try { folder = keep && typeof session.getStoragePath === 'function' ? session.getStoragePath() : null; } catch { }
-  const state = { origins: null, file: folder ? path.join(folder, FILE) : null, timer: null, dark };
+  const state = { origins: null, file: folder ? path.join(folder, FILE) : null, timer: null, askers: new Set(typeof dark === 'function' ? [dark] : []) };
+  state.dark = details => darkOf(state, details);
   states.set(session, state);
   pipeline.useSendHeaders(details => sendHeaders(state, details));
   pipeline.useHeaders(details => headersReceived(state, details), {scope: 'documents'});   // top-level pages' Accept-CH only
   guard(session);
   return state;
 }
+/** The scheme one request's tab is in: the first window that knows the tab says it; otherwise Acira's own (what every page follows unless it is told). */
+function darkOf(state, details) {
+  for (const ask of state.askers) { let value; try { value = ask(details); } catch { value = undefined; } if (typeof value === 'boolean') return value; }
+  try { return Boolean(require('electron').nativeTheme?.shouldUseDarkColors); } catch { return false; }
+}
+/** A window closing: its tabs are gone, and its answer goes with them (the session and its list stay for the profile's other windows). */
+function release(session, dark) { states.get(session)?.askers.delete(dark); }
 /** The cookie tie. Every way Acira clears cookies goes through these two session calls (Clear browsing data, a site's data, clear on quit, a private or Tor
  * window closing). content-blocking.cjs puts this on every session the first time it sees it, before configureSession attaches the hint, because the
  * startup cleanup (clear on quit after a crash or a force quit) clears cookies before that: the saved list is then cleaned on disk, so the first page after
@@ -123,4 +136,4 @@ function saved(session) {
   let folder = null; try { folder = typeof session.getStoragePath === 'function' ? session.getStoragePath() : null; } catch { }
   return { origins: null, file: folder ? path.join(folder, FILE) : null, timer: null };
 }
-module.exports = { attach, guard, sendHeaders, headersReceived, clearedBy, secureOrigin, HINT, FILE };
+module.exports = { attach, release, guard, sendHeaders, headersReceived, clearedBy, secureOrigin, HINT, FILE };

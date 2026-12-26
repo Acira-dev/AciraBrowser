@@ -1,4 +1,4 @@
-/** Beta 14 the team notes 17 Nov, E9: when a carried group may be measured, and how long its landing may take. Pure, so a test can hold the rules. */
+/** Beta 14 founder notes 17 Nov, E9: when a carried group may be measured, and how long its landing may take. Pure, so a test can hold the rules. */
 
 /** One animation as the carry sees it: still moving, and whether it has an end (a looping one never ends and must not hold the carry). */
 export interface CarryAnimation { running: boolean; finite: boolean }

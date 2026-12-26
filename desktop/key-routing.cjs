@@ -28,6 +28,7 @@ const RESULT = Object.freeze({HANDLED: 'handled', NOT_HANDLED: 'not-handled', NO
  * IDC_CYCLE_TO_NEXT_TAB, IDC_CYCLE_TO_PREV_TAB, IDC_EXIT.
  */
 const RESERVED = Object.freeze(new Set([
+  'agent-pause',     // ENTERPRISE kill switch (Mod+Shift+F9): a page can never swallow it; main.cjs lets the key through to the page when the agent is off
   'close-tab',       // IDC_CLOSE_TAB (Ctrl+W, Ctrl+F4)
   'close-window',    // IDC_CLOSE_WINDOW
   'private-window',  // IDC_NEW_INCOGNITO_WINDOW

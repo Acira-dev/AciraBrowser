@@ -1,4 +1,4 @@
-// Release gate: the one command the coordinator runs on a finished build before anything is handed over.
+// Release gate: the one command the team runs on a finished build before anything is handed over.
 //   node qa/release-gate.mjs <path to win-unpacked> [--tor]
 // 31 Oct (r22): every source test passed, yet the installed app never opened, because a desktop file required a file under src/ that the package doesn't ship.
 // One line per check, PASS / FAIL / WARN with the reason; exit code 1 on any FAIL; the whole run must stay under 5 minutes (a check that would start past the budget FAILs as not run).

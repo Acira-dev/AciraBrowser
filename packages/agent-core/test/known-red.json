@@ -1,0 +1,14 @@
+{
+  "_about": "Core test files that cannot be green in THIS repository (Acira's layout / this kind of host), each with its reason and owner. vitest.config.ts leaves them out so that both sets run green here and a NEW red stands out. test/known-red-list.test.ts checks that every file still exists and that the list only shrinks (never more than 8). A file that becomes green is removed from here. Decided 4 Dec 2026 with the coordinator, from the per-file proof.",
+  "max": 8,
+  "files": [
+    { "file": "test/acp/bundle.test.ts", "owner": "agent authors", "reason": "assumes a host with no Node/npm: this Mac has /usr/local/bin/npm, which the macOS/Linux fallback lookup finds, so 'needs_node' reads 'needs_setup'" },
+    { "file": "test/acp/launch-detect.test.ts", "owner": "agent authors", "reason": "its 'detection' case assumes no Node/npm anywhere on the host (same as bundle.test.ts)" },
+    { "file": "test/acp/host.test.ts", "owner": "agent authors", "reason": "its 'not installed' case assumes no Node/npm anywhere on the host (same as bundle.test.ts)" },
+    { "file": "test/acp/codex-newest.test.ts", "owner": "agent authors", "reason": "Windows-shaped fixture (.cmd shim on a win32 path) read on a posix disk; and a .cmd shim is refused on Windows by design now" },
+    { "file": "test/acp/own-config.test.ts", "owner": "agent authors", "reason": "platform 'win32' fixture with backslash paths on a posix disk" },
+    { "file": "test/cloud/e2e-service.test.mjs", "owner": "agent authors", "reason": "imports services/acira-cloud/supabase/functions/ai-proxy/handler.mjs, a folder only the agent's own repository has" },
+    { "file": "test/providers/local-exposure.test.ts", "owner": "agent authors", "reason": "reads apps/acira-browser/package-lock.json, a path only the agent's own repository has" },
+    { "file": "test/macready/repo-hygiene.test.ts", "owner": "agent authors", "reason": "checks the agent repository's launcher, npm script names and executable bits of its own scripts" }
+  ]
+}

@@ -1,4 +1,4 @@
-import { t as translate, useT } from '../../i18n';
+import { currentLocale, t as translate, useT } from '../../i18n';
 import type { BrowserAction, BrowserSnapshot } from '../../runtime/types';
 import { LibraryPage } from '../Library';
 import type { ReactNode } from 'react';
@@ -25,9 +25,9 @@ export function UsagePage({ dispatch }: { state: BrowserSnapshot; dispatch: (act
   const m = useMetrics();
   const status = m.status;
   const mark = (value: boolean | null | undefined) => (value === true ? t('usage.page.markYes') : value === false ? t('usage.page.markNo') : t('usage.page.markNone'));
-  const when = (time: number) => new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const when = (time: number) => new Date(time).toLocaleString(currentLocale(), { dateStyle: 'medium', timeStyle: 'short' });
   const lastSent = status?.lastSentAt ? t('usage.settings.lastSent', { when: when(status.lastSentAt) }) : t('usage.settings.neverSent');
-  const resets = status?.enabled && status.idResetsOn ? t('usage.page.idResets', { date: new Date(status.idResetsOn + 'T00:00:00Z').toLocaleDateString(undefined, { dateStyle: 'medium', timeZone: 'UTC' }) }) : '';
+  const resets = status?.enabled && status.idResetsOn ? t('usage.page.idResets', { date: new Date(status.idResetsOn + 'T00:00:00Z').toLocaleDateString(currentLocale(), { dateStyle: 'medium', timeZone: 'UTC' }) }) : '';
   return <LibraryPage title={t('usage.page.title')} description={t('usage.page.intro')}
     actions={<button type="button" role="switch" className="us-switch" aria-label={t('usage.switchLabel')} aria-checked={m.enabled} disabled={!m.ready || m.busy} onClick={() => void m.set(!m.enabled, 'settings')}><span className="us-switch-knob" aria-hidden="true" /></button>}>
     <Section title={m.enabled ? t('usage.page.on') : t('usage.page.off')}>

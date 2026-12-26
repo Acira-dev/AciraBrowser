@@ -7,6 +7,7 @@ import fs from 'node:fs';
 // inside the page's own scroller only (D177: scrollIntoView also lifted the interface's root).
 test('the content-filter error line scrolls into view when it appears', () => {
   const source = fs.readFileSync('src/features/ContentFilters.tsx', 'utf8');
-  assert.match(source, /useEffect\(\(\)=>\{if\(error\)revealInScroller\(alertLine\.current,\{behavior:'instant'\}\);\},\[error\]\)/);
+  assert.match(source, /useEffect\(\(\)=>\{if\(error&&!standing\.current\)revealInScroller\(alertLine\.current,\{behavior:'instant'\}\);standing\.current=false;\},\[error\]\)/);
+  assert.match(source, /\{standing\.current=true;setError\(t\('cf\.unavailable'\)\);return;\}/, 'the private window\'s standing line does not move the page');
   assert.match(source, /\{error&&<p ref=\{alertLine\} className="st-error" role="alert">/);
 });

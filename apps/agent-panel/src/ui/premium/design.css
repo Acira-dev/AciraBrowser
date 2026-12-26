@@ -1,0 +1,279 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel: the redesigned agent conversation (RULED 12 Dec 2026 by the founder; DESIGN-LAB round G, `.scratch/builders/DESIGN-LAB/show/G`).
+   Loaded last, presentation only: it overrides the premium pass's look for the conversation (.ap-chat) and the dock under it (.ap-dock), nothing of the
+   browser's own UI and no behaviour. Ground (ui/ground/*, ui/premium/ground.css) is untouched: the surfaces here are a step of ink over it.
+   The system, in one line each:
+     ink     one ink at three strengths (92 / 68 / 58 % in dark, 92 / 64 / 66 % in light, so the third keeps 4.5:1 on a plate too), never pure white
+     surface one step: the ink at 6 % over the panel's own surface, a fill only (no ring, no shadow)
+     type    13 for everything read in a row, 15 for the question's title and the answer, 20 for the New Tab greeting; weights 400 and 500; no capitals
+     space   4 inside a line group, 8 inside a group, 24 between groups; padding 16; radii 8 surface / 6 picture and buttons */
+
+/* ── 1. tokens: ink, surface, type ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+.app :is(.ap-chat, .ap-dock) {
+  --text-1: var(--sx-text, rgb(var(--ink) / max(.92, var(--sx-a, 0))));
+  --text-2: var(--sx-quiet, rgb(var(--ink) / .74)); /* DSNB8 P8: dark theme 68 / 58 (was 64 / 50: the third was 4.39:1 on the panel, 4.20 on a plate; now 5.4 / 5.1) */
+  --text-3: var(--sx-quiet, rgb(var(--ink) / .68)); /* 21 Dec: the quietest ink is the one the panel's glass is measured with (ui/ground/glassMath.ts) */
+  --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) 6%, var(--surface));
+  --ap-plate: var(--ap-d-surface);
+  --ap-plate-shadow: none;
+  --ap-t-title: 500 13px/18px var(--font-ui);
+  --ap-t-body: 400 13px/20px var(--font-ui);
+  --ap-t-ui: 400 13px/18px var(--font-ui);
+  --ap-t-meta: 400 13px/18px var(--font-ui);
+  --ap-t-label: 500 13px/18px var(--font-ui);
+  --ap-label-track: 0em;
+}
+.app[data-theme="light"] :is(.ap-chat, .ap-dock) { --text-2: var(--sx-quiet, rgb(var(--ink) / .76)); --text-3: var(--sx-quiet, rgb(var(--ink) / .7)); --ap-d-surface: color-mix(in srgb, rgb(var(--ink)) 5%, var(--surface)); }
+/* Reduce transparency keeps the same opaque step (it already is one) */
+.app.opaque-glass :is(.ap-chat, .ap-dock) { --ap-plate: var(--ap-d-surface); }
+/* no capitals in the conversation: labels are words in the row size, the ink does the work */
+.app.app.app :is(.ap-chat, .ap-dock) :is(.op-review-kicker, .ap-fact__label, .ap-byline, .ap-start__label, .ap-consent__kicker, .ap-approval__asks) { text-transform: none; letter-spacing: 0; }
+
+/* ── 2. the question: the composer grown upward ─────────────────────────────────────────────────────────────────────────────────────────────
+   one surface (the step), no ring, no shadow; the kicker is the raised hand and the accent; the title in 15; the consequence and the reason quiet;
+   the picture bounded; facts on a 64 px label column; Deny and Allow once the same width; then ONE faded line and the reply field, which is the
+   composer itself (its chips step aside while it is the question; the draft is kept) */
+/* inside the sheet the raised colour IS the sheet's step, so the sticky answers row and its fade above (cards.css) match it in both themes */
+.app.app .ap-dock .ap-ask { --raised: var(--ap-d-surface); }
+.app.app.app .ap-dock .ap-ask { --ap-d-surface: transparent; --raised: transparent; }
+.app.app.app .ap-dock .ap-ask > .ap-approval > .op-review-actions { background-color: var(--ap-d-surface); }
+.app.app .ap-ask .ap-approval .op-review-head { gap: 4px; padding: 16px 16px 8px; }
+.app.app .ap-ask .ap-approval .op-review-kicker { gap: 8px; color: var(--accent); font-weight: 500; }
+.app.app .ap-ask .ap-approval .op-review-kicker .ap-approval__asks { color: var(--accent); font-weight: 500; }
+
+.app.app .ap-ask .ap-approval .op-review-title { color: var(--text-1); text-wrap: balance; }
+.app .ap-ask .ap-approval .ap-approval__where { color: var(--text-2); }
+/* "the amount wasn't in your message" is the reason it asks, not an alarm: a quiet line, no triangle */
+
+/* the picture: bounded, a hairline round it, no fade (the mark's ring and the dimmed page are the focus) */
+.app .ap-ask .ap-approval { --frame-h: 128px; }
+.app.app .ap-ask .ap-approval > .ap-frame { margin: 4px 16px 8px; border-radius: 6px; -webkit-mask-image: none; mask-image: none; box-shadow: inset 0 0 0 1px rgb(var(--ink) / .1); }
+/* facts: label and value on one line, the label in a 64 px column */
+.app.app .ap-ask .ap-approval .op-review-facts { gap: 4px; padding: 8px 16px 0; }
+.app.app .ap-ask .ap-approval .op-review-facts .ap-fact { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+.app.app .ap-ask .ap-approval .op-review-facts .ap-fact__label { color: var(--text-3); font-weight: 400; }
+/* DSNB2: a card whose labels are sentences (the rule-change card: "Open a new website") stacks label over value instead of wrapping the label into a 64 px column */
+.app.app .ap-ask .ap-approval .op-review-facts[data-stack] .ap-fact { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.app.app .ap-ask .ap-approval .op-review-facts[data-stack] { padding-top: 12px; padding-bottom: 8px; } /* air above (after More rules) and below (before the standing line), like the card's other blocks */
+.app.app .ap-ask .ap-approval .op-review-facts .ap-fact__value { color: var(--text-2); }
+.app.app .ap-ask .ap-approval :is(.op-why, .ap-approval__why) { margin: 8px 16px 0; color: var(--text-3); }
+.app .ap-ask .ap-approval .ap-approval__says.ap-muted { color: var(--text-3); }
+/* the answers: a quiet "More", then Deny and Allow once at one width */
+.app.app .ap-ask .ap-approval .op-review-actions { gap: 8px; padding: 16px 16px 12px; }
+.app.app .ap-ask .ap-approval .op-review-actions > .acira-btn { min-width: 96px; height: 32px; border-radius: 6px; justify-content: center; }
+.app.app .ap-ask .ap-approval .op-review-actions .acira-btn.is-quiet { color: var(--text-3); }
+.app.app .ap-ask .ap-composer__input { padding-top: 12px; }
+.app.app .ap-ask .ap-composer__input::placeholder { color: var(--text-3); }
+
+/* ── 3. the run track: ONE solid line through the steps, faded only at the very top and the very bottom of the whole track; each finished step
+   sits ON it as its own small icon (globe, page, pointer, keys; a lock, a hand or a shield where Acira's protection acted), the muted ink, no
+   tile, with a small even clearance cut out of the line round it; a step of no known kind is a bead; the living step is the browser's bare dot
+   matrix in the primary ink; Stop is a word in the composer while it works ──────────────────────────────────────────────────────────────── */
+.app :is(.ap-chat, .ap-dock) { --ap-rail: rgb(var(--ink) / .28); }
+.app.app .ap-chat .ap-log__list { gap: 12px; }
+.app.app .ap-chat .ap-log__list > .ap-step { font: var(--ap-t-ui); color: var(--text-2); content-visibility: visible; }
+.app.app .ap-chat .ap-log__list > .ap-step[data-tone="waiting"] { color: var(--text-1); }
+/* the node: the icon centred on the line, 18 px tall like the row; the clearance is the panel's own ground painted 3 px round it */
+.app.app .ap-chat .ap-log__list .ap-step__icon:not(:empty) { display: grid; place-items: center; top: 2px; height: 14px; border-radius: 0; box-shadow: 0 0 0 2px var(--ap-ground); color: var(--text-3); }
+.app.app .ap-chat .ap-log__list .ap-step__icon:not(:empty) > svg { width: 14px; height: 14px; }
+/* a step of no known kind: a 5 px bead on the line (the line runs through it) */
+.app.app .ap-chat .ap-log__list .ap-step__icon:empty { display: block; position: absolute; left: -18.5px; top: 6.5px; width: 5px; height: 5px; border-radius: 50%; background: rgb(var(--ink) / .5); box-shadow: none; }
+/* a track of one row is a row, not a track */
+.app.app .ap-chat .ap-log__list:has(> .ap-step:only-child)::before { display: none; }
+/* the living step: primary ink, 500, the elapsed time beside it is the only clock that ticks */
+/* the run's connection notice (ConnectionLine) speaks in the track's quiet meta */
+.app.app .ap-chat .ap-run [data-testid="connection-line"] .ap-acira-line { font: var(--ap-t-ui); color: var(--text-3); }
+.app.app .ap-chat .ap-run [data-testid="connection-line"] .ap-acira-line__icon { color: var(--text-3); }
+/* the question, from the critic's third pass: the head's rhythm 8 / 4; a long site name wraps, never ellipsised; the picture under a light veil
+   of the sheet's own colour at rest, at full brightness on hover, on focus and when opened large (never recoloured, never cropped away) */
+.app.app .ap-ask .ap-approval .op-review-kicker { margin: 0 0 4px; }
+.app.app .ap-ask .ap-approval :is(.op-review-title, .ap-approval__where, .ap-approval__caution, .ap-fact__value) { overflow-wrap: anywhere; }
+.app.app .ap-ask .ap-approval > .ap-frame { background: var(--ap-d-surface); isolation: isolate; contain: paint; clip-path: inset(0 round 6px); }  /* the mark's dimming of the page stays inside the picture, also when the picture is on its own layer (a fade, Reduce motion) */
+.app.app .ap-ask .ap-approval > .ap-frame > .ap-frame__inner { opacity: .86; transition: opacity calc(120ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+.app.app .ap-ask .ap-approval > .ap-frame:is(:hover, :focus-visible) > .ap-frame__inner { opacity: 1; }
+
+/* ── 5. the start: the greeting is the one line in the full ink; the AI's name and model under it, no tile behind its mark; one suggestion per
+   line, 32 px, the secondary ink, its icon in the tertiary; no plate behind them ──────────────────────────────────────────────────────────── */
+
+/* ── 6. the answer and its receipt: the person's words on their fill, the run folded to one line, the answer in 15 in the full ink, the receipt
+   and its actions a step back; the question, once answered, is one record row on the track ──────────────────────────────────────────────── */
+.app.app .ap-chat .ap-run { margin-top: 4px; }
+.app.app .ap-chat .ap-byline { margin-top: 6px; font: var(--ap-t-ui); color: var(--text-3); }
+.app.app .ap-chat .ap-bubble--agent .ap-md { font: var(--ap-t-title); font-weight: 400; color: var(--text-1); text-wrap: pretty; }
+.app.app .ap-chat .ap-bubble--agent .ap-md > p:first-child:not(.ap-md__h) { font: 400 13px/20px var(--font-ui); letter-spacing: 0; color: var(--text-1); }
+.app.app .ap-chat .ap-bubble--agent .ap-md :is(strong, b) { font-weight: 500; }
+.app.app .ap-chat .ap-result { margin-top: -2px; }
+.app.app .ap-chat .ap-result :is(p, .ap-result__line) { font: var(--ap-t-ui); color: var(--text-3); }
+.app.app .ap-chat .ap-result__line .ap-result__clauses { color: var(--text-3); }
+.app.app .ap-chat .ap-result__actions { margin-top: 8px; margin-inline-start: -6px; gap: 4px; }  /* anchored on the answer's left edge, 8 under the receipt */
+.app.app .ap-chat .ap-result__actions .at-msg-action { font: var(--ap-t-ui); color: var(--text-2); }
+.app.app .ap-chat .ap-result__actions .at-msg-action:hover { color: var(--text-1); }
+/* the answered question on the track: one record row, the decision in the secondary ink */
+.app.app .ap-chat .ap-log__list > .ap-step--sub { margin-top: 0; font: var(--ap-t-ui); color: var(--text-2); }
+.app.app .ap-chat .ap-log__list > .ap-step--sub :is(.ap-record, .ap-record > strong) { font: inherit; color: inherit; }
+
+/* ── 7. motion: enter on (.2, 0, 0, 1), opacity and transform only, never a layout property but the question's one grow; Reduce motion keeps
+   a short opacity cross-fade and the dot matrix holds its rest frame (the "…" and the ticking time stay as the live signal) ──────────────── */
+@keyframes ap-d-rise { from { opacity: 0; transform: translateY(4px); } }
+@keyframes ap-d-rise8 { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ap-d-fade { from { opacity: 0; } }
+/* a step arrives: 150 ms, a 4 px rise */
+.app.app .ap-chat .ap-log__list > .ap-step { animation: ap-d-rise calc(min(150ms * var(--motion-scale, 1), 180ms)) cubic-bezier(.2, 0, 0, 1) both; }
+/* the question opens: the sheet grows (ap-rise, 180 ms, ui/styles.css), its parts follow from 60 ms with an 8 px rise */
+.app.app .ap-dock .ap-ask > .ap-approval > * { animation: ap-d-rise8 calc(150ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) calc(60ms * var(--motion-scale, 1)) both; }
+.app.app .ap-dock .ap-ask .op-review-actions { animation: ap-d-rise8 calc(150ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) calc(60ms * var(--motion-scale, 1)) both; }
+/* Allow / Deny: a press is felt, 100 ms */
+.app.app .ap-ask .op-review-actions .acira-btn { transition: transform calc(100ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1), background-color calc(120ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1), color calc(120ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+/* the answer and its receipt arrive with the answer: 120 ms, no delay, opacity only (SMOOTH 14) */
+.app.app .ap-chat .ap-result { animation: ap-d-fade calc(min(120ms * var(--motion-scale, 1), 120ms)) cubic-bezier(.2, 0, 0, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .app.app .ap-chat .ap-log__list > .ap-step, .app.app .ap-dock .ap-ask > .ap-approval > *, .app.app .ap-dock .ap-ask .op-review-actions, .app.app .ap-chat .ap-result { animation: ap-d-fade 100ms linear both; }
+}
+.app.app[data-reduced-motion="true"] :is(.ap-chat .ap-log__list > .ap-step, .ap-dock .ap-ask > .ap-approval > *, .ap-dock .ap-ask .op-review-actions, .ap-chat .ap-result) { animation: ap-d-fade 100ms linear both; }
+/* Reduce motion (r101-wait.css): the waiting rim holds still at .4, but that rule also caught the card itself and put the whole question, its
+   answers and its reply field at 40 % opacity. The card stays at full strength; only its rim (::before) rests at .4. */
+@media (prefers-reduced-motion: reduce) {
+  .app.app :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]) { opacity: 1; }
+}
+.app.app[data-reduced-motion="true"] :is(.ap-ask[data-waiting], .ap-dcard[role="alertdialog"]) { opacity: 1; }
+
+/* ── design2 (12 Dec, the team's polish list on the real screens) ─────────────────────────────────────────────────────────────────
+   1. the question's edge: the composer's neutral hairline, not an accent rim and bloom (they read as a focus ring round a selected box); the
+   accent lives only in the raised hand and "Needs your OK". A keyboard user who lands on the sheet itself still sees an accent rim. */
+/* B15 (the team, 25 Dec): a waiting question INSIDE the message box has no rim at rest (the box is its surface). The rim is a SQUARE ring (r101-wait.css ::after, inset 0, radius inherit) in a unit with no radius, so the box's round edge clipped it into a 1 px line on the straight sides that broke off at the corners (seen enlarged, Dark and Light). The keyboard ring below follows the box's corners: the unit takes the box's radius, the ring inherits it. The cards for outside agents and accounts (.ap-dcard) keep their rim: they have their own 8 px radius. */
+.app.app .ap-dock .ap-ask[data-waiting] { --ap-wait-rim: transparent; --ap-wait-near: transparent; --ap-wait-far: transparent; box-shadow: none; }
+.app.app .ap-dock .au-box__in.ap-ask { border-radius: inherit; }
+.app.app .ap-dock .ap-ask[data-waiting]::before { display: none; }
+.app.app .ap-dock .ap-ask[data-waiting]:has(> .ap-approval:focus-visible) { --ap-wait-rim: var(--accent); }
+/* 2. the evidence picture bound to its content: the well is at most 320 px wide and 128 px tall, centred; Frame.tsx's own crop (cropFor:
+   the highlighted control whole, 24 px of page round it, zoomed at most to the picture's natural size, never past it) fills that smaller well,
+   so the control and its surroundings are the picture and the blank page is not */
+.app.app .ap-ask .ap-approval > .ap-frame { width: min(320px, 100% - 32px); max-width: calc(100% - 32px); margin-inline: 16px auto; }
+/* 3. while a question is open the tab card is its one-line form (title · site · the same three controls, no thumbnail): the sheet's picture is
+   the one picture of the page; the thumbnail returns when the question is answered. Controls and behaviour unchanged. */
+/* 4. the tab card while it works: no box round a box; the thumbnail in the evidence picture's frame language (hairline, radius 6), smaller,
+   so the living step stays the focus */
+/* 5. the first-run hint over the composer: on the column's left edge in the palest ink, no icon, nothing floating */
+.app.app .ap-dock .ap-coach { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; padding: 0 8px 8px; font: var(--ap-t-ui); color: var(--text-3); }
+.app.app .ap-dock .ap-coach > .ap-coach__icon { display: none; }
+
+/* ── the founder's two notes (12 Dec) ──────────────────────────────────────────────────────────────────────────────────────────────────────
+   A. text wrap: a short label never breaks into two lines: one line, cut with an ellipsis (the full text in its title), or the room it needs;
+   only prose wraps (the person's message, the answer, a question's explanation), and then without an orphan word */
+.app.app .ap-chat :is(.ap-byline) { min-width: 0; white-space: nowrap; }
+.app.app .ap-chat .ap-log__list > .ap-step:not(.ap-step--custom) .ap-step__text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.app.app .ap-chat .ap-log__list > .ap-step:not(.ap-step--custom) .ap-step__body { min-width: 0; }
+/* review: a warning or stop notice in the work log is a sentence that says what happened and the way on (a coding agent stopped for using its own tool: "You can run the task again."). One line cut with an ellipsis hid the way on; like the busy line it wraps whole. */
+.app.app .ap-chat .ap-log__list > .ap-step[data-prose] .ap-step__text { white-space: normal; overflow: visible; text-overflow: clip; }
+/* 14.10 (an earlier pass): the busy line (the AI's service is busy, a coding agent is slow) wraps as styles.css asks; the rule above outranked it and cut it mid-word ("... busy right now. QA mock r") */
+/* ui1 (4): these three said a real sentence or word and were cut with an ellipsis without a title ("From your vault · the AI never sees it · …",
+   "Form so far", the quarantine line): they keep their whole words and wrap, a long word breaking only where it must */
+.app.app .ap-ask .ap-approval :is(.op-review-kicker, .ap-approval__where, .ap-fact__label) { min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; hyphens: auto; }
+/* ui1 (A7): the composer row clips (overflow hidden, so a chip can give way), which cut the keyboard focus ring (offset 1px outside the box) to a
+   blue sliver: inside the row every control's ring is drawn inside its own box and follows its radius */
+/* ui1 (4): the account / lease / consent cards' answers wrap whole buttons instead of leaving the card (Decline, "Отклонить") */
+.app.app .ap-dcard :is(.ap-consent__actions, .ap-card__foot) { flex-wrap: wrap; }
+.app.app .ap-dcard :is(.ap-consent__actions, .ap-card__foot) > :is(.acira-button, .acira-btn) { flex: none; white-space: nowrap; max-width: 100%; }
+/* prose: no orphan, and a name or address is not split at an arbitrary letter (it breaks only where it must) */
+.app.app .ap-ask .ap-approval :is(.op-review-title, .ap-approval__caution, .ap-fact__value, .op-why, .ap-approval__says) { overflow-wrap: break-word; text-wrap: pretty; }
+
+/* 6. the start's rhythm: the greeting, its one quiet meta line, then the suggestions. ONE content edge (13 Dec ruling): the greeting, the model line and the suggestion ICONS start on the same x,
+   the panel's content edge (the edge the composer's text and the chat's messages use); a suggestion's text sits one icon + gap to the right; nothing hangs outside the edge or steps in. */
+/* B. the receipt in one glance: one fact per line, each with its own small icon on one left edge, the same size and ink; the timing and Details
+   one quiet line under them; every line one line (cut with an ellipsis, the full fact in its title) */
+.app.app .ap-chat .ap-result { display: flex; flex-direction: column; gap: 4px; }
+.app.app .ap-chat :is(.ap-result__facts, .ap-used) { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font: var(--ap-t-ui); color: var(--text-2); }
+.app.app .ap-chat :is(.ap-result__fact, .ap-used__row) { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 18px; }
+.app.app .ap-chat :is(.ap-result__facticon, .ap-used__icon) { display: inline-grid; place-items: center; width: 16px; height: 18px; color: var(--text-3); }
+.app.app .ap-chat :is(.ap-result__facttext, .ap-used__row > :last-child) { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* 14.10: a fact under the answer is a sentence, and a cut sentence loses what it says (German at the panel's 413 px: "Sie wurden 1 Mal gefragt: vor einem weiteren sensible..."): it wraps under its words, the icon stays on the first line. One line where it fits, as before. The same for the lines of "What Acira used" ("Sie wurden 1 Mal gefragt: vor einem weiteren sensible..."). */
+.app.app .ap-chat :is(.ap-result__fact, .ap-used__row) { align-items: start; }
+.app.app .ap-chat :is(.ap-result__facttext, .ap-used__row > :last-child) { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.app.app .ap-chat .ap-result > .ap-result__line { padding-inline-start: 24px; color: var(--text-3); }
+.app.app .ap-chat .ap-result > .ap-result__line[data-toggle] { display: flex; align-items: center; gap: 4px; padding-inline-start: 0; }
+.app.app .ap-chat .ap-result > .ap-result__line::first-letter { text-transform: uppercase; }
+/* A, found at 320 px with long names: a control's own words never break (the row wraps whole controls instead); the composer's placeholder is
+   one line; the byline is cut with an ellipsis; the question's answers stay on one row and give up their width before their words */
+.app.app .ap-chat :is(.at-msg-action) { white-space: nowrap; }
+.app.app .ap-dock .ap-composer__input::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app.app .ap-chat .ap-byline { overflow: hidden; text-overflow: ellipsis; }
+/* ui1 (C10): an answer's words are never cut ("Allow for this sit"): the buttons keep their whole width (never shrunk below their label) and the row
+   wraps whole buttons onto a second line, right-aligned like the first, instead of squeezing them in one row */
+.app.app .ap-ask .ap-approval .op-review-actions { flex-wrap: wrap; }
+.app.app .ap-ask .ap-approval .op-review-actions > .acira-btn { flex: 0 0 auto; min-width: 96px; max-width: 100%; padding-inline: 12px; white-space: nowrap; }
+.app.app .ap-ask .ap-approval .op-review-actions > .ap-approval__more { flex: 0 0 auto; min-width: 0; margin-inline-end: auto; }
+.app.app .ap-chat .ap-result__actions { flex-wrap: nowrap; gap: 0; }
+
+/* ── design3 (12 Dec, the tester's real-site round) ─────────────────────────────────────────────────────────────────────────────────────────
+   2. the question sheet's reason is what the person reads to decide: the second ink (at least 4.5:1 in both themes), whole, never faded or
+   masked; the order's own notes too. Only the standing footnote ("Acira never asks you anything inside a web page") is the palest ink */
+.app.app.app .ap-ask .ap-approval :is(.op-why, .ap-approval__why) { color: var(--text-2); opacity: 1; -webkit-mask-image: none; mask-image: none; }
+.app.app.app .ap-ask .ap-approval :is([data-testid="order-note"], [data-testid="task-question-line"], [data-testid="sent-note"]) { color: var(--text-2); }
+.app.app.app .ap-ask .ap-approval [data-testid="never-in-page"] { color: var(--text-3); opacity: 1; -webkit-mask-image: none; mask-image: none; }
+.app.app.app .ap-ask .ap-approval > :is(.op-why, .ap-approval__why, .ap-approval__says) { animation: none; }
+
+/* 3. two checks still running side by side (two held actions, or one per helper) read as ONE live line, the latest: the earlier one is the same
+   words again ("Checking this action… / Still checking: …" twice in a row). Each check keeps its own outcome line once decided. The live line
+   is one line at any width: the words stay whole, the stage ("applying your rules (3 of 3)") gives up its room first */
+.app.app .ap-chat .ap-log__list > .ap-step--custom:has(.ap-q[data-tone="live"]):has(+ .ap-step--custom .ap-q[data-tone="live"]) { display: none; }
+.app.app .ap-chat .ap-q[data-tone="live"] .ap-q__line { grid-template-columns: 16px auto minmax(0, 1fr); align-items: center; }
+.app.app .ap-chat .ap-q[data-tone="live"] .ap-q__text { white-space: nowrap; overflow-wrap: normal; }
+.app.app .ap-chat .ap-q[data-tone="live"] .ap-q__step { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 4. a long site or address never runs past the panel's edge: wherever one is shown it is cut inside its own box (a flex or grid child may
+   shrink, then an ellipsis); inside prose (the answer, a bubble, an outcome line) an unbroken address breaks only because it must */
+.app.app .ap-chat :is(.ap-step__body, .ap-step__text, .ap-result__fact, .ap-used__row, .ap-q__line, .ap-q__text) { min-width: 0; }
+.app.app .ap-chat .ap-log__list > .ap-step--custom { min-width: 0; overflow: hidden; }
+/* B1410 (founder, 16 Dec, picture 20): a line of Acira's own check in the work log ("Checked: safe to go ahead · Details", the quarantine renderer) sits on the same left edge as every other row: its icon in the
+   rail's gutter (as .ap-step__icon is, styles.css), its words on the rows' text edge. It kept its icon inside the text column, 24px in, so on a finished task, right under the checklist folded into "Worked for",
+   it read as a step of the checklist's last item. Its own grid is the gutter's width (16px icon + 8px gap = --ap-inset), so moving the row out by the inset puts icon and words where the other rows have them. */
+.app.app .ap-chat .ap-log__list > .ap-step--custom:has(> .ap-q) { margin-inline-start: calc(-1 * var(--ap-inset, 24px)); }
+.app.app .ap-chat .ap-log__list > .ap-step--custom :is(.ap-q__text) { overflow-wrap: break-word; }
+.app.app .ap-chat :is(.ap-md, .ap-md p, .ap-md li, .ap-md a) { overflow-wrap: break-word; min-width: 0; }
+.app.app .ap-ask .ap-approval :is(.op-review-head, .ap-approval__asks, .ap-approval__where) { min-width: 0; max-width: 100%; }
+
+/* 5. a wide answer table says that it goes on: a deeper fade at the edge it is cut (a mask), and a cell breaks between words, never inside
+   one (a long unbroken string, an address, still breaks where it must) */
+.app.app .ap-chat .ap-table[data-more] .ap-table__scroll { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 56px), transparent); }
+.app.app .ap-chat .ap-table td { overflow-wrap: break-word; word-break: normal; hyphens: manual; }
+
+/* 6. design2's leftovers: the answer's byline is one line with an ellipsis; at 340 px and under the tab card's three controls are icons in one
+   row (each keeps its words for assistive tech, and its name on hover) */
+.app.app .ap-chat .ap-byline { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: center; column-gap: 8px; min-width: 0; }
+.app.app .ap-chat .ap-byline > svg { justify-self: start; }
+.app.app .ap-chat .ap-byline > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* 1b. a check line under the answer ("This address was not on any page …") sits on the same icon gutter and text edge as the facts; it is a
+   warning the person must read, so it wraps (without an orphan) instead of being cut */
+.app.app .ap-chat .ap-result__checks { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; font: var(--ap-t-ui); color: var(--text-2); }
+.app.app .ap-chat .ap-result__check { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+.app.app .ap-chat .ap-result__check > svg { justify-self: center; margin-top: 3px; color: var(--text-3); }
+.app.app .ap-chat .ap-result__check > span { min-width: 0; overflow-wrap: break-word; text-wrap: pretty; }
+
+/* 4b. a link in the answer is a label: it stays on one line (never "…/en-" then "US/docs…"), as wide as the column at most, cut with an
+   ellipsis; its full address is in its title */
+.app.app .ap-chat .ap-md .ap-link { display: inline-block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; vertical-align: bottom; }
+
+/* 2. a wide answer table: the words stay whole inside their column (cells break between words only), the box
+   stops on a column when scrolled, and a column the box cuts shows only a faint 28px edge (chat/ResultTable.tsx measures it), so the
+   edge reads "more to the right", never a broken word; its scrollbar shows while it is wider (ui/r101-edges.css) */
+.app.app .ap-chat .ap-table[data-more] .ap-table__scroll:has(> table[data-cut]) { -webkit-mask-image: none; mask-image: none; }
+.app.app .ap-chat .ap-table table[data-cut] { -webkit-mask-image: linear-gradient(90deg, black var(--cut-at), rgb(0 0 0 / .4) var(--cut-at), transparent calc(var(--cut-at) + min(28px, var(--cut-w)))); mask-image: linear-gradient(90deg, black var(--cut-at), rgb(0 0 0 / .4) var(--cut-at), transparent calc(var(--cut-at) + min(28px, var(--cut-w)))); }
+.app.app .ap-chat .ap-table__scroll { scroll-snap-type: x proximity; }
+.app.app .ap-chat .ap-table th { scroll-snap-align: start; }
+
+/* 3. the sheet's standing footnote ("Acira never asks you anything inside a web page.") stays the quietest line but is readable: measured on the
+   real sheet, the third ink was 4.39:1 in dark (below 4.5); the ink at 56% is 5.1:1 there, still under the reason line (6.2:1). Light keeps
+   the third ink (4.57:1, under the reason's 4.86:1) */
+.app.app.app .ap-ask .ap-approval [data-testid="never-in-page"] { color: var(--sx-quiet, rgb(var(--ink) / .7)); }
+.app.app.app[data-theme="light"] .ap-ask .ap-approval [data-testid="never-in-page"] { color: var(--text-3); }
+
+/* ALIGN-A (13 Dec 2026), rows the older sheets get wrong and this pass cannot delete from (styles.css, r101.css are another builder's):
+   9 a sheet's title starts on the same gutter as its body. (19 is gone: an empty list in Settings has the one centred note of Activity, Beta 15.) */
+.app.app .ap-sheet__head { padding-inline-start: var(--ap-gutter); }
+
+/* SMOOTH 23: the question's title starts on the body's edge (the kicker above it already carries the state; an icon column would leave the screenshot 194 px at 300 px) */
+.app.app .ap-approval .op-review-head > svg { display: none; }
+
+/* 14.11 (review): the quiet line under a message of the person that the agent has not read yet ("Will be read after this step"), under the bubble on its own edge */
+.app.app .ap-turn > .ap-pending-note { margin: 0 0 8px; padding: 0; text-align: end; font: var(--ap-t-meta); color: var(--text-3); }

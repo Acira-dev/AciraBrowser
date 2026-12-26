@@ -32,7 +32,7 @@ const round=(value:number)=>Math.round(value*4)/4;
 /** A string that changes when, and only when, the picture moves (a quarter of a DIP) or its toolbar comes or goes. */
 const placeKey=(anchor:{visible:boolean;avatar:{x:number;y:number;width:number;height:number};size:{width:number;height:number}})=>anchor.visible?[1,round(anchor.avatar.x),round(anchor.avatar.y),round(anchor.avatar.width),anchor.size.width,anchor.size.height].join(','):'0';
 
-/** Beta 14: when this profile is owed an aura (a new mark or rank), the window's interface measures where its profile picture is and asks main to play it. Main decides whether it may play
+/** Beta 14 E5: when this profile is owed an aura (a new mark or rank), the window's interface measures where its profile picture is and asks main to play it. Main decides whether it may play
  * (focused, nothing open, not private, not sharing, …); when it may not, this asks again at the next chance (the window gaining focus, a few seconds on). It draws nothing itself.
  * While one plays it tells main, every frame, where the picture is and whether its toolbar is showing (Seamless's hidden toolbar has no picture): the toolbar revealed (or hidden again) ends the aura
  * with the same draw-back as every other ending, and the layer follows a picture that moves, so the draw-back always closes on the picture itself. */
@@ -57,7 +57,7 @@ export function AuraTrigger({state}:{state:BrowserSnapshot}){
   let stopped=false,busy=false,waiting=false;
   const attempt=async()=>{
    if(stopped||busy||waiting||document.visibilityState!=='visible')return;
-   /* The new-tab page shows this aura as a tip under its profile picture (newtab/AuraTip.tsx, the team's notes 17 Nov, A4): the layer stands down while that tip is up, and the tip tells main when it is done. */
+   /* The new-tab page shows this aura as a tip under its profile picture (newtab/AuraTip.tsx, founder's notes 17 Nov, A4): the layer stands down while that tip is up, and the tip tells main when it is done. */
    if(document.querySelector('.nt-aura-tip'))return;
    busy=true;
    let watch=0,last='';

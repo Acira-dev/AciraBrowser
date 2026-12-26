@@ -1,0 +1,34 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass: every ask and notice that is not a card: the status line's asks (sign-in, one-time code, help, take over, rules), quarantine and
+   blocked notices, the limit and stop lines, inline notices and the panel's toasts. Owner: an earlier pass (area N, PLAN.md in the pass's notes). Rules here
+   override the old shared sheets, which nobody edits during the pass; type and plate only from tokens.css (--ap-t-*, --ap-plate*). Every new rule ends in a class. */
+
+/* ── The status line's keys (a sign-in, a code, a check and a take-over are the box's own card now: run/StatusLine.tsx, HandoverCard) ── */
+html .app .ap-status .ap-status__actions { gap: 8px; }
+html .app .ap-status .ap-status__actions > .ap-btn { font: var(--ap-t-ui); }
+
+/* ── The limit a task stopped at: a plate (what happened, how far, one action that works) and its quiet line once dismissed ── */
+html .app .ap-endcard[data-kind="limit"] { padding: 16px; gap: 4px; background: var(--ap-plate); box-shadow: var(--ap-plate-shadow); }
+
+
+
+html .app .ap-endline[data-testid="limit-card"] { font: var(--ap-t-meta); color: var(--text-2); }
+
+/* ── Lines that say a guard acted (a hidden instruction blocked, a sign-in limit, a page that stayed on this computer, a refused prompt): the AI-voiced sentence in the UI size, the second ink,
+   its mark on the first line's centre, the way to more as a body-ink link ── */
+html .app .ap-injection { gap: 8px; }
+html .app .ap-injection .ap-acira-line { font: var(--ap-t-ui); color: var(--text-2); }
+html .app .ap-injection .ap-acira-line__icon { margin-top: 2px; color: var(--text-3); }
+/* SHOP6: the two quiet buttons of a refusal line after the task ended ("Open <site>", "Continue") on one row under its sentence */
+html .app .ap-injection .ap-acira-line__actions { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; }
+html .app :is(.ap-injection, .ap-endline) .ap-link-btn { font: inherit; color: var(--text-1); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); }
+html .app :is(.ap-injection, .ap-endline) .ap-link-btn:hover { text-decoration-color: currentColor; }
+html .app .ap-injection__list { font: var(--ap-t-meta); color: var(--text-3); padding-inline-start: 24px; }
+
+/* ── Inline notices (the composer's, a form's, an approval's): the meta size, the one danger ink ── */
+html .app :is(.ap-form__error, .ap-approval__error) { font: var(--ap-t-meta); color: var(--btn-danger-ink, var(--danger)); }
+
+/* ── The panel's toasts: the browser's toast card keeps its material (r101-frost); its words are the UI size ── */
+html .app .ap-toast-wrap .toast-action, html .app .ap-toast-wrap .ap-toast__action { font: var(--ap-t-ui); }
+html .app .ap-endcard[data-kind="limit"] .ap-btn { font: var(--ap-t-ui); }
+/* the dock's one note above the composer ("Claude works in its own tab ... Press Esc twice to stop it") */

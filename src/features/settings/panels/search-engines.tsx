@@ -5,7 +5,7 @@ import type { BrowserAction, BrowserSnapshot } from '../../../runtime/types';
 import {currentSearchProviders,sharedProviderList,sharedProvidersConfigured} from '../../../ui/searchSettings';
 import { takenName } from '../../../ui/nameTaken';
 import {ProfileScope,scopedSetting} from '../ProfileScope';
-import { SettingGroup, SettingNote, SettingRow, Select } from '../controls';
+import { SettingGroup, SettingRow, Select } from '../controls';
 import { readable } from '../nativeClient';
 import type { SettingsPanel } from '../panels';
 import '../native-core.css';
@@ -42,20 +42,27 @@ function SearchEngines({ state,dispatch }: { state: BrowserSnapshot; dispatch:(a
     const taken = takenName(form.name, providers.engines.map((item) => item.name));
     if (taken) { setError(t("searchEngines.nameTaken", { name: taken })); return; }
     let suggest = form.suggest.trim();
-    // Beta 14: with suggestions on, a site that advertises its own suggestion address (OpenSearch) hands it over when the person adds it as an engine. Only then, only that site.
+    // Beta 14 W: with suggestions on, a site that advertises its own suggestion address (OpenSearch) hands it over when the person adds it as an engine. Only then, only that site.
     if (!suggest && state.settings.engineSuggestions) suggest = await siteSuggestAddress(state.activeTabId, form.template.trim());
     const engine: SearchProvider = { id: slug(form.name, providers.engines.map((item) => item.id)), name: form.name.trim(), keyword: form.keyword.trim().replace(/^!/, '').toLowerCase(), template: form.template.trim(), ...(suggest ? { suggest } : {}) };
     if (await save(sharedProviderList(state,[...providers.engines, engine]))) setForm({ name: '', keyword: '', template: '', suggest: '' });
   };
-  const remove = (id: string) => {
-    const engines = providers.engines.filter((item) => item.id !== id);
-    void save(sharedProviderList(state,engines));
+  // H45 (review): removing the engine everything typed goes to asks once, naming the one that takes its place; every removal then says so, with Undo (the list as it was)
+  const [asking, setAsking] = useState<string | null>(null);
+  const remove = async (id: string) => {
+    const gone = providers.engines.find((item) => item.id === id); if (!gone) return;
+    const index = providers.engines.findIndex((item) => item.id === id), engines = providers.engines.filter((item) => item.id !== id);
+    // Undo puts back only this engine (at its place, and as the default if it was) on top of the list as it is then: an engine added meanwhile stays (security review LOW)
+    const restore = { engine: gone, index, wasDefault: id === sharedProviderList(state, providers.engines).defaultId };
+    setAsking(null);
+    if (await save(sharedProviderList(state,engines))) dispatch({ type: 'toast', text: t('searchEngines.removed', { name: gone.name }), action: { label: t('toast.undo'), labelId: 'toast.undo', command: { type: 'settings.update', patch: { searchProvidersRestore: restore } } } });
   };
+  const nextAfter = (id: string) => providers.engines.filter((item) => item.id !== id)[0]?.name ?? '';
   const stock = !sharedProvidersConfigured(state);
   const custom = !stock || !['google','duckduckgo','bing'].includes(providers.defaultId);
   return (
     <>
-      <SettingGroup title={t("searchEngines.searchEngines")}>
+      <SettingGroup title={t("searchEngines.more")} id="search-engines-group" fold foldValue={String(providers.engines.length)} about={`${t("searchEngines.typeAShortcutBeforeYour")} ${t("searchEngines.dPrivateBrowsers")}${t("searchEngines.toUseThatEngineOnce")}`}>
         {custom && (
           <SettingRow id="search-default-engine" title={t("nativeCore.defaultSearchEngine")} detail={t("nativeCore.usedForAnythingTypedIn")}>
             <Select value={providers.defaultId} label={t("nativeCore.defaultSearchEngine")} options={providers.engines.map((item) => ({ value: item.id, label: item.name }))} onChange={(defaultId) => scopedSetting(state,dispatch,'searchProviderId',defaultId,()=>void save({...providers,defaultId}))} />
@@ -69,7 +76,12 @@ function SearchEngines({ state,dispatch }: { state: BrowserSnapshot; dispatch:(a
               <span>{engine.name}{engine.id === providers.defaultId ? t("searchEngines.default") : ''}</span>
               <span className="nc-mono">{engine.keyword ? `!${engine.keyword}` : '—'}</span>
               <span className="nc-mono" title={engine.template}>{engine.template.replace(/^https:\/\//, '')}{engine.suggest && <small className="nc-engine-suggest" title={engine.suggest}>{engine.suggest.replace(/^https:\/\//, '')}</small>}</span>
-              <button type="button" className="nc-link" disabled={providers.engines.length < 2} aria-label={t("extensionmanager.removeNamed", { name: engine.name })} onClick={() => remove(engine.id)}>{t("acirasidebar.remove")}</button>
+              <button type="button" className="nc-link" disabled={providers.engines.length < 2 || asking === engine.id} aria-label={t("extensionmanager.removeNamed", { name: engine.name })} onClick={() => engine.id === providers.defaultId ? setAsking(engine.id) : void remove(engine.id)}>{t("acirasidebar.remove")}</button>
+              {asking === engine.id && <div className="nc-engine-ask" role="alertdialog" aria-labelledby={`engine-ask-${engine.id}`}>
+                <span className="nc-engine-ask__text" id={`engine-ask-${engine.id}`}>{t('searchEngines.removeDefaultQuestion', { name: engine.name, next: nextAfter(engine.id) })}</span>
+                <button type="button" className="st-button" autoFocus onClick={() => setAsking(null)}>{t('ext.dlgCancel')}</button>
+                <button type="button" className="st-button primary" onClick={() => void remove(engine.id)}>{t('acirasidebar.remove')}</button>
+              </div>}
             </div>
           ))}
         </div>
@@ -86,7 +98,6 @@ function SearchEngines({ state,dispatch }: { state: BrowserSnapshot; dispatch:(a
           <button type="button" className="st-button" disabled={stock} onClick={() => void save(null)}>{t("searchEngines.restoreDefaultEngines")}</button>
         </div>
       </SettingGroup>
-      <SettingNote>{t("searchEngines.typeAShortcutBeforeYour")} <span className="nc-mono">{t("searchEngines.dPrivateBrowsers")}</span>{t("searchEngines.toUseThatEngineOnce")}</SettingNote>
     </>
   );
 }

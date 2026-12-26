@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // R4-58 · The Preview chip on search results: which pages count, where results really go, and (in Electron, on local stand-ins of
 // all six engines' result pages) that hovering or focusing a result shows the chip beside its title without moving anything,
 // that a real click or Tab+Enter opens Peek for that result with its title box, and that it stays away when it should.

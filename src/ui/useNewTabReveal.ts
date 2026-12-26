@@ -3,14 +3,15 @@ import { runtime } from '../runtime/client';
 import type { TabSession } from '../runtime/types';
 import { documentIdentity } from './interactionPolicy';
 import { releaseFocusClaim, takeFocusClaim } from './addressFocusClaim';
+import { newTabSearchField, pageSearchWait } from './newTabPageSearch';
 
 type CollapsedMode='focus'|'compact';
 const COMPACT_RETURN_MS=1000;
 
 /** Keyboard reveals remember the originating layout, including automatic Compact. */
-export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,enabled,busy,reveal,addressRef,addressEditPending=false,autoSuspended=false,setReveal:publishReveal,setFocusMode:publishFocusMode,setEngagedTab:publishEngagedTab,overlayKind}:{
+export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,enabled,busy,reveal,addressRef,addressEditPending=false,addressAway=false,autoSuspended=false,setReveal:publishReveal,setFocusMode:publishFocusMode,setEngagedTab:publishEngagedTab,overlayKind}:{
  tabs:TabSession[];tab:TabSession;focusMode:boolean;compactMode:boolean;compactEnabled:boolean;enabled:boolean;busy:boolean;reveal:boolean;
- addressRef:RefObject<HTMLInputElement|null>;addressEditPending?:boolean;autoSuspended?:boolean;setReveal:(value:boolean)=>void;setFocusMode:(value:boolean)=>void;setEngagedTab:(value:string|null)=>void;overlayKind:string|null;
+ addressRef:RefObject<HTMLInputElement|null>;addressEditPending?:boolean;/** The address field is not on screen (Seamless's sidebar or bar away, a hidden toolbar): a new tab then leaves it be and puts the caret in the New Tab page's own search box (ui/newTabPageSearch.ts). */addressAway?:boolean;autoSuspended?:boolean;setReveal:(value:boolean)=>void;setFocusMode:(value:boolean)=>void;setEngagedTab:(value:string|null)=>void;overlayKind:string|null;
 }){
  const actions=useRef({publishReveal,publishFocusMode,publishEngagedTab});
  actions.current={publishReveal,publishFocusMode,publishEngagedTab};
@@ -21,14 +22,14 @@ export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,e
  const [automaticCommit,setAutomaticCommit]=useState(0),[focusPulse,setFocusPulse]=useState(0);
  const documentKey=documentIdentity(tab.url);
  const collapsed:CollapsedMode|null=focusMode?'focus':compactMode?'compact':null;
- const current=useRef({tabId:tab.id,focusMode,compactEnabled,collapsed,overlayKind,busy,addressEditPending,autoSuspended});
- current.current={tabId:tab.id,focusMode,compactEnabled,collapsed,overlayKind,busy,addressEditPending,autoSuspended};
+ const current=useRef({tabId:tab.id,focusMode,compactEnabled,collapsed,overlayKind,busy,addressEditPending,autoSuspended,addressAway});
+ current.current={tabId:tab.id,focusMode,compactEnabled,collapsed,overlayKind,busy,addressEditPending,autoSuspended,addressAway};
  const automaticTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),automaticHeld=useRef<string|null>(null);
  const automaticContext=useRef({id:tab.id,documentKey,enabled:compactEnabled&&enabled&&!autoSuspended});
  const holdAutomatic=()=>{automaticHeld.current=current.current.tabId;clearTimeout(automaticTimer.current);automaticTimer.current=undefined;};
  const releaseAutomatic=()=>{automaticHeld.current=null;setAutomaticCommit(value=>value+1);};
  const previous=useRef({ids:new Set(tabs.map(item=>item.id)),active:tab.id,collapsed});
- const temporary=useRef<string|null>(null),newTabMode=useRef<CollapsedMode|null>(null),pendingFocus=useRef<string|null>(null),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const temporary=useRef<string|null>(null),newTabMode=useRef<CollapsedMode|null>(null),pendingFocus=useRef<string|null>(null),pendingPage=useRef<string|null>(null),[pageSearchGaveUp,setPageSearchGaveUp]=useState(0),timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const clear=()=>{clearTimeout(timer.current);timer.current=undefined;};
  const pendingMode=useRef<CollapsedMode|null>(null);
  const cycling=useRef(false),cycleMode=useRef<CollapsedMode|null>(null),cycleTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
@@ -59,9 +60,9 @@ export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,e
    if(event.type!=='shortcut')return;
    if(event.command==='cycle-reveal')start();
    else if(event.command==='reveal')rememberNewTab();
-   else if(['address','palette','escape'].includes(event.command)){pendingMode.current=null;pendingFocus.current=releaseFocusClaim();cancelCycle();}
+   else if(['address','palette','escape'].includes(event.command)){pendingMode.current=null;pendingFocus.current=releaseFocusClaim();pendingPage.current=null;cancelCycle();}
   });
-  const editing=(event:Event)=>{if(event.target===addressRef.current){pendingFocus.current=releaseFocusClaim();cancelCycle();}};
+  const editing=(event:Event)=>{if(event.target===addressRef.current){pendingFocus.current=releaseFocusClaim();pendingPage.current=null;cancelCycle();}};
   const pointer=(event:PointerEvent)=>{
    if(!cycling.current||!(event.target instanceof Element)||!event.target.closest('.browser-shell'))return;
    if(event.target.closest('[data-layout-toggle]'))return;
@@ -84,14 +85,39 @@ export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,e
  useLayoutEffect(()=>{
   const created=!previous.current.ids.has(tab.id),changed=previous.current.active!==tab.id,inherited=pendingMode.current||cycleMode.current||newTabMode.current||previous.current.collapsed;
   previous.current={ids:new Set(tabs.map(item=>item.id)),active:tab.id,collapsed};
-  if(tab.url!=='acira://new'){temporary.current=null;newTabMode.current=null;pendingFocus.current=null;}
+  if(tab.url!=='acira://new'){temporary.current=null;newTabMode.current=null;pendingFocus.current=null;pendingPage.current=null;}
   if(!changed)return;
-  clear();temporary.current=null;newTabMode.current=null;pendingMode.current=null;pendingFocus.current=null;
+  clear();temporary.current=null;newTabMode.current=null;pendingMode.current=null;pendingFocus.current=null;pendingPage.current=null;
   if(enabled&&created&&tab.url==='acira://new'){
    const target=focusMode?'focus':inherited;
-   cancelCycle();temporary.current=tab.id;newTabMode.current=target;pendingFocus.current=tab.id;holdAutomatic();if(focusMode)setFocusPulse(value=>value+1);else setReveal(true);
+   cancelCycle();temporary.current=tab.id;newTabMode.current=target;holdAutomatic();
+   // The address field is not on screen: nothing is raised for it; the caret goes to the page's own search box (below), so typing shows at once.
+   if(!focusMode&&current.current.addressAway)pendingPage.current=tab.id;
+   else{pendingFocus.current=tab.id;if(focusMode)setFocusPulse(value=>value+1);else setReveal(true);}
   }else if(focusMode&&!cycling.current){setReveal(false);addressRef.current?.blur();}
  },[tabs,tab.id,tab.url,focusMode,collapsed,enabled,addressRef,setReveal]);
+ useLayoutEffect(()=>{
+  if(pendingPage.current!==tab.id)return;
+  let frames=0,raf=0;
+  const attempt=()=>{
+   if(pendingPage.current!==tab.id)return;
+   const found=newTabSearchField(document);
+   if(found.field){
+    pendingPage.current=null;
+    // A field the person already took (the address by a key, a dialog's) keeps the caret.
+    const active=document.activeElement;
+    if(!active||active===document.body||!active.closest('input,textarea,select,[contenteditable=true],[role=dialog]'))found.field.focus({preventScroll:true});
+    return;
+   }
+   if(found.pagePresent||++frames>=pageSearchWait){
+    // No search box on this page (its module is off, another kind of page): as before, the toolbar comes and takes the focus.
+    pendingPage.current=null;pendingFocus.current=tab.id;setReveal(true);setPageSearchGaveUp(value=>value+1);return;
+   }
+   raf=requestAnimationFrame(attempt);
+  };
+  attempt();
+  return()=>cancelAnimationFrame(raf);
+ },[tab.id,tab.url]);
  useLayoutEffect(()=>{
   const taken=takeFocusClaim(pendingFocus.current,tab.id,reveal||focusMode);
   pendingFocus.current=taken.claim;
@@ -99,7 +125,7 @@ export function useNewTabReveal({tabs,tab,focusMode,compactMode,compactEnabled,e
   if(taken.focus&&document.activeElement!==addressRef.current){
    addressRef.current?.focus({preventScroll:true});addressRef.current?.select();
   }
- },[reveal,focusPulse,focusMode,tab.id,addressRef]);
+ },[reveal,focusPulse,pageSearchGaveUp,focusMode,tab.id,addressRef]);
  useEffect(()=>{
   if(!enabled||temporary.current!==tab.id)return;
   // A fresh foreground blank tab owns its omnibox until the user acts. It has

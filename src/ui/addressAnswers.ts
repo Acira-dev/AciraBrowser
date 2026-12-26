@@ -51,17 +51,23 @@ class Parser {
 export function evaluate(source: string): number | null {
   if (!source || source.length > MAX_LENGTH) return null;
   let text = source.trim().toLowerCase().replace(/\s+/g, ' ');
+  // Beta 15: a trailing "=" asks for the result ("24/7=", "9/11 ="), so a lone fraction typed that way is a sum after all.
+  const asked = /\d\)? ?= ?$/.test(text);
+  if (asked) text = text.replace(/ ?= ?$/, '');
   // "15% of 80"
   const percent = /^(\d+(?:\.\d+)?|\.\d+) ?% ?of ?(\d+(?:\.\d+)?|\.\d+)$/.exec(text);
   if (percent) return settle(parseFloat(percent[1]) * parseFloat(percent[2]) / 100);
   // 1,000 + 2 (thousands commas); any other comma is not a calculation.
   text = text.replace(/\d{1,3}(?:,\d{3})+(?!\d)/g, group => group.replace(/,/g, ''));
   if (text.includes(',')) return null;
+  const divided = text.includes('÷');   // "9÷3" says division in so many words
   text = text.replace(/(?<=[\d)]) ?× ?(?=[\d(.])/g, '*').replace(/(?<=[\d)]) x (?=[\d(.])/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/\*\*/g, '^');
   if (!/^[\d .+\-*/^%()]+$/.test(text) || !/\d/.test(text)) return null;
   const compact = text.replace(/ /g, '');
-  // Dates and ranges typed without spaces ("2024-11-06", "1/2/2024", "10.0.0.1", "555-1234") are not sums.
-  if (!text.includes(' ') && /^\d[\d.]*([-/.]\d[\d.]*)+$/.test(compact) && !/[+*^%()]/.test(compact) && !/^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(compact)) return null;
+  // Dates, ranges and phrases typed without spaces ("2024-11-06", "1/2/2024", "10.0.0.1", "555-1234", and a lone "24/7" or "9/11": Beta 15,
+  // a single bare fraction searches) are not sums; a lone fraction is one when a trailing "=" asks for the result or it was written with ÷.
+  const fraction = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/.test(compact);
+  if (!text.includes(' ') && /^\d[\d.]*([-/.]\d[\d.]*)+$/.test(compact) && !/[+*^%()]/.test(compact) && !(fraction && (asked || divided))) return null;
   // Something must actually be calculated: an operator between values, not a leading sign or a lone bracketed number.
   if (!/[\d)] ?[-+*/^%] ?[-+]?[\d(.]/.test(text)) return null;
   const value = new Parser(compact).parse();

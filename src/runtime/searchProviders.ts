@@ -2,7 +2,7 @@ import type { SearchEngine } from './types';
 
 /** Local search providers and "!keyword query" shortcuts. The strict validator that guards settings updates lives in
  *  desktop/browser-services/search-providers.cjs; this module resolves input with the already-validated list. */
-/** `suggest`: the engine's own suggestion address (Beta 14): https, one %s. Optional; a stock engine finds its service by its host (desktop/suggest-services.json). */
+/** `suggest`: the engine's own suggestion address (Beta 14 W): https, one %s. Optional; a stock engine finds its service by its host (desktop/suggest-services.json). */
 export interface SearchProvider{id:string;name:string;keyword:string;template:string;suggest?:string}
 export interface SearchProviders{defaultId:string;engines:SearchProvider[]}
 export interface SearchResolution{url:string;query:string;engineId:string;bangUsed:boolean}
@@ -41,6 +41,18 @@ const encode=(query:string)=>encodeURIComponent(query).replace(/[!'()*]/g,char=>
 export function effectiveProviders(saved:SearchProviders|undefined,engine:SearchEngine):SearchProviders {
   if(Array.isArray(saved?.engines)&&saved!.engines.length&&saved!.engines.every(item=>typeof item?.template==='string'&&item.template.includes('%s')&&typeof item.id==='string')&&saved!.engines.some(item=>item.id===saved!.defaultId))return saved!;
   return {...defaultSearchProviders(),defaultId:engine};
+}
+
+/** H45 Undo (security review LOW, 23 Dec): puts back ONE removed engine on top of the list as it is now (an engine added or a default chosen since stays):
+ *  at its old place, unless an engine with its id is already there; as the default only if it was. A shortcut taken in the meantime is not given back twice
+ *  (the engine returns without it), and a full list (30) takes nothing. */
+export interface SearchEngineRestore{engine:SearchProvider;index:number;wasDefault:boolean}
+export function restoreSearchEngine(saved:SearchProviders|undefined|null,engine:SearchEngine,restore:SearchEngineRestore):SearchProviders {
+  const now=effectiveProviders(saved??undefined,engine),engines=[...now.engines];
+  if(engines.some(item=>item.id===restore.engine.id)||engines.length>=30)return {...now,engines};
+  const keyword=restore.engine.keyword&&engines.some(item=>item.keyword&&item.keyword.toLowerCase()===restore.engine.keyword.toLowerCase())?'':restore.engine.keyword;
+  engines.splice(Math.max(0,Math.min(engines.length,Math.floor(restore.index))),0,{...restore.engine,keyword});
+  return {engines,defaultId:restore.wasDefault?restore.engine.id:now.defaultId};
 }
 
 /** Returns null when the text is not a usable search (empty after the shortcut or a bare "."/".." path segment). */

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Usercentrics-style shadow consent</title></head>
+<body><h1>Shop</h1><p>Products.</p>
+<div id="usercentrics-root"></div>
+<script>
+  window.__consent = null;
+  var host = document.getElementById('usercentrics-root');
+  var root = host.attachShadow({mode: 'open'});
+  root.innerHTML = '<div style="position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #000;padding:16px;z-index:99999">' +
+    '<p>We use cookies and similar technologies. Privacy settings.</p>' +
+    '<button data-testid="uc-accept-all-button">Accept All</button>' +
+    '<button data-testid="uc-deny-all-button">Deny</button></div>';
+  root.querySelector('[data-testid="uc-deny-all-button"]').addEventListener('click', function(){ window.__consent = 'denied'; root.innerHTML = ''; });
+  root.querySelector('[data-testid="uc-accept-all-button"]').addEventListener('click', function(){ window.__consent = 'accepted'; root.innerHTML = ''; });
+</script></body></html>

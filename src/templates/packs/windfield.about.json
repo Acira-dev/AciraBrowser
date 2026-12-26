@@ -1,0 +1,49 @@
+{
+  "name": "windfield",
+  "title": "Windfield",
+  "line": "Long grass, late sun, a lot of wind.",
+  "sentences": [
+    "Everything leans the same way.",
+    "Soft and matte, easy on the eyes."
+  ],
+  "changes": {
+    "image": "Tall grass in the wind under a low sun",
+    "light": "Warm sunlight, high in the sidebar",
+    "rows": "The active tab and Favorites in mottled matte"
+  },
+  "material": "mottled matte",
+  "inspiredBy": {
+    "real": "Ghost of Tsushima",
+    "genre": "wind over an autumn meadow"
+  },
+  "colours": [
+    "#445a5c",
+    "#556b6b",
+    "#3b4c4c",
+    "#f5705e",
+    "#ffc278",
+    "#9bd6db"
+  ],
+  "mark": null,
+  "order": 7,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.395
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Mottled matte",
+  "focus": [
+    0.62,
+    0.32
+  ],
+  "lineNight": "Long grass, a high moon, a lot of wind."
+}

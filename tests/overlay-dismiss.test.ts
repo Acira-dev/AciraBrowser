@@ -23,6 +23,11 @@ test('R4-22 a click anywhere outside a popup and its trigger dismisses it (tabs 
   assert.ok(!app.includes("['profile', 'accounts', 'extensions']"), 'no popup is exempt from outside clicks or tab changes any more');
 });
 
+test('Escape in the transfer sheet is the sheet\'s: main hands it on, so an open list or the question about a running transfer comes before closing', () => {
+  const main = readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8');
+  assert.match(main, /command\.action==='escape'&&wc===overlayView\?\.webContents&&\([^)]*layout\.overlay\?\.kind==='transfer'\)\)return;/);
+});
+
 test('R4-22 a press on the window frame (drag area, caption buttons) closes the open menu in main, guarded for Windows', () => {
   const main = readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8');
   // Since 2 Nov these spare the toast stack only (tests/toast-window-change.test.cjs): an open menu or popup still closes.

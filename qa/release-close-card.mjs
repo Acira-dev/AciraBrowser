@@ -1,7 +1,7 @@
 // The unsaved-work close card, for the release gates that close a window or a tab whose page asked to keep its work (release-profile-cleanup, release-private-close).
 //
-// Until Beta 14 step 5 the card was the site-prompt page (desktop/site-prompt.html: #card, a list of the unsaved sites in #sites, buttons "Close anyway" / "Keep editing").
-// Now one unsaved site is the reference design's sample "Leave without saving?" card, drawn by the INTERFACE's dialog popup in the overlay page (desktop/site-prompt.cjs presentOverlay ->
+// Until Beta 14 AK step 5 the card was the site-prompt page (desktop/site-prompt.html: #card, a list of the unsaved sites in #sites, buttons "Close anyway" / "Keep editing").
+// Now one unsaved site is the co-founder's sample "Leave without saving?" card, drawn by the INTERFACE's dialog popup in the overlay page (desktop/site-prompt.cjs presentOverlay ->
 // src/features/dialogs/DialogLayer.tsx, a role=dialog named by the title): a file tile, the sentence "Changes you made on <site> may not be saved.", Leave and Keep editing (the primary),
 // asked by the tab strip. Only several unsaved sites keep the list card. The gates close ONE window with ONE unsaved site, so this is the card they must see; the legacy page is only
 // what main falls back to when the interface cannot draw it (ACIRA_DIALOG_CARD=1, interface down), which is not what a person gets, so it does not count as the card here.

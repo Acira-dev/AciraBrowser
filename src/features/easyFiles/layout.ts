@@ -4,7 +4,7 @@ import type { EasyFileItem, EasyFilesOffer } from '../../runtime/types';
 export const picturesOf = (items: readonly EasyFileItem[]) => items.filter(item => item.section !== 'downloads');
 export const downloadsOf = (items: readonly EasyFileItem[]) => items.filter(item => item.section === 'downloads');
 
-/** A tile (Beta 14.6, a member: the 112 x 70 row was too small to tell pictures apart): a 96 tall preview, a third of the pop-up wide (about 105), over its file name,
+/** A tile (Beta 14.6, a member and the founder: the 112 x 70 row was too small to tell pictures apart): a 96 tall preview, a third of the pop-up wide (about 105), over its file name,
  *  which has room for two 14 px lines. */
 export const TILE = { h: 96, gap: 4, name: 28 } as const;
 export const TILE_BLOCK = TILE.h + TILE.gap + TILE.name;
@@ -17,7 +17,7 @@ export const gridHeight = (count: number) => rowsBlock(Math.ceil(count / EF.colu
 export const picturesHeight = (count: number) => rowsBlock(Math.min(EF.pictureRows, Math.ceil(count / EF.columns)));
 
 export interface EasyFilesFit { height: number; rows: number; picture: number; download: number }
-/** The pop-up's layout within a height it may take (rule: no part of a row ever shows). It is the tallest of these that fits, and the pop-up is exactly that tall:
+/** The pop-up's layout within a height it may take (founder's rule: no part of a row ever shows). It is the tallest of these that fits, and the pop-up is exactly that tall:
  *    every row it wants, full size;
  *    the same rows with the pictures' previews a little lower (never under 72px);
  *    one row of pictures, full size (the pop-up is then shorter than it could be, never cut);

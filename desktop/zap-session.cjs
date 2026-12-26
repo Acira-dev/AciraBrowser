@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14, Zap: one window's picking session and the rules' traffic between the pages, the picker's layer, the store and the person.
+// Beta 14 S, Zap: one window's picking session and the rules' traffic between the pages, the picker's layer, the store and the person.
 //   - The layer (zap-layer.html, a transparent native view over the page) takes the pointer, wheel and keys; main turns them into messages to the page (zap-preload.cjs), which
 //     answers with what is under the pointer and, on a click, the rule for it. Nothing the person does while picking reaches the page.
 //   - A removal is saved here (browser-services/zap.cjs), told to the page that made it and to every other page of the same site in the same profile, and offered as "Removed. Undo".

@@ -1,5 +1,5 @@
 'use strict';
-// 13.7, GitHub issue #4: we told a user "extensions button > the arrow next to Tabrr > Use as New Tab page", but the toolbar's extensions menu had no such row: the switch
+// 13.7, GitHub issue #4: the co-founder told a user "extensions button > the arrow next to Tabrr > Use as New Tab page", but the toolbar's extensions menu had no such row: the switch
 // lived only in Settings > Extensions (the full manager), so the user's menu showed Turn off / Unpin / Check for update / Remove / What it can access and nothing else. The menu's
 // per-extension body now carries the same switch (the shared SwitchRow of the Shields panel) for an extension whose manifest has chrome_url_overrides.newtab.
 const test = require('node:test'), assert = require('node:assert/strict');

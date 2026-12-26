@@ -1,5 +1,6 @@
 'use strict';
-// hunt-stability #7: any uncaught exception in the main process froze the browser behind Electron's modal "A JavaScript error occurred in the main
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
+// review #7: any uncaught exception in the main process froze the browser behind Electron's modal "A JavaScript error occurred in the main
 // process". Now it is written to main.log and Acira keeps running; a start that fails before any window is explained and Acira quits.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{EventEmitter}=require('node:events');
 const {createProcessErrors,startupFailed,scrub}=require('../desktop/process-errors.cjs');

@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14 (final design, 15 Nov 18:07), browser side. One service for the whole app (made inside the feedback service, which owns the profile's key pair it signs with and the
+// Beta 14 AH (final design, 15 Nov 18:07), browser side. One service for the whole app (made inside the feedback service, which owns the profile's key pair it signs with and the
 // rules for who may be asked: an ordinary profile in a window that is not private and not Tor). What it keeps, per profile, is the CERTIFICATE the server signed (insider-store.cjs);
 // whether the profile is an Insider is worked out from that certificate every time (acira-signing.cjs readCertificate), never stored as a flag.
 // Rules, each tested in tests/insider-*.test.cjs:
@@ -14,14 +14,14 @@
 //    certificate is deleted at once: the seal, the card, the Insider channel and the invite button go, and the profile is a normal member. No other check exists.
 //  - The Insider update channel (rule 8) is offered only with a valid certificate (and a feed), is off by default, and is cleared with the certificate.
 //  - An invite's code and a move code are handed to the interface once and never kept here; the list of invites is what the server says, masked; N is the server's.
-//  - AUTOMATIC ENROLLMENT (reported 16 Nov, the first Insider builds 14.0 to 14.3; OFF from 14.4: insider-config.cjs SHIPPED.autoEnroll is false, a profile gets its pass only from a key; config.autoEnroll): an ordinary profile with no certificate, asking from a window that is not private or Tor,
-//    asks the server for the next number ONCE per launch (autoEnroll, called by the feedback service at the profile's requests), quietly: no sheet, no prompt. For the team, who
+//  - AUTOMATIC ENROLLMENT (founder, 16 Nov, the first Insider builds 14.0 to 14.3; OFF from 14.4: insider-config.cjs SHIPPED.autoEnroll is false, a profile gets its pass only from a key; config.autoEnroll): an ordinary profile with no certificate, asking from a window that is not private or Tor,
+//    asks the server for the next number ONCE per launch (autoEnroll, called by the feedback service at the profile's requests), quietly: no sheet, no prompt. For the founders, who
 //    open their RESERVED links (Nos. 1 and 2) on the same build: it waits 60 s after the launch (or until the welcome opens or moves on, which needs the status), never runs once an
 //    activation link reached this run (pending or in progress), and never on a profile that holds any certificate. Only when the app allows it (`allowEnroll`, main.cjs).
-//    ONE PER APP (reported 17 Nov): never while another ordinary profile of this app holds a certificate, and only the first profile to ask in a run asks (the others skip, writing nothing, so a later launch
+//    ONE PER APP (founder, 17 Nov): never while another ordinary profile of this app holds a certificate, and only the first profile to ask in a run asks (the others skip, writing nothing, so a later launch
 //    checks again). Activation links and codes are not automatic enrollment: they still work on any profile.
 //    ok -> the certificate is kept exactly as an activation keeps it (the welcome then shows the Insider seal and card, the viewer the rank). Offline, an error or `closed` (the
-//    the team open enrollment at release time) -> asked again at a later launch, at most once per launch, for 14 days after the first try. full or revoked -> never again.
+//    founders open enrollment at release time) -> asked again at a later launch, at most once per launch, for 14 days after the first try. full or revoked -> never again.
 //  - THE ONE-TIME BETA 14 WELCOME (section AL) belongs to the welcome's own work: its show-once state and claim are kept here unchanged (markWelcomeOwed, welcome*), and it READS
 //    the Insider state through `member(profileId)` (or the view's `member`). A profile that becomes an Insider after its welcome sees the seal and card in the activation sheet itself.
 const fs = require('node:fs');
@@ -47,17 +47,24 @@ const ENROLL_WINDOW = 14 * 24 * 3600 * 1000;
 const OFFER_LIFETIME = 30 * 60 * 1000;
 
 function createInsiderService({
-  directory, keyring, config = insiderConfig(), send, ordinary = () => true, eligible = () => true, sessionFor = () => null, routed = () => true, profiles = () => [], tell = () => {},
+  directory, keyring, config = insiderConfig(), send, ordinary = () => true, eligible = () => true, sessionFor = () => null, routed = () => true, profiles = () => [], hasAccount = () => false, withheld = () => false, tell = () => {},
   note = () => {}, onChannelChange = () => {}, onActivated = () => {}, onInvites = () => {}, ensureProfile = null, describeProfile = () => null, now = Date.now, fileSystem = fs, onWarning = () => {},
   wait, random, allowEnroll = false, enrollDelay = 60 * 1000,
+  /** 14.9: Insider by points may ask the server (pointsGrant) only when the app that made this service allows it (main.cjs: insider.points), like automatic enrollment: a service made in a test or a tool never sends on its own. */
+  allowPoints = false,
 }) {
   const store = createInsiderStore({ dir: directory, fileSystem, warn: onWarning });
   const keys = loadKeys(config.keys);
-  const certText = (profileId) => { try { return store.read(profileId).cert; } catch { return null; } };
+  const storedCert = (profileId) => { try { return store.read(profileId).cert; } catch { return null; } };
+  /** The profile's certificate. None while the identity it belongs to is on its way out (`withheld`: its account is signed in here no more, and the system has not let its files go yet): it is on nobody's profile. */
+  const certText = (profileId) => { try { return withheld(profileId) ? null : storedCert(profileId); } catch { return null; } };
   const client = createInsiderClient({ endpoint: () => config.endpoint, keys: keyring, certOf: certText, send, ...(wait ? { wait } : {}), ...(random ? { random } : {}) });
   const generation = new Map(); // raised when a profile's data is deleted: an answer on its way is ignored
   const claimed = new Map();    // profile id -> window id that holds this run's welcome
   const revealClaimed = new Map(); // profile id -> window id that holds this run's reveal
+  const onboardClaimed = new Map(); // 14.9: profile id -> window id that shows this run's Insider onboarding (one window only)
+  const pointsTried = new Set();   // 14.9: profiles that asked for Insider by points in this run and got a real answer (at most once per run; a lost answer is asked again at the next server answer)
+  const pointsWorking = new Map(); // profile id -> the points request in flight
   const asked = new Map();      // window id -> the screen the Insider pop-up was asked to open on (the pop-up is drawn in a page of its own: it takes it once, when it mounts)
   const offers = new Map();     // window id -> {token, profileId, at, state:'ask'|'working'|'done', result, retry, waitSeconds} : the activation sheet's question (the token never leaves main)
   const working = new Map();    // profile id -> the claim in flight (a second tap waits for the same answer)
@@ -66,7 +73,7 @@ function createInsiderService({
   let enrollTimer = null;        // the one timer that asks for them when the launch's 60 s are up
   const launchedAt = now();
   let linkSeen = false;          // an activation link (or its pasted token) reached this run: no automatic enrollment until the next launch
-  let enrollOwner = null;        // ONE automatic enrollment per app (reported 17 Nov: "if someone has multiple profiles, only his main gets the Founding contributor"): the profile that was first to ask in this run
+  let enrollOwner = null;        // ONE automatic enrollment per app (founder, 17 Nov: "if someone has multiple profiles, only his main gets the Founding contributor"): the profile that was first to ask in this run
   /** True when another ordinary profile of this app already holds a certificate (any, valid or not: read-only, nothing is verified or removed here) or was first to ask in this run (its answer, an offline retry or a refusal, is its alone). */
   const anotherEnrolls = (profileId) => {
     if (enrollOwner !== null && enrollOwner !== profileId) return true;
@@ -84,22 +91,23 @@ function createInsiderService({
     const read = readCertificate(text, { keys, subject: identity.state === 'ready' ? identity.publicKey : null });
     if (!read.ok && read.remove) {
       onWarning(`Insider: a stored certificate was not valid for this profile (${read.reason}) and was removed.`);
-      drop(profileId);
+      try { drop(profileId); } catch { /* the disk refuses just now: it counts for nothing all the same, and goes at a later look */ }
     }
     return read;
   }
   /** Whether this profile is an Insider right now. */
   const isInsider = (profileId) => available() && ordinary(profileId) && verified(profileId).ok;
-  /** ONE PERSON = ONE NUMBER (reported 17 Nov: "the founding contributor is going to be for all of his profiles"): display only, local. An ordinary profile WITHOUT a certificate of its own shows the Founding card and seal of
+  /** ONE PERSON = ONE NUMBER (founder, 17 Nov: "the founding contributor is going to be for all of his profiles"): display only, local. An ordinary profile WITHOUT a certificate of its own shows the Founding card and seal of
    * the install's numbered profile: the first other ordinary profile (in the list's order) whose certificate verifies. Nothing is copied into this profile's store and nothing is asked of the server; the number stays tied to
-   * the profile that got it, which alone has the actions (invites, Move my Insider, the reveal, the welcome). A profile with its own certificate shows its own. When the lender's certificate goes, this stops at once. */
+   * the profile that got it, which alone has the actions (invites, Move my Insider, the reveal, the welcome). A profile with its own certificate shows its own. When the lender's certificate goes, this stops at once.
+   * A profile SIGNED IN to an Acira account borrows nothing (the build after 14.11): it is that account's, perhaps another person's, and shows only what the account holds. */
   function lenderOf(profileId) {
-    if (!available() || typeof profileId !== 'string' || !ordinary(profileId) || certText(profileId)) return null;
+    if (!available() || typeof profileId !== 'string' || !ordinary(profileId) || certText(profileId) || hasAccount(profileId)) return null;
     try { for (const profile of profiles()) if (profile && profile.id !== profileId && ordinary(profile.id) && verified(profile.id).ok) return profile.id; } catch { /* no list, no lender */ }
     return null;
   }
   const showsCertified = (profileId) => isInsider(profileId) || lenderOf(profileId) !== null;
-  /** Beta 14.5 (reported 25 Nov): the profile whose key makes and lists the invites for this one: its own, else the lending profile's on the same computer (the one that holds the number this profile shows). Never a second number,
+  /** Beta 14.5 (founder, 25 Nov): the profile whose key makes and lists the invites for this one: its own, else the lending profile's on the same computer (the one that holds the number this profile shows). Never a second number,
    * never a move: the codes are the lender's and so are its invites left. null when neither holds a certificate. */
   // Beta 14.6: HIDDEN until the Early Members' server part is live (migration 20261126000000_early_invites.sql and the `insider` function that answers a request with no certificate): the function live today answers
   // such a request `invalid`, so a profile with no pass was offered "Invite someone" and then told a code can't be made. Showing it again is an app change: the last resort here was
@@ -118,7 +126,7 @@ function createInsiderService({
   const serverInvites = new Map();
   const invitesNow = (profileId) => (serverInvites.has(profileId) ? serverInvites.get(profileId) : null);
   const welcomeOf = (profileId) => { const local = store.read(profileId); return { owed: local.welcome.state === 'owed', step: local.welcome.state === 'owed' ? local.welcome.step || 'welcome' : null }; };
-  const NONE = (welcome) => ({ available: false, insider: false, member: null, borrowed: false, canInvite: false, invitesLeft: null, invitesOpen: false, invitesAsked: false, channel: { offered: false, on: false }, reveal: false, welcome, activation: null, closed: null });
+  const NONE = (welcome) => ({ available: false, insider: false, member: null, borrowed: false, canInvite: false, invitesLeft: null, invitesOpen: false, invitesAsked: false, channel: { offered: false, on: false }, reveal: false, welcome, onboard: { owed: false }, activation: null, closed: null });
 
   /** What the interface is shown. Nothing about the programme while it is not available; the welcome is shown without it. (`activation` and `closed` stay null: the 16:40 build is gone.) */
   function view(ctx) {
@@ -130,7 +138,10 @@ function createInsiderService({
     return {
       available: true, insider: Boolean(mine), member: mine || lent, borrowed: Boolean(lent), canInvite: Boolean(inviter), invitesLeft: inviter ? store.read(inviter).invitesLeft : null, invitesOpen: Boolean(inviter) && Boolean(config.invitesOpen) && invitesNow(inviter) === true, invitesAsked: invitesNow(inviter ?? ctx.profileId) !== null,
       channel: { offered: Boolean(mine && config.feed), on: Boolean(mine && config.feed && local.channel !== false) }, // on unless the person turned it off
-      reveal: Boolean(mine && local.revealedFor !== mine.number), welcome, activation: null, closed: null,
+      reveal: Boolean(mine && local.revealedFor !== mine.number), welcome,
+      // 14.9 (founder, 8 Dec): the Insider onboarding, once per profile that holds its OWN certificate (never a borrowed one), until the person ends it. An Insider from before 14.9 has no record yet: it is owed once.
+      onboard: { owed: Boolean(mine) && local.onboard.state !== 'done' },
+      activation: null, closed: null,
     };
   }
 
@@ -149,6 +160,7 @@ function createInsiderService({
     if (!read.ok) { onWarning(`Insider: a certificate from the server was not accepted (${read.reason}).`); return null; }
     store.update(profileId, (current) => {
       current.cert = cert;
+      if (current.onboard.state !== 'done') current.onboard = { state: 'owed' };   // 14.9: a new Insider (a code, a link, a move, points) is shown the onboarding once
       if (extra.invitesLeft !== undefined) current.invitesLeft = extra.invitesLeft;
       if (extra.revealed) current.revealedFor = read.cert.number; // the screen that asked shows the seal and card itself
       return current;
@@ -198,7 +210,7 @@ function createInsiderService({
       if (anotherEnrolls(ctx.profileId)) return 'skipped'; // not marked tried and nothing written: a later launch (or the same one, if that certificate goes) checks again
       const left = launchedAt + enrollDelay - now();
       if (!soon && left > 0) {
-        // Not in the launch's first minute (an owner opening a reserved link must not get the next number first): ask when it is up, unless the welcome needs it sooner.
+        // Not in the launch's first minute (a founder opening a reserved link must not get the next number first): ask when it is up, unless the welcome needs it sooner.
         // ONE timer for the launch minute and a queue in the order the profiles asked: when it fires they are called in that order, so the first to ask claims the run (enrollOwner is set before its first await) and the rest are
         // skipped, whatever the timers' resolution (per-profile timers aimed at the same moment fired out of order on Windows and gave the number to the second profile).
         if (!enrollQueue.has(ctx.profileId)) enrollQueue.set(ctx.profileId, { profileId: ctx.profileId, private: false, tor: false, session: ctx.session });
@@ -219,7 +231,7 @@ function createInsiderService({
       const mine = generationOf(ctx.profileId);
       const answer = await client.enroll(ctx.profileId, session);
       if (generationOf(ctx.profileId) !== mine) return 'offline';
-      // closed (the team open enrollment at release time: the final checks run the real build against a closed server), a wait or a lost answer: a later launch asks again
+      // closed (the founders open enrollment at release time: the final checks run the real build against a closed server), a wait or a lost answer: a later launch asks again
       if (!answer.ok || answer.result === 'rate_limited' || answer.result === 'closed') return answer.ok ? answer.result : 'offline';
       if (answer.result !== 'ok') { store.update(ctx.profileId, (current) => { current.enroll.stopped = true; return current; }); return answer.result; } // full, revoked: never again
       const kept = keepCert(ctx.profileId, answer.cert, { invitesLeft: answer.invitesLeft, revealed: true });
@@ -229,6 +241,39 @@ function createInsiderService({
       note('insiderActivated'); // counted as an activation (the name only, as every usage count)
       return 'ok';
     } catch { return 'offline'; }
+  }
+
+  /**
+   * 14.9 (founder, 8 Dec: "150 points makes a profile an Insider, automatically"): the feedback service saw `insiderGrant` in the server's answer for this profile (its points reached the Insider threshold). One signed
+   * request (insider-points, {} body, no code) asks for this profile's OWN certificate; the server gives the next Insider number (101 and up) with 2 invites, the same certificate a code gives. A grant for this one
+   * profile: automatic enrollment (config.autoEnroll) stays off and is not consulted. Asked at most once per run (a lost answer is asked again at the next server answer); never again once it got one or was revoked.
+   * Quiet: no sheet; the interface learns about the certificate through the ordinary view update, and the onboarding is owed (keepCert). Never throws.
+   */
+  function pointsGrant(profileId, session) {
+    if (pointsWorking.has(profileId)) return pointsWorking.get(profileId);
+    const run = (async () => {
+      try {
+        if (!allowPoints || !available() || !ordinary(profileId) || pointsTried.has(profileId) || certText(profileId) || lenderOf(profileId) !== null || store.read(profileId).points.stopped) return 'skipped';
+        if (!routed(session) || !ready(profileId)) return 'skipped';
+        const mine = generationOf(profileId);
+        const answer = await client.points(profileId, session);
+        if (generationOf(profileId) !== mine) return 'offline';
+        if (!answer.ok) return 'offline';                                       // lost: the next server answer asks again
+        pointsTried.add(profileId);
+        if (answer.result === 'revoked') { store.update(profileId, (current) => { current.points.stopped = true; return current; }); return 'revoked'; }
+        if (answer.result !== 'ok') return answer.result;                       // not_eligible, closed, rate_limited: a later run asks again
+        if (certText(profileId)) return 'skipped';                              // a code arrived meanwhile: that certificate stays
+        const kept = keepCert(profileId, answer.cert, { invitesLeft: answer.invitesLeft, revealed: true });
+        if (!kept) return 'offline';
+        store.update(profileId, (current) => { current.points.stopped = true; return current; });
+        try { onActivated(profileId); } catch { /* the aura just stays quiet */ }
+        note('insiderActivated');
+        return 'ok';
+      } catch { return 'offline'; }
+    })();
+    pointsWorking.set(profileId, run);
+    run.finally(() => pointsWorking.delete(profileId)).catch(() => {});
+    return run;
   }
 
   /** The activation sheet's question for this window, as the interface may see it (never the token). */
@@ -287,8 +332,9 @@ function createInsiderService({
       if (invitesNow(who) !== true) return { result: 'closed', view: view(ctx) }; // the server has not said "open" (the list answer's invitesOpen): no code is asked for
       const session = sessionFor(ctx);
       if (!routed(session)) return { result: 'offline' };
-      const answer = await client.invite(who, session);
+      const mine = generationOf(who), answer = await client.invite(who, session);
       if (!answer.ok) return failure(answer);
+      if (generationOf(who) !== mine) return { result: 'offline' }; // another ID holds the profile by now: nothing of this answer is about it
       if (answer.result === 'revoked') { drop(who); if (who !== ctx.profileId) tell(ctx.profileId); return { result: 'revoked', view: view(ctx) }; }
       // The server's invites are shut (none_left with `closed`): the member's codes are all still theirs, so the count kept here is NOT overwritten with the 0 that answer carries; the screen says invites are not open.
       if (answer.result === 'none_left' && answer.closed) { serverInvites.set(who, false); tell(who); tell(ctx.profileId); return { result: 'closed', view: view(ctx) }; }
@@ -303,8 +349,9 @@ function createInsiderService({
       if (!config.invitesOpen) return { result: 'closed' };
       const session = sessionFor(ctx);
       if (!routed(session)) return { result: 'offline' };
-      const answer = await client.invites(who, session);
+      const mine = generationOf(who), answer = await client.invites(who, session);
       if (!answer.ok) return failure(answer);
+      if (generationOf(who) !== mine) return { result: 'offline' };
       if (answer.result === 'revoked') { drop(who); if (who !== ctx.profileId) tell(ctx.profileId); return { result: 'revoked', view: view(ctx) }; }
       if (answer.result !== 'ok') return { result: answer.result, view: view(ctx) };
       // What the server says about its invites switch is kept for this run, per profile: only the list's own `invitesOpen: true` opens them (client readAnswer), so nothing is shown or asked for from a server that has not said so.
@@ -320,8 +367,9 @@ function createInsiderService({
       if (!guard(ctx) || !verified(ctx.profileId).ok) return { result: 'unavailable' };
       const session = sessionFor(ctx);
       if (!routed(session)) return { result: 'offline' };
-      const answer = await client.moveCode(ctx.profileId, session);
+      const mine = generationOf(ctx.profileId), answer = await client.moveCode(ctx.profileId, session);
       if (!answer.ok) return failure(answer);
+      if (generationOf(ctx.profileId) !== mine) return { result: 'offline' };
       if (answer.result === 'revoked') { drop(ctx.profileId); return { result: 'revoked', view: view(ctx) }; }
       if (answer.result === 'ok') { note('insiderMoveCodeMade'); return { result: 'ok', code: answer.code }; }
       return { ...refusal(answer), view: view(ctx) };
@@ -391,6 +439,23 @@ function createInsiderService({
       if (!eligible(ctx) || !welcomeOf(ctx.profileId).owed) return { view: view(ctx) };
       store.update(ctx.profileId, (current) => { current.welcome = { state: 'done', step: null, by: 'person' }; return current; });
       claimed.delete(ctx.profileId);
+      tell(ctx.profileId);
+      return { view: view(ctx) };
+    },
+    /** 14.9: this window takes the Insider onboarding for this run (only one window ever shows it). Only while it is owed, no Beta 14 welcome is owed and the seal and card were seen (the reveal goes first). {claimed, view}. */
+    onboardClaim(ctx) {
+      const current = view(ctx);
+      if (!current.onboard.owed || current.welcome.owed || current.reveal) return { claimed: false, view: current };
+      const holder = onboardClaimed.get(ctx.profileId);
+      if (holder !== undefined && holder !== ctx.windowId) return { claimed: false, view: current };
+      onboardClaimed.set(ctx.profileId, ctx.windowId);
+      return { claimed: true, view: current };
+    },
+    /** 14.9: the onboarding is over because the PERSON ended it (finished it, opened Settings from it, or closed it): it is never shown again to this profile. Sent from its own exit only, never when it opens. */
+    onboardDone(ctx) {
+      if (!eligible(ctx) || !ordinary(ctx.profileId)) return { view: view(ctx) };
+      store.update(ctx.profileId, (current) => { current.onboard = { state: 'done' }; return current; });
+      onboardClaimed.delete(ctx.profileId);
       tell(ctx.profileId);
       return { view: view(ctx) };
     },
@@ -474,6 +539,10 @@ function createInsiderService({
     feedRevoked(profileId) { if (typeof profileId === 'string' && certText(profileId)) drop(profileId); },
     /** The certificate text this profile holds (for the profile copy, feedback-service.cjs identity.export), or null. */
     certificateOf: (profileId) => certText(profileId),
+    /** The certificate in the file, also while it is withheld (only to set the identity aside). */
+    storedCertificateOf: (profileId) => storedCert(profileId),
+    /** Is there still a file of this profile's pass? */
+    exists: (profileId) => store.exists(profileId),
     /**
      * A certificate brought by a profile copy, for the key that came with it (`publicKey`). Kept when its `sub` is that key and, while the programme ships keys, when its signature
      * verifies with a shipped kid. Returns {kept, member}.
@@ -489,16 +558,28 @@ function createInsiderService({
     },
     /** Recognition state the profile copy carries: whether the welcome was seen, and taking it over. */
     welcomeSeen: (profileId) => store.read(profileId).welcome.state === 'done',
+    /** 14.9: the same for the Insider onboarding. */
+    onboardSeen: (profileId) => store.read(profileId).onboard.state === 'done',
+    markOnboardSeen(profileId) { store.update(profileId, (current) => { current.onboard = { state: 'done' }; return current; }); onboardClaimed.delete(profileId); tell(profileId); },
+    /** 14.9: Insider by points for this profile (feedback-service.cjs maybeGrant). */
+    pointsGrant,
+    /** A test profile only: owe this profile the Insider onboarding again (the pictures replay it). */
+    qaOnboard(profileId) {
+      if (!process.env.ACIRA_BROWSER_TEST_DATA) return false;
+      store.update(profileId, (current) => { current.onboard = { state: 'owed' }; return current; }); onboardClaimed.delete(profileId); tell(profileId);
+      return true;
+    },
     markWelcomeSeen(profileId) { store.update(profileId, (current) => { current.welcome = { state: 'done', step: null, by: 'carried' }; return current; }); claimed.delete(profileId); tell(profileId); },
-    /** `from` and `to` are Acira versions: a profile that exists now owes the welcome when this run is the first 14.x after 13.x or older (also straight to a later 14.x). */
+    /** `from` and `to` are Acira versions: a profile that exists now owes the welcome when this run is the first one of Beta 14 or later after 13.x or older. Beta 15 is the same welcome with its own number (the interface reads it from the version):
+     *  a new install owes it once, an update from 14.x owes nothing, and a welcome left half-way in 14.x is still owed (its record stays as it is). From 1.0 on nobody owes it. */
     markWelcomeOwed({ from, to, fresh = false }) {
-      const before = betaOf(from), after = betaOf(to);
+      const before = betaOf(from), after = betaOf(to), welcomes = after !== null && after >= 14 && after !== Infinity;
       // Public 14.4: a FRESH install (main says so: the updater could answer and has no earlier run on record) owes the same one-time welcome to the profiles it has now, once, and never again: the person is shown the Early Member seal (no card: Early Member has none).
       // A profile that holds a certificate is left out (it has its own seal-and-card reveal and never the Early Member one); a private or Tor profile never has one. An update (a known earlier run) is as before.
-      if (fresh === true && from == null && after === 14) return owedFresh();
+      if (fresh === true && from == null && welcomes) return owedFresh();
       if (before === null || after === null) return 0;
       if (before === 14 && after === 14) return owedAgain(from, to);
-      if (before >= 14 || after !== 14) return 0;
+      if (before >= 14 || !welcomes) return 0;
       let marked = 0;
       for (const profile of profiles()) {
         if (profile.private || !ordinary(profile.id)) continue;
@@ -509,12 +590,12 @@ function createInsiderService({
       return marked;
     },
     /** A profile was deleted, or its key was replaced (an unreadable one, by "Delete my contributor data"): the certificate (tied to that key) goes with it. A readable key's "Delete my contributor data" no longer calls this (B5: the Insider number stays). */
-    forget(profileId) { generation.set(profileId, generationOf(profileId) + 1); serverInvites.delete(profileId); claimed.delete(profileId); revealClaimed.delete(profileId); for (const [id, offer] of offers) if (offer.profileId === profileId) offers.delete(id); try { store.remove(profileId); } catch (error) { onWarning(`Insider: ${error.message}`); } },
+    forget(profileId) { generation.set(profileId, generationOf(profileId) + 1); serverInvites.delete(profileId); claimed.delete(profileId); revealClaimed.delete(profileId); onboardClaimed.delete(profileId); pointsTried.delete(profileId); for (const [id, offer] of offers) if (offer.profileId === profileId) offers.delete(id); try { store.remove(profileId); } catch (error) { onWarning(`Insider: ${error.message}`); } },
     /** The profile's key was replaced (a profile copy brought its ID): an answer on its way for the old key is ignored, and a certificate of the old key goes (it names that key). */
     keyChanged(profileId) {
       generation.set(profileId, generationOf(profileId) + 1);
       for (const [id, offer] of offers) if (offer.profileId === profileId) offers.delete(id);
-      if (certText(profileId) || store.read(profileId).channel === true) drop(profileId);
+      if (storedCert(profileId) || store.read(profileId).channel === true) drop(profileId);
     },
     /** Files whose profile no longer exists go at start; a stored certificate that is not valid for its profile goes too (rule 2). Nothing is sent. */
     tidy(liveIds) { for (const id of store.list()) { if (!liveIds.has(id)) { try { store.remove(id); } catch { /* next start */ } } else if (available()) { try { verified(id); } catch { /* next start */ } } } },

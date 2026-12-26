@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import {captureFixtureDatabase} from './release-fixture-database.mjs';
 import {execFileSync} from 'node:child_process';
 import fs from "node:fs/promises";
@@ -37,7 +38,7 @@ assert.equal(
   fixtureSha256,
   lastWindow
     ? "96ae717f629ea15c957e4e194d0c0a85c93136c3c04821d0b811fff11ead597f"
-    : "a932c532c251db2f3edcaebd1a602372a7f2ae8772aa7c944efac1085731d77c",
+    : "657da79fbee36445facdcf2bd2bd2686d036c8cc73b775503ec4cfccb307ab4e", // recaptured 15 Dec 2026 on the founder's word: the fixture's only change since a932c532 (7be623944, 13.5) also stubs the asynchronous close question
   "Owner fixture changed; review and recapture before adapting",
 );
 
@@ -91,6 +92,20 @@ generated = generated.replace(
 const prefix = `
 async function showReleaseWindows(app){await app.evaluate(({BaseWindow})=>{process.env.ACIRA_BROWSER_TEST_HIDDEN='0';for(const w of BaseWindow.getAllWindows()){w.setBounds({x:-2800,y:80,width:1400,height:900});w.setFocusable(false);w.setIgnoreMouseEvents(true);w.showInactive();}});}
 async function keepEditingRelease(app){const card=await unsavedWorkCard(app,'127.0.0.1');await card.keepEditing();await app.evaluate(()=>{process.env.ACIRA_BROWSER_TEST_HIDDEN='1';});}
+/* The owned popup's Leave, answered as a person answers it. The frozen scene's stub answers in the same moment it is asked; for the popup that answer reached main
+   while Chromium was still finishing the popup's first, cancelled beforeunload (Electron answers it right after will-prevent-unload; the page's renderer acknowledges
+   it afterwards), so main's repeated close (desktop/owned-window-close.cjs, one turn later) landed inside that unload and was dropped, and the private owner never
+   closed ("Private owner actually closed: false": Windows 15 Dec, the Mac harness 16 Nov and 15 Dec; with the answer 400 ms later every check passed). Here the
+   answer waits until the question is up and the popup's page answers again (its beforeunload is over), then a person's pause. The answer is still the scene's
+   own (__privateCloseChoice, Leave) and everything after it is checked unchanged. */
+async function leaveAsAPerson(app,popup,close){
+ const asked=await app.evaluate(({dialog})=>{const instant=dialog.showMessageBox;dialog.showMessageBox=()=>{dialog.showMessageBox=instant;globalThis.__privateCloseQuestions++;return new Promise(resolve=>{globalThis.__privateCloseAnswer=()=>resolve({response:globalThis.__privateCloseChoice,checkboxChecked:false});});};return globalThis.__privateCloseQuestions;});
+ await close();
+ await poll(()=>app.evaluate(()=>globalThis.__privateCloseQuestions),count=>count===asked+1,'Actual popup Leave question');
+ await poll(()=>popup.evaluate(()=>document.readyState).catch(()=>null),state=>state==='complete','Popup page answers again after its beforeunload');
+ await new Promise(resolve=>setTimeout(resolve,300));
+ await app.evaluate(()=>globalThis.__privateCloseAnswer());
+}
 import {_electron} from 'playwright';
 import {unsavedWorkCard} from ${JSON.stringify(pathToFileURL(path.resolve("qa/release-close-card.mjs")).href)};
 import {initializeReleaseProfile} from ${JSON.stringify(pathToFileURL(path.resolve("qa/release-initialize-profile.mjs")).href)};
@@ -168,6 +183,9 @@ if(!lastWindow){
   assert.ok(generated.includes(firstClose));
   generated=generated.replace(firstClose,'await showReleaseWindows(app);'+firstClose);
   generated=generated.replace("count=>count===2,'Actual popup beforeunload question'","count=>count===1,'Actual popup beforeunload question'");
+  const leave="await app.evaluate(()=>{globalThis.__privateCloseChoice=1;});await a.evaluate(()=>window.acira.windowControl('close'));";
+  assert.equal(generated.split(leave).length,2,'Frozen owned-popup Leave step');
+  generated=generated.replace(leave,"await app.evaluate(()=>{globalThis.__privateCloseChoice=1;});await leaveAsAPerson(app,popup,()=>a.evaluate(()=>window.acira.windowControl('close')));");
 }
 const launch =
   "app=await launchPreparedNative({args:[path.resolve('desktop/main.cjs')],env:";
@@ -194,6 +212,7 @@ await fs.writeFile(
         "Use exact committed candidate or fully qualified standalone",
         "Fingerprint the candidate native sources before and after",
         "Retain original main/popup Stay, accepted close, live second-private worker and ordinary preservation controls",
+        ...(lastWindow ? [] : ["Answer the owned popup's Leave once its question is up and its page answered again, as a person does (the stub's same-moment answer was dropped inside the popup's first, cancelled beforeunload)"]),
       ],
     },
     null,

@@ -14,12 +14,25 @@
 // trusts a `flipped` flag: a missed flip, a window that was not there at the time, or flags that something else reset would leave the buttons off under a visible
 // overlay for ever. Visible: both flags are on (read back, and set if they are not). Hidden: both are off and what to give back is remembered once.
 
-/** D187 (Windows, 14.4): while the buttons are hidden the caption overlay is this many DIPs tall instead of the caption's height. A transparent button is still a native hit region (see above), and it
- * used to cover the page's top-right controls (a PDF viewer's download, print and three dots) with a 138 x 34 DIP box nobody could click through. The overlay's height goes back to the caption's own in
- * the very `setTitleBarOverlay` call that makes the buttons visible (main.cjs setCaption, after `release`). Not Windows: the Mac's hidden lights have no hit region and no overlay height. */
-const HIDDEN_OVERLAY_HEIGHT = 2;
+/** D187 (Windows, 14.4) meant a hidden overlay to be 2 DIP tall, so that the transparent buttons' hit regions would leave the page's corner. They did not: Electron uses an overlay height only when it is ABOVE
+ * Windows' own caption height (45.2.1, shell/browser/ui/views/win_frame_view.cc TitlebarHeight: `if (custom_height > TitlebarMaximizedVisualHeight())`, SM_CYCAPTION, 23 DIP at Windows' own metrics) and otherwise
+ * falls back to the default, which is TALLER (23 + the 8 DIP frame - 1 = 30 in a floating window). 14.9: the hidden overlay asks for the smallest height the engine honours, one above that 23. The buttons that
+ * are in the row while hidden (win_caption_button_container.cc UpdateButtons: Close always; Restore while the window is maximised, because the guard below leaves a maximised window its maximise flag; minimise
+ * and maximise are out while they are switched off) keep a hit region of that height whatever colour they are given, and under the pointer Close is painted solid red with no glyph (win_caption_button.cc
+ * OnPaintBackground). `hiddenHitRegions` says where they are, so the corner can show the buttons the moment the pointer is on one (caption-notch.cjs): there is never an unseen button under the pointer. */
+const CAPTION_SYSTEM_HEIGHT = 23, HIDDEN_OVERLAY_HEIGHT = CAPTION_SYSTEM_HEIGHT + 1, CAPTION_BUTTON_WIDTH = 46;
+/** Windows' own caption height on this PC (caption-metrics.cjs: 23 unless the title bar or the text size was made larger), and the slim row: one above it, the smallest overlay height the engine honours
+ * here. The row of a hidden overlay and of buttons that stand alone over the page (main.cjs setCaption). */
+const systemHeight = () => Math.max(CAPTION_SYSTEM_HEIGHT, require('./caption-metrics.cjs').systemCaptionHeight());
+const slimRow = () => systemHeight() + 1;
 function hiddenOverlayHeight({ platform = process.platform, hidden, height }) {
-  return platform === 'win32' && hidden ? Math.min(HIDDEN_OVERLAY_HEIGHT, Math.max(1, Math.round(height || HIDDEN_OVERLAY_HEIGHT))) : height;
+  return platform === 'win32' && hidden ? slimRow() : height;
+}
+/** The rectangles Windows answers as a caption button while the overlay is hidden, measured from the window's top-right corner: { width (from the right edge), top, height }. One box: Close (46 wide) in a
+ * floating window, Restore and Close (92) in a maximised one. Its height is what the engine makes of `overlayHeight` (above the system's 23: that height; otherwise the default, 31 down from the top of a floating window). */
+function hiddenHitRegions({ maximized = false, overlayHeight = slimRow() } = {}) {
+  const system = systemHeight(), height = overlayHeight > system ? overlayHeight : maximized ? system : system + 8;
+  return [{ width: CAPTION_BUTTON_WIDTH * (maximized ? 2 : 1), top: 0, height }];
 }
 
 function createCaptionGuard({ platform = process.platform, window }) {
@@ -66,4 +79,4 @@ function createCaptionGuard({ platform = process.platform, window }) {
   };
 }
 
-module.exports = { createCaptionGuard, hiddenOverlayHeight, HIDDEN_OVERLAY_HEIGHT };
+module.exports = { createCaptionGuard, hiddenOverlayHeight, hiddenHitRegions, slimRow, HIDDEN_OVERLAY_HEIGHT, CAPTION_SYSTEM_HEIGHT };

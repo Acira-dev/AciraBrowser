@@ -1,18 +1,17 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import type {KeyboardEvent} from 'react';
 import {t} from '../../i18n';
-import {EditorGlyph} from '../../components/EditorGlyph';
 import {syncAct,type FirstMode,type SyncRequest,type SyncResult,type SyncView} from '../../runtime/sync';
 import {allTicked,firstRows,runConfirm,runNotNow} from './firstSyncFlow';
-import '../../styles/neutral-primary.css';
-import '../website-auth.css';
-import '../transfer/transfer.css';
-import './sync-rows.css';
+import {Question} from '../settings/look/Question';
+import {Picks} from '../settings/look/Look';
+import {Segmented} from '../../components/Segmented';
+import {Key} from '../agent-ui/Parts';
+import {trapTab} from './fields';
 
-/* The first-sync sheet: shown by the Account page exactly while the first choice is pending (the person turned Sync on and has not yet chosen). It is the app's own sheet (website-auth.css: backdrop, card, buttons) with the transfer
-   sheet's two-card choice and tick rows (transfer.css); no new kind of control. Two cards: "Add this computer's things" (suggested, the default) and "Use only the account"; a tick for each kind the engine really syncs with how many
-   items of it are on this computer; the one plain line that nothing is deleted. "Start syncing" sends ONE message with the ticked kinds and the mode (nothing ticked sends nothing); "Not now" (and Escape) turns the pending switch
-   off again. Nothing is sent before one of them is pressed. */
+/* The first sync: shown exactly while the first choice is pending (the person turned Sync on and has not yet chosen). A check box for each kind the engine really syncs, with how many of it are on this computer; under them the one choice, "Add this
+   computer's things" (suggested, the default) or "Use only the account"; and the plain line that nothing is deleted. "Start syncing" sends ONE message with the ticked kinds and the mode (nothing ticked sends nothing); "Not now" (and Escape) turns
+   the pending switch off again. Nothing is sent before one of them is pressed. */
 
 export interface FirstSyncSheetProps{
  /** The engine's view while the first choice is pending: the kinds and their counts come from it. */view:SyncView;
@@ -51,43 +50,13 @@ export function FirstSyncSheet({view,profileId,call=syncAct}:FirstSyncSheetProps
  };
  const keyDown=(event:KeyboardEvent<HTMLDivElement>)=>{
   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();void notNow();}
-  else if(event.key==='Tab'){
-   const controls=[...(panel.current?.querySelectorAll<HTMLElement>('input:not(:disabled),button:not(:disabled)')??[])],first=controls[0],last=controls.at(-1);
-   if(!first){event.preventDefault();panel.current?.focus();}
-   else if(event.shiftKey&&(document.activeElement===first||document.activeElement===panel.current)){event.preventDefault();last?.focus();}
-   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
-  }
+  else trapTab(event,panel.current);
  };
- const card=(value:FirstMode,icon:'Plus'|'ArrowDownToLine',title:string,detail:string,suggested=false)=>
-  <button type="button" role="radio" aria-checked={mode===value} className="tx-card first-sync-card" disabled={working} data-initial-focus={value==='add'?'true':undefined} onClick={()=>setMode(value)}>
-   {suggested&&<span className="first-sync-suggested">{t('sync.first.add.suggested')}</span>}
-   <EditorGlyph name={icon} className="tx-card-icon" /><b className="tx-card-name">{title}</b><span className="tx-card-desc">{detail}</span>
-  </button>;
- return <div className="website-auth-backdrop" data-first-sync-sheet="">
-  <div className="website-auth-dialog first-sync" role="dialog" aria-modal="true" aria-busy={working} aria-labelledby={label+'-title'} aria-describedby={label+'-detail'} tabIndex={-1} ref={panel} onKeyDown={keyDown}>
-   <header><h2 id={label+'-title'}>{t('sync.first.title')}</h2></header>
-   <p id={label+'-detail'}>{t('sync.first.detail')}</p>
-   <div className="tx">
-    <div className="tx-cards" role="radiogroup" aria-label={t('sync.first.mode')}>
-     {card('add','Plus',t('sync.first.add.title'),t('sync.first.add.detail'),true)}
-     {card('account-only','ArrowDownToLine',t('sync.first.account.title'),t('sync.first.account.detail'))}
-    </div>
-    <div className="first-sync-heading">{t('sync.first.include')}</div>
-    <div className="tx-list">
-     {rows.map(({section,title,count})=>
-      <label key={section} className="tx-item" data-row={section} data-off={ticks[section]===true?undefined:''}>
-       <input type="checkbox" className="tx-check" checked={ticks[section]===true} disabled={working} onChange={event=>setTicks({...ticks,[section]:event.target.checked})} />
-       <span className="nm">{t(title)}</span>
-       {count!==null&&<span className="ct tx-count">{t('sync.first.count',{count})}</span>}
-      </label>)}
-    </div>
-    <p className="tx-lock"><EditorGlyph name="LockKeyhole" className="tx-lock-icon" /><span>{t('sync.first.safe')}</span></p>
-   </div>
-   {error&&<p role="alert" className="website-auth-warning">{error}</p>}
-   <footer>
-    <button type="button" className="acira-button acira-button-secondary acira-button-prominent" disabled={working} onClick={()=>void notNow()}>{t('sync.first.notNow')}</button>
-    <button type="button" className="acira-button acira-button-primary acira-button-prominent" disabled={working||ticked===0} onClick={()=>void confirm()}>{t('sync.first.start')}</button>
-   </footer>
-  </div>
- </div>;
+ return <Question id={label} step="first-sync" title={t('sync.first.title')} describedBy={label+'-detail'} busy={working} wide panel={panel} onKeyDown={keyDown} marks={{'data-first-sync-sheet':''}}>
+  <div data-row=""><Picks label={t('sync.first.include')} picks={rows.map(({section,title,count})=>({id:'first-'+section,title:t(title),note:count!==null?t('sync.first.count',{count}):undefined,on:ticks[section]===true,disabled:working,onChange:(on:boolean)=>setTicks({...ticks,[section]:on})}))} /></div>
+  <div className="sx-mode" data-row=""><Segmented label={t('sync.first.mode')} value={mode} options={[['add',t('sync.first.add.title')],['account-only',t('sync.first.account.title')]] as const} onChange={setMode} /></div>
+  <p className="sx-small" id={label+'-detail'} data-row="" aria-live="polite">{mode==='add'?t('sync.first.add.detail'):t('sync.first.account.detail')} {t('sync.first.safe')}</p>
+  {error&&<p role="alert" className="sx-bad">{error}</p>}
+  <div className="au-keys" data-row=""><Key disabled={working} onClick={()=>void notNow()}>{t('sync.first.notNow')}</Key><Key kind="main" data-initial-focus="" busy={working} disabled={ticked===0} onClick={()=>void confirm()}>{t('sync.first.start')}</Key></div>
+ </Question>;
 }

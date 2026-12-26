@@ -1,5 +1,5 @@
 'use strict';
-// Artwork for the now-playing card (Beta 14). A page names its artwork in navigator.mediaSession.metadata.artwork (a list of
+// Artwork for the now-playing card (Beta 14 N). A page names its artwork in navigator.mediaSession.metadata.artwork (a list of
 // {src, sizes}); this fetches the one that fits, in the browser process, through the PAGE'S OWN session (so a Tor or private tab's
 // request leaves the way its page's do, with no cookies and no referrer), shrinks it and hands the card a small data: URL. The card
 // never loads a remote address itself. Only http(s) and inline data: images are taken; one image is at most 6 MB on the wire, 4 are

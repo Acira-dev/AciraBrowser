@@ -1,0 +1,81 @@
+{
+ "scannedAt": 1795304172956,
+ "durationMs": 611,
+ "servers": [
+  {
+   "type": "local-server",
+   "id": "ollama",
+   "name": "Ollama",
+   "kind": "ollama",
+   "baseUrl": "http://127.0.0.1:11434/v1",
+   "status": "running",
+   "models": [
+    {
+     "id": "acira-qwen3-8b-16k:latest",
+     "detail": "8.2B Q4_K_M",
+     "sizeBytes": 5225387808
+    },
+    {
+     "id": "qwen3:8b",
+     "detail": "8.2B Q4_K_M",
+     "sizeBytes": 5225388164
+    }
+   ],
+   "added": false
+  }
+ ],
+ "agents": [
+  {
+   "type": "coding-agent",
+   "id": "claude",
+   "name": "Claude Code",
+   "cli": "claude",
+   "path": "C:\\Users\\person\\AppData\\Roaming\\npm\\claude.cmd",
+   "supported": true,
+   "acpId": "claude",
+   "version": "2.1.119",
+   "login": "signed_in",
+   "note": "Claude Code is installed and signed in. Acira uses your own login; it never sees it.",
+   "added": false
+  },
+  {
+   "type": "coding-agent",
+   "id": "codex",
+   "name": "Codex CLI",
+   "cli": "codex",
+   "path": "C:\\Users\\person\\AppData\\Roaming\\npm\\codex.cmd",
+   "supported": true,
+   "acpId": "codex",
+   "version": "0.133.0",
+   "login": "signed_in",
+   "plan": "ChatGPT",
+   "note": "Codex CLI is installed and signed in. Acira uses your own login; it never sees it.",
+   "added": false
+  },
+  {
+   "type": "coding-agent",
+   "id": "hermes",
+   "name": "Hermes Agent",
+   "cli": "hermes",
+   "path": "C:\\Users\\person\\AppData\\Local\\hermes\\bin\\hermes.exe",
+   "supported": true,
+   "acpId": "hermes",
+   "login": "unknown",
+   "note": "Hermes Agent is installed. Acira cannot tell whether you are signed in; if a task does not start, sign in with the program first.",
+   "added": false
+  },
+  {
+   "type": "coding-agent",
+   "id": "copilot",
+   "name": "GitHub Copilot CLI",
+   "cli": "copilot",
+   "path": "C:\\Users\\person\\AppData\\Local\\Programs\\Microsoft VS Code\\bin\\copilot-shim\\copilot.exe",
+   "supported": false,
+   "login": "unknown",
+   "note": "GitHub Copilot CLI is installed. Acira cannot run it for browser tasks yet.",
+   "added": false
+  }
+ ],
+ "keys": [],
+ "partial": []
+}

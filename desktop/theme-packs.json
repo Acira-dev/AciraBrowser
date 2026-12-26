@@ -1,0 +1,527 @@
+{
+ "format": 1,
+ "serial": 202612141738,
+ "about": "Built by scripts/theme-packs-build.mjs. Every file a theme downloads, with its size and SHA-256, and each loop's placement: a download is kept only when both match (desktop/theme-packs.cjs).",
+ "themes": {
+  "gilded-wilds": {
+   "base": {
+    "version": "125bfb8dd803",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 1898622,
+      "sha256": "3cb41de9ab61ff99d8cf4d6f355d424fbe5c820ebf7ef4a0d7b8a0afe439c1fb"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 1237285,
+      "sha256": "57e0fbb69c9fd915763a58cfc4f627d6dea278e6e916b4907ded123792a212af"
+     }
+    ]
+   },
+   "live": {
+    "version": "081fdec0fdc2",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 8483608,
+      "sha256": "37fa3a888803d53d7337106713b3ff2e11911b3974d7fe95e28f33460468a2a0"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 5725571,
+      "sha256": "f265deff401d35586f39a23365a59095c9831db5606a5018cff56a38c43a52ae"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       0.691358
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1120,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       0.691358
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1120,
+      "fps": 24
+     }
+    }
+   }
+  },
+  "halftone-loop": {
+   "base": {
+    "version": "364159150539",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 1264629,
+      "sha256": "ffdbb2e6647d3a811ba1d1394b27ab9eb79d2a4dfa1fa4ad0bc60a188679fae0"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 1841717,
+      "sha256": "8dc18520c06c1217a53c6a66f1f8ceea7b8486e8ad32be5929d5e79a4a62775e"
+     }
+    ]
+   },
+   "live": {
+    "version": "984577a206b6",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 21963988,
+      "sha256": "31f5548c61d36d175f81ef6380f205175236d8d8436b12482ff83e9053013a09"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 24377151,
+      "sha256": "d6c9446204eb91599b1c99797e1e1bcb74b195189141fcda57d19b99d1517222"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     }
+    }
+   }
+  },
+  "megalight": {
+   "base": {
+    "version": "1ce34ee65da3",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 1990081,
+      "sha256": "a5e6c8a451bcb462e0884b27ffe196e44ed5997b95fa78f6087deee3fb1eef5c"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 2645167,
+      "sha256": "5c67ad10f06b3e31697fb64081f8d63b0bff5ac4c19d02595e849ec805ac1a1f"
+     }
+    ]
+   },
+   "live": {
+    "version": "142eb1ad891f",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 21736160,
+      "sha256": "74a2e6c4c138af167e37374e794c6328dd0429be4524e4613685884e3ef957cc"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 15997924,
+      "sha256": "144712db9d37ec8eda7e4ec6c7fe3d56a571f8ce824afbc29a8e09b41e48789f"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     }
+    }
+   }
+  },
+  "neon-coast": {
+   "base": {
+    "version": "693062cc44ef",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 1438825,
+      "sha256": "a31edc488dc503bbe49b4fc737cb10534acb4a685383db08740407e8db1f0cab"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 2070393,
+      "sha256": "18d935a239d43df34805933fa386739d180151235b65ac9af4e69588f49ffdda"
+     }
+    ]
+   },
+   "live": {
+    "version": "230d773c74aa",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 24466242,
+      "sha256": "d91537ce190ad75be57fb13cae8f2ac50bfd7341a9153871b0de39da4805d005"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 24440911,
+      "sha256": "5f07150fdde32eff6e8c2d3385424cdd68ad7368768f256ebcddf35c067cacad"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     }
+    }
+   }
+  },
+  "quiet-overgrowth": {
+   "base": {
+    "version": "4387b74f4b50",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 2039250,
+      "sha256": "1f66228776af31bb98618e7a9a916def9f4684ce9366c789c9e9c79b00595dda"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 695614,
+      "sha256": "b15d1eac5224ea7ac547bdf71f807d85c32c23fe7d5e3ec7c33682fd62427096"
+     }
+    ]
+   },
+   "live": {
+    "version": "89afaf52b86b",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 23670672,
+      "sha256": "feb136a78b2f3c19761f4a4531304ee8de323042d7d66f73ee052775eba1cffa"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 24481540,
+      "sha256": "2079b75dfe00b21b596a7ec751889b54d8a4bddb3cd9560cf90123f50aa4ea3d"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1620,
+      "fps": 24
+     }
+    }
+   }
+  },
+  "rain-neon": {
+   "base": {
+    "version": "9c9331837e8c",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 2188689,
+      "sha256": "7670b5dcf2a0a0d5ffeeb4dfb371a8f687e84f87ef693e30cdb40263fe509061"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 2220469,
+      "sha256": "3e0edb7913960c54cf88d70bc51af6f422707aacd9ac25b83a7765ee89ad63e5"
+     }
+    ]
+   },
+   "live": {
+    "version": "9b3368ddd8bb",
+    "files": [
+     {
+      "file": "night-rain.mp4",
+      "bytes": 17297507,
+      "sha256": "87d1b825d1eed6014a9993f3586af41da142111ba845481f71a3d883941b0e4c"
+     },
+     {
+      "file": "night-plate.jpg",
+      "bytes": 4774131,
+      "sha256": "f29038011cbbbeee2c9c4fa3449da199196f4b3b0198b03d72407249b1e73e31"
+     },
+     {
+      "file": "day-rain.mp4",
+      "bytes": 18141868,
+      "sha256": "0c88afdf3204be704b1bf3f5c5a955ac8e0fe1007a7f716d44920cf726d936e1"
+     },
+     {
+      "file": "day-plate.jpg",
+      "bytes": 5036955,
+      "sha256": "e33bd9e6ea372ca33855386c9bf87e57a05f1fe3bf9a34bdc5161257930cddc9"
+     }
+    ],
+    "loops": {
+     "night": {
+      "overlay": {
+       "file": "night-rain.mp4",
+       "rect": [
+        0,
+        0,
+        1,
+        0.925926
+       ],
+       "type": "video/mp4; codecs=\"avc1.640033\"",
+       "width": 2880,
+       "height": 1500,
+       "fps": 12,
+       "blend": "plus-lighter"
+      },
+      "plate": {
+       "file": "night-plate.jpg",
+       "width": 2880,
+       "height": 1620
+      }
+     },
+     "day": {
+      "overlay": {
+       "file": "day-rain.mp4",
+       "rect": [
+        0,
+        0,
+        1,
+        0.925926
+       ],
+       "type": "video/mp4; codecs=\"avc1.640033\"",
+       "width": 2880,
+       "height": 1500,
+       "fps": 12,
+       "blend": "plus-lighter"
+      },
+      "plate": {
+       "file": "day-plate.jpg",
+       "width": 2880,
+       "height": 1620
+      }
+     }
+    }
+   }
+  },
+  "signal-teal": {
+   "base": {
+    "version": "956bdce3494c",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 1923043,
+      "sha256": "d772ddb59db9807f83e76b95b853234401cfeecbcb8489f908e45e9e56e11881"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 2246345,
+      "sha256": "15075af58ce0adddaa8cd7421f4387c758a41ec2cb2ddde3b3719fc2503fe07f"
+     }
+    ]
+   },
+   "live": {
+    "version": "017c1623455f",
+    "files": [
+     {
+      "file": "night-rain.mp4",
+      "bytes": 16753782,
+      "sha256": "7ade6be68736451b3813a559009720692a6b146a4ec166061138887e731d7f02"
+     },
+     {
+      "file": "night-plate.jpg",
+      "bytes": 4586073,
+      "sha256": "1f3d1a95d3a3b8bf24492246b85b37ed2f59652083e22d80c07361e7c59c2d30"
+     },
+     {
+      "file": "day-rain.mp4",
+      "bytes": 20677201,
+      "sha256": "7bf2be59f765dedddd927cbf0b585567127be80097a2e5330486a53826a1c3a7"
+     },
+     {
+      "file": "day-plate.jpg",
+      "bytes": 2212126,
+      "sha256": "72869fb4c51efbddb79196d9741b6d7fa123031280e4dc5c7b76a814ae785baa"
+     }
+    ],
+    "loops": {
+     "night": {
+      "overlay": {
+       "file": "night-rain.mp4",
+       "rect": [
+        0,
+        0,
+        1,
+        1
+       ],
+       "type": "video/mp4; codecs=\"avc1.640033\"",
+       "width": 2880,
+       "height": 1620,
+       "fps": 12,
+       "blend": "plus-lighter"
+      },
+      "plate": {
+       "file": "night-plate.jpg",
+       "width": 2880,
+       "height": 1620
+      }
+     },
+     "day": {
+      "overlay": {
+       "file": "day-rain.mp4",
+       "rect": [
+        0,
+        0,
+        1,
+        1
+       ],
+       "type": "video/mp4; codecs=\"avc1.640033\"",
+       "width": 2880,
+       "height": 1620,
+       "fps": 12,
+       "blend": "plus-lighter"
+      },
+      "plate": {
+       "file": "day-plate.jpg",
+       "width": 2880,
+       "height": 1620
+      }
+     }
+    }
+   }
+  },
+  "windfield": {
+   "base": {
+    "version": "1cd9f0ff5270",
+    "files": [
+     {
+      "file": "image.jpg",
+      "bytes": 2333140,
+      "sha256": "3c7f0cabde19fe9c92e2c3372717864a10bc1ffba85124702f8020904e70e511"
+     },
+     {
+      "file": "image-day.jpg",
+      "bytes": 3340632,
+      "sha256": "89a4bc62fd287f096d9cb02763fe52ac26194ccb63bc59d93446b96262effee4"
+     }
+    ]
+   },
+   "live": {
+    "version": "134d0a6cbfa5",
+    "files": [
+     {
+      "file": "night.mp4",
+      "bytes": 24712446,
+      "sha256": "b64c2848c7f5769def7a57632f33d1eb6cee60d4d10568ef16ce1b1a42509d22"
+     },
+     {
+      "file": "day.mp4",
+      "bytes": 23644099,
+      "sha256": "23b822f683b5cbe9bf4900dc2a3d842e9b4f85a3f1445c5b7f1bced9f492f9f7"
+     }
+    ],
+    "loops": {
+     "night": {
+      "rect": [
+       0,
+       0,
+       1,
+       0.864198
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1400,
+      "fps": 24
+     },
+     "day": {
+      "rect": [
+       0,
+       0,
+       1,
+       0.864198
+      ],
+      "type": "video/mp4; codecs=\"avc1.640033\"",
+      "width": 2880,
+      "height": 1400,
+      "fps": 24
+     }
+    }
+   }
+  }
+ }
+}

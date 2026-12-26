@@ -5,7 +5,7 @@ import { tabIsPinned } from './pinnedFolders';
 import type { BrowserSnapshot, TabSession } from './types';
 
 /**
- * Beta 14: closing a pinned tab puts it to sleep; it does not remove it. A pinned tab is a permanent slot (Arc, Zen), so the ×, Ctrl+W,
+ * Beta 14 P: closing a pinned tab puts it to sleep; it does not remove it. A pinned tab is a permanent slot (Arc, Zen), so the ×, Ctrl+W,
  * a middle-click, Delete on the row and the tab viewer's close all keep it where it is and unload its page. Removing it is the deliberate
  * "Close and remove" in its menu (`tab.close` with `remove: true`), or Unpin and then close.
  *

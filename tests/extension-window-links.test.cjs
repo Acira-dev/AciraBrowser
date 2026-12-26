@@ -17,7 +17,7 @@ test('the extension\'s own pages still open as extension windows, and anything e
   assert.match(handler, /return \{action:allowed\(details\.url\)\?'allow':'deny',overrideBrowserWindowOptions:/);
 });
 
-// 13.5: the same for a plain link or a location change. will-navigate let any http(s) address through, so a link in an extension's window
+// 13.5 (review D item 18): the same for a plain link or a location change. will-navigate let any http(s) address through, so a link in an extension's window
 // navigated THAT window to the website: a bare website window with no address bar and no way back. The page stays; the website opens as a tab.
 test('a plain link or location change to a website in an extension window opens a tab and leaves the window on its page; the extension\'s own pages and everything else are as before', () => {
   const from = body.indexOf("child.webContents.on('will-navigate',(event,value)=>{"), to = body.indexOf('child.webContents.setWindowOpenHandler(', from);

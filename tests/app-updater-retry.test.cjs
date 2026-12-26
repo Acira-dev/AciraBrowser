@@ -1,5 +1,5 @@
 'use strict';
-// After an offline start the updater used to wait 8 hours for its next look (hunt-stability #5). A failed check or download now tries again 2, 10 and
+// After an offline start the updater used to wait 8 hours for its next look (review #5). A failed check or download now tries again 2, 10 and
 // 30 minutes later, then on the 2-hour round; waking the Mac or the network coming back tries at once. The status shows nothing new.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{EventEmitter}=require('node:events');
 const {createAppUpdater,CHECK_EVERY}=require('../desktop/browser-services/app-updater.cjs');

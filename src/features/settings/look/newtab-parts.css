@@ -1,0 +1,62 @@
+/* Settings › New tab: the new tab, small, and its control (NewTabParts.tsx). Each part drawn as itself in miniature, in the page's order, about 220 high with its foot (here the preview is
+   the control, not decoration). A hidden part is a faint ghost of itself with its name written over it (no dashed lines); showing or hiding fades on one curve both ways; hover and keyboard
+   focus ring the part and the foot says what a press does. Soft glass: fills are steps of the ink, no plates, no borders; the stage lies on a card and its parts on the stage, so each step is small (three full ones
+   left the names 3.6:1 on a pale field; every word 4.5:1 since Beta 15, tests/readable-every-look.test.ts). */
+.ntp-mini { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.ntp-mini__stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; box-sizing: border-box; min-height: 180px; padding: 10px 12px; border-radius: 12px; overflow: hidden; background: rgb(var(--ink) / .05) center / cover; container-type: inline-size; }
+.ntp-mini__line { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
+.ntp-mini__part { position: relative; display: inline-grid; place-items: center; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: 8px; outline: none; background: none; color: var(--au-1); font: inherit; }
+.ntp-mini__part:is(:hover, :focus-visible) { box-shadow: 0 0 0 2px var(--au-3); }
+.ntp-mini__look { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 6px; min-width: 0; transition: opacity calc(240ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1), filter calc(240ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1); }
+/* a hidden part is only its name, in the second ink, on a very soft plate in the part's own place (the same cell as its look, so the part is as wide as its name, never cut);
+   no ghost under it: what is shown is drawn clearly, what is hidden is said quietly (24 Dec, the team). The look fades out as the name comes in, and back */
+.ntp-mini__ghost { grid-area: 1 / 1; justify-self: stretch; align-self: stretch; display: none; place-items: center; box-sizing: border-box; padding: 3px 8px; border-radius: 8px; background: rgb(var(--ink) / .03); color: var(--au-2); font: 500 10px/12px var(--font-ui); white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity calc(240ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1), display calc(240ms * var(--motion-scale, 1)) allow-discrete; }
+.ntp-mini__part[aria-checked='false'] .ntp-mini__look { opacity: 0; }
+.ntp-mini__part[aria-checked='false'] .ntp-mini__ghost { display: grid; opacity: 1; }
+@starting-style { .ntp-mini__part[aria-checked='false'] .ntp-mini__ghost { opacity: 0; } }
+/* the parts, as they are on the page */
+.ntp-mini__head { align-self: stretch; display: grid; }
+.ntp-mini__head .ntp-mini__look { width: 100%; padding: 3px 4px; }
+.ntp-mini__glyph { width: 12px; height: 12px; border-radius: 4px; background: var(--au-2); opacity: .7; }
+.ntp-mini__bar { display: block; height: 6px; border-radius: 3px; background: var(--au-2); opacity: .45; }
+.ntp-mini__bar--soft { opacity: .28; }
+.ntp-mini__spacer { flex: 1; }
+.ntp-mini__face { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; color: rgb(255 255 255); font: 600 9px/1 var(--font-ui); font-style: normal; }
+.ntp-mini__mark .ntp-mini__look { padding: 1px; }
+.ntp-mini__name { color: var(--au-1); font: 600 12px/16px var(--font-ui); white-space: nowrap; }
+.ntp-mini__search { width: 58%; }
+.ntp-mini__search .ntp-mini__look { justify-content: flex-start; width: 100%; height: 24px; padding: 0 10px; border-radius: 12px; background: rgb(var(--ink) / .04); color: var(--au-2); }
+.ntp-mini__tiles .ntp-mini__look { gap: 5px; padding: 1px; }
+.ntp-mini__tile { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; background: rgb(var(--ink) / .04); color: var(--au-2); font: 600 9px/1 var(--font-ui); font-style: normal; }
+.ntp-mini__none { padding: 0 6px; color: var(--au-3); font: 400 10px/20px var(--font-ui); }
+.ntp-mini__frame { width: 58%; }
+.ntp-mini__frame .ntp-mini__look { width: 100%; }
+.ntp-mini__painting { display: block; width: 100%; height: 86px; border-radius: 6px; background: center / cover; box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+.ntp-mini__caption { align-self: flex-start; margin-top: auto; }
+.ntp-mini__caption .ntp-mini__look { flex-direction: column; align-items: flex-start; gap: 3px; padding: 5px 7px; border-radius: 6px; background: rgb(0 0 0 / .32); }
+/* on the painting (Full background): the floor the real New Tab uses over a picture (new-tab-page.css: light on dark glass, a field of near-black .72 with a soft blur, white words
+   with a drop shadow), so a name or the search reads over any brush stroke */
+.ntp-mini__stage:not([data-framed]) :is(.ntp-mini__bar, .ntp-mini__glyph) { background: rgb(255 255 255); }
+.ntp-mini__stage:not([data-framed]) :is(.ntp-mini__name, .ntp-mini__part) { color: rgb(255 255 255); }
+.ntp-mini__stage:not([data-framed]) .ntp-mini__head .ntp-mini__look, .ntp-mini__stage:not([data-framed]) .ntp-mini__name, .ntp-mini__stage:not([data-framed]) .ntp-mini__mark .ntp-mini__look { filter: drop-shadow(0 0 2px rgb(0 0 0 / .9)) drop-shadow(0 1px 6px rgb(0 0 0 / .7)); }
+.ntp-mini__stage:not([data-framed]) .ntp-mini__tile, .ntp-mini__stage:not([data-framed]) .ntp-mini__search .ntp-mini__look, .ntp-mini__stage:not([data-framed]) .ntp-mini__caption .ntp-mini__look, .ntp-mini__stage:not([data-framed]) .ntp-mini__ghost { background: rgb(14 14 16 / .72); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); color: rgb(255 255 255 / .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* the foot: what a press does, and the way back to the defaults */
+.ntp-mini__foot { position: absolute; left: 12px; right: 12px; bottom: 9px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; pointer-events: none; }
+.ntp-mini__foot-item { max-width: calc(21% - 10px); pointer-events: auto; }
+.ntp-mini__say { min-width: 0; color: var(--au-2); font: 400 11px/14px var(--font-ui); }
+.ntp-mini__reset { margin-inline-start: auto; padding: 0; border: 0; background: none; color: var(--au-2); font: 500 11px/14px var(--font-ui); text-align: end; }
+.ntp-mini__reset:hover { color: var(--au-1); }
+.ntp-mini__reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { .ntp-mini__look, .ntp-mini__ghost { transition: none; } }
+@container (max-width: 480px) { .ntp-mini__search { width: 72%; } .ntp-mini__frame { width: 72%; } }
+@media (max-width: 760px) { .ntp-mini__foot { position: static; padding: 0 4px; } .ntp-mini__foot-item { max-width: none; } } /* a narrow page: the corners beside the painting are too small for words */
+/* on the painting the corner words stand on the same floor, and have the room the absent frame leaves */
+.ntp-mini:has(> .ntp-mini__stage:not([data-framed])) .ntp-mini__foot-item { max-width: 45%; }
+.ntp-mini:has(> .ntp-mini__stage:not([data-framed])) :is(.ntp-mini__say:not(:empty), .ntp-mini__reset) { padding: 2px 7px; border-radius: 6px; background: rgb(14 14 16 / .72); color: rgb(255 255 255 / .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+/* the page's rows under the preview keep one height and one distance (an earlier pass's clarity: 52 px, no lines): My artworks drops the margin it had as a section of its own */
+.sx-behind .nt-personal-library { margin: 0; padding-top: 0; }
+/* the two corner words are one size, 13/18 (a button's own style made Reset bigger than every other word on the card) */
+.ntp-mini .ntp-mini__foot .ntp-mini__foot-item { font: 400 13px/18px var(--font-ui); letter-spacing: normal; white-space: nowrap; max-width: none; }
+/* the corner words are one line ("Reset new-tab layout" broke in two beside the painting at the usual window width); when the card is too narrow for a word beside the painting, the row goes under the painting, as it does on a narrow page */
+@container (min-width: 641px) { .ntp-mini__foot { left: 6px; right: 6px; } } /* beside the painting the word has its room and at least 4 px to spare (131 px of word, the corner is 22 % of the card) */
+@container (max-width: 640px) { .ntp-mini__foot { position: static; padding: 0 4px; } }

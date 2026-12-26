@@ -1,0 +1,58 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB8 part B (founder: "use as much bencho things as u need"): the four surfaces people look at all the time, one section each, in our own language (ink strengths, small sizes, our dot matrix,
+   fading lines, no gradients, no new colours). A section is added with the commit that improves its surface; the audit file names the Bencho block each one follows. Every motion here is off
+   under prefers-reduced-motion and the browser's "Reduce motion" (the same gate as d-smooth.css). */
+
+/* ── 1. The running work log: follows Bencho "agent-run" (a quiet row per call, the newest one in front, rows arriving out of a slight blur, the clock settling when the work is done)
+   and "loading-state" (the working word breathes, the numbers roll instead of jumping). ── */
+@media (prefers-reduced-motion: no-preference) {
+  /* while Acira works (not while it waits for you) the header's words breathe between the two ink strengths: the one sign of life that is not a spinner */
+  /* when it ends the header settles from the strong ink to the quiet one, once */
+  /* a row arrives out of a slight blur (agent-run's "arrive"); d-smooth.css keeps the stagger and the 120 ms */
+  #root .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-log__list:not(.ap-log__alerts) > .ap-step { animation-name: ap-wl-in; animation-timing-function: cubic-bezier(.22, 1, .36, 1); }
+}
+/* the newest row of a log that is still working is the one in front; the rows before it are the quiet record */
+@keyframes ap-wl-breathe { 0%, 100% { color: var(--text-2); } 50% { color: var(--text-1); } }
+@keyframes ap-wl-settle { from { color: var(--text-1); } to { color: var(--text-2); } }
+@keyframes ap-wl-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ── 2. The approval card: follows Bencho "permission-ask" (the exact thing being allowed sits in its own quiet slab, the parts of the question arrive one after another out of a slight blur and the
+   buttons come last). The buttons keep their place, order, size and meaning; only what is above them changes. ── */
+/* the facts (what exactly: the button, the form, the amount) are one slab; an empty fact list leaves no band */
+.app.app .ap-ask .ap-approval :is(.ap-approval__order, .ap-approval__rows).op-review-facts { margin: 12px 16px 0; padding: 8px 12px; background: rgb(var(--ink) / .045); border-radius: 8px; }
+.app.app .ap-ask .ap-approval .ap-approval__order.op-review-facts:not(:has(> .ap-fact:not([data-emphasis]):not([data-same]))) { margin: 0; padding: 0; background: none; }
+.app.app .ap-ask .ap-approval .ap-approval__rows.op-review-facts:not(:has(> .ap-fact)) { margin: 0; padding: 0; background: none; }
+/* the amount/button list and the form list read as one slab when both are there */
+.app.app .ap-ask .ap-approval .ap-approval__order.op-review-facts:has(> .ap-fact:not([data-emphasis]):not([data-same])):has(+ .ap-approval__rows.op-review-facts > .ap-fact) { padding-bottom: 4px; border-end-start-radius: 0; border-end-end-radius: 0; }
+.app.app .ap-ask .ap-approval .ap-approval__order.op-review-facts:has(> .ap-fact:not([data-emphasis]):not([data-same])) + .ap-approval__rows.op-review-facts:has(> .ap-fact) { margin-top: 0; padding-top: 4px; border-start-start-radius: 0; border-start-end-radius: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > * { animation-name: ap-ap-in; animation-duration: calc(220ms * var(--motion-scale, 1)); animation-timing-function: cubic-bezier(.22, 1, .36, 1); animation-delay: calc(240ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > :nth-child(1) { animation-delay: calc(60ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > :nth-child(2) { animation-delay: calc(100ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > :nth-child(3) { animation-delay: calc(140ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > :nth-child(4) { animation-delay: calc(180ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > :nth-child(5) { animation-delay: calc(210ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-dock .ap-ask > .ap-approval > .op-review-actions { animation-delay: calc(260ms * var(--motion-scale, 1)); }
+}
+/* DSNB12 (RULED 16 Dec 2026, founder: "shit flies upward"): the parts of a card arrive by opacity and a whisper of blur ONLY. They used to rise 8 px as they came in, so a row pressed in the first 400 ms (its Options, its Details) moved
+   away from the pointer under the press. */
+@keyframes ap-ap-in { from { opacity: 0; filter: blur(2px); } }
+
+/* ── 3. The plan card ("Before it starts"): follows Bencho "faq-accordion" / "expand-card" (a header you read first, folds below it, the notes as one quiet cluster) and "permission-ask" (the parts
+   arrive in reading order, the buttons last). The notes (who reads the pages, why you see this card, that Acira never asks inside a page) say the same words in the same ink; they are one
+   cluster under a fading line, 4 px apart, instead of three loose paragraphs. Run / Not now keep their place, order and look. ── */
+
+/* ── 4. The final answer (a list with prices, a comparison): follows Bencho "price-flow" (the figure is the hero: tabular, a touch heavier, right-aligned so the digits line up for comparing; the
+   column is found by what its cells hold, ResultTable.tsx) and "load-cards" (the rows develop one after another; opacity only, the words of an answer never blur while they stream). ── */
+.app.app .ap-chat .ap-table :is(th, td)[data-num] { text-align: end; min-width: 6em; }
+.app.app .ap-chat .ap-table th[data-num] .ap-table__sort { justify-content: flex-end; }
+.app.app .ap-chat .ap-table td[data-num] { font-weight: 500; }
+@media (prefers-reduced-motion: no-preference) {
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr { animation: ap-ans-row calc(200ms * var(--motion-scale, 1)) ease-out both; }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr:nth-child(2) { animation-delay: calc(40ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr:nth-child(3) { animation-delay: calc(80ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr:nth-child(4) { animation-delay: calc(120ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr:nth-child(5) { animation-delay: calc(160ms * var(--motion-scale, 1)); }
+  .app.app:not([data-reduced-motion="true"]) .ap-chat .ap-table tbody tr:nth-child(n+6) { animation-delay: calc(200ms * var(--motion-scale, 1)); }
+}
+@keyframes ap-ans-row { from { opacity: 0; } }

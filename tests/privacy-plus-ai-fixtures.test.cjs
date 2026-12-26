@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Regression: with the AI filter on (the default), organic results must stay visible on every supported engine, and only the AI block and its entry points go.
 // Runs the app's real frame script in a hidden Electron window against saved results pages (tests/fixtures/ai-pages):
 //   bing-solar, bing-copilot-query, brave-solar are structure-only copies of real pages read on 24 Oct 2026 (text replaced by filler);

@@ -1,4 +1,4 @@
-// Windows release check (run by qa/release-package-launch.mjs on a Windows PC): sign-ins survive the cookie encryption fuse
+// Windows release check (run by qa/release-package-launch.mjs on the founder's Windows laptop): sign-ins survive the cookie encryption fuse
 // (packaging/fuses.cjs). Up to beta.9 Windows shipped Electron's default fuses, so cookies were plain rows on disk; beta.10 encrypts them.
 //   1. Stock Electron writes a persistent cookie into the profile's website session, as beta.9 did (a plain row).
 //   2. The fused program reads it, then sets its own persistent cookie.

@@ -9,6 +9,8 @@ function scaleLayout(layout,factor){
  if(!layout)return layout;
  return {...layout,
   views:layout.views.map(view=>({...view,bounds:rect(view.bounds,factor)})),
+  /* Audit 99 SBR-1 / RSP-4: the chat panes of a split are window-pixel rectangles like the views, so they scale with them */
+  ...(Array.isArray(layout.agentPanes)?{agentPanes:layout.agentPanes.map(pane=>({...pane,bounds:rect(pane.bounds,factor)}))}:{}),
   ...(layout.viewport?{viewport:rect(layout.viewport,factor)}:{}),
   ...(layout.pageBounds?{pageBounds:rect(layout.pageBounds,factor)}:{}),
   ...(layout.pageRadius!==undefined?{pageRadius:layout.pageRadius*factor}:{}),

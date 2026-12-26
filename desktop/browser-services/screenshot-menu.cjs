@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the page right-click menu's screenshot rows: "Take screenshot" with Area, Visible page and Full page under it (the same heading-and-rows layout an extension's submenu has).
+// Beta 14 R: the page right-click menu's screenshot rows: "Take screenshot" with Area, Visible page and Full page under it (the same heading-and-rows layout an extension's submenu has).
 // Registered through the page-menu hook (context-commands.cjs registerPageMenu); each row asks main for the screenshot of the page that was clicked.
 const {registerPageMenu}=require('./context-commands.cjs');
 const KINDS=[['area','screenshot.area'],['visible','screenshot.visible'],['full','screenshot.full']];

@@ -1,5 +1,5 @@
 'use strict';
-// 14.3, site notifications in Acira's own panel. The two main-world wrappers, kept apart from
+// 14.3, site notifications in Acira's own panel (docs: the design notes). The two main-world wrappers, kept apart from
 // their preloads so a test can run each on a fake global (tests/site-notifications.test.cjs). Each is handed to contextBridge.executeInMainWorld,
 // which copies the function's own source into the page or worker: it must use nothing from this file but its arguments.
 //

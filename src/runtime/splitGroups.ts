@@ -88,7 +88,7 @@ function mendLinks(state:BrowserSnapshot,split:SplitGroup):void {
   if(split.home&&split.linked?.includes(split.home))split.home=own[0];
 }
 
-/** Tabs follow where their split lives (coordinator decision on the founder's simplification, 28 Oct: no mirrors, no linked
+/** Tabs follow where their split lives (the team decision on the founder's simplification, 28 Oct: no mirrors, no linked
  *  rows). Every pane shares one tab group, so the split card is the one place its panes show (Chrome's split view keeps the
  *  same rule: both tabs of a split share their group):
  *  - a pane given another group on its own in this action (a tab menu group item, a keyboard move) takes its split along: the

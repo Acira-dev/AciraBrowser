@@ -1,5 +1,5 @@
 'use strict';
-// 13.8, a hand test (Mac): "when I'm in Seamless mode and I press on an extension, the top bar or sidebar I'm working in should stay there, even though I
+// 13.8, the founder's hand test (Mac): "when I'm in Seamless mode and I press on an extension, the top bar or sidebar I'm working in should stay there, even though I
 // opened the extension." While an extension's popup is open, the bar or sidebar it was opened from stays revealed, exactly as it does for Acira's own menus and
 // popovers (edge-reveal.cjs `holds`), and goes by the normal rules only after the popup has closed.
 //

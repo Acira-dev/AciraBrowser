@@ -1,6 +1,7 @@
 import type { BookmarkNode,BrowserAction } from '../runtime/types';
 import { bookmarkMenuEvent,type BookmarkMenuRequest } from './pageActions';
 import { t } from '../i18n';
+import { chatOfRef } from './agentChatMenu';
 
 /** The Bookmarks bar is a top-level folder named "Bookmarks bar" (core's placeFolder); it can't be renamed or deleted. */
 export const isBarFolder=(node:BookmarkNode)=>!node.url&&!node.parentId&&node.title.trim().toLowerCase()==='bookmarks bar';
@@ -20,7 +21,9 @@ export type BookmarkTarget=
  /** The now-playing card's own menu (`node:media-pip`): the one switch, Picture-in-picture when I switch tabs (the same setting as Settings > Tabs). */
  |{kind:'media'}
  /** A folder's contents as a menu (a folder button on the bookmarks bar, `folderMenuRef`): its pages and folders, a folder opening in place. */
- |{kind:'contents';node:BookmarkNode};
+ |{kind:'contents';node:BookmarkNode}
+ /** R101 W8: a chat row of the sidebar's Chats section (`node:chat.<chat id>`, ui/agentChatMenu.ts chatRef): the shared chat menu. */
+ |{kind:'chat';chatId:string};
 
 export const bookmarkRef=(id:string)=>`node:${id}`;
 /** A sidebar section's own menu: `zoneRef('history')`. */
@@ -41,6 +44,7 @@ export function bookmarkTarget(ref:string,nodes:BookmarkNode[],profileId:string)
  if(ref===SIZE_REF)return {kind:'size'};
  if(ref===MEDIA_REF)return {kind:'media'};
  if(ref.startsWith(ZONE_REF))return {kind:'zone',section:ref.slice(ZONE_REF.length)};
+ const chatId=chatOfRef(ref);if(chatId)return {kind:'chat',chatId};
  if(ref.startsWith('node:new:')){const id=ref.slice(9);return {kind:'new',parentId:id!=='root'&&mine.some(node=>node.id===id&&!node.url)?id:null};}
  if(ref.startsWith(FOLDER_MENU_REF)){const node=mine.find(item=>item.id===ref.slice(FOLDER_MENU_REF.length)&&!item.url);return node?{kind:'contents',node}:null;}
  if(ref.startsWith('node:')){const node=mine.find(item=>item.id===ref.slice(5));if(!node)return null;return node.url?{kind:'bookmark',node}:{kind:'folder',node,bar:isBarFolder(node)};}

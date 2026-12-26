@@ -41,7 +41,7 @@ function splitOf(state,tab){
  const group=groups.find(item=>Array.isArray(item?.tabIds)&&item.tabIds.includes(tab.id));if(!group)return null;
  const linked=Array.isArray(group.linked)?group.linked:[],at=group.tabIds.indexOf(tab.id);
  const kept=group.tabIds.filter(id=>id!==tab.id).map(id=>(state.tabs||[]).find(item=>item.id===id))
-  .filter(item=>item&&!item.privacy&&item.browserProfileId===tab.browserProfileId&&item.contentKind==='web'&&model.eligibleUrl(item.url)).slice(0,3);
+  .filter(item=>item&&!item.privacy&&!item.personOnly&&item.browserProfileId===tab.browserProfileId&&item.contentKind==='web'&&model.eligibleUrl(item.url)).slice(0,3);
  const partners=kept.map(item=>({url:item.url,title:clean(item.title,300)||hostOf(item.url),...(linked.includes(item.id)?{linked:true}:{})}));
  // The slot counts the partners kept here that sat before this tab, so it indexes `partners` even when a private pane was left out.
  const slot=kept.filter(item=>group.tabIds.indexOf(item.id)<at).length;
@@ -51,7 +51,7 @@ function splitOf(state,tab){
 /** What to log for `tab` as it was in `state` (the state before the close), or null: private and Tor tabs, private profiles,
  *  Acira pages and addresses that carry credentials or tokens are never recorded. */
 function entryFromTab(state,tab,{windowId='',batch=''}={}){
- if(!tab||tab.privacy||tab.contentKind!=='web'||!model.eligibleUrl(tab.url))return null;
+ if(!tab||tab.privacy||tab.personOnly||tab.contentKind!=='web'||!model.eligibleUrl(tab.url))return null;// Payments P2e: a payment or sign-in tab Acira opened for the person is never listed to be reopened as an ordinary tab
  const profile=(state?.browserProfiles||[]).find(item=>item.id===tab.browserProfileId);if(!profile||profile.private)return null;
  const source=tab.group&&!tab.pinned?(state.tabGroups||[]).find(group=>group.name===tab.group&&group.browserProfileId===tab.browserProfileId):null;
  const split=splitOf(state,tab);

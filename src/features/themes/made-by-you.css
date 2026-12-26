@@ -1,0 +1,33 @@
+/* Made by you (MadeByYou.tsx) on the Themes page: your own themes, each a plate of the theme itself (art lead, 7 Dec, Light premium C1-C3): the field its frame
+   paints in the current appearance, the plate's top light, a hairline and the Founding shadow; Acira itself in that look as its picture (inset 8, radius 4); the
+   theme cards' foot (name 520 16/24, the buttons 12 from the bottom). Use and Edit are glass buttons, Remove quiet; "In use" is the button's selected state, never
+   a ring round the card. The ink and the buttons follow the field's own tone (data-tone), whatever the page's mode. */
+.themes-mine { margin-top: 56px; }
+.themes-mine-lede { margin: 4px 0 0; max-width: 520px; font-size: 13px; line-height: 18px; color: var(--text-2, rgb(var(--ink) / .64)); }
+.themes-mine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 24px; margin-top: 20px; }
+.mine-card { position: relative; isolation: isolate; display: flex; flex-direction: column; min-width: 0; padding: 8px 8px 12px; border-radius: 8px; background: var(--mine-field);
+  --mine-top: rgb(255 255 255 / .55);
+  box-shadow: inset 0 1px 0 var(--mine-top), 0 0 0 .5px rgb(0 0 0 / .18), 0 1px 2px rgb(0 0 0 / .10), 0 14px 34px -10px rgb(0 0 0 / .30); }
+.mine-card[data-dark] { --mine-top: rgb(255 255 255 / .10); }
+.mine-pic { position: relative; height: 104px; border-radius: 4px; overflow: hidden; }
+.mine-pic::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14); pointer-events: none; }
+.mine-card[data-tone=dark] .mine-pic::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+.mine-pic > .lp { width: 100% !important; border-radius: 4px; }
+.mine-name { margin: 12px 4px 0; font: 520 16px/24px var(--font-ui, Inter); letter-spacing: -0.012em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mine-foot { display: flex; align-items: center; gap: 8px; margin: 12px 4px 0; }
+.mine-foot > .mine-remove { margin-left: auto; }
+.mine-card .acira-button[aria-disabled='true'] { cursor: default; }
+/* a light field: Acira's light ink and button tokens (styles/buttons.css), named here so a light card on a Dark page keeps them */
+.mine-card[data-tone=light] { color: #16181c;
+  --btn-glass-fill: transparent; --btn-glass-fill-hover: rgb(0 0 0 / .04); --btn-glass-ink: #16181c;
+  --btn-glass-shadow: inset 0 0 0 1px rgb(0 0 0 / .14); --btn-glass-shadow-hover: inset 0 0 0 1px rgb(0 0 0 / .2); --btn-glass-backdrop: none;
+  --btn-quiet-ink: rgb(22 24 28 / .64); --btn-quiet-ink-hover: #16181c; --btn-quiet-fill-hover: rgb(0 0 0 / .05); }
+.mine-card[data-tone=light] .acira-button[aria-pressed='true'] { --btn-glass-fill: rgb(0 0 0 / .06); --btn-glass-fill-hover: rgb(0 0 0 / .06); }
+/* a dark field: the values every dark surface takes (styles/buttons.css, .themes-plate's) */
+.mine-card[data-tone=dark] { color: rgb(255 255 255 / .92);
+  --btn-glass-fill: rgb(255 255 255 / .07); --btn-glass-fill-hover: rgb(255 255 255 / .11); --btn-glass-ink: #ededef;
+  --btn-glass-shadow: inset 0 1px 0 rgb(255 255 255 / .1), inset 0 0 0 1px rgb(255 255 255 / .12), 0 1px 2px rgb(0 0 0 / .3);
+  --btn-glass-shadow-hover: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .18), 0 2px 6px rgb(0 0 0 / .35);
+  --btn-glass-backdrop: blur(12px) saturate(1.5);
+  --btn-quiet-ink: rgb(237 237 239 / .66); --btn-quiet-ink-hover: #ededef; --btn-quiet-fill-hover: rgb(255 255 255 / .06); }
+.mine-card[data-tone=dark] .acira-button[aria-pressed='true'] { --btn-glass-fill: rgb(255 255 255 / .16); --btn-glass-fill-hover: rgb(255 255 255 / .16); }

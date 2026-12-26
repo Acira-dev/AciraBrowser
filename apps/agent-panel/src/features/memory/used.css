@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* "Used 5 saved notes · Don't use here" (used.tsx) in an answer's own row of keys. It had no rule at all: in a narrow panel the row, which does not wrap (ui/premium/design.css, ui/motion/d-compact.css),
+   pressed the keys onto each other and broke the line in two (design audit A4-09). The keys keep their width; the line stands 8 after the last key and goes under them, whole, where it does not fit. */
+#root .app.app .ap-chat .ap-result__actions:has(> .ap-memused) { flex-wrap: wrap; height: auto; min-height: 28px; }
+#root .app.app .ap-chat .ap-result__actions > .at-msg-action { flex: none; }
+.ap-memused { min-width: 0; margin-inline-start: 8px; }

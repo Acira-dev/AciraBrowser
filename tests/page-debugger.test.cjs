@@ -70,7 +70,11 @@ test('no feature attaches a page\'s debugger on its own any more, except the one
   const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '../desktop'), found = [];
   const walk = dir => { for (const name of fs.readdirSync(dir, {withFileTypes: true})) { const full = path.join(dir, name.name); if (name.isDirectory()) walk(full); else if (/\.cjs$/.test(name.name) && /\.attach\('1\.3'\)/.test(fs.readFileSync(full, 'utf8'))) found.push(path.relative(root, full).replaceAll('\\', '/')); } };
   walk(root);
-  assert.deepEqual(found.sort(), ['browser-services/private-session-retirement.cjs', 'browser-services/session-cookie-restore.cjs', 'browser-services/tor-window.cjs', 'page-debugger.cjs'], 'a new debugger user takes a lease (page-debugger.cjs) so a dark tab does not make it give up');
+  // agent/site-labels.cjs (agent on only) is of the same kind: an empty page of its own, never shown, made for one storage-usage question and closed. Its one attach is on that page.
+  assert.deepEqual(found.sort(), ['agent/site-labels.cjs', 'browser-services/private-session-retirement.cjs', 'browser-services/session-cookie-restore.cjs', 'browser-services/tor-window.cjs', 'page-debugger.cjs'], 'a new debugger user takes a lease (page-debugger.cjs) so a dark tab does not make it give up');
+  const labels = fs.readFileSync(path.join(root, 'agent', 'site-labels.cjs'), 'utf8');
+  assert.equal(labels.match(/\.attach\('1\.3'\)/g).length, 1);
+  assert.match(labels, /view = new electron\.WebContentsView\(\{ webPreferences: \{ session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false \} \}\);\n    const wc = view\.webContents;\n    wc\.debugger\.attach\('1\.3'\);/);
 });
 
 // 13.5: tab sleep asks "is somebody ELSE using this page's debugger?". Acira's own Website appearance session sits on every dark/light tab for as long as it lives and must not hold it awake.
@@ -81,7 +85,7 @@ test('inUseByOthers: no debugger attached, or only the Website appearance sessio
   assert.equal(inUseByOthers(wc), false, 'no debugger at all');
   const dark = acquire(wc, 'appearance');
   assert.equal(debug.attached, true); assert.equal(inUseByOthers(wc), false, 'Always dark / Light / Dark: our session, a passive lease');
-  assert.deepEqual(PASSIVE, ['appearance', 'easy-files']); // Easy Files (Beta 14) holds its file-chooser watch for as long as a page is in use
+  assert.deepEqual(PASSIVE, ['appearance', 'easy-files']); // Easy Files (Beta 14 AB) holds its file-chooser watch for as long as a page is in use
   dark.release(); assert.equal(debug.attached, false); assert.equal(inUseByOthers(wc), false);
 });
 
@@ -110,7 +114,7 @@ test('inUseByOthers: a named list can widen what does not count', () => {
   assert.equal(inUseByOthers(wc), true); assert.equal(inUseByOthers(wc, ['appearance', 'zoom-glide']), false); z.release(); a.release();
 });
 
-// Easy Files (Beta 14) shares the page's session with Website appearance and tab sleep.
+// Easy Files (Beta 14 AB) shares the page's session with Website appearance and tab sleep.
 const {wantsFrames} = require('../desktop/page-debugger.cjs');
 
 test('Easy Files is a passive lease: a page it watches can still be put to sleep, a page held by anything else cannot', () => {

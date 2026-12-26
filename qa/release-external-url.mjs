@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import {completeLocalSetup} from './release-local-setup.mjs';
 import {initializeReleaseProfile} from './release-initialize-profile.mjs';
 import {_electron} from 'playwright';

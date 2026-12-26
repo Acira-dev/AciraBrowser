@@ -134,7 +134,7 @@ const HOVER: Partial<Record<LineIconName, Behaviour>> = {
   new: PRESS.new,
   x: (svg, _, paths) => { paths.forEach((path, n) => draw(svg, path, ms('xDraw'), n * ms('xStagger'))); },   // the sample's calm redraw: two strokes, no faint copy under them
   pin: (svg, _, paths) => { ghost(svg, ms('pinDraw') + ms('pinStagger')); paths.forEach((path, n) => draw(svg, path, ms('pinDraw'), n * ms('pinStagger'))); },
-  // Beta 14: the optional screenshot button: the body, then the lens, over a faint copy, at the pin's calm pace.
+  // Beta 14 R: the optional screenshot button: the body, then the lens, over a faint copy, at the pin's calm pace.
   camera: (svg, _, paths) => { ghost(svg, ms('pinDraw') + ms('pinStagger')); paths.forEach((path, n) => draw(svg, path, ms('pinDraw'), n * ms('pinStagger'))); },
   // The puzzle piece is one stroke: it draws round once, the pin's length.
   puzzle: (svg, _, paths) => { ghost(svg, ms('pinDraw')); paths.forEach(path => draw(svg, path, ms('pinDraw'))); },

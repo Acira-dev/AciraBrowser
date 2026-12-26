@@ -2,6 +2,7 @@
 // the packages are files of the app.asar), so the script's bundle check, which looks for esbuild's source-path comments inside main.cjs, found none. The script now reads which kind of
 // app it was given: a bundle is checked as before, an unbundled tree by its files (every package file and _packages.cjs must be there). And the count: _packages.cjs was counted in
 // "missing" but not in the total. No Electron: fixtures are plain folders and an app.asar made with @electron/asar.
+import '../qa/hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';

@@ -1,0 +1,108 @@
+{
+  "name": "windfield",
+  "title": "Windfield",
+  "version": 1,
+  "appearance": "dark",
+  "image": {
+    "file": "image.jpg",
+    "rigFile": "work/rig-image.jpg"
+  },
+  "newTab": {
+    "artStyle": "full"
+  },
+  "settings": {
+    "appearance": "dark",
+    "colorPreset": "Own",
+    "browserTint": "#445a5c",
+    "accentColor": "#f5705e",
+    "ownColours": [
+      "#445a5c",
+      "#556b6b",
+      "#3b4c4c"
+    ],
+    "frameGradient": [
+      "#556b6b",
+      "#3b4c4c"
+    ],
+    "frameMaterial": "matte",
+    "frameGlow": false,
+    "activeBorder": "lit-edge"
+  },
+  "light": {
+    "gold": "#fff0c4",
+    "sun": "#ffc278",
+    "rose": "#f5705e",
+    "sky": "#9bd6db",
+    "deep": "#040302",
+    "bodyA": "#3f5757",
+    "bodyB": "#5d7575"
+  },
+  "side": {
+    "light": [
+      {
+        "at": 0.12,
+        "colour": "#5d6f99",
+        "strength": 0.14
+      },
+      {
+        "at": 0.22,
+        "colour": "#8796b8",
+        "strength": 0.22
+      },
+      {
+        "at": 0.46,
+        "colour": "#c9d0e2",
+        "strength": 0.34
+      },
+      {
+        "at": 0.6,
+        "colour": "#7d8290",
+        "strength": 0.1
+      }
+    ],
+    "sky": 0.04,
+    "shadow": 0.4,
+    "foot": 0.56
+  },
+  "rows": {
+    "tint": 0.3,
+    "top": 0.07,
+    "shade": 0.26,
+    "bloom": 0.22,
+    "bloomRose": 0.08,
+    "glow": 0.14,
+    "glowSun": 0.24,
+    "rimAngle": 276,
+    "hoverBloom": 0.12,
+    "sheen": 0.28,
+    "lampAt": [
+      1.0,
+      0.46
+    ]
+  },
+  "tiles": {
+    "bloom": 0.26,
+    "hover": 0.18,
+    "rimAngle": 308,
+    "lampAt": [
+      1.0,
+      1.0
+    ]
+  },
+  "ring": {
+    "highlightAt": 52
+  },
+  "grain": true,
+  "material": {
+    "rim": 1.0,
+    "rimProfile": 0.7,
+    "depth": 0.8,
+    "dome": 0.5,
+    "edgeLine": 0.75,
+    "edgeShade": 0.4,
+    "highlight": 0.3,
+    "coat": 0.0,
+    "texture": "none",
+    "mottle": 0.35
+  }
+}

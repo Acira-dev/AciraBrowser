@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Scam-page checks: ClickFix clipboard lures, look-alike addresses, look-alike sign-in pages. Rules only; the in-page guard runs in real Electron.
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');
 const risk=require('../desktop/browser-services/page-risk.cjs'),{createThreatGate}=require('../desktop/browser-services/threat-gate.cjs');

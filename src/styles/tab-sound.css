@@ -21,7 +21,7 @@
 :root .app .browser-tab:is(:hover,:focus-visible,:has(:focus-visible),.tab-drag-preview)>.tab-close[data-sound]>.tab-sound-meter{opacity:0;transform:scale(var(--ts-out))}
 /* A private or Tor mark normally hides in the close slot of a resting tab; with sound playing the slot is the equaliser's, so the mark stays beside it. */
 :root .app .tab-strip-container .browser-tab[data-privacy][data-sound=playing]:not(.selected):not([data-icon-only=true])>.tab-privacy-mark:not(.tab-privacy-icon){margin-right:0;transform:none}
-:root .app .tab-strip-container .browser-tab[data-privacy][data-sound=playing]:not(.selected):is(:hover,:focus-within)>.tab-privacy-mark:not(.tab-privacy-icon){opacity:1}
+:root .app .tab-strip-container .browser-tab[data-privacy][data-sound=playing]:not(.selected):is(:hover,:focus-visible,:has(:focus-visible))>.tab-privacy-mark:not(.tab-privacy-icon){opacity:1}
 }
 
 /* ---- The badge: icon-only (pinned, crowded) and narrow strip tabs, compact icon-only tabs (R4-38) -------------------------------

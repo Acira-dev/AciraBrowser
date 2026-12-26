@@ -1,5 +1,5 @@
 'use strict';
-// The page's Media Session, as the browser sees it (Beta 14, the now-playing card). Electron has no browser-side controller for
+// The page's Media Session, as the browser sees it (Beta 14 N, the now-playing card). Electron has no browser-side controller for
 // navigator.mediaSession: a page's own action handlers (previoustrack, nexttrack, seekto, ...) are reachable only from inside the
 // page, and `setActionHandler` has no getter. So, before any page script runs, this notes what the page registers, exactly as a
 // browser's media keys would find it, and nothing else: the handlers, the position the page declares (setPositionState, with its playbackState: kept the way Chromium keeps it, below), and which media elements it plays (below).

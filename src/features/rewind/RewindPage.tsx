@@ -1,3 +1,4 @@
+import { LibraryGround } from '../LibraryGround';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { DotMatrix } from '../../components/DotMatrix';
 import { Segmented } from '../../components/Segmented';
@@ -134,12 +135,12 @@ export function RewindPage({ state, dispatch }: { state: BrowserSnapshot; dispat
   const ready = !isPrivate && !!data && (total > 0 || !!needle || searchOwners.current.has(searchOwner));
   if (ready) searchOwners.current.add(searchOwner);
   const clearSearch = () => { setQuery(''); searchField.current?.focus({ preventScroll: true }); };
-  const frame = (content: ReactNode) => <LibraryPage title={t('browsermenu.rewind')} description={t('rewind.subtitle')}
+  const frame = (content: ReactNode) => <LibraryGround state={state}><LibraryPage title={t('browsermenu.rewind')} description={t('rewind.subtitle')}
     count={ready && total > 0 ? (view === 'tabs' ? t('plural.tabs', { count: total }) : t('rewind.countWindows', { count: total })) : undefined}
     actions={!isPrivate && data && (data.enabled || total > 0) ? <Segmented label={t('rewind.viewLabel')} value={view} options={[['tabs', t('rewind.viewTabs')], ['windows', t('rewind.viewWindows')]]} onChange={setView} /> : undefined}
     search={ready ? { label: view === 'tabs' ? t('rewind.searchTabs') : t('rewind.searchWindows'), placeholder: view === 'tabs' ? t('rewind.searchTabs') : t('rewind.searchWindows'), value: query, onChange: setQuery, inputRef: searchField } : undefined}>
     <div className="rw-page rwp" ref={root} aria-busy={!isPrivate && !data && !error || undefined}>{content}</div>
-  </LibraryPage>;
+  </LibraryPage></LibraryGround>;
   if (isPrivate) return frame(<LibraryEmpty title={t('rewindpage.rewindIsnTAvailableIn')} text={t('rewind.privateText')} />);
   if (error) return frame(<LibraryEmpty title={t('rewind.errorTitle')} text={t('rewind.errorText')}><button type="button" className="acira-button acira-button-secondary" onClick={() => void load(view, needle)}>{t('ne.tryAgain')}</button></LibraryEmpty>);
   if (!data) return frame(<p className="rw-loading" role="status">{slow && <><DotMatrix preset="loader" size={13} reducedMotion={state.settings.reducedMotion} /> {t('rewind.loading')}</>}</p>);

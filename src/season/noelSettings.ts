@@ -8,7 +8,7 @@ import type { Settings } from '../runtime/types';
  * - `noelOn`   the theme is switched on (off by default).
  * - `noelSnow` where the snow falls: 'sidebar' (default), 'window' (over the whole window) or 'off' (no snowfall).
  * - `noelHat`  a flat Santa hat on the profile picture while the theme is on (on by default).
- * - `noelKeepSnowing` the snowfall keeps falling whenever the window can be seen (on by default; the team 24 Nov: "it should be constantly snowing ... people who just
+ * - `noelKeepSnowing` the snowfall keeps falling whenever the window can be seen (on by default; founder 24 Nov: "it should be constantly snowing ... people who just
  *   want it to be temporary can make it temporary"); off, it rests after a while without input (2 min, 30 s on battery, desktop/season-overlay.cjs; the sidebar's 10 s).
  */
 /** Noël's light: while the theme is on, the site's breathing glow is one still, icy light of this colour (the same kind of light as the still Glow in Your colours). */

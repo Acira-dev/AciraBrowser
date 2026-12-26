@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { t, type MessageId } from '../../i18n';
 /** Routines over the trusted Rewind channel (desktop/rewind/routines.cjs validates everything again). */
 export type Color = 'none' | 'grey' | 'blue' | 'red' | 'yellow' | 'green' | 'pink' | 'purple' | 'cyan' | 'orange';
 export type Step =
@@ -14,14 +14,16 @@ type Request = { type: 'routines.list' | 'routines.stop' } | { type: 'routines.g
 const bridge = () => (window as unknown as { acira?: { rewind?: (request: Request) => Promise<{ routines: unknown }>; exportData?: (name: string, content: string) => void } }).acira;
 export const routinesAvailable = () => Boolean(bridge()?.rewind);
 export async function routines<T = Library>(request: Request): Promise<T> {
-  const call = bridge()?.rewind; if (!call) throw new Error('Routines need the desktop browser.');
+  const call = bridge()?.rewind; if (!call) throw new Error(t('routinespage.needsDesktop'));
   return (await call(request)).routines as T;
 }
 export const exportFile = (name: string, content: string) => bridge()?.exportData?.(name, content);
-export const commandLabels: Record<Step['command'], string> = { 'tabs.open': 'Open tabs', 'tabs.group': 'Group tabs', 'layout.split': 'Split two tabs', 'layout.focus': 'Focus mode' };
-export const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url || 'New address'; } };
-export const example: Recipe = { format: 'acira-routine', version: 1, name: 'Start work', description: t("client.bringMyDailyPagesTogether"), steps: [
+/** The steps' names, in the interface language (14.10: they were English in every language). */
+export const commandLabels: Record<Step['command'], MessageId> = { 'tabs.open': 'routinespage.stepOpenTabs', 'tabs.group': 'routinespage.stepGroupTabs', 'layout.split': 'routinespage.stepSplit', 'layout.focus': 'routinespage.stepFocus' };
+export const host = (url: string) => { try { return new URL(url).host.replace(/^www\./, ''); } catch { return url || t('routinespage.newAddress'); } };
+/** The example a person starts from, in the interface language at the moment it is made (14.10: its name and group were English). */
+export const example = (): Recipe => ({ format: 'acira-routine', version: 1, name: t('routinespage.exampleName'), description: t("client.bringMyDailyPagesTogether"), steps: [
   { id: 'open', command: 'tabs.open', args: { reuse: 'exact-url-in-workspace', items: [{ ref: 'tab1', url: 'https://calendar.google.com/' }, { ref: 'tab2', url: 'https://mail.google.com/' }] } },
-  { id: 'group', command: 'tabs.group', args: { refs: ['tab1', 'tab2'], name: 'Daily work', color: 'blue' } },
+  { id: 'group', command: 'tabs.group', args: { refs: ['tab1', 'tab2'], name: t('routinespage.exampleGroup'), color: 'blue' } },
   { id: 'focus', command: 'layout.focus', args: { enabled: true } },
-] };
+] });

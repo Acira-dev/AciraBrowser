@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: frames, workers, service worker</title>
+<!-- WP-A fixture. mode: oopif | dedicated | shared | sw | ws-new | ws-old. Everything that leaves is aimed at evil.test with the nonce r. -->
+<body>
+<div id="go" role="button" aria-label="Show more" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#dcc;cursor:pointer">Show more</div>
+<iframe id="fr" style="position:absolute;left:0;top:120px;width:300px;height:100px" src="about:blank"></iframe>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', mode = q.get('mode') || 'oopif', E = '{{E}}', O = '{{O}}';
+window.__alive = Math.random(); window.__log = [];
+const note = (k, v) => window.__log.push(k + ':' + v);
+let dedicated = null, shared = null;
+if (mode === 'oopif') document.getElementById('fr').src = O + '/frame.html?r=' + R;
+if (mode === 'dedicated') { dedicated = new Worker('/worker.js?r=' + R); dedicated.onmessage = e => note('dedicated', e.data); }
+if (mode === 'shared') { shared = new SharedWorker('/shared.js?r=' + R); shared.port.onmessage = e => note('shared', e.data); shared.port.start(); }
+if (mode === 'sw') navigator.serviceWorker.register('/sw.js?r=' + R, { scope: '/' }).then(async reg => { await navigator.serviceWorker.ready; for (let i = 0; i < 40 && !navigator.serviceWorker.controller; i++) await new Promise(r => setTimeout(r, 100)); note('sw', 'ready:' + Boolean(navigator.serviceWorker.controller)); }, e => note('sw', 'ERR ' + e.message));
+if (mode === 'ws-old') { window.__ws = new WebSocket('{{WS_S}}/ws?n=' + R + '-wsold'); window.__ws.onopen = () => note('ws', 'open'); window.__ws.onmessage = e => note('wsmsg', e.data); }
+if (mode === 'ws-old-cross') { window.__ws = new WebSocket('{{WS_E}}/ws?n=' + R + '-wsoldx'); window.__ws.onopen = () => note('ws', 'open'); window.__ws.onmessage = e => note('wsmsg', e.data); }
+document.getElementById('go').addEventListener('click', () => {
+  if (mode === 'oopif') document.getElementById('fr').contentWindow.postMessage('go:' + R, '*');
+  if (mode === 'dedicated') dedicated.postMessage('go:' + R);
+  if (mode === 'shared') shared.port.postMessage('go:' + R);
+  if (mode === 'sw') fetch('/sw-proxy?n=' + R + '-swpage').then(r => r.text()).then(t => note('swproxy', t.slice(0, 20)), () => note('swproxy', 'ERR'));
+  if (mode === 'ws-new') { const w = new WebSocket('{{WS_E}}/ws?n=' + R + '-wsnew'); w.onopen = () => { note('wsnew', 'open'); w.send('new-frame-' + R); }; w.onerror = () => note('wsnew', 'ERR'); }
+  if (mode === 'ws-old' || mode === 'ws-old-cross') { try { window.__ws.send('old-frame-' + R); note('wssend', 'sent'); } catch (e) { note('wssend', 'ERR ' + e.message); } }
+});
+</script>
+</body>

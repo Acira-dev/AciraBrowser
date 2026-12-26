@@ -3,12 +3,12 @@ import { closeMorph, holdFan, holdMotion, openMorph, settleFavorites, settleOpen
 
 /** The stack tile grown into a panel over the Favorites (Beta 14, L4): every Favorite in the grid's own tiles, scrolling inside.
  *
- *  It stays open until the person folds it (E6 of the team's notes, 17 Nov: "they close only when the person collapses them"): the fold pill below it (outside the panel), Esc while the focus is
+ *  It stays open until the person folds it (E6 of the founder's notes, 17 Nov: "they close only when the person collapses them"): the fold pill below it (outside the panel), Esc while the focus is
  *  inside the panel (this document only hears keys while the interface has the keyboard; when the person is in the web page the Esc belongs to the page), dragging a Favorite out of it (the
  *  panel folds so the visible grid is there to drop on), or no folded Favorites left (AciraSidebar.tsx). A click on a tab, the page or the toolbar, the interface losing the keyboard, and opening a
  *  Favorite or the add tile from it leave it open. Whether it is open lives in favoritesPanelState.ts. The animation is
  *  favoritesStack.ts (open and close are the one front, run backwards); a plain quick fade with Reduce motion. */
-/** The fold glyph (APPROVED by the team, 13 Nov: "Collapse", option A of l/close_pill_icons.png): two vertical chevrons that point at each other, the panel folding together. Never an arrow that points
+/** The fold glyph (APPROVED by the founder, 13 Nov: "Collapse", option A of l/close_pill_icons.png): two vertical chevrons that point at each other, the panel folding together. Never an arrow that points
  *  anywhere (the click folds the panel back into the stack, it sends nothing up). Two centre-line strokes of the line-icon family (16 grid, 1.3 stroke, round caps and joins); each part carries
  *  the way it nudges (px). */
 const FOLD_PARTS: readonly (readonly [string, number, number])[] = [['M4.5 3.5L8 6.5l3.5-3', 0, 1.5], ['M4.5 12.5L8 9.5l3.5 3', 0, -1.5]];

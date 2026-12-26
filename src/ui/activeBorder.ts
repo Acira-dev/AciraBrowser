@@ -42,6 +42,16 @@ export const POINTER_FOCUS_GRACE_MS = 400;
 export const focusMovedByKeyboard = (msSincePointer: number): boolean => msSincePointer > POINTER_FOCUS_GRACE_MS;
 
 let installed = false;
+// focus moved by the interface as part of what the pointer just did (a picker that opened under it, focused once it is shown): it never turns the window to keyboard mode,
+// however long the picker took to appear (a slow first draw past the 400 ms grace would otherwise read as keyboard focus)
+let pointerFocus = false;
+/** Focus an element for what the person just did with the pointer: the window stays in pointer mode (no keyboard ring), whatever time the element took to appear.
+ *  Opened from the keyboard, the window is in keyboard mode already and stays so. */
+export function focusForPointer(el: HTMLElement | null | undefined, options?: FocusOptions): void {
+  if (!el) return;
+  pointerFocus = true;
+  try { el.focus(options); } finally { pointerFocus = false; }
+}
 /**
  * Called once per view (main.tsx). Sets the default look at once, follows the setting through the interface's own snapshot (the same channel the language
  * follows), and keeps `data-input-modality` current. Safe to call twice.
@@ -63,7 +73,7 @@ export function installActiveBorder(): void {
   for (const type of ['pointerup', 'pointercancel', 'dragend']) addEventListener(type, released, true);
   addEventListener('blur', released);   // the window lost the pointer (a release outside it): element blurs do not bubble, only the window's own reaches here
   // focus that arrives with no pointer behind it (Cmd/Ctrl+L, Tab, a shortcut handled by the main process) is keyboard focus; one while a button is held, or just after it was, is the pointer's
-  addEventListener('focusin', () => { if (!held && focusMovedByKeyboard(performance.now() - lastPointer)) setModality('keyboard'); }, true);
+  addEventListener('focusin', () => { if (!held && !pointerFocus && focusMovedByKeyboard(performance.now() - lastPointer)) setModality('keyboard'); }, true);
   const watch = (raw: { settings?: { activeBorder?: unknown } } | null | undefined) => { if (raw?.settings) apply(normalizeActiveBorder(raw.settings.activeBorder)); };
   try { window.acira?.subscribe?.(watch as never); void window.acira?.getSnapshot?.().then(watch as never); } catch { /* no window to follow: the default look stays */ }
 }

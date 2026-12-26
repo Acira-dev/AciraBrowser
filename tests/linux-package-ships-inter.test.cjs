@@ -1,5 +1,5 @@
 'use strict';
-// 13.5 · Linux report: the profile letter looked off-centre. Before blaming the font's metrics, the first question is whether Inter is in
+// 13.5 · Linux tester: the profile letter looked off-centre. Before blaming the font's metrics, the first question is whether Inter is in
 // the AppImage and reachable at all. Everything the interface draws is served from <app.asar>/dist by the acira-browser-ui protocol,
 // and Inter is declared once with an absolute URL, so what has to hold is: electron-builder's file list for Linux includes the font
 // and its licence and nothing excludes them, the font stays inside the asar (only native modules are unpacked), the source of the
@@ -20,7 +20,9 @@ const SHIPPED = ['dist/fonts/InterVariable.woff2', 'dist/fonts/inter-LICENSE.txt
 test('the Linux package includes Inter and its licence, and no exclusion catches them', () => {
   const patterns = config.files;
   assert.ok(Array.isArray(patterns) && patterns.length, 'the Linux build has a file list');
-  const includes = patterns.filter(pattern => !pattern.startsWith('!')), excludes = patterns.filter(pattern => pattern.startsWith('!')).map(pattern => pattern.slice(1));
+  // file sets ({from, to, filter}: the candidate's node_modules, the cloud config) are added only when a release names them, and never carry the font
+  const globs = patterns.filter(pattern => typeof pattern === 'string');
+  const includes = globs.filter(pattern => !pattern.startsWith('!')), excludes = globs.filter(pattern => pattern.startsWith('!')).map(pattern => pattern.slice(1));
   for (const file of SHIPPED) {
     assert.ok(includes.some(pattern => minimatch(file, pattern, { dot: true })), `${file} is included by ${includes.join(' | ')}`);
     const caught = excludes.filter(pattern => minimatch(file, pattern, { dot: true }));

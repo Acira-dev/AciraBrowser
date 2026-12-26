@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Temporal inputs</title></head>
+<body style="font:14px sans-serif;margin:16px">
+<h1>Book a table</h1>
+<label>Date <input type="date" id="d" name="date" min="2024-01-01" max="2030-12-31"></label>
+<label>Time <input type="time" id="t" name="time"></label>
+<label>When <input type="datetime-local" id="dt" name="when"></label>
+<label>Month <input type="month" id="m" name="month"></label>
+<label>Week <input type="week" id="w" name="week"></label>
+<div id="log"></div>
+<script>
+  for (const id of ['d', 't', 'dt', 'm', 'w']) {
+    const el = document.getElementById(id);
+    for (const type of ['input', 'change']) {
+      el.addEventListener(type, () => {
+        window.__events = (window.__events || []).concat(id + ':' + type + ':' + el.value);
+        document.getElementById('log').textContent = window.__events.join(' | ');
+      });
+    }
+  }
+</script>
+</body>
+</html>

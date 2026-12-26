@@ -1,0 +1,15 @@
+/* MOTION-D row 11: the notice stack. Cards stay direct children of .ap-toast-wrap (the older rules key on that); in a stack they share one grid cell, the older ones peek above the newest and
+   spread into a list on pointer or keyboard focus. Transform and opacity only. Reduced motion / the browser's Off: the stack still shows and spreads, with no motion. */
+@keyframes d-toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+#root .ap-toast-wrap[data-stack] { display: grid; justify-items: center; align-items: end; }
+#root .ap-toast-wrap[data-stack] > .t-toast { grid-area: 1 / 1; --d-depth: 0; --d-lift: 0px; transform-origin: 50% 100%;
+  transform: translateY(calc(var(--d-depth) * -8px)) scale(calc(1 - var(--d-depth) * .05));
+  opacity: calc(1 - var(--d-depth) * .22);
+  transition: transform var(--d-toast-stack-ms, calc(225ms * var(--motion-scale, 1))) var(--d-toast-stack-ease, ease), opacity var(--d-toast-stack-ms, calc(225ms * var(--motion-scale, 1))) ease; }
+#root .ap-toast-wrap[data-stack]:has(.t-toast:hover) > .t-toast,
+#root .ap-toast-wrap[data-stack]:has(.t-toast:focus-within) > .t-toast { transform: translateY(calc(var(--d-lift) * -1)) scale(1); opacity: 1; }
+#root .ap-toast-wrap > .t-toast:not([data-closing]) { animation: d-toast-in var(--d-toast-in-ms, calc(240ms * var(--motion-scale, 1))) var(--d-toast-in-ease, cubic-bezier(.2, .8, .2, 1)) both; }
+@media (prefers-reduced-motion: reduce) {
+  #root .ap-toast-wrap > .t-toast { animation: none; transition: none; }
+}
+#root .app[data-reduced-motion="true"] .ap-toast-wrap > .t-toast { animation: none; transition: none; }

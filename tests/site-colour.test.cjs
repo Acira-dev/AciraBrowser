@@ -90,7 +90,7 @@ test('dispose cancels every pending read', async () => {
   h.tab.navigated('https://a.test/'); h.tab.loaded(); h.tab.dispose(); await h.clock.advance(6000); assert.equal(reads, 0); assert.equal(h.control.tabs.size, 0);
 });
 
-// Twitch (reported 14 Nov): no theme-color, a dark or white top edge, a purple icon: the glow depends on the icon alone. The colour used to come only from its own second fetch (4 s,
+// Twitch (founder, 14 Nov): no theme-color, a dark or white top edge, a purple icon: the glow depends on the icon alone. The colour used to come only from its own second fetch (4 s,
 // answered from the cache): a heavy page that timed it out kept the tab's icon and lost the glow. The icon the tab itself resolved now gives the colour too.
 const TWITCH_FAVICON_32 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAETSURBVHgB7ZU7DoJAEIb/JV7MBq/hCVROIJ7AqI2t0d5WsTF2dhzBI1hbsLIYwyPADgzrFvI1PJbk+5lZBoEaNq6cR4APA0wDIdTRgQV5lgGI8skZnbAe5a8ditwkjk15LoANeS5AW7nqabGvdfcrA9iiD9AHsB5gACZVI5o6uv+rBbct7AW4H4Dw+DmPp+7ipwGU/L5P5V4g/O8aexM2kkusvEsqVxitQOHNd7F8VnyGXIHiny37mWVFZSTyQIzL1tgV0MljQrwwq1pkBaDIoxeG3lU80XUAgvyhk/MC6OSOXs4KoJWfxIPysACRlSslV1YGpwIhV65oOwlDygYzEqBuqLShUQuSWd6hvBFLV/owwBuAI3t8NBey8QAAAABJRU5ErkJggg==', 'base64');
 const fakeNativeImage = (width, height, paint) => ({ createFromBuffer: () => ({ isEmpty: () => false, getSize: () => ({ width, height }), toBitmap: () => bgra(width, height, paint) }) });
@@ -139,7 +139,7 @@ test('a colour handed over by the tab\'s icon stays through the page\'s own icon
   assert.equal(emitted[emitted.length - 1], '#ff0033', 'the site changed its icon: the new colour');
 });
 
-// 14.1 (reported 21 Nov): coveryourtracks.eff.org, a green page (body rgb(48, 93, 66)) under a black logo bar, no theme-color and an icon with no brand colour, had no colour
+// 14.1 (tester, 21 Nov): coveryourtracks.eff.org, a green page (body rgb(48, 93, 66)) under a black logo bar, no theme-color and an icon with no brand colour, had no colour
 // at all: no ring, no glow, no folder. The engine's 4th source is the page itself: the brand colour that covers the most of its top BAND_DIP, when it covers enough.
 test('the page\'s own colour: the brand colour that covers the most of the top band, not a small logo, not a page of many colours, not white or black', () => {
   const { bandBrand, BAND_SHARE } = require('../desktop/site-colour.cjs');

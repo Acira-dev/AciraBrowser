@@ -1,0 +1,25 @@
+/* The loading light of Seamless (components/SeamlessLoadingLight.tsx). It lies on the strip of frame above the page and nowhere else (its ways are the page column's own, so
+   it never runs over a sidebar that stands beside the page with only the toolbar away): the strip keeps its 6 px, nothing is laid over the
+   page, and under the sidebar or the bar as they come in. In full screen there is no strip, so there is no light. */
+.seam-load { position: absolute; container-type: inline-size; top: 0; left: 0; right: 0; height: 6px; z-index: 0; overflow: hidden; pointer-events: none; animation: seam-load-in 220ms ease-out 140ms both; --lamp: var(--navigation-progress-core, var(--accent, #2b7fff)); }
+/* By night the lamp is the theme's own light. By day that light is too pale to be seen on a pale frame, and darkened to be seen it turns brown: the lamp is then the theme's
+   accent (the pack's `light.rose`), half way to the depth at which Acira reads it on the frame (--chrome-accent). */
+:root[data-template][data-template][data-m-colours=picture] .app.style-acira .seam-load { --lamp: rgb(var(--tpl-sun)); }
+:root[data-template][data-template][data-m-colours=picture] .app.style-acira[data-theme=light] .seam-load { --lamp: color-mix(in oklab, rgb(var(--tpl-rose)), var(--chrome-accent)); }
+.seam-load > .seam-lamp {
+  position: absolute; top: 0; left: 0; width: 300px; height: 100%;
+  background: radial-gradient(ellipse 50% 220% at 50% 0%, var(--lamp) 0%, color-mix(in srgb, var(--lamp) 62%, transparent) 34%, color-mix(in srgb, var(--lamp) 20%, transparent) 68%, transparent 100%);
+  transform: translateX(calc(var(--at, 0) * 100cqw - 50%)); will-change: transform;
+  transition: transform 700ms cubic-bezier(.2, .5, .3, 1);
+}
+.seam-load[data-phase=done] > .seam-lamp { transition: transform 260ms ease-in; }
+.seam-load[data-phase=done] { opacity: 0; transition: opacity 320ms ease-out 260ms; }
+.seam-load[data-phase=gone] { opacity: 0; transition: opacity 320ms ease-out; }
+/* Arriving is an animation, leaving a transition from what was shown: the animation is taken off first, and what it left (fully shown) is where the transition starts. */
+.seam-load:is([data-phase=done], [data-phase=gone]) { animation: none; }
+@keyframes seam-load-in { from { opacity: 0; } }
+/* Reduce motion: in the middle, still, in a cut both ways */
+.seam-load[data-still] { animation: none; }
+.seam-load[data-still] > .seam-lamp { left: 50%; transform: translateX(-50%); transition: none; will-change: auto; }
+:root[data-window-fullscreen] .seam-load { display: none; }
+@media (forced-colors: active) { .seam-load { --lamp: Highlight; } }

@@ -35,7 +35,7 @@ test('existing settings map to a layout exactly, with no migration', () => {
   // both on (Sidebar mode on): Sidebar + address, the window it always was
   assert.equal(tabsLayoutOf({ verticalTabs: true, addressInSidebar: true }), 'sidebar-address');
   // and the layout reads back the same pair
-  // Beta 14: the Shelf (Top + sidebar) is the second answer: tabs along the top and `shelf` on. Tabs in the sidebar win over it.
+  // Beta 14 K: the Shelf (Top + sidebar) is the second answer: tabs along the top and `shelf` on. Tabs in the sidebar win over it.
   assert.equal(tabsLayoutOf({ verticalTabs: false, shelf: true }), 'top-sidebar');
   assert.equal(tabsLayoutOf({ shelf: true }), 'top-sidebar');
   assert.equal(tabsLayoutOf({ verticalTabs: true, shelf: true }), 'sidebar', 'a stale flag never beats the tabs being in the sidebar');
@@ -160,7 +160,7 @@ test('the choice is the same in the four places and they share the one function'
   for (const gone of ['SidebarModeRow', 'AddressInSidebarRow', 'setSidebarMode', 'sidebarModePlan', 'sidebarmode.title', 'windowview.addressInSidebar']) for (const [name, source] of Object.entries({ row, panel, settings, menu, app, yours, rows })) assert.ok(!source.includes(gone), `${name} still has ${gone}`);
   assert.ok(!/id="sidebar-mode"|id="address-in-sidebar"/.test(panel + rows + settings), 'no row with the old ids');
   // Window view: all four cards; the views that do not look different in the layout are dimmed with a reason (settings/layoutAvailability.ts)
-  assert.match(settings, /windowViews\.map\(\(mode\) => \(\{ value: mode, label: windowViewName\(mode\), art: <MiniView view=\{mode\} layout=\{tabLayout\} \/>, disabled: unavailableViews\(layoutChoice\)\.includes\(mode\) \}\)\)/);
+  assert.match(settings, /off=\{unavailableViews\(layoutChoice\)\} onChange=\{\(mode\) => update\(\{ windowView: mode \}\)\} options=\{windowViews\.map\(\(mode\) => \[mode, windowViewName\(mode\)\] as const\)\}/, 'as drawn: the four views as words, the ones that do not apply here dimmed');
   assert.match(settings, /value=\{shownView\(layoutChoice, windowView\)\}/);
   // the menu: one Tabs segment with three icon cells, no Sidebar mode row, the menu closes after the pick
   assert.match(menu, /\{id:'sidebar-address' as const,tip:t\("yours\.tabsSideAddress"\)/);

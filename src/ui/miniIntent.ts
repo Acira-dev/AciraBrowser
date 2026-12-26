@@ -1,5 +1,5 @@
-/** Beta 14: the Mini sidebar's intent numbers and the pure decisions made from them (ui/miniRail.ts does the listening). The numbers are the approved sample's, verbatim
- * (the reference sample, round 6). Pure: no DOM, no timers, so tests/mini-intent.test.ts can drive them with sample series. */
+/** Beta 14 AJ: the Mini sidebar's intent numbers and the pure decisions made from them (ui/miniRail.ts does the listening). The numbers are the approved sample's, verbatim
+ * (docs/launch/beta14-samples/minisidebar/code/miniRail.ts, round 6). Pure: no DOM, no timers, so tests/mini-intent.test.ts can drive them with sample series. */
 export type MiniSpeed = 'premium' | 'fast' | 'off';
 export interface Sample { x: number; y: number; t: number }
 

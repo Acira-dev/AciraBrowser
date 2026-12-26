@@ -34,6 +34,8 @@
 /* The switch rows carry no icon: drop the empty icon slot so their labels sit on the same 32px text edge as Window opacity and Open settings (R3-B03). */
 .appearance-preferences .menu-toggle>.menu-toggle-blank{display:none}
 .appearance-opacity>span{grid-area:label;min-width:0}
+.appearance-opacity-note{grid-column:1/-1;font-size:12px;line-height:16px;color:var(--muted)}
+.app .appearance-opacity input.appearance-opacity-range:disabled{opacity:.4}
 .appearance-opacity output{grid-area:value;min-width:34px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .app .appearance-opacity input[type=range]{appearance:none;grid-area:slider;width:100%;height:16px;margin:0;background:transparent;cursor:default}
 .app .appearance-opacity input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) var(--opacity-progress,0%),color-mix(in srgb,var(--text) 16%,transparent) var(--opacity-progress,0%))}
@@ -78,18 +80,19 @@
 .own-swatch-remove{position:absolute;top:-6px;right:-6px;z-index:1;display:grid;place-items:center;width:14px;height:14px;padding:0;border:0;border-radius:7px;background:rgb(var(--ink) / .78);color:var(--sheet,#fff);font:600 11px/1 var(--font-ui,Inter);box-shadow:0 0 0 1.5px var(--sheet,#fff);opacity:0;transform:scale(.8);pointer-events:none;transition:opacity var(--dur-ui,150ms) var(--ease-ui,ease),transform var(--dur-ui,150ms) var(--ease-ui,ease)}
 .own-swatch-item:hover>.own-swatch-remove,.own-swatch-item:focus-within>.own-swatch-remove{opacity:1;transform:none;pointer-events:auto}
 .own-swatch-remove:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:1px}
-.finish-swatch.own-swatch-add{display:grid;place-items:center;background:transparent;color:rgb(var(--ink) / .62);box-shadow:inset 0 0 0 1px rgb(var(--ink) / .24)}
+.finish-swatch.own-swatch-add{display:grid;place-items:center;background:transparent;color:rgb(var(--ink) / .74);box-shadow:inset 0 0 0 1px rgb(var(--ink) / .24)}
 .finish-swatch.own-swatch-add:hover{color:rgb(var(--ink) / .85);box-shadow:inset 0 0 0 1px rgb(var(--ink) / .36),0 3px 8px -3px rgb(0 0 0 / .4)}
 @media (prefers-reduced-motion:reduce){.own-swatch-remove{transition:none}}
 .app[data-reduced-motion=true] .own-swatch-remove{transition:none}
-/* 14.1 Settings > Appearance > Gradient colours (features/settings/OwnGradientChips.tsx): round chips in each colour's frame tone, their place in the
-   field shown as a small number. */
-.own-gradient{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.own-chip{position:relative;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:11px;background:var(--chip);box-shadow:inset 0 0 0 1px rgb(var(--ink) / .2);color:rgb(var(--ink) / .7)}
-.own-chip[aria-pressed=true],.own-chip[data-main]{box-shadow:inset 0 0 0 1px rgb(var(--ink) / .2),0 0 0 2px var(--sheet,#fff),0 0 0 3.5px var(--focus-ring-color,var(--accent))}
-.own-chip:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:2px}
-.own-chip-order{position:absolute;right:-5px;bottom:-5px;min-width:13px;height:13px;border-radius:7px;background:rgb(var(--ink) / .8);color:var(--sheet,#fff);font:600 9px/13px var(--font-ui,Inter);text-align:center;font-variant-numeric:tabular-nums}
-.own-chip-add{background:transparent;box-shadow:inset 0 0 0 1px rgb(var(--ink) / .24)}
 /* 14.1: the well's button opens Acira's own picker (it covers the well as the colour input used to). */
 .appearance-color-well>.appearance-color-pick{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:6px;background:transparent;cursor:default}
 .appearance-color-pick:focus-visible{outline:2px solid var(--selection-marker);outline-offset:3px}
+
+/* Templates (templates/catalog.ts): the same swatch as the colours, two swatches wide, its small picture; None first (a line through an empty swatch) */
+/* (a line of its own, exactly as wide as the colours' grid above: twelve colours across are six tiles across, so the tiles wrap as the colours do, whatever the name beside the colours says) */
+.glass-finish>.template-swatches-row{flex:0 0 100%}
+.glass-finish-grid.template-swatches{grid-template-columns:repeat(auto-fill,calc(var(--swatch-size,24px) * 2 + 8px))}
+.finish-swatch.template-swatch{width:calc(var(--swatch-size,24px) * 2 + 8px);background:center / cover no-repeat transparent;display:grid;place-items:center;color:rgb(var(--ink) / .62);box-shadow:inset 0 0 0 1px rgb(var(--ink) / .24)}
+/* b149 your own themes in the Theme row (ThemeSwatches): a tile as wide as a shop theme's, drawn from the theme's own frame (its colours corner to corner, Glossy's shine), no picture */
+.own-theme-item { width: calc(var(--swatch-size, 24px) * 2 + 8px); }
+.finish-swatch.own-theme-swatch { background-size: 100% 100%; box-shadow: inset 0 0 0 1px rgb(var(--ink) / .2), inset 0 1px 0 rgb(255 255 255 / .18); }

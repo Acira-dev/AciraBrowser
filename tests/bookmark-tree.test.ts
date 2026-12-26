@@ -126,7 +126,7 @@ test('a bookmark can be sent to the bookmarks bar or Other bookmarks by name; th
 
 test('the bar shows top-level pages and the bar folder\'s pages and folders, in tree order, and nothing from other folders', () => {
   const s = fixture();
-  assert.deepEqual(barBookmarks(s.bookmarkNodes, profile).map(n => n.id), ['a', 'b', 'c', 'design', 'loose'], 'a folder in the bar folder is on the bar (13.8)');
+  assert.deepEqual(barBookmarks(s.bookmarkNodes, profile).map(n => n.id), ['a', 'b', 'c', 'design', 'loose'], 'a folder in the bar folder is on the bar (13.8 final-4)');
   const moved = reduceBrowser(s, { type: 'bookmark.move', id: 'a', parentId: 'other', index: 0 });
   assert.deepEqual(barBookmarks(moved.bookmarkNodes, profile).map(n => n.id), ['b', 'c', 'design', 'loose']);
   assert.deepEqual(barBookmarks(moved.bookmarkNodes, 'someone-else'), []);

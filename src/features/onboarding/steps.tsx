@@ -1219,7 +1219,7 @@ export function DefaultStep({ defaults, act, busy }: StepContext) {
   const isDefault = !!defaults?.isDefault;
   const detail = isDefault
     ? t("setup.default.detailIs")
-    : defaults?.requested
+    : defaults?.requested && defaults.statusKnown !== false
       ? (isMac() ? t("setup.default.detailRequested.mac") : t("setup.default.detailRequested"))
       : defaults && !defaults.supported
         ? defaults.note

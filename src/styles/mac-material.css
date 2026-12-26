@@ -1,24 +1,13 @@
 /* AppKit supplies the native blur. The shared frame rules paint one finish/sidebar/toolbar
    veil above it, using the same live color and opacity controls as Windows. */
-/* Light AppKit glass stays thin on deep finishes too. Its foregrounds and lifted
-   controls follow the material's lightness; the finish and page retain their hue. */
-html[data-material=vibrancy][data-material-appearance=light] .app.style-acira[data-chrome=dark] :is(.ed-rail,.browser-shell) {
- --chrome-ink:var(--mac-light-ink); --chrome-sheet:var(--mac-light-sheet); --chrome-sheet-rgb:var(--mac-light-sheet-rgb); --chrome-hi-k:1;
- --chrome-accent:var(--mac-light-accent); --chrome-accent-soft:var(--mac-light-accent-soft); --chrome-accent-ink:var(--mac-light-accent-ink);
- --frame-selection-bg:var(--chrome-sheet); --frame-selection-fg:rgb(var(--chrome-ink)); --frame-selection-muted:rgb(var(--chrome-ink) / .78); --frame-selection-marker:var(--chrome-accent);
- --tab-group-grey:var(--mac-tab-group-grey); --selected-tab-group-grey:var(--mac-tab-group-grey);
- --tab-group-blue:var(--mac-tab-group-blue); --selected-tab-group-blue:var(--mac-tab-group-blue);
- --tab-group-red:var(--mac-tab-group-red); --selected-tab-group-red:var(--mac-tab-group-red);
- --tab-group-yellow:var(--mac-tab-group-yellow); --selected-tab-group-yellow:var(--mac-tab-group-yellow);
- --tab-group-green:var(--mac-tab-group-green); --selected-tab-group-green:var(--mac-tab-group-green);
- --tab-group-pink:var(--mac-tab-group-pink); --selected-tab-group-pink:var(--mac-tab-group-pink);
- --tab-group-purple:var(--mac-tab-group-purple); --selected-tab-group-purple:var(--mac-tab-group-purple);
- --tab-group-cyan:var(--mac-tab-group-cyan); --selected-tab-group-cyan:var(--mac-tab-group-cyan);
- --tab-group-orange:var(--mac-tab-group-orange); --selected-tab-group-orange:var(--mac-tab-group-orange);
-}
+/* Light AppKit glass on a deep finish (Burgundy, Deep Blue, iPhone Blue, Emerald, Alpine, Deep Purple, Black Titanium): the frame wears the tint code's own values, as a dark
+   frame does everywhere (Beta 15, readable). A rule stood here that handed such a frame the LIGHT material's values, from the time that glass stayed thin there: its dark ink,
+   its light sheet for lifted controls, its accents and its group colours. Since the frame's veil holds the tint code's own white ink at 4.5:1 there (.725), the frame is dark,
+   and every one of those values was wrong on it. Read off the takes on Burgundy and Deep Blue, and by sums on all seven: the dark ink 1.4 to 1.7:1 ("New tab", "Bookmarks" and
+   its arrow, the Mini rail's marks, the resting tabs and close marks along the top, Back and Forward); the dark accent ink 1.1 to 1.3:1 ("Needs you" beside a chat, "Review" in
+   the address box, the unread dot); the pale accent plate under the frame's white words 1.3 to 1.4:1 (the tab where the agent needs you). With the tint code's own: the accent
+   ink 4.9 to 5.1:1 on the frame, white on the accent plate 5.9 to 6.4:1, the accent as a mark 3.4 to 3.6:1. Nothing replaces them here any more. */
 html[data-material=vibrancy][data-material-appearance=light] .app.style-acira[data-chrome=dark] .ed-rail :is(.ed-rail-saved>header,.ed-rail-more,.ed-rail-count,.ed-rail-groups small,.ed-rail-section-toggle,.ed-rail-section-toggle>small,.ed-rail-section-body>p,.ed-rail-section-body>button>small,.ed-rail-recent>button>small,.ed-rail-tab-group-name,.ed-rail-new-tab,.ed-rail-section-body>button:not(.ed-rail-button),.ed-rail-recent>button,.ed-rail-tab>button:first-child) { color:rgb(var(--chrome-ink) / .86); }
-html[data-material=vibrancy][data-material-appearance=light] .app.style-acira[data-chrome=dark] .ed-rail .brand-logo img.brand-light { display:block; }
-html[data-material=vibrancy][data-material-appearance=light] .app.style-acira[data-chrome=dark] .ed-rail .brand-logo img.brand-dark { display:none; }
 /* Coloured glass keeps its original finish ink. Stronger secondary labels keep
    the actual native backdrop visible without needing an opaque protective coat. */
 html[data-material=vibrancy] .app.style-acira:not([data-finish=Porcelain]) :is(.ed-rail,.browser-shell) { --ed-muted:rgb(var(--chrome-ink) / .94); --ed-icon:rgb(var(--chrome-ink) / .94); --muted:rgb(var(--chrome-ink) / .94); --group-count:rgb(var(--chrome-ink) / .94); }

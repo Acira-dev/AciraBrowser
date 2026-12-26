@@ -5,6 +5,7 @@
 // Closing the sheet never cancels a waiting code: only Cancel, expiry or completion end it (spec 4.2).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EditorGlyph } from '../../components/EditorGlyph';
+import { releaseVersion } from '../../ui/releaseVersion';
 import { t } from '../../i18n';
 import { SelectionPicker } from './ChecklistRows';
 import { CodeChips } from './CodeChips';
@@ -209,7 +210,7 @@ export function NumberScreen({ out, platform, onApprove, onDeny, reduced }: { ou
   const peer = out.peer, label = peer?.label || t('transfer.pair.thisComputer');
   const [wrong, setWrong] = useState(false), [reset, setReset] = useState(0), [checking, setChecking] = useState(false);
   const root = useRef<HTMLDivElement>(null), strip = useRef<HTMLDivElement>(null), digits = useRef<HTMLDivElement>(null);
-  const shown = [t('transfer.confirm.shownAs', { label }), platformName(peer?.platform), peer?.appVersion ? `Acira ${peer.appVersion}` : ''].filter(Boolean).join(' · ');
+  const shown = [t('transfer.confirm.shownAs', { label }), platformName(peer?.platform), peer?.appVersion ? `Acira ${releaseVersion(peer.appVersion)}` /* REVIEW H23: as people see the version */ : ''].filter(Boolean).join(' · ');
 
   // Moment 6: the code card collapses toward the centre, the glyphs slide in, the grid scans. Moment 7: the digit field drops in.
   // (What the code screen leaves is read here, after the commit: its cleanup runs while this screen is being put in its place.)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LOCALES } from '../src/i18n/locales';
 
-// 13.5 (hunt-a): the tab tooltip said "· sleeping" in English in every language (a literal in AciraSidebar and BrowserTabsHorizontal).
+// 13.5 (review): the tab tooltip said "· sleeping" in English in every language (a literal in AciraSidebar and BrowserTabsHorizontal).
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const catalog = (code: string) => JSON.parse(read(`../src/i18n/${code}.json`)) as Record<string, string>;
 const KEY = 'tabsleep.tipSleeping';

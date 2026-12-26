@@ -1,4 +1,4 @@
-// Beta 14 member cards: the saved video as an MP4 (H.264, yuv420p, 4:2:0), so it can be posted on Instagram, TikTok and X as it is (reported 17 Nov).
+// Beta 14 member cards: the saved video as an MP4 (H.264, yuv420p, 4:2:0), so it can be posted on Instagram, TikTok and X as it is (founder, 17 Nov).
 // The frames are encoded with the browser's own WebCodecs H.264 encoder (hardware where there is one: VideoToolbox on a Mac, Media Foundation on Windows) and put into a plain MP4 here:
 // ONE video track, no audio, `moov` before `mdat` (plays and streams from the first byte), one entry per sample in stsz/stss, a single chunk. No B-frames (real-time encoding), so no composition offsets are needed.
 // Pure JavaScript with no imports and no assets, so a test can run it in Node. Nothing here touches the page.

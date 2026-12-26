@@ -1,4 +1,4 @@
-/** Beta 14: the question the interface is showing (set by main's `dialog` event, cleared by its `hide`). One at a time: main queues the rest (desktop/site-prompt.cjs). */
+/** Beta 14 AK: the question the interface is showing (set by main's `dialog` event, cleared by its `hide`). One at a time: main queues the rest (desktop/site-prompt.cjs). */
 import { useSyncExternalStore } from 'react';
 import type { DialogSpec } from '../../runtime/dialogSpec';
 

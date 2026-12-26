@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The one text shimmer of the product (R101 UI-7), for words that mean "working right now": the live line, a running check, a
+   sign-in being finished. Technique: ElevenLabs UI ShimmeringText (https://github.com/elevenlabs/ui, MIT, Copyright (c) 2025
+   Eleven Labs Inc.; the full notice is in THIRD_PARTY_NOTICES.md): a soft band in a 250%-wide gradient, clipped to the glyphs,
+   its background-position sliding right to left. Acira's changes:
+   - the band is sized by the text itself (a share of the gradient, not pixels), so it starts and ends fully off the words:
+     no pop at the loop point, whatever the length or the width the line was given;
+   - ONE gradient (secondary ink -> primary ink -> secondary ink), no second layer and no new colour;
+   - 2.4 s sweep + 0.8 s rest (ElevenLabs: 2 s + 0.5 s) to sit with the 2.2-2.4 s curves of the status lights beside it;
+   - every shimmer on the page shares one phase (ShimmerText.tsx), and a shimmer off screen or in a hidden page is paused;
+   - still words (primary ink) under reduced motion, in either setting, and in high-contrast / forced colours.
+   Used through <ShimmerText text="…" /> (ShimmerText.tsx); nothing else in the product draws a shimmer. */
+.ap-shimmer {
+  /* the pair of inks it moves between; a host may name its own pair for a quieter spot, never a new colour */
+  --ap-shimmer-lo: var(--text-2);
+  --ap-shimmer-hi: var(--text-1);
+  /* half the band, as a share of the 250% gradient: 10% = a quarter of the text's width each side of the centre, which is
+     exactly the distance the band is parked beyond each end of the words (centre at -25% and 125% of the text's width) */
+  --ap-shimmer-spread: 10%;
+  /* one sweep and its rest; ShimmerText.tsx holds the same number (SHIMMER_CYCLE_MS) and a test keeps them equal */
+  --ap-shimmer-cycle: 3200ms;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--ap-shimmer-hi);
+  background-image: linear-gradient(90deg, var(--ap-shimmer-lo) calc(50% - var(--ap-shimmer-spread)), var(--ap-shimmer-hi) 50%, var(--ap-shimmer-lo) calc(50% + var(--ap-shimmer-spread)));
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ap-shimmer-sweep var(--ap-shimmer-cycle) linear infinite;
+}
+/* the band crosses in the first 75% (2.4 s) and rests off the words for the rest, so the loop's jump back is never seen */
+@keyframes ap-shimmer-sweep { 0% { background-position: 100% 0; } 75%, 100% { background-position: 0 0; } }
+
+/* off screen (ShimmerText's observer) or the whole page hidden: stop, and take up the shared phase again on the way back */
+.ap-shimmer[data-paused], :root[data-shimmer-paused] .ap-shimmer { animation-play-state: paused; }
+
+/* still words: primary ink, steady, in either reduced-motion setting (the OS one and the browser's own), and in high contrast */
+@media (prefers-reduced-motion: reduce) { .ap-shimmer { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
+.app[data-reduced-motion="true"] .ap-shimmer { animation: none; background: none; -webkit-text-fill-color: currentColor; }
+@media (prefers-contrast: more) { .ap-shimmer { animation: none; background: none; -webkit-text-fill-color: currentColor; } }
+@media (forced-colors: active) { .ap-shimmer { animation: none; background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; } }

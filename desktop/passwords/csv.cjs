@@ -26,7 +26,7 @@ function parseCsv(text){
  return rows;
 }
 const HEADER_ALIASES={
- url:['url','login_uri','website','web site','origin','address','login url'],
+ url:['url','login_uri','website','web site','hostname','origin','address','login url'],
  username:['username','login_username','user name','user','login','email','e-mail','account'],
  password:['password','login_password','pass'],
  note:['note','notes','extra','comments','comment'],
@@ -37,10 +37,19 @@ function columnMap(header){
  for(const [key,aliases] of Object.entries(HEADER_ALIASES)){const index=lower.findIndex(cell=>aliases.includes(cell));if(index>=0)map[key]=index;}
  return map;
 }
+/** An address written without a scheme gets https, except where https is not what it can be: an IP address, localhost, a one-word or home-network name
+ *  (a router, a NAS) without a port. Those are saved as http, which a page on http matches exactly and a page on https matches as an upgrade. */
+const NO_PUBLIC_CERT=/^(?:\d{1,3}(?:\.\d{1,3}){3}|localhost|[^.]+|.+\.(?:localhost|local|lan|localdomain|internal|home\.arpa))$/i;
+function defaultScheme(value){
+ try{const url=new URL('https://'+value);return !url.port&&NO_PUBLIC_CERT.test(url.hostname)?'http://':'https://';}catch{return 'https://';}
+}
 function toOrigin(raw){
  let value=String(raw||'').trim();if(!value)return null;
+ // Bitwarden writes several addresses in one cell, one per line: the first one is the site (a line break inside an address would otherwise be cut out of it and glue two hosts together).
+ value=value.split(/[\r\n]+/).map(part=>part.trim()).find(Boolean)||'';if(!value)return null;
  if(/^(?:javascript|data|vbscript|file|blob|about|chrome|acira|mailto|tel|view-source|ftp|ws|wss):/i.test(value))return null;
- if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)){if(/^[a-z][a-z0-9+.-]*:/i.test(value)&&!/^[^/]+:\d+(\/|$)/.test(value))return null;value='https://'+value;}
+ if(/^[/\\]/.test(value))return null;// a path ("/login") has no host: no entry, rather than the first word of it taken for one
+ if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)){if(/^[a-z][a-z0-9+.-]*:/i.test(value)&&!/^[^/]+:\d+(\/|$)/.test(value))return null;value=defaultScheme(value)+value;}
  return normalizeOrigin(value);
 }
 /** -> {entries:[{origin,username,password,note}], skipped, reasons:{...}} or throws {message} for an unreadable file. */

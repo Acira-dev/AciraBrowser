@@ -25,7 +25,7 @@ type Row = (label: string, Icon: BrowserMenuIcon, action: () => void, hint?: str
 const OPEN = 'bmp:';
 
 /**
- * The All Bookmarks pop-up's list (Beta 14): the same tree as the sidebar's Bookmarks zone (BookmarkTree.tsx rows, the planner in
+ * The All Bookmarks pop-up's list (Beta 14 AC): the same tree as the sidebar's Bookmarks zone (BookmarkTree.tsx rows, the planner in
  * ui/bookmarkTreeRows.ts), every level and every page, folders opening and closing in place. While there is text in the search box it is a
  * flat list of matches with the folders each one lives in; choosing a matching folder opens it in the tree. A bookmark row does what the
  * sidebar's does (open, background tab, its own menu), except drag and drop, which this pop-up leaves out.

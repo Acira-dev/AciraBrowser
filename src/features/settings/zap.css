@@ -5,9 +5,9 @@
 .zap-search + .zap-empty { margin-top: 0; }
 .zap-list > .zap-site-group + .zap-site-group { margin-top: 20px; }
 /* A site: its name as a quiet heading (the Settings group-label size), and its own Restore all as a quiet button on the right. */
-.zap-host { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 2px; }
+.zap-host { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-bottom: 2px; padding-inline-end: 12px; } /* 12px: a row's own end (look.css .st-row), so its key stands over theirs; past it the fold cuts */
 :where(.zap-host) > h3.zap-host-name { min-width: 0; margin: 0; font: 500 12px/16px var(--font-ui, inherit); color: var(--st-muted); overflow-wrap: anywhere; }
-.zap-host > .st-button { flex: none; margin-inline-end: -10px; }
+.zap-host > .st-button { flex: none; }
 /* The foot: Clear all, which asks once on the same row (the question replaces nothing else on the page). */
 .zap-foot { margin-top: 12px; }
 .zap-foot > .st-copy:empty { display: none; }

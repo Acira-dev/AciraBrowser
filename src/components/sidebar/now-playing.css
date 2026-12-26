@@ -1,4 +1,4 @@
-/* The now-playing card (Beta 14, approved look 13 Nov), in Acira's sidebar tokens (--sb-fg, --sb-muted, --sb-line, --ink). Every size is
+/* The now-playing card (Beta 14 N, approved look 13 Nov), in Acira's sidebar tokens (--sb-fg, --sb-muted, --sb-line, --ink). Every size is
    CSS px at 100% on a 240 sidebar (card 224 wide), measured against the Zen reference:
    full 122 tall = header 54 + 9 + seek row 18 + 5 + control row 28 + 8; compact 48. Header: artwork 44 at 10/10 (compact 32 at 8),
    gap 10, title 13/16 500, artist 11.5/14; ONE dot matrix at the right end, its right edge on the 10 px line, centred on the artwork.
@@ -10,6 +10,11 @@
 @property --np-c2{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --np-c3{syntax:'<color>';inherits:true;initial-value:transparent}
 @property --np-c4{syntax:'<color>';inherits:true;initial-value:transparent}
+/* 14.9 (founder, 10 Dec): the open/fold flight's progress on every part it moves (NowPlaying.tsx: the compositor cannot draw it, so every part
+   is drawn on the interface's own frame, with the box), and the compact lining's two complementary masks (ui/nowPlayingMotion.ts). */
+@property --np-fly{syntax:'<number>';inherits:false;initial-value:0}
+@property --np-h1{syntax:'<length>';inherits:false;initial-value:0px}
+@property --np-l1{syntax:'<length>';inherits:false;initial-value:0px}
 .np-list{display:flex;flex-direction:column;gap:6px;max-height:min(330px,48vh);overflow-x:clip;overflow-y:auto;padding-bottom:14px;margin-bottom:-14px;scrollbar-width:none}
 .np-block{position:relative;--edge-thumb:rgb(var(--ink) / .3)}
 /* A new track's palette: the four lights ease to their new colours in 900ms (registered colours interpolate in OKLab, no jump). */
@@ -41,7 +46,7 @@
 /* The site's own icon rides the artwork's corner (the card is the tab: you know where it plays). */
 .np-art-site-badge{position:absolute;z-index:4;right:-3px;bottom:-3px;display:grid;place-items:center;width:16px;height:16px;border-radius:5px;background:var(--sb-bg,#1d1d1f);box-shadow:0 0 0 1px var(--sb-line),0 1px 2px rgb(0 0 0 / .3);opacity:0;transform:scale(.6);transition:opacity 160ms var(--sb-ease,ease),transform 220ms cubic-bezier(.22,1,.36,1)}
 .app[data-appearance=light] .np-art-site-badge{background:#fff}
-.np-card[data-full] .np-art[data-art] .np-art-site-badge{opacity:1;transform:none}
+.np-card[data-full]:not([data-fold]) .np-art[data-art] .np-art-site-badge{opacity:1;transform:none}
 
 .np-text-wrap{position:relative;flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;margin:0;padding:0;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:start;cursor:inherit}
 .np-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;transform-origin:0 50%}
@@ -55,7 +60,7 @@
 .np-card:not([data-long]) .np-title-run{overflow:hidden;max-width:100%}
 .np-card[data-long] .np-title{margin-left:-12px;padding-left:12px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}
 .np-card[data-long] .np-title-run{padding-right:32px}
-/* 14.7 (battery): a long title scrolls twice, then rests at its start; a new title (its runs are new elements, NowPlaying.tsx) or the card opened again scrolls it again */
+/* 14.7 (battery, the founder's choice): a long title scrolls twice, then rests at its start; a new title (its runs are new elements, NowPlaying.tsx) or the card opened again scrolls it again */
 .np-card[data-full][data-long] .np-title-run{animation:np-marquee 16s linear 1.4s 2}
 /* 14.5 (battery): a long title holds where it is while the window is not the active one (main tells the root: ui/windowActive.ts) and runs on from there when it is */
 :root[data-window-active="false"] .np-card .np-title-run{animation-play-state:paused}
@@ -71,11 +76,12 @@
 .np-dots{display:grid;place-items:center;width:auto;min-width:14px;height:28px;color:var(--sb-muted);transition:opacity 200ms var(--sb-ease,ease),filter 200ms var(--sb-ease,ease)}
 .np-dots:not([data-on]){opacity:0;filter:blur(2px)}
 /* A compact card under the pointer offers its play / pause in the dots' place; the open card has it in the transport row. */
-.np-right .np-hplay{position:absolute;left:50%;top:0;margin-left:-14px}
-.np-card:not([data-full]) .np-hplay{opacity:0;pointer-events:none;transition:opacity 160ms var(--sb-ease,ease)}
+.np-right .np-hplay{position:absolute;left:50%;top:0;margin-left:-14px;transition:opacity 160ms var(--sb-ease,ease),background-color var(--sb-dur,.12s) var(--sb-ease,ease),color var(--sb-dur,.12s) var(--sb-ease,ease)}
+.np-card:not([data-full]) .np-hplay{opacity:0;pointer-events:none}
 .np-card:not([data-full])[data-hover] .np-hplay{opacity:1;pointer-events:auto}
 .np-card:not([data-full])[data-hover] .np-dots{opacity:0;filter:blur(2px)}
-.np-card[data-full] .np-hplay{visibility:hidden}
+/* open (and while it opens), the play / pause is in the transport row: this one fades out as the right end glides (14.9: it was cut on the flight's first frame) */
+.np-card[data-full] .np-hplay{opacity:0;pointer-events:none}
 
 /* Buttons: the footer's 28px targets, radius 6, today's hover and press. */
 .np-btn{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:6px;background:none;color:var(--sb-muted);-webkit-app-region:no-drag;cursor:default;
@@ -159,14 +165,25 @@
 .np-pipbtn[data-pip=none]{opacity:.32;cursor:default}
 .np-pipbtn[data-pip=none]:hover{background:none;color:var(--sb-muted)}
 
-/* The glow, "aura waves" (the team's approved version B, 13 Nov; src/ui/nowPlayingAura.ts, drawn by src/ui/useAura.ts): two tiny canvases
+/* The glow, "aura waves" (the founder's approved version B, 13 Nov; src/ui/nowPlayingAura.ts, drawn by src/ui/useAura.ts): two tiny canvases
    inside the card (overflow: clip, radius 8), so no light ever reaches outside its outline: the waves (the card's bottom 72px, fading
    out over their top 30) and the lit 1px bottom border. The pause sink and dim live in the script (one eased value, played backwards on
    play). The script writes only the canvases' pixels; the browser scales them. No rule here ends on `*` or an :is() list. */
 .np-glow{position:absolute;z-index:0;inset:0;pointer-events:none;border-radius:inherit}
-.np-card:not([data-full]) .np-glow{opacity:0}
 .np-dim{position:absolute;inset:0}
-.np-aura{position:absolute;left:0;bottom:0;width:100%;height:72px;mix-blend-mode:plus-lighter}
+.np-aura{position:absolute;left:0;bottom:0;width:100%;height:72px;mix-blend-mode:plus-lighter;transform-origin:50% 100%}
+/* 14.9 (a member: "most of the time one sees the contracted view"): the compact card has the same glow, the same waves drawn the same way, squeezed from the bottom edge
+   and softer, so the light stays under its two lines and the artist's keeps its contrast (4.8:1 at the brightest of six moments, dark, no theme; light 4.5). Opening and
+   folding glide between the two (NowPlaying.tsx). The card's waves are a quarter higher since 10 Dec (NP_GLOW): .28 squeezes them to the same height as .35 did. */
+.np-card:not([data-full]) .np-aura{transform:scaleY(.28);opacity:.62;--np-h1:calc(9px / .28)}
+/* 14.9 (founder, 10 Dec: "the lining below when it's collapsed, like the lining of the glow, to make it more immersive"): at the compact card's bottom
+   edge the open card's own lining at full strength (an un-squeezed copy of the same waves, painted with them), easing into the squeezed waves above
+   by 9 px (the stops are ui/nowPlayingMotion.ts LINE_STOPS). The two masks are each other turned round (the waves' in their own squeezed px), so the
+   light adds up to one glow; opening and folding move them with the box (NowPlaying.tsx), and open the copy is gone and the waves stand alone. */
+.np-card:not([data-full]) .np-aura,.np-card[data-fly] .np-aura{-webkit-mask-image:linear-gradient(0deg,transparent 0,transparent calc(var(--np-h1) * .1),rgb(0 0 0/.18) calc(var(--np-h1) * .3),rgb(0 0 0/.5) calc(var(--np-h1) * .5),rgb(0 0 0/.82) calc(var(--np-h1) * .7),rgb(0 0 0/.96) calc(var(--np-h1) * .85),#000 var(--np-h1));mask-image:linear-gradient(0deg,transparent 0,transparent calc(var(--np-h1) * .1),rgb(0 0 0/.18) calc(var(--np-h1) * .3),rgb(0 0 0/.5) calc(var(--np-h1) * .5),rgb(0 0 0/.82) calc(var(--np-h1) * .7),rgb(0 0 0/.96) calc(var(--np-h1) * .85),#000 var(--np-h1))}
+.np-aura-line{display:none;position:absolute;left:0;bottom:0;width:100%;height:72px;mix-blend-mode:plus-lighter;--np-l1:9px;
+  -webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(var(--np-l1) * .1),rgb(0 0 0/.82) calc(var(--np-l1) * .3),rgb(0 0 0/.5) calc(var(--np-l1) * .5),rgb(0 0 0/.18) calc(var(--np-l1) * .7),rgb(0 0 0/.04) calc(var(--np-l1) * .85),transparent var(--np-l1));mask-image:linear-gradient(0deg,#000 0,#000 calc(var(--np-l1) * .1),rgb(0 0 0/.82) calc(var(--np-l1) * .3),rgb(0 0 0/.5) calc(var(--np-l1) * .5),rgb(0 0 0/.18) calc(var(--np-l1) * .7),rgb(0 0 0/.04) calc(var(--np-l1) * .85),transparent var(--np-l1))}
+.np-card:not([data-full]) .np-aura-line,.np-card[data-fly] .np-aura-line{display:block}
 .np-edge{position:absolute;left:0;right:0;bottom:0;height:1px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .np-aura-edge{position:absolute;left:0;top:0;width:100%;height:1px;mix-blend-mode:plus-lighter}
 /* Fail-safe (no 2D canvas): a still band of the four colours, soft at the top and both ends. */
@@ -174,10 +191,10 @@
   background:linear-gradient(90deg,transparent,var(--np-c1,var(--np-fallback)) 20%,var(--np-c2,var(--np-fallback)) 40%,var(--np-c3,var(--np-fallback)) 60%,var(--np-c4,var(--np-fallback)) 80%,transparent);
   -webkit-mask-image:linear-gradient(0deg,#000,rgb(0 0 0 / .4) 40%,transparent);mask-image:linear-gradient(0deg,#000,rgb(0 0 0 / .4) 40%,transparent)}
 .np-wrap[data-aura=css] .np-aura-css{display:block}
-.np-wrap[data-aura=css] .np-aura,.np-wrap[data-aura=css] .np-aura-edge{display:none}
+.np-wrap[data-aura=css] .np-aura,.np-wrap[data-aura=css] .np-aura-edge,.np-wrap[data-aura=css] .np-aura-line{display:none}
 .np-wrap[data-aura=css]:not([data-playing]) .np-aura-css{opacity:.25}
 /* Light: the same light laid normally (adding light to white does nothing), a little softer. */
-.app[data-appearance=light] .np-aura,.app[data-appearance=light] .np-aura-edge,.app[data-appearance=light] .np-aura-css{mix-blend-mode:normal}
+.app[data-appearance=light] .np-aura,.app[data-appearance=light] .np-aura-line,.app[data-appearance=light] .np-aura-edge,.app[data-appearance=light] .np-aura-css{mix-blend-mode:normal}
 .app[data-appearance=light] .np-glow .np-dim{opacity:.8}
 .np-wrap[data-noart] .np-glow .np-dim{opacity:.75}
 @media (prefers-reduced-motion:reduce){.np-title-run,.np-title{animation:none!important}}

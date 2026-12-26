@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The choice menu outside Settings (ChoiceSelect.tsx). The closed box takes its look from its place (styles/fields.css: the one field), its type, ink and gap too: nothing here fights with the place's own class; the list is the one Settings draws (settings/look/look.css
+   .st-select-list): solid, the ground's colour one step up, corner 12, one soft shadow, 32 px rows, the check at the end. It lies in the browser's top layer, so nothing clips it. */
+.choice { display: inline-flex; min-width: 0; max-width: 100%; }
+.choice[data-wide] { display: flex; width: 100%; }
+.choice-trigger { appearance: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: space-between; min-width: 0; max-width: 100%; margin: 0; border: 0; text-align: start; cursor: default; }
+.choice[data-wide] > .choice-trigger { flex: 1; width: 100%; }
+.choice-trigger:disabled { opacity: .5; }
+.choice-value { display: grid; min-width: 0; }
+.choice-now { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* `steady`: every choice's words lie unseen under the shown ones, so the box is as wide as the longest and choosing moves nothing beside it */
+.choice-room { grid-area: 1 / 1; height: 0; overflow: hidden; white-space: nowrap; visibility: hidden; }
+.choice-chev { flex: none; width: 12px; height: 12px; opacity: .72; }
+
+/* .choice before it: the agent's panel empties every list's padding with a rule of its own (.ap-app ul), and the rows lay on the menu's edge there */
+.choice .choice-list {
+  --choice-shut: inset(0 0 100% 0 round 12px);
+  box-sizing: border-box; inset: auto; width: max-content; max-width: min(420px, calc(100vw - 16px)); height: auto; margin: 0; padding: 7px; border: 0; border-radius: 12px; list-style: none; overflow: auto; scrollbar-width: none; outline: 0;
+  background: color-mix(in srgb, var(--au-panel, var(--surface-content, var(--surface))), rgb(255 255 255) 9%); color: var(--text-1, var(--text-primary)); box-shadow: 0 12px 32px -12px rgb(0 0 0 / .45);
+  font: 400 13px/18px var(--font-ui); text-align: start; user-select: none; -webkit-user-select: none;
+  animation: choice-open calc(300ms * min(var(--motion-scale, 1), 1)) cubic-bezier(.32, .72, 0, 1);
+}
+.app[data-theme='light'] .choice-list { background: color-mix(in srgb, var(--au-panel, var(--surface-content, var(--surface))), rgb(255 255 255) 88%); }
+.choice-list[data-up] { --choice-shut: inset(100% 0 0 0 round 12px); }
+.choice-list[data-closing] { animation: choice-close calc(210ms * min(var(--motion-scale, 1), 1)) cubic-bezier(.32, .72, 0, 1) both; pointer-events: none; }
+.choice-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 32px; box-sizing: border-box; padding: 7px 10px; border-radius: 8px; overflow-wrap: anywhere; cursor: default; }
+.choice-item[data-active='true'] { background: color-mix(in srgb, currentColor 10%, transparent); }
+.choice-check { flex: none; width: 15px; height: 15px; }
+
+/* It grows from the edge that touches its box and goes back into it: the opening played back, a little shorter (settings/look/look.css sx-open is the same motion). */
+@keyframes choice-open { from { opacity: 0; clip-path: var(--choice-shut); } 40% { opacity: 1; } to { clip-path: inset(-40px -40px -40px -40px round 12px); } }
+@keyframes choice-close { from { clip-path: inset(-40px -40px -40px -40px round 12px); } 60% { opacity: 1; } to { opacity: 0; clip-path: var(--choice-shut); } }
+
+/* The same in Settings: its list was there with a motion and gone with a cut, and a list that opened upwards still unrolled from its top, away from its box. */
+@media (prefers-reduced-motion: no-preference) {
+  .app.style-acira:not([data-reduced-motion='true']) .browser-settings.settings-acira.settings-acira .st-select-list { --choice-shut: inset(0 0 100% 60% round 14px); }
+  .app.style-acira:not([data-reduced-motion='true']) .browser-settings.settings-acira.settings-acira .st-select-list[data-up] { --choice-shut: inset(100% 0 0 60% round 14px); animation-name: choice-open; }
+  .app.style-acira:not([data-reduced-motion='true']) .browser-settings.settings-acira.settings-acira .st-select-list[data-closing] { animation: choice-close calc(210ms * min(var(--motion-scale, 1), 1)) cubic-bezier(.32, .72, 0, 1) both; pointer-events: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .app .choice-list, .app .choice-list[data-closing] { animation: none; } }
+.app[data-reduced-motion='true'] .choice-list, .app[data-reduced-motion='true'] .choice-list[data-closing] { animation: none; }
+@media (forced-colors: active) {
+  .choice .choice-list { border: 1px solid CanvasText; }
+  .choice-item[data-active='true'] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+}

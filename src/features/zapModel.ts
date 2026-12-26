@@ -2,7 +2,7 @@ import { t, type MessageId } from '../i18n';
 import type { BrowserEvent, ServiceRequest, ServiceResult, ZapKind, ZapRule, ZapSiteStatus } from '../runtime/types';
 
 /**
- * Zap, the parts a person sees (Beta 14): no React and no runtime import, so the site controls (ZapSiteSection) and Settings > Privacy
+ * Zap, the parts a person sees (Beta 14 S): no React and no runtime import, so the site controls (ZapSiteSection) and Settings > Privacy
  * (settings/panels/zap.tsx) draw one model and Node tests can run it with a stand-in for the service.
  *
  * A store reads once when something starts listening, again on every `filters-changed` (main says it after any change, from either

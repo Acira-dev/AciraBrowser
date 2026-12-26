@@ -77,18 +77,49 @@ const DIFFERENT: Record<string, AppearanceLook> = {
   sidebarColor: { glassOpacity: 64, sidebarColor: '#abcdef' },
   toolbarColor: { glassOpacity: 64, toolbarColor: '#abcdef' },
   tabColor: { glassOpacity: 64, tabColor: '#abcdef' },
+  windowGlass: { windowGlass: 'mica' },
 };
 
 test('every setting Reset appearance writes makes the row show on its own, and the Reset clears it', () => {
-  const written = Object.keys(appearanceResetPatch({ ...stock, systemTheme: true, glassOpacity: 40 }));
+  const written = Object.keys(appearanceResetPatch({ ...stock, systemTheme: true, glassOpacity: 40, windowGlass: 'tabbed' }));
   assert.deepEqual(written.filter((key) => !(key in DIFFERENT)), [], 'a key the Reset writes has no case here: add it to appearanceLookChanged too');
   for (const key of written) {
     const look = apply(stock, DIFFERENT[key]);
     assert.equal(appearanceLookChanged(look), true, `${key} alone`);
     assert.equal(appearanceLookChanged(apply(look, appearanceResetPatch(look) as AppearanceLook)), false, `${key} after Reset`);
   }
-  // beta.12 and beta.13 additions to Appearance, by name
-  for (const key of ['systemTheme', 'siteColor', 'animationSpeed']) assert.ok(written.includes(key), key);
+  // beta.12 and beta.13 additions to Appearance, and 14.12's Windows glass, by name
+  for (const key of ['systemTheme', 'siteColor', 'animationSpeed', 'windowGlass']) assert.ok(written.includes(key), key);
+});
+
+test('Reset appearance puts Windows glass back to Acrylic, and Mica or Mica Alt alone shows the row (14.12)', () => {
+  const { validateAction } = require('../desktop/validation.cjs');
+  const { createWindowBackdrop } = require('../desktop/window-backdrop.cjs');
+  // Acrylic, or a profile without the key (every profile from before 14.12, and every Mac and Linux one), has nothing to reset.
+  assert.equal(appearanceLookChanged(apply(stock, { windowGlass: 'acrylic' })), false);
+  assert.equal('windowGlass' in stock, false);
+  assert.equal('windowGlass' in appearanceResetPatch(stock), false, 'the Reset never writes the Windows-only key where it was never set');
+  assert.equal('windowGlass' in appearanceResetPatch(apply(stock, { windowGlass: 'acrylic', siteColor: 'rich' })), false, 'nor where it is Acrylic already');
+  for (const glass of ['mica', 'tabbed'] as const) {
+    let state = reduceBrowser(createInitialState(), { type: 'settings.update', patch: { windowGlass: glass } } as any);
+    assert.equal(appearanceLookChanged(state.settings), true, `${glass} alone shows Reset appearance`);
+    const action = { type: 'settings.update', patch: appearanceResetPatch(state.settings) };
+    assert.equal(action.patch.windowGlass, 'acrylic');
+    assert.doesNotThrow(() => validateAction(action, state), 'the main process accepts what the button sends');
+    // Main: the window opened with this glass, and the Reset's update asks Windows for Acrylic again (desktop/window-backdrop.cjs).
+    const calls: string[] = [], backdrop = createWindowBackdrop({ platform: 'win32' });
+    backdrop.created('acrylic', state.settings.windowGlass);
+    state = reduceBrowser(state, action as any);
+    assert.equal(state.settings.windowGlass, 'acrylic');
+    assert.equal(appearanceLookChanged(state.settings), false, 'the row has nothing left to reset');
+    backdrop.apply({ setBackgroundMaterial: (kind: string) => calls.push(kind) }, { material: 'acrylic', glass: state.settings.windowGlass });
+    assert.deepEqual(calls, ['acrylic'], glass);
+  }
+  // Together with every other Appearance setting.
+  let state = reduceBrowser(createInitialState(), { type: 'settings.update', patch: { colorPreset: 'Silver', interfaceScale: 125, siteColor: 'rich', glassOpacity: 40, windowGlass: 'tabbed' } } as any);
+  state = reduceBrowser(state, { type: 'settings.update', patch: appearanceResetPatch(state.settings) } as any);
+  assert.equal(state.settings.windowGlass, 'acrylic');
+  assert.equal(appearanceLookChanged(state.settings), false);
 });
 
 test('custom window colors only count while they are switched on', () => {

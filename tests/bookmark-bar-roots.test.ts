@@ -1,4 +1,4 @@
-// 13.8: a bookmarks bar an earlier import brought in under its translated or Edge name becomes Acira's bookmarks bar when the
+// 13.8 final-4: a bookmarks bar an earlier import brought in under its translated or Edge name becomes Acira's bookmarks bar when the
 // window loads (src/runtime/bookmarkBarRoots.ts via restoreSnapshot), conservatively: recorded by Chromium's bar id, or by a known
 // name only when the profile has no bar yet; a folder the person made is never touched.
 import test from 'node:test';

@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The plan repeated on a question card: what is new in it is said, the rest is quiet. (The plan itself is the box's: src/features/agent-ui/parts.css.) */
+.ap-plan__list[hidden] { display: none; }
+.ap-approval__plan { margin: 0 0 8px; }
+.ap-approval__plan .ap-plan__list li { grid-template-columns: 16px minmax(0, 1fr) auto; min-height: 24px; color: var(--text-3); }
+.ap-approval__plan .ap-plan__list li[data-new] { color: var(--text-1); }
+.ap-approval__plan .ap-plan__new { font: var(--ap-t-meta); font-weight: 500; color: var(--text-2); }

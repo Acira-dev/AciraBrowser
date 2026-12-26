@@ -1,4 +1,4 @@
-/* Beta 14 (toolbar prompts): the layouts of the reference design's sample for "Open an app?" (`extapp:1`) and "Save / Update password?" (`savepw:1`), in the reference sample.
+/* Beta 14 AK (toolbar prompts): the layouts of the co-founder's sample for "Open an app?" (`extapp:1`) and "Save / Update password?" (`savepw:1`), in docs/launch/beta14-samples/dialogs/code/new/desktop/dlg-lab.html.
  * The card, its tokens and its buttons are DialogLayer's (src/features/dialogs/dialogs.css); this file is only what sits inside a prompt: the markup is the sample's, class for class (the sample's `.g.pr` family), and
  * prompts.css holds the few rules the sample's `.tile.accent`, `.well`, `.li`, `.s` and `.k` give these two. The question and the buttons come from main (desktop/site-prompt.cjs `describe`); the answer goes back as
  * DialogLayer's `answer`. */

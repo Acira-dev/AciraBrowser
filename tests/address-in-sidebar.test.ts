@@ -208,15 +208,15 @@ test('wiring: the setting reaches the toolbar, the sidebar, the Settings row and
   assert.match(app, /addressInSidebarWanted\(s\.addressInSidebar, railPrefs\.tabs\)/, 'only with tabs in the sidebar');
   assert.match(app, /<AddressMore label=/, 'the pill and its row are drawn in the toolbar');
   assert.match(app, /addressFocusPlan\(/, 'Ctrl/Cmd+L follows the plan');
-  assert.match(app, /askTop = topSeam && !addrWanted/, 'Seamless (and the hidden toolbar) asks for the sidebar, not the top bar, with the setting on');
+  assert.match(app, /askTop = topSeam && \(addrWanted \? strip\.floats && stripPeek : \(addressFocused \|\| reveal \|\| keyTop\)\)/, 'Seamless (and the hidden toolbar) asks for the sidebar, not the top bar, with the setting on; on Linux only the strip\'s own peek asks for the strip (tests/linux-top-strip.test.ts)');
   assert.match(sidebar, /data-addr-side=\{addressSide\.block\|\|undefined\} data-addr-open=\{addressSide\.open\|\|undefined\}/);
   assert.match(css, /@property --addr-t/);
   assert.match(css, /\.ed-rail\.acira-sidebar\[data-addr-side\]\[data-addr-open\] \{ padding-top: 108px;/, 'the content makes way for the open row');
   assert.match(css, /--addr-open-dur[^;]*;/, 'the sidebar uses the morph\'s own time');
   // Where the address bar lives is the third answer of the Tabs choice (tests/sidebar-mode.test.ts), in Settings › Tabs only: it has no row of its own any more.
-  assert.match(settings, /<TabLayoutRow layout=\{tabLayout\} onChange=\{chooseTabLayout\} \/>/);
+  assert.match(settings, /<TabLayoutRow layout=\{tabLayout\} onChange=\{chooseTabLayout\} /);
   assert.match(settings, /tabLayout !== "sidebar-address"/, 'the Seamless top-edge switch is hidden when there is no top edge');
-  assert.match(main, /edges:\(\)=>state\.settings\.addressInSidebar&&state\.settings\.verticalTabs\?\{top:false,side:true\}/, 'no top edge in Seamless');
+  assert.match(main, /edges:\(\)=>state\.settings\.addressInSidebar&&state\.settings\.verticalTabs\?\{top:edgeStripOn\(\),side:true\}/, 'no top bar to bring down in Seamless: the top edge is only the strip with the window buttons, on Linux (tests/linux-top-strip.test.ts)');
 });
 
 test('the open row\'s buttons sit evenly inside the row: 2 px in from its rounded ends, as they are above and below, so a hover box never touches the row\'s edge', () => {
@@ -224,7 +224,7 @@ test('the open row\'s buttons sit evenly inside the row: 2 px in from its rounde
   // 28 px buttons in a 32 px row leave 2 px above and below; the row's padding leaves the same 2 px at its left and right ends (Home and the … button were flush with them, measured in the app)
   assert.match(css, /\.sb-addr-more-in \{ box-sizing: border-box; padding: 0 2px; \}/, 'the row holds its buttons 2 px in from both ends');
   assert.match(css, /\.sb-addr-more-in \{[^}]*height: 32px/, 'the row is 32 px high');
-  assert.match(css, /\.sb-addr-more-in > \.toolbar-actions > :is\(\.icon-button, \.profile-button\) \{ width: 28px; min-width: 28px; height: 28px/, 'the buttons are 28 px, the size of every other toolbar highlight');
+  assert.match(css, /\.sb-addr-more-in > \.toolbar-actions > :is\(\.icon-button, \.profile-button\) \{ width: 28px; min-width: 24px; height: 28px; flex: 0 1 28px; \}/, 'the buttons are 28 px, the size of every other toolbar highlight, where they fit (basis 28), and never under 24 px where the row is too narrow for them (they share it before anything hides)');
 });
 
 test('a popup that hangs from a toolbar button, with no toolbar drawn (Sidebar mode, sidebar away), hangs from where the field stands once the sidebar is out', () => {

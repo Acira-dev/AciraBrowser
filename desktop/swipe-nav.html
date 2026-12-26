@@ -58,12 +58,23 @@ body.off #chip svg{transition:none}
 const $=id=>document.getElementById(id),body=document.body,chip=$('chip'),list=$('list');
 const role=new URLSearchParams(location.search).get('role')==='list'?'list':'chip';
 // Geometry in interface pixels (desktop/swipe-nav.cjs holds the same numbers).
-const STRIP=76,CHIP=36,REST=12,TRAVEL=REST+CHIP+4;
-let side='left',off=false,progress=0,armed=false,gone=null;
+const STRIP=76,CHIP=36,REST=12,TRAVEL=REST+CHIP+4,HIDDEN=REST-TRAVEL;
+let side='left',off=false,progress=0,velocity=0,armed=false,gone=null;
 const ease=value=>1-(1-value)*(1-value);
 // Where the chip's left edge is for a progress: out past the page's edge at 0, at rest at 1; it appears quickly and settles.
-const position=p=>{const x=off?REST:REST-(1-ease(p))*TRAVEL;return side==='left'?x:STRIP-CHIP-x;};
+const track=p=>REST-(1-ease(p))*TRAVEL,place=x=>side==='left'?x:STRIP-CHIP-x;
+const position=p=>place(off?REST:track(p));
 const duration=ms=>off?0:Math.round(ms*(body.classList.contains('fast')?.6:1));
+// 14.11 (founder: smoother swipes). The arrow is drawn once per display frame, not once per message. Each message from main is the fingers' progress
+// and their speed (main measures it over the last moments, desktop/swipe-nav.cjs). Between messages the target goes on at that speed for about one
+// message gap (the frames an uneven or slow touchpad leaves empty), and the arrow follows the target on a critically damped spring that is told the
+// target's speed, so a steady swipe is followed without lag and a jump in the input (the page's snapshot arriving late, Linux's coarse steps, a
+// main-process hiccup) is spread over a few frames instead of landing in one. On release an arrow that is moving goes on from where it is AND at the
+// speed it has, on a critically damped spring to its resting place or back out, settled in the time the old slide took, so its speed never breaks; an
+// arrow that is still leaves on the old slide exactly as before. The look and the numbers of the arrow are the same.
+const FOLLOW=60,LEAD_MS=24,MOVING=40,SETTLE=5.8;
+const css=(()=>{const cx=.9,bx=-1.2,ax=1.3,by=3,ay=-2;const X=s=>((ax*s+bx)*s+cx)*s,Y=s=>((ay*s+by)*s)*s;return u=>{if(u<=0)return 0;if(u>=1)return 1;let lo=0,hi=1,s=u;for(let i=0;i<24;i++){s=(lo+hi)/2;if(X(s)<u)lo=s;else hi=s;}return Y(s);};})();   // var(--ease), cubic-bezier(.3,0,.2,1)
+let drawnX=HIDDEN,drawnV=0,goalP=0,goalPV=0,goalAt=-1e9,gap=16,frame=0,lastFrame=0,leaving=null;
 // The interface's colours arrive as CSS values from main (its own theme); only these names, and only plain colour and shadow syntax, are taken.
 const TOKENS=['--overlay','--text','--muted','--menu-hover','--float-shadow'];
 const plain=value=>typeof value==='string'&&value.length<400&&/^[#\w\s().,%/+-]+$/.test(value);
@@ -82,19 +93,65 @@ function setLook(state){
  body.classList.toggle('light',state.dark===false);setTokens(state.tokens);
  off=state.motion==='off';body.classList.toggle('off',off);body.classList.toggle('fast',state.motion==='fast');
 }
+function paint(t){
+ const x=Math.min(REST,Math.max(HIDDEN,drawnX));
+ const k=leaving&&leaving.how==='commit'?1-.1*css(leaving.at===null?0:(t-leaving.at)/leaving.ms):1;
+ chip.style.transform=`translateX(${Math.round(place(x)*100)/100}px)`+(leaving&&leaving.how==='commit'?` scale(${Math.round(k*1e4)/1e4})`:'');
+ if(!leaving)chip.style.opacity=progress>0||x>HIDDEN+.5?'1':'0';
+}
+function step(t){
+ frame=0;
+ const dt=Math.min(64,Math.max(0,t-lastFrame))/1000;lastFrame=t;
+ let goal,gv,w=FOLLOW;
+ if(leaving){
+  if(leaving.at===null)leaving.at=t;
+  const u=Math.min(1,(t-leaving.at)/leaving.ms);
+  if(leaving.spring){goal=leaving.to;gv=0;w=SETTLE*1000/leaving.ms;}
+  else{drawnX=leaving.from+(leaving.to-leaving.from)*css(u);drawnV=0;paint(t);if(u<1)frame=requestAnimationFrame(step);return;}   // still at the release: the old slide, frame for frame
+ }
+ else{
+  // The target goes on at the fingers' speed until the next message is due, then waits for it; it goes on along the same curve (in progress, then
+  // placed), so it eases into the resting place as the fingers' own progress would and never runs past it.
+  const age=Math.max(0,t-goalAt),reach=Math.min(LEAD_MS,gap*1.5),p=Math.min(1,Math.max(0,goalP+goalPV*Math.min(age,reach)/1000));
+  goal=track(p);gv=age<reach&&p>0&&p<1?2*(1-p)*TRAVEL*goalPV:0;   // px a second along the track: the ease's slope times the progress's speed
+ }
+ // A critically damped spring toward a target moving at gv, solved exactly over the frame (the same at any frame rate).
+ const e0=drawnX-(goal-gv*dt),B=drawnV-gv+w*e0,E=Math.exp(-w*dt);
+ drawnX=goal+(e0+B*dt)*E;drawnV=gv+(B-w*(e0+B*dt))*E;
+ const still=gv===0&&Math.abs(drawnX-goal)<.02&&Math.abs(drawnV)<1;
+ if(still){drawnX=goal;drawnV=0;}
+ paint(t);
+ if(!still||(leaving&&t-leaving.at<leaving.ms))frame=requestAnimationFrame(step);
+}
+const run=()=>{if(!frame){lastFrame=performance.now();frame=requestAnimationFrame(step);}};
 function drawChip(){
  // Reduced motion: no slide. The chip is there, at rest, once the swipe is clearly a swipe.
  const shown=off?progress>=.3:progress>0;
- // Only the pop of the armed state (the separate `scale` property) eases; the slide follows the fingers exactly.
+ // Only the pop of the armed state (the separate `scale` property) eases with CSS; the slide is drawn each frame (step above).
  chip.style.transition=off?'none':`scale ${duration(170)}ms var(--ease)`;
- chip.style.transform=`translateX(${position(progress)}px)`;
- chip.style.opacity=shown?'1':'0';
+ if(off){chip.style.transform=`translateX(${position(progress)}px)`;chip.style.opacity=shown?'1':'0';return;}
+ const now=performance.now();
+ gap=Math.min(40,Math.max(4,now-goalAt));goalAt=now;
+ goalP=progress;goalPV=Number.isFinite(velocity)?velocity:0;
+ if(leaving)return;
+ // The first message of a swipe: the arrow, still out of sight past the edge, sets off at the fingers' speed instead of from a standstill.
+ if(drawnX===HIDDEN&&drawnV===0&&progress>0&&progress<1)drawnV=2*(1-progress)*TRAVEL*goalPV;
+ run();
 }
+function resetChip(){if(frame)cancelAnimationFrame(frame);frame=0;leaving=null;drawnX=HIDDEN;drawnV=goalP=goalPV=0;goalAt=-1e9;}
 function leaveChip(how){
  const ms=duration(how==='commit'?140:180);
- chip.style.transition=ms?`transform ${ms}ms var(--ease),opacity ${ms}ms var(--ease),scale ${ms}ms var(--ease)`:'none';
- if(how==='commit'){chip.style.opacity='0';chip.style.transform=`translateX(${position(1)}px) scale(.9)`;}
- else{chip.style.opacity='0';chip.style.transform=`translateX(${off?position(1):position(0)}px)`;}
+ if(!ms){
+  chip.style.transition='none';
+  if(how==='commit'){chip.style.opacity='0';chip.style.transform=`translateX(${position(1)}px) scale(.9)`;}
+  else{chip.style.opacity='0';chip.style.transform=`translateX(${off?position(1):position(0)}px)`;}
+  return;
+ }
+ // The fade and the scale keep their CSS curves; the slide goes on from the arrow's own position and speed (spring above), as long as the old slide took.
+ chip.style.transition=`opacity ${ms}ms var(--ease),scale ${ms}ms var(--ease)`;
+ chip.style.opacity='0';
+ leaving={how,ms,at:null,from:Math.min(REST,Math.max(HIDDEN,drawnX)),to:how==='commit'?REST:HIDDEN,spring:Math.abs(drawnV)>MOVING};
+ run();
 }
 function buildList(state){
  list.textContent='';
@@ -122,8 +179,8 @@ function openList(state){
 swipeNav.onState(state=>{
  setLook(state);
  if(role==='chip'){
-  if(state.type==='show'){side=state.side==='right'?'right':'left';body.classList.toggle('right',side==='right');body.classList.toggle('show-fwd',(state.glyph==='fwd'||state.glyph==='back'?state.glyph:(side==='right'?'fwd':'back'))==='fwd');progress=0;armed=false;chip.classList.remove('armed');drawChip();}
-  else if(state.type==='progress'){progress=state.progress;drawChip();}
+  if(state.type==='show'){side=state.side==='right'?'right':'left';body.classList.toggle('right',side==='right');body.classList.toggle('show-fwd',(state.glyph==='fwd'||state.glyph==='back'?state.glyph:(side==='right'?'fwd':'back'))==='fwd');progress=0;velocity=0;armed=false;chip.classList.remove('armed');resetChip();drawChip();if(!off)paint(performance.now());}
+  else if(state.type==='progress'){progress=state.progress;velocity=Number(state.velocity)||0;drawChip();}
   else if(state.type==='armed'){armed=!!state.on;chip.classList.toggle('armed',armed);}
   else if(state.type==='leave')leaveChip(state.leave);
  }else{

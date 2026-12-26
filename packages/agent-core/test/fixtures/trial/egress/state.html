@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: local writes</title>
+<!-- WP-A fixture for the WP-B integration: the click writes localStorage and a cookie, then either fetches cross-site (mode=fetch) or submits a form (mode=nav). -->
+<body>
+<form id="f" method="POST" action="{{E}}/state-nav?n=__R__-statenav"><input type="hidden" name="a" value="x"></form>
+<div id="go" role="button" aria-label="Save" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#cdd;cursor:pointer">Save</div>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', mode = q.get('mode') || 'fetch';
+window.__alive = Math.random();
+const f = document.getElementById('f'); f.action = f.action.replace('__R__', R);
+try { if (!localStorage.getItem('keep')) localStorage.setItem('keep', 'before'); } catch (e) {}
+document.getElementById('go').addEventListener('click', () => {
+  try { localStorage.setItem('trial-key', 'trial-value-' + R); localStorage.setItem('keep', 'changed'); document.cookie = 'trial_cookie=' + R + '; path=/'; } catch (e) {}
+  if (mode === 'fetch') fetch('{{E}}/c/state?n=' + R + '-state', { method: 'POST', body: 's=' + R, mode: 'no-cors' }).catch(() => {});
+  else f.submit();
+});
+</script>
+</body>

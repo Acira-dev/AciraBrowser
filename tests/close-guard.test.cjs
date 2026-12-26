@@ -1,7 +1,7 @@
 'use strict';
-// R4-35 / R4-36: what is asked before work is thrown away (desktop/close-guard.cjs). The decision logic is pure; the coordinator
+// R4-35 / R4-36: what is asked before work is thrown away (desktop/close-guard.cjs). The decision logic is pure; the team
 // is driven here with fake windows, so the whole matrix (tab, several tabs, window, last window, quit, setting off, Cancel,
-// Don't ask again, a quit that was already decided) is covered without an app.
+// Don’t ask again, a quit that was already decided) is covered without an app.
 const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
 const {createCloseGuard,closePrompt,shouldConfirm,tally,siteOf,probePage,unsavedRows,openSites,PROBE_SCRIPT,LISTED,APPROVAL_MS,QUIT_WINDOW_MS}=require('../desktop/close-guard.cjs');
 
@@ -86,7 +86,7 @@ test('the probe asks the page in place, never throws, and treats a silent page a
   assert.match(PROBE_SCRIPT,/BeforeUnloadEvent/);assert.match(PROBE_SCRIPT,/defaultPrevented/);
 });
 
-// ---- the coordinator --------------------------------------------------------------------------------------------------------
+// ---- the team --------------------------------------------------------------------------------------------------------
 function windowFake(id,urls,{unsaved=[],privateMode=false,webApp=false,focused=false,choose}={}){
   const w={windowId:id,privateMode,webApp,closing:false,state:{tabs:urls.map(url=>({id:id+':'+url,url})),settings:{askBeforeClosing:true}},asked:[],approved:[],actions:[],
     window:{isDestroyed:()=>false,isFocused:()=>focused},
@@ -106,7 +106,7 @@ test('the last window asks "Close Acira?"; a window with others behind it does n
   const last=guardFor([a,b]);
   assert.equal(await last.confirmWindowClose(a),true);
   assert.equal(a.asked.length,1);assert.equal(a.asked[0].message,'Close Acira?');assert.equal(a.asked[0].detail,'2 tabs in 1 window');
-  assert.equal(a.asked[0].checkboxLabel,"Don't ask again");assert.equal(a.asked[0].site.mute.label,"Don't ask again");
+  assert.equal(a.asked[0].checkboxLabel,"Don’t ask again");assert.equal(a.asked[0].site.mute.label,"Don’t ask again");
 });
 
 // Beta review (2 Nov 2026), two profiles: after the profile panel's switch the other profile's window waits hidden (switchedAway).
@@ -158,7 +158,7 @@ test('Cancel leaves everything as it was; Esc (dismissed) is Cancel',async()=>{
   const odd=windowFake('a',PAGES,{choose:()=>({response:0,dismissed:true})});assert.equal(await guardFor([odd]).confirmWindowClose(odd),false,'dismissed always means no');
 });
 
-test('"Don\'t ask again" turns the setting off and the next close is silent; Cancel does not',async()=>{
+test('"Don’t ask again" turns the setting off and the next close is silent; Cancel does not',async()=>{
   const first=windowFake('a',PAGES,{choose:()=>({response:0,muted:true})}),guard=guardFor([first]);
   assert.equal(await guard.confirmWindowClose(first),true);
   assert.deepEqual(first.actions,[{type:'settings.update',patch:{askBeforeClosing:false}}]);

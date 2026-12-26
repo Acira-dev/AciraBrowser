@@ -23,7 +23,7 @@ export interface FileFlowProps {
   backToChoice: () => void;
   reducedMotion?: boolean;
   /** Test seams: where a screen starts. */
-  initial?: { summary?: TransferSummary | null; selection?: Selection; expanded?: boolean; password?: string; saved?: TransferResultBag; open?: OpenPhase };
+  initial?: { summary?: TransferSummary | null; selection?: Selection; expanded?: boolean; password?: string; saved?: TransferResultBag; open?: OpenPhase; protect?: boolean };
 }
 
 export function FileFlow({ mode, close, backToChoice, reducedMotion, initial }: FileFlowProps) {
@@ -67,7 +67,7 @@ function SaveFile({ close, reduced, initial }: { close: () => void; reduced?: bo
   const [summary, setSummary] = useState<TransferSummary | null>(initial?.summary ?? null);
   const [selection, setSelection] = useState<Selection>(() => initial?.selection ?? defaultSelection());
   const [expanded, setExpanded] = useState(initial?.expanded ?? false);
-  const [protect, setProtect] = useState(true), [password, setPassword] = useState(initial?.password ?? '');
+  const [protect, setProtect] = useState(initial?.protect ?? true), [password, setPassword] = useState(initial?.password ?? '');
   const [busy, setBusy] = useState(false), [saved, setSaved] = useState<TransferResultBag | null>(initial?.saved ?? null), [refused, setRefused] = useState(false);
 
   useEffect(() => {
@@ -111,6 +111,8 @@ function SaveFile({ close, reduced, initial }: { close: () => void; reduced?: bo
         <input type="checkbox" className="tx-check" checked={locked} disabled={withPasswords} onChange={event => setProtect(event.target.checked)} />
         <span className="nm">{t('transfer.file.protect')}</span>
       </label>
+      {/* 14.11 (an Insider's dual boot): points, rank and the Insider card are left out of a plain file (main exports the identity only into a locked one); say so where the box that locks it is */}
+      {!locked && <p className="tx-note" data-identity-note="">{t('transfer.file.identityNeedsLock')}</p>}
       {locked && (
         <>
           <PasswordField value={password} onChange={setPassword} label={t('transfer.file.password')} autoFocus={false} onEnter={() => void save()} />

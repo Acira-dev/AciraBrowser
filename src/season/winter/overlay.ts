@@ -4,7 +4,7 @@
  * bottom, never settling. It runs a 30 fps loop only while there are flakes, rests when main says so (the flakes melt away over 3 s), and tells main when the last one has gone.
  */
 import { CLASSES, clamp, createWorld, seedField, shakeGlobe, step, type World } from './engine';
-import { makeSprites, tumble, type SpriteSet } from './draw';
+import { edgeFade, makeSprites, tumble, type SpriteSet } from './draw';
 
 declare global { interface Window { noelOverlay?: { onState(fn: (m: Msg) => void): void; ended(): void }; __noelStat?: Stat; __noelTune?: Tune } }
 /** For the cost rig only (qa/noel/cheap.mjs): frames a second, the canvas's scale cap and the density, read every frame; nothing sets it in the product. */
@@ -42,7 +42,7 @@ function frame(ts: number): void {
     if (f.cls.id !== pass || f.x < -12 || f.y < -12 || f.x > w.W + 12 || f.y > w.H + 12) continue;
     const list = sprites[f.cls.id], s = list[f.sp % list.length];
     // over a website: fainter, and it melts before the bottom (nothing settles on a page)
-    const a = f.a * (dark ? .7 : 1) * (1 - clamp(f.fade, 0, 1)) * clamp(f.life * .7, 0, 1) * (dark ? .85 : 1) * clamp((w.H - 6 - f.y) / 90, 0, 1);
+    const a = f.a * (dark ? .7 : 1) * (1 - clamp(f.fade, 0, 1)) * clamp(f.life * .7, 0, 1) * (dark ? .85 : 1) * clamp((w.H - 6 - f.y) / 90, 0, 1) * edgeFade(f.x, s.size / 2, w.W);   // 14.10: no cut at the page's sides
     if (!(a > .01)) continue;
     drawn++;
     g.globalAlpha = a; const half = s.size / 2, tq = tumble(f);

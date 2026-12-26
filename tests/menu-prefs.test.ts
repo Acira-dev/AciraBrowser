@@ -1,18 +1,21 @@
 // This measured fixture describes the incoming Windows menu.
 Object.assign(globalThis,{window:{acira:{platform:'win32'}}});
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { defaultMenuLayout, isDefaultMenuLayout, menuHeight, menuItemGroups, menuItemLabel, menuSections, moveMenuItem, moveMenuItemToList, normalizeMenuLayout, platformMenuLayout, reorderMenuList, setMenuItemHidden, type MenuLayout } from '../src/ui/menuPrefs';
-import { menuDense, menuFullHeight, menuLayoutRows, popupNaturalHeight, submenuHeaderHeight } from '../src/ui/popup';
+import { menuDense, menuDenseHeight, menuDensityFor, menuFullHeight, menuTightHeight, menuLayoutRows, popupNaturalHeight, submenuHeaderHeight } from '../src/ui/popup';
 import type { BrowserSnapshot } from '../src/runtime/types';
 
+/** The Acira account's row, first in the menu, and its hairline. */
+const ACCOUNT = 30 + 9;
 const state = { activeTabId: 'a', tabs: [{ id: 'a', contentKind: 'web', browserProfileId: '' }], bookmarks: [], downloads: [], browserProfiles: [{}] } as unknown as BrowserSnapshot;
 
-test('the default composition is 618px for the main menu (the measured 588px and the transfer row), More tools with both new rows (Seamless is its own toggle beside Focus, R3-68; Beta 14 R added Take screenshot and S added Zap element, page tools beside Print and Save page)', () => {
-  assert.equal(menuHeight(defaultMenuLayout, 'main'), 588 + 30, '"Move or copy this profile to another computer…" is one more 30px row in the library group: no new hairline');
+test('the default composition is 648px for the main menu (the measured 588px, the transfer row and, Beta 15, the Passwords row), More tools with both new rows (Seamless is its own toggle beside Focus, R3-68; Beta 14 R added Take screenshot and S added Zap element, page tools beside Print and Save page)', () => {
+  assert.equal(menuHeight(defaultMenuLayout, 'main'), 588 + 30 + 30, '"Move or copy this profile to another computer…" and Passwords are two more 30px rows in the library group: no new hairline');
   assert.equal(menuHeight(defaultMenuLayout, 'more'), 450, 'Beta 14: the Task manager row beside Developer tools is one more 30px row, no new hairline');
-  assert.equal(menuHeight(defaultMenuLayout, 'main', 26), 516 + 26, 'the dense menu at 26px rows: the measured 516px and the row');
-  assert.equal(popupNaturalHeight('menu', state), 588 + 30 + 2 * 30, 'plus the two Layout rows: View and Tabs (R4-16, R4-19; Sidebar mode is a Tabs answer, not a row of its own)');
+  assert.equal(menuHeight(defaultMenuLayout, 'main', 26), 516 + 26 + 26, 'the dense menu at 26px rows: the measured 516px and the two rows');
+  assert.equal(popupNaturalHeight('menu', state), 588 + 60 + 3 * 30 + ACCOUNT, 'the account row, plus the Layout rows: View, Tabs and Layout settings… (R4-16, R4-19; Sidebar mode is a Tabs answer, not a row of its own)');
   assert.equal(popupNaturalHeight('more-tools', state), 450);
 });
 
@@ -22,7 +25,7 @@ test('every row is in exactly one list and the default layout is stable under no
   assert.equal(isDefaultMenuLayout(layout), true);
   const all = [...layout.main, ...layout.more, ...layout.hidden];
   assert.equal(new Set(all).size, all.length);
-  assert.equal(all.length, 31);
+  assert.equal(all.length, 32);
 });
 
 test('normalising drops unknown rows, keeps the first of a duplicate and puts missing rows back where they belong', () => {
@@ -34,7 +37,7 @@ test('normalising drops unknown rows, keeps the first of a duplicate and puts mi
   assert.equal(messy.hidden.join(), 'rewind');
   assert.deepEqual(messy.more, defaultMenuLayout.more, 'a lone saved row sits among its restored neighbours');
   const all = [...messy.main, ...messy.more, ...messy.hidden];
-  assert.equal(all.length, 31, 'every row is accounted for');
+  assert.equal(all.length, 32, 'every row is accounted for');
   assert.deepEqual(normalizeMenuLayout(null), defaultMenuLayout);
   assert.deepEqual(normalizeMenuLayout('x'), defaultMenuLayout);
 });
@@ -46,7 +49,8 @@ test('reorder, move between lists, hide and show', () => {
   assert.equal(moveMenuItem(layout, 'newTab', -1), layout, 'the first row cannot move up');
   layout = reorderMenuList(layout, 'main', [...layout.main].reverse());
   assert.equal(layout.main[0], 'transfer', 'reversed: the last row of the menu is now the transfer row');
-  assert.equal(layout.main[1], 'downloads');
+  assert.equal(layout.main[1], 'passwords');
+  assert.equal(layout.main[2], 'downloads');
   layout = moveMenuItemToList(layout, 'downloads', 'more');
   assert.equal(layout.main.includes('downloads'), false);
   assert.ok(layout.more.includes('downloads'));
@@ -63,9 +67,9 @@ test('a hairline is drawn wherever the group changes, and the popup height follo
   const sections = menuSections(['newTab', 'newPrivateTab', 'history', 'newWindow']);
   assert.deepEqual(sections.map(section => section.length), [2, 1, 1], 'groups: tabs, library, windows');
   const hideTor = setMenuItemHidden(setMenuItemHidden(defaultMenuLayout, 'newTorTab', true), 'newTorWindow', true);
-  assert.equal(menuHeight(hideTor, 'main'), 588 + 30 - 2 * 30, 'two fewer rows, same separators');
+  assert.equal(menuHeight(hideTor, 'main'), 588 + 60 - 2 * 30, 'two fewer rows, same separators');
   const moved = moveMenuItemToList(defaultMenuLayout, 'downloads', 'more');
-  assert.equal(menuHeight(moved, 'main'), 588, 'Downloads leaves, the transfer row stays: 618 - 30');
+  assert.equal(menuHeight(moved, 'main'), 588 + 30, 'Downloads leaves, Passwords and the transfer row stay: 648 - 30');
   assert.equal(menuHeight(moved, 'more'), 450 + 30 + 9, 'with no row of its own kind there, Downloads opens a new section at the foot: one row and one hairline more');
   const empty: MenuLayout = { main: [], more: [], hidden: [...defaultMenuLayout.main, ...defaultMenuLayout.more] };
   assert.equal(menuHeight(empty, 'main'), 12 + 30, 'with nothing in More tools its row is not drawn; Settings stays');
@@ -77,7 +81,7 @@ test('a submenu opened from the menu starts with a back row: More tools and Down
   assert.equal(popupNaturalHeight('downloads', state, { parent: 'menu' }), popupNaturalHeight('downloads', state) + submenuHeaderHeight);
   assert.equal(popupNaturalHeight('bookmarks', state, { parent: 'menu' }), popupNaturalHeight('bookmarks', state));
   assert.equal(popupNaturalHeight('recent-closed', state, { parent: 'menu' }), popupNaturalHeight('recent-closed', state), 'Recently closed keeps its title bar: the back row replaces the title');
-  assert.equal(popupNaturalHeight('menu', state, { parent: 'menu' }), 588 + 30 + 2 * 30);
+  assert.equal(popupNaturalHeight('menu', state, { parent: 'menu' }), 588 + 60 + 3 * 30 + ACCOUNT);
 });
 
 test('a layout saved before Recently closed replaced "Reopen closed tab" keeps that row\'s place and choice', () => {
@@ -91,26 +95,33 @@ test('a layout saved before Recently closed replaced "Reopen closed tab" keeps t
   const both = normalizeMenuLayout({ main: ['reopen', 'recentlyClosed'] });
   assert.equal(both.main.filter(id => id === 'recentlyClosed').length, 1, 'the old and new id never both appear');
   const all = [...both.main, ...both.more, ...both.hidden];
-  assert.equal(new Set(all).size, 31);
+  assert.equal(new Set(all).size, 32);
   assert.ok(defaultMenuLayout.main.includes('recentlyClosed') && !(defaultMenuLayout.main as string[]).includes('reopen'), 'the default layout carries the new row');
 });
 
 test('R4-16 + R4-19: the Layout rows ride with the page group and the menu still fits without scrolling', () => {
-  assert.equal(menuLayoutRows(defaultMenuLayout.main), 2, 'View and Tabs (Sidebar mode is a Tabs answer, not a row)');
+  assert.equal(menuLayoutRows(defaultMenuLayout.main), 3, 'View, Tabs and Layout settings… (Sidebar mode is a Tabs answer, not a row)');
   assert.equal(menuLayoutRows(defaultMenuLayout.main.filter(id => !['find', 'zoom', 'split'].includes(id))), 0, 'no page group, no rows');
   assert.equal(menuFullHeight, popupNaturalHeight('menu', state));
-  // 1080p at 150% (about 680 CSS px of window): the dense rows still fit under the menu button (72 + 648 x 26/30 + 20 = 654 of 700).
+  // 1080p at 150% (about 680 CSS px of window): since the account's row the 26px rows no longer fit there, and the tight ones do.
   assert.equal(menuDense(680), true);
-  assert.ok(72 + popupNaturalHeight('menu', state) * 26 / 30 + 20 <= 680 + 20);
+  assert.equal(menuDenseHeight, 12 + 24 * 26 + 5 * 9, 'twenty-four rows (Beta 15: Passwords) and five hairlines');
+  assert.equal(menuTightHeight, 12 + 24 * 23 + 5 * 5, 'the tight rows are 23px so the tight menu keeps its 589px');
+  const button = { x: 1200, y: 4, width: 28, height: 28 };   // the toolbar's own button: the menu may take what is left under it (628 px, measured in the app)
+  assert.equal(menuDensityFor(state, 680, button), 'tight');
+  assert.ok(32 + menuTightHeight + 20 + 24 <= 680, 'and the Sidebar row, where there is one, fits too');
+  assert.equal(menuDensityFor(state, 84 + menuDenseHeight + 20), 'compact', 'no tighter than it has to be');
+  assert.equal(menuDensityFor(state, 84 + menuFullHeight + 20), undefined);
 });
 
 test('beta.14: "Move or copy this profile to another computer…" is the last row of the library group, after Downloads, and the last row of the default menu', () => {
   assert.equal(menuItemGroups.transfer, 'library');
   assert.equal(defaultMenuLayout.main.at(-1), 'transfer');
-  assert.equal(defaultMenuLayout.main.indexOf('transfer'), defaultMenuLayout.main.indexOf('downloads') + 1);
+  assert.equal(defaultMenuLayout.main.indexOf('transfer'), defaultMenuLayout.main.indexOf('passwords') + 1, 'Beta 15: Passwords sits between Downloads and it');
+  assert.equal(defaultMenuLayout.main.indexOf('passwords'), defaultMenuLayout.main.indexOf('downloads') + 1);
   assert.equal(menuItemLabel('transfer'), 'Move or copy this profile to another computer…', 'the customizer lists it by the menu\'s own words');
   const library = menuSections(defaultMenuLayout.main).find(section => section.includes('transfer'))!;
-  assert.deepEqual(library, ['bookmarks', 'history', 'recentlyClosed', 'rewind', 'downloads', 'transfer'], 'one group, so no hairline of its own');
+  assert.deepEqual(library, ['bookmarks', 'history', 'recentlyClosed', 'rewind', 'downloads', 'passwords', 'transfer'], 'one group, so no hairline of its own');
   assert.equal(menuSections(defaultMenuLayout.main).length, 4, 'the four sections the main menu always had: tabs, windows, page, library');
   assert.equal(defaultMenuLayout.more.includes('transfer' as never), false, 'it sits in the main menu by default, not in More tools');
 });
@@ -120,9 +131,9 @@ test('a layout saved before the transfer row existed gets it after Downloads, or
   const upgraded = normalizeMenuLayout({ main: old, more: defaultMenuLayout.more, hidden: [] });
   assert.deepEqual(upgraded, defaultMenuLayout, 'the stock layout comes back exactly');
   const reordered = normalizeMenuLayout({ main: ['downloads', 'newTab', 'history'], more: ['allTabs'], hidden: [] });
-  assert.equal(reordered.main[reordered.main.indexOf('downloads') + 1], 'transfer', 'beside Downloads, wherever the person put it');
+  assert.deepEqual(reordered.main.slice(reordered.main.indexOf('downloads') + 1, reordered.main.indexOf('downloads') + 3), ['passwords', 'transfer'], 'beside Downloads (Passwords between, Beta 15), wherever the person put it');
   const away = normalizeMenuLayout({ main: ['newTab', 'history', 'rewind'], more: ['downloads', 'allTabs'], hidden: [] });
-  assert.equal(away.main[away.main.indexOf('rewind') + 1], 'transfer', 'Downloads moved to More tools: it follows the nearest default row still in the menu');
+  assert.deepEqual(away.main.slice(away.main.indexOf('rewind') + 1, away.main.indexOf('rewind') + 3), ['passwords', 'transfer'], 'Downloads moved to More tools: they follow the nearest default row still in the menu');
   assert.ok(away.more.includes('downloads'));
 });
 
@@ -130,12 +141,12 @@ test('the transfer row hides, moves and comes back like any other row of the cus
   let layout: MenuLayout = setMenuItemHidden(defaultMenuLayout, 'transfer', true);
   assert.deepEqual(layout.hidden, ['transfer']);
   assert.equal([...layout.main, ...layout.more].includes('transfer'), false);
-  assert.equal(menuHeight(layout, 'main'), 588, 'a hidden row is not counted');
+  assert.equal(menuHeight(layout, 'main'), 588 + 30, 'a hidden row is not counted (Passwords stays)');
   layout = setMenuItemHidden(layout, 'transfer', false);
   assert.deepEqual(layout.hidden, []);
-  assert.deepEqual(layout.main.slice(-2), ['downloads', 'transfer'], 'shown again beside its group');
+  assert.deepEqual(layout.main.slice(-2), ['passwords', 'transfer'], 'shown again beside its group');
   layout = moveMenuItem(layout, 'transfer', -1);
-  assert.deepEqual(layout.main.slice(-2), ['transfer', 'downloads'], 'reordered by one place');
+  assert.deepEqual(layout.main.slice(-2), ['transfer', 'passwords'], 'reordered by one place');
   layout = moveMenuItemToList(layout, 'transfer', 'more');
   assert.equal(layout.main.includes('transfer' as never), false);
   assert.equal(layout.more.at(-1), 'transfer', 'More tools has no library row, so it lands at the foot');
@@ -145,7 +156,7 @@ test('the transfer row hides, moves and comes back like any other row of the cus
 test('a private or Tor window never draws or counts the transfer row, wherever the person put it', () => {
   const blocked = platformMenuLayout(defaultMenuLayout, true);
   assert.equal(blocked.main.includes('transfer' as never), false);
-  assert.equal(menuHeight(blocked, 'main'), 588, 'the 30px is not counted either');
+  assert.equal(menuHeight(blocked, 'main'), 588 + 30, 'the 30px is not counted either (Passwords is)');
   assert.equal(platformMenuLayout(defaultMenuLayout, false), defaultMenuLayout, 'an ordinary window keeps the very same layout');
   assert.equal(platformMenuLayout(defaultMenuLayout), defaultMenuLayout, 'and so does a caller that does not say');
   const moved = moveMenuItemToList(defaultMenuLayout, 'transfer', 'more');
@@ -153,4 +164,16 @@ test('a private or Tor window never draws or counts the transfer row, wherever t
   assert.equal(platformMenuLayout(moved, false).more.at(-1), 'transfer');
   const hidden = setMenuItemHidden(defaultMenuLayout, 'transfer', true);
   assert.deepEqual(platformMenuLayout(hidden, true).hidden, [], 'the customizer\'s hidden list is the person\'s own; a blocked window does not list it');
+});
+
+test('Beta 15: Passwords is a row of the main menu beside History and Downloads, opening Settings › Passwords; a layout saved before it gets it after Downloads', () => {
+  assert.equal(menuItemGroups.passwords, 'library');
+  assert.equal(menuItemLabel('passwords'), 'Passwords');
+  assert.ok(defaultMenuLayout.main.indexOf('passwords') > defaultMenuLayout.main.indexOf('history'));
+  const old = normalizeMenuLayout({ main: defaultMenuLayout.main.filter(id => id !== 'passwords'), more: defaultMenuLayout.more, hidden: [] });
+  assert.deepEqual(old, defaultMenuLayout, 'a stock layout saved before the row exists comes back exactly, with the row');
+  assert.deepEqual(normalizeMenuLayout({ main: ['newTab'], more: [], hidden: ['passwords'] }).hidden, ['passwords'], 'hidden stays hidden');
+  const menu = fs.readFileSync(new URL('../src/components/BrowserMenu.tsx', import.meta.url), 'utf8');
+  assert.match(menu, /passwords:row\(t\('section\.passwords'\),KeyRound,\(\)=>p\.openSettingsAt\?\.\(\{section:'Passwords'\}\)\),/, 'the same page as Settings › Passwords');
+  assert.match(fs.readFileSync(new URL('../src/features/BrowserSettings.tsx', import.meta.url), 'utf8'), /browsing = \[[^\]]*"Passwords"/, 'Passwords is a Settings section of that name');
 });

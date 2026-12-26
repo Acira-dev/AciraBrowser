@@ -6,7 +6,7 @@ function createOverlayGuard(){let dismissed=0;return{get dismissed(){return dism
  * menu or popup, left pointing at a place that moved or at a window the person turned away from. Not the toast stack (founder, 2 Nov):
  * the interface places it on the page's bottom edge again after the change, and it is there when the person comes back. A click in
  * the page still dismisses it, an error still waits to be read. */
-/* Beta 14: the one-time Welcome stays through all of it (it fills the window and frosts it: a resize, losing focus, a minimise or a move is not a click away); the interface re-lays the frame (window - 24 by window - 120) a frame after a resize. */
+/* Beta 14 AL: the one-time Welcome stays through all of it (it fills the window and frosts it: a resize, losing focus, a minimise or a move is not a click away); the interface re-lays the frame (window - 24 by window - 120) a frame after a resize. */
 /* 17 Nov (the laptop on -3): a question card (dialog, prompt) waits for the person's answer: turning to another window and back, a move, a minimise or a resize is not one (the old card view stayed too). The interface re-lays it a frame after a resize. */
 function closesOnWindowChange(overlay){return Boolean(overlay)&&overlay.kind!=='toast'&&overlay.kind!=='welcome'&&overlay.kind!=='dialog'&&overlay.kind!=='prompt';}
 /** The page menu on screen that was opened over this very page (`menu.owner` is the page's webContents id): what that page loading another document, crashing or going away closes.

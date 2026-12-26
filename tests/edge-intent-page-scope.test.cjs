@@ -1,5 +1,5 @@
 'use strict';
-// 13.8, GitHub #4 follow-up (reported on a Mac: "for Tabrr it's really glitchy: when I press it, it opens a new tab, but I can't access the Seamless bar").
+// 13.8, GitHub #4 follow-up (the founder, Mac: "for Tabrr it's really glitchy: when I press it, it opens a new tab, but I can't access the Seamless bar").
 // What a page says about the pointer (a control under it, a cursor that is not the arrow) was kept by main as ONE window-wide answer, the last report of whichever
 // page spoke last. The toolbar's button that opens a new tab leaves the pointer in the interface; the page the pointer left and the new page that arrives say nothing
 // more (Chromium sends no cursor change for a view that starts on the default cursor), so the last report stayed in force: every rest at the window's edge counted
@@ -95,7 +95,7 @@ test('main: a window that cannot say where the pointer is (Wayland gives it by e
   assert.equal(broken.engaged(), true, 'as before when the pointer cannot be read');
 });
 
-test('the Seamless top edge with the reported sequence: the pointer comes to the strip above the page, the stale report says "a control" (13.7 / f457529: the bar waits 650 ms; now 90)', () => {
+test('the Seamless top edge with the founder\'s sequence: the pointer comes to the strip above the page, the stale report says "a control" (13.7 / f457529: the bar waits 650 ms; now 90)', () => {
   const win = {x: 100, y: 50, width: 1200, height: 800};
   const base = {focused: true, suspended: false, view: 'seamless', vertical: false, docked: false, edges: {top: true, side: true}, holds: {top: false, side: false}, size: {topHeight: 72, sideWidth: 0}, bounds: win};
   const at = (x, y) => ({x: win.x + x, y: win.y + y});

@@ -5,7 +5,7 @@
 // page's address (`url.match(pattern)`: a new RegExp per call). Main does that inside the page's document-start question (frame-boot), the page waits for
 // it, and the requests it sent at commit queue behind it. V8 throws away the compiled code of regular expressions that were not used for a couple of garbage
 // collections, so after the first page every address pays the compile of all of them again: 0.2 ms hot, 5-9 ms after two full GCs in Node, 7.5-12 ms
-// measured in main on every new address (traced loads of the packaged 14.1 build).
+// measured in main on every new address (traced loads of the packaged 14.1 build; PLAN.md in the design notes).
 //
 // What: for each rule, the text its address pattern requires (below). An address is looked at with `String.prototype.includes` against those texts (no
 // regular expression runs), and only the rules whose text it contains, plus the rules whose pattern gives no provable text, are handed to the library's own

@@ -1,4 +1,4 @@
-import { fromOklch, mix, rgb, toOklch } from './colorMath';
+import { contrast, fromOklch, mix, rgb, toOklch } from './colorMath';
 import { frameColours, frameMaterialOf, isOwnFinish } from '../runtime/ownColours';
 import type { FrameMaterial, Settings } from '../runtime/types';
 
@@ -22,14 +22,22 @@ export function frameStop(hex: string, dark: boolean): string {
   return dark ? fromOklch(OWN_DARK_L, Math.min(C * .6, OWN_DARK_C), h) : fromOklch(OWN_LIGHT_L, Math.min(C * .5, OWN_LIGHT_C), h);
 }
 const triple = (hex: string) => rgb(hex).join(' ');
+/** ONE SURFACE on Glass (24 Dec, the team: "right colour, alive"): the field is the veil the whole window looks through, so it carries the colour. The same fixed
+ *  lightness as frameStop (one ink still reads on every colour), the colour's own colourfulness and 60 % more instead of the frame's quieter share (measured: a quarter more still let a
+ *  colourful desktop pull the hue 30 degrees), so the
+ *  desktop shows through as light and shade, not as a second colour. Matte and Glossy keep frameStop: there the field is solid and quiet is right. */
+export function glassStop(hex: string, dark: boolean): string {
+  const [, C, h] = toOklch(hex);
+  return fromOklch(dark ? OWN_DARK_L : OWN_LIGHT_L, Math.min(C * 1.6, dark ? .18 : .16), h);
+}
 /** A stop of the field: its colour and where it stands (0 top, 1 bottom). */
 interface Stop { color: string; at: number }
-/** 14.3, C (the team's pick, 22 Nov 20:46: "b tonight then c in 14.3"): ONE field across the window on a DIAGONAL, so a layout with no sidebar
+/** 14.3, C (the founder's pick, 22 Nov 20:46: "b tonight then c in 14.3"): ONE field across the window on a DIAGONAL, so a layout with no sidebar
  *  (hidden, tabs on top) shows every colour too. The direction is CSS's `to bottom right` (sidebar on the left; on the right its mirror, `to bottom
  *  left`, set by styles/own-colours.css as `--frame-dir`): its 50 % line runs through the window's other two corners, so a point's place on it is
  *  x / 2W + y / 2H. The band along the top runs 0 to .5 along x and the sidebar's column 0 to .5 down y: the colours stand within that range, and the
  *  same places hold as equal a share of the frame you SEE as one field can in every layout at once, so the field never changes when the sidebar hides
- *  or shows. Fitted on the real pictures (a QA rig, dark and light, sidebar 168 / 240 / 312 left and right, hidden, tabs on top; the worst
+ *  or shows. Fitted on the real pictures (qa/b143-gradient, dark and light, sidebar 168 / 240 / 312 left and right, hidden, tabs on top; the worst
  *  colour of the worst layout within 8 points of even: the band along the top is part covered by the toolbar's controls and the address field). No two closer than 0.05: a blend is never a hard step. Beyond the last place the
  *  last colour runs to the far corner (under the page). */
 export const DIAG_PLACES: Record<2 | 3 | 4, number[]> = { 2: [.0704, .52], 3: [.1086, .3, .45], 4: [.1091, .22, .3684, .47] };
@@ -49,13 +57,43 @@ export function lchBlend(a: string, b: string, u: number): string {
 }
 /** The colours along the diagonal: the frame colours at their places, blended in OKLCH (sampled eight times between two colours), the first and the
  *  last flat beyond their places. */
-export function diagStops(colours: string[], dark: boolean): Stop[] {
-  const tones = colours.map(c => frameStop(c, dark)), places = diagPlaces(tones.length), steps = 8, out: Stop[] = [];
+export function diagStops(colours: string[], dark: boolean, tone: (hex: string, dark: boolean) => string = frameStop): Stop[] {
+  const tones = colours.map(c => tone(c, dark)), places = diagPlaces(tones.length), steps = 8, out: Stop[] = [];
   for (let i = 0; i < tones.length - 1; i++) for (let k = 0; k < steps; k++) out.push({ color: lchBlend(tones[i], tones[i + 1], k / steps), at: +(places[i] + (places[i + 1] - places[i]) * k / steps).toFixed(4) });
   out.push({ color: tones[tones.length - 1], at: places[places.length - 1] });
   if (out[0].at > 0) out.unshift({ color: tones[0], at: 0 });
   if (out[out.length - 1].at < 1) out.push({ color: tones[tones.length - 1], at: 1 });
   return out;
+}
+/* THE PAGE'S FIELD (the founder, 24 Dec; the team's pick "C's place with A's colours"): Acira's own pages lie on the window's own field, so where the toolbar,
+ * the sidebar and the side chat end and the page begins there is no edge of colour, only of density. It is the frame's field in PLACE (the same diagonal from the
+ * window's corner, the same stops, mirrored on the window's right half while the side chat is open, exactly as --frame-solid-mirror), in the page's own COLOURS:
+ * the colour's hue and its colourfulness, a quarter more as the page's soft field always had, and Acira's lightness moved ONLY as far as the dimmest words on the
+ * page need (Settings' third ink, #bcbfc7 on dark, #50535c on light) to hold 5.3:1 over it: a card's soft tint over the field costs about half a
+ * point (measured on the built pages: 4.8 on the field read 4.3 on a card), so the words on the cards hold 4.5:1 too. The frame's own field
+ * (fixed lightness, little colour) stays the frame's. */
+export const PAGE_WORDS_DARK = '#bcbfc7', PAGE_WORDS_LIGHT = '#50535c', PAGE_WORDS_MIN = 5.3;
+export function pageStop(hex: string, dark: boolean): string {
+  const [L0, C0, h] = toOklch(hex), C = Math.min(C0 * 1.25, dark ? .16 : .14), ink = dark ? PAGE_WORDS_DARK : PAGE_WORDS_LIGHT;
+  let L = Math.min(Math.max(L0, .08), .97), tone = fromOklch(L, C, h);
+  for (let step = 0; step < 100 && contrast(ink, tone) < PAGE_WORDS_MIN; step++) { L = dark ? L - .01 : L + .01; tone = fromOklch(Math.min(Math.max(L, 0), 1), C, h); }
+  return tone;
+}
+/** The page's field as one CSS background (layers to paint with background-attachment: fixed): the frame's geometry, the page's colours. Empty with no colours. */
+export function pageFieldImage(colours: string[], dark: boolean, attach = ''): string {
+  if (!colours.length) return '';
+  const tones = colours.map(c => pageStop(c, dark));
+  const a = attach ? ` ${attach}` : '';
+  if (tones.length === 1) return `linear-gradient(${tones[0]}, ${tones[0]})${a}`;
+  const places = diagPlaces(tones.length), steps = 8, stops: Stop[] = [];
+  for (let i = 0; i < tones.length - 1; i++) for (let k = 0; k < steps; k++) stops.push({ color: lchBlend(tones[i], tones[i + 1], k / steps), at: +(places[i] + (places[i + 1] - places[i]) * k / steps).toFixed(4) });
+  stops.push({ color: tones[tones.length - 1], at: places[places.length - 1] });
+  if (stops[0].at > 0) stops.unshift({ color: tones[0], at: 0 });
+  if (stops[stops.length - 1].at < 1) stops.push({ color: tones[tones.length - 1], at: 1 });
+  const pct = (at: number) => `${+(at * 100).toFixed(2)}%`;
+  const field = `linear-gradient(var(--frame-dir, to bottom right), ${stops.map(st => `${st.color} ${pct(st.at)}`).join(', ')})`;
+  const mirror = `linear-gradient(calc(180deg + atan2(100vh, 100vw)), ${stops.map(st => `rgb(${triple(st.color)} / var(--frame-mirror, 0)) ${pct(Math.min(1, st.at / .75))}`).join(', ')}) right 0 top 0 / 50% 100% no-repeat`;
+  return `${mirror}${a}, ${field}${a}`;
 }
 /** The field's colour at a place on the diagonal (a linear blend between its stops, as the browser paints it). */
 export function diagColourAt(stops: Stop[], at: number): string {
@@ -67,6 +105,10 @@ export function diagColourAt(stops: Stop[], at: number): string {
  *  exactly 14.1's mix of white into that colour. */
 const SHINE_AT = [0, .05, .38, .6];
 const shineLift = (dark: boolean) => dark ? [.15, .07, .02, 0] : [.78, .42, .12, 0];
+/** How much white that shine lays over the field at this share of the window's height (under its rim). */
+export function shineAt(p: number, dark: boolean): number {
+  const lift = shineLift(dark); for (let i = 1; i < SHINE_AT.length; i++) if (p <= SHINE_AT[i]) return lift[i - 1] + (lift[i] - lift[i - 1]) * (p - SHINE_AT[i - 1]) / (SHINE_AT[i] - SHINE_AT[i - 1]); return 0;
+}
 export function shineLayer(dark: boolean, scale = '1'): string {
   const lift = shineLift(dark), rim = dark ? .22 : .95, a = (v: number) => scale === '1' ? `${v}` : `calc(${v} * ${scale})`;
   return `linear-gradient(180deg, rgb(255 255 255 / ${a(rim)}) 0, rgb(255 255 255 / ${a(rim)}) 1px, ${SHINE_AT.map((at, i) => `rgb(255 255 255 / ${a(lift[i])}) ${i === 0 ? '1px' : `${at * 100}%`}`).join(', ')})`;
@@ -77,9 +119,7 @@ export function fieldStops(colours: string[], material: FrameMaterial, dark: boo
   if (!tones.length) return [];
   const base: Stop[] = tones.length === 1 ? [{ color: tones[0], at: 0 }, { color: tones[0], at: 1 }] : diagStops(colours, dark);
   if (material !== 'glossy' || tones.length > 1) return base;
-  const lift = shineLift(dark);
-  const liftAt = (p: number) => { for (let i = 1; i < SHINE_AT.length; i++) if (p <= SHINE_AT[i]) return lift[i - 1] + (lift[i] - lift[i - 1]) * (p - SHINE_AT[i - 1]) / (SHINE_AT[i] - SHINE_AT[i - 1]); return 0; };
-  return [...SHINE_AT.map(p => ({ color: mix('#ffffff', tones[0], liftAt(p)), at: p })), { color: tones[0], at: 1 }];
+  return [...SHINE_AT.map(p => ({ color: mix('#ffffff', tones[0], shineAt(p, dark)), at: p })), { color: tones[0], at: 1 }];
 }
 /** The CSS variables for the frame's field, or none when an own colour paints the frame flat (one colour on Glass or Matte: the frame rules
  *  already paint the finish's own colour). `--frame-rim` is Glossy's 1 px top edge, a stop pair at the head of the list. */
@@ -132,12 +172,25 @@ export function frameFieldTokens(s: Pick<Settings, 'colorPreset' | 'browserTint'
  *  - `--frame-top-rgb` / `--frame-mid-veil` / `--frame-bottom-rgb` stay for anything that still reads the top-to-bottom veil: the first colour, the
  *    last, nothing between. */
 function diagTokens(colours: string[], material: FrameMaterial, dark: boolean): Record<string, string> {
-  const stops = diagStops(colours, dark), first = stops[0].color, last = stops[stops.length - 1].color, glossy = material === 'glossy';
+  const stops = diagStops(colours, dark, material === 'glass' ? glassStop : frameStop), first = stops[0].color, last = stops[stops.length - 1].color, glossy = material === 'glossy';
   const pct = (at: number) => `${+(at * 100).toFixed(2)}%`, dir = 'var(--frame-dir, to bottom right)';
   const field = (alpha?: string) => `linear-gradient(${dir}, ${stops.map(st => `${alpha ? `rgb(${triple(st.color)} / ${alpha})` : st.color} ${pct(st.at)}`).join(', ')})`;
   const veilA = 'calc((var(--chrome-veil-top) + var(--chrome-veil-bottom)) / 2)', floatA = dark ? '.775' : '.76';
   const placed = (layer: string) => `${layer} var(--frame-anchor, left 0 top 0) / 100vw 100vh no-repeat`;
+  /* GROUND (founder 22 Dec: the agent's side pane, a second sidebar on the right, shows what the left one shows; the team's choice A, 23 Dec): while the pane is open the
+     window's RIGHT half shows the field mirrored about the window's centre, so the pane carries the sidebar's colours and the frame stays one continuous surface. Each half is
+     its own layer of half the window's width whose angle comes from the window's proportions (atan2(100vh, 100vw)), so every point keeps its exact colour: the left half is the
+     field as it is (place 0 at its top-left corner, .75 at its foot-right), the right half's own field runs .25 to 1, its mirror 0 to .75 from its top-right corner.
+     --frame-mirror (0 to 1, styles/own-colours.css) moves with the pane: Matte lays the mirror over the field at that share; Glass crossfades the right half's two veils
+     so the tint stays the veil's own strength at every step (the field's half at a(1 - m) / (1 - a m) under the mirror at a m). */
+  const half = (map: (at: number) => number, alpha: string, mirrored: boolean) =>
+    `linear-gradient(calc(180deg ${mirrored ? '+' : '-'} atan2(100vh, 100vw)), ${stops.map(st => `rgb(${triple(st.color)} / ${alpha}) ${pct(map(st.at))}`).join(', ')})`;
+  const own = (at: number) => at / .75, ownRight = (at: number) => (at - .25) / .75;
+  const m = 'var(--frame-mirror, 0)', at = (side: string) => `${side} 0 top 0 / 50% 100% no-repeat`;
+  const aM = `calc(${veilA} * ${m})`, aO = `calc(${veilA} * (1 - ${m}) / (1 - ${veilA} * ${m}))`;
   return {
+    '--frame-solid-mirror': `${glossy ? `${shineLayer(dark)}, ` : ''}${half(own, m, true)} ${at('right')}, ${field()}`,
+    '--frame-veil-mirror': `${glossy ? `${shineLayer(dark, veilA)}, ` : ''}${half(own, aM, true)} ${at('right')}, ${half(ownRight, aO, false)} ${at('right')}, ${half(own, veilA, false)} ${at('left')}`,
     '--frame-solid': `${glossy ? `${shineLayer(dark)}, ` : ''}${field()}`,
     '--frame-veil': `${glossy ? `${shineLayer(dark, veilA)}, ` : ''}${field(veilA)}`,
     '--frame-float': `${glossy ? `${placed(shineLayer(dark, floatA))}, ` : ''}${placed(field(floatA))}`,

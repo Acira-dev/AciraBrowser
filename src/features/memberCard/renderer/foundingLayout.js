@@ -1,5 +1,5 @@
 // Beta 14 member cards: the Founding Contributor layout, as numbers. No imports, so a test can read it without a browser.
-// Every value is the reference design's (the cards sample, "Founding Contributor", card d5d, 16 Nov 2026).
+// Every value is the co-founder's (docs/launch/beta14-samples/cards, HANDOVER.md section 5 "Founding Contributor", src/cards20.js card d5d, 16 Nov 2026).
 export const CARD_W = 1600, CARD_H = 2400;
 export const FOUNDING_LAYOUT = {
   // the centred watch dial: its outer edge sits on the 100 px margins left, right and top (800 - 700 = 100)
@@ -23,6 +23,6 @@ export const FOUNDING_LAYOUT = {
   number: { x: 100, y: 1950, cap: 450, rightEdge: 1500 },
   // the rank words, right aligned on x 1500 (cap lines y 2175 and 2250)
   words: ['FOUNDING', 'CONTRIBUTOR'], wordsRight: 1500,
-  // the card rules (the plan): every number sits at least 4 % of the card's width (64 px) from any edge
+  // the card rules (brief AN): every number sits at least 4 % of the card's width (64 px) from any edge
   minEdge: 64,
 };

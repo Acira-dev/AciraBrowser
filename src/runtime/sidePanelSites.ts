@@ -30,6 +30,8 @@ export interface SidePanelSite {
   width?: number;
   /** True = the panel is docked beside the page for this site (the page gives it room); absent = floating, the default. */
   docked?: boolean;
+  /** The panel's own zoom for this site, in percent (25 to 500), kept once the person has zoomed in the panel; absent = the profile's zoom for the page, as a tab has it. */
+  zoom?: number;
 }
 
 export type PinStatus = 'added' | 'exists' | 'full' | 'invalid';
@@ -49,6 +51,65 @@ export function normalizeSiteUrl(input: unknown): string | null {
   return url.href;
 }
 
+/** A few apps live in a section of their host, where the host's own front page is not the app (Maps, Discord, Slack, the iCloud apps, LinkedIn messages), and a Google
+ *  app keeps the number of a second account: what a site's start keeps of the page's path. */
+function startPath(url: URL): string {
+  const host = url.hostname.replace(/^www\./, ''), first = url.pathname.split('/')[1] || '';
+  if (host === 'discord.com') return '/app';
+  if (host === 'app.slack.com') return '/client';
+  if (/^google\.[a-z.]{2,6}$/.test(host) && first === 'maps') return '/maps';
+  if (host === 'icloud.com' && /^(?:mail|calendar|notes|reminders|contacts|photos|iclouddrive|find|pages|numbers|keynote)$/.test(first)) return `/${first}/`;
+  if (host === 'linkedin.com' && first === 'messaging') return '/messaging/';
+  const account = host.endsWith('.google.com') ? /^(?:\/[a-z]+)?\/u\/\d{1,2}(?=\/|$)/.exec(url.pathname) : null;
+  return account ? `${account[0]}/` : '/';
+}
+/** 14.9 (the founder: "I was in an email ... It saves it always whenever I open that email"): Add to side panel saves the SITE, not the page the person happened to
+ *  be on: its start. While Acira runs, the panel itself keeps where they went (desktop/side-panel-sites.cjs). */
+export function siteStart(input: unknown): string | null {
+  const href = normalizeSiteUrl(input);
+  if (!href) return null;
+  const url = new URL(href);
+  url.pathname = startPath(url);
+  return url.href;
+}
+/** The site's own name out of a page's title ("Re: Lunch - you@example.com - Gmail" is "Gmail"): the last short part of the title that names the host, else null. */
+export function siteName(title: unknown, url: string): string | null {
+  if (typeof title !== 'string') return null;
+  let host: string;
+  try { host = new URL(url).hostname.toLowerCase(); } catch { return null; }
+  const words = host.split('.').slice(0, -1).filter(word => word.length > 2 && !['www', 'web', 'app', 'com', 'net', 'org'].includes(word));
+  const parts = title.slice(0, 300).replace(/^\s*\(\d+\+?\)\s*/, '').split(/\s+[-–—|·•]\s+/);
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i].trim(), key = part.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    if (key && part.length <= 32 && !part.includes('@') && words.some(word => key.includes(word) || key.length > 3 && word.includes(key))) return part;
+  }
+  return null;
+}
+/** The name a newly added site gets: the person's own name for the tab, else the site's name out of the title, else the title of the start page itself, else (an inner
+ *  page that names no site) nothing, so the host's name is used. */
+function addedName(title: unknown, page: string, start: string, own: boolean): string | undefined {
+  if (typeof title !== 'string') return undefined;
+  if (own) return title;
+  const named = siteName(title, page);
+  if (named) return named;
+  let inner = true;
+  try { const url = new URL(page); inner = !!(url.hash.length > 1 || url.search) || siteKey(normalizeSiteUrl(page)!) !== siteKey(start); } catch { /* the host's name */ }
+  return inner ? undefined : title.replace(/^\s*\(\d+\+?\)\s*/, '');
+}
+/** A mail message or a chat conversation: the host, and what its path holds then. */
+const MESSAGE_PAGES: readonly (readonly [RegExp, RegExp])[] = [
+  [/^outlook\.(?:live|office|office365)\.com$/, /\/id\/[^/]/],
+  [/^mail\.proton\.me$/, /^\/u\/\d+\/[^/]+\/[^/]{16,}/],
+  [/^mail\.yahoo\.com$/, /\/messages\/[^/]/],
+  [/^app\.fastmail\.com$/, /^\/mail\/[^/]+\/[^/]/],
+  [/^app\.slack\.com$/, /^\/client\/[^/]/],
+  [/^discord\.com$/, /^\/channels\/(?!@me\/?$)[^/]/],
+  [/^(?:www\.)?messenger\.com$/, /^\/(?:e2ee\/)?t\/[^/]/],
+];
+export function isMessagePage(href: string): boolean {
+  try { const url = new URL(href); return MESSAGE_PAGES.some(([host, path]) => host.test(url.hostname) && path.test(url.pathname)); } catch { return false; }
+}
+
 /** What makes two addresses the same pinned site: scheme, host, port and path, the trailing slash aside. */
 export function siteKey(url: string): string {
   try { const u = new URL(url); return `${u.protocol}//${u.host}${u.pathname.replace(/\/+$/, '')}`.toLowerCase(); } catch { return url.toLowerCase(); }
@@ -63,18 +124,24 @@ const cleanIcon = (value: unknown): string | undefined => typeof value === 'stri
 export const clampWidth = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(SIDE_PANEL_MAX_WIDTH, Math.max(SIDE_PANEL_MIN_WIDTH, value))) : undefined;
 /** The width a site opens at: its remembered one, else 400. */
 export const siteWidth = (site: Pick<SidePanelSite, 'width'> | undefined | null): number => clampWidth(site?.width) ?? SIDE_PANEL_DEFAULT_WIDTH;
+/** A zoom in percent as the panel keeps it (the browser's own range), or undefined. */
+export const cleanZoom = (value: unknown): number | undefined => typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(500, Math.max(25, value))) : undefined;
 
 /** Stored sites, made whole: bad rows dropped, one row per address, at most six, only known fields. */
 export function cleanSites(value: unknown): SidePanelSite[] {
   if (!Array.isArray(value)) return [];
   const out: SidePanelSite[] = [], ids = new Set<string>(), keys = new Set<string>();
+  const stored = new Set(value.map(row => normalizeSiteUrl((row as { url?: unknown } | null)?.url)).filter((url): url is string => !!url).map(siteKey));
   for (const row of value) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
-    const input = row as Record<string, unknown>, url = normalizeSiteUrl(input.url);
+    const input = row as Record<string, unknown>;
+    let url = normalizeSiteUrl(input.url), title = input.title;
+    /* 14.9: a site saved on one mail message or one conversation opens the site's start from now on (unless that start is already a site of its own); every other saved address stays as it is */
+    if (url && isMessagePage(url)) { const start = siteStart(url); if (start && !stored.has(siteKey(start)) && !keys.has(siteKey(start))) { title = siteName(title, url) ?? undefined; url = start; } }
     if (!validSiteId(input.id) || !url || ids.has(input.id) || keys.has(siteKey(url))) continue;
     ids.add(input.id); keys.add(siteKey(url));
-    const icon = cleanIcon(input.icon), width = typeof input.width === 'number' ? clampWidth(input.width) : undefined;
-    out.push({ id: input.id, url, title: cleanTitle(input.title, url), ...(icon ? { icon } : {}), ...(width !== undefined && width !== SIDE_PANEL_DEFAULT_WIDTH ? { width } : {}), ...(input.docked === true ? { docked: true } : {}) });
+    const icon = cleanIcon(input.icon), width = typeof input.width === 'number' ? clampWidth(input.width) : undefined, zoom = cleanZoom(input.zoom);
+    out.push({ id: input.id, url, title: cleanTitle(title, url), ...(icon ? { icon } : {}), ...(width !== undefined && width !== SIDE_PANEL_DEFAULT_WIDTH ? { width } : {}), ...(input.docked === true ? { docked: true } : {}), ...(zoom !== undefined ? { zoom } : {}) });
     if (out.length >= SIDE_PANEL_MAX_SITES) break;
   }
   return out;
@@ -112,6 +179,14 @@ export function setSiteDocked(sites: readonly SidePanelSite[], id: string, docke
     if (site.id !== id) return site;
     const { docked: _old, ...rest } = site;
     return docked ? { ...rest, docked: true } : rest;
+  });
+}
+/** The panel's own zoom for one site; null forgets it (the site follows the profile's zoom for the page again). */
+export function setSiteZoom(sites: readonly SidePanelSite[], id: string, zoom: number | null): SidePanelSite[] {
+  return sites.map(site => {
+    if (site.id !== id) return site;
+    const { zoom: _old, ...rest } = site, next = zoom === null ? undefined : cleanZoom(zoom);
+    return next === undefined ? rest : { ...rest, zoom: next };
   });
 }
 /** The site's own icon, kept as the page shows it (a smaller or larger one replaces the old); an unusable one changes nothing. */
@@ -158,7 +233,9 @@ export function applySidePanelAction(s: BrowserSnapshot, action: SidePanelAction
   let next: SidePanelSite[] = list;
   switch (action.type) {
     case 'sidepanel.pin': {
-      const wanted = validSiteId(action.id) ? action.id : freshId, done = pinSite(list, { id: wanted, url: action.url, title: action.title, icon: action.icon });
+      const wanted = validSiteId(action.id) ? action.id : freshId, start = siteStart(action.url) ?? action.url;
+      const own = s.tabs.some(tab => tab.url === action.url && !!tab.customTitle?.trim() && tab.customTitle.trim() === action.title);
+      const done = pinSite(list, { id: wanted, url: start, title: addedName(action.title, action.url, start, own), icon: action.icon });
       const name = done.sites.find(site => site.id === done.id)?.title || '';
       if (done.status === 'invalid') { say('sidepanel.invalid', undefined, 'error'); return true; }
       if (done.status === 'full') { say('sidepanel.full', { max: SIDE_PANEL_MAX_SITES }, 'error'); return true; }
@@ -170,6 +247,7 @@ export function applySidePanelAction(s: BrowserSnapshot, action: SidePanelAction
     case 'sidepanel.move': next = moveSite(list, action.id, action.index); break;
     case 'sidepanel.width': next = setSiteWidth(list, action.id, action.width); break;
     case 'sidepanel.dock': next = setSiteDocked(list, action.id, action.docked); break;
+    case 'sidepanel.zoom': next = setSiteZoom(list, action.id, action.zoom); break;
     case 'sidepanel.icon': next = setSiteIcon(list, action.id, action.icon); break;
   }
   if (JSON.stringify(next) === before) return false;

@@ -1,0 +1,2 @@
+/* 14.9: the Insider onboarding (InsiderOnboarding.tsx) is the setup's own stage and card (onboarding.css); only its first screen differs: the person's Insider seal stands where a step's glyph stands, a little larger. */
+.fr-stage .fr-glyph.fr-insider-seal { display: grid; place-items: center; width: 40px; height: 40px; margin: -4px 0 -4px -4px; }

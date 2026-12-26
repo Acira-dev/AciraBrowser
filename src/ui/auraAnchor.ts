@@ -1,4 +1,4 @@
-/* Beta 14: where the aura goes. The profile picture lives in the interface (the toolbar's profile button, or the sidebar's foot where the tabs are in the
+/* Beta 14 E5: where the aura goes. The profile picture lives in the interface (the toolbar's profile button, or the sidebar's foot where the tabs are in the
    sidebar), main draws the aura in its own small layer above it, so the interface measures the picture and tells main in the window's own units (DIPs: CSS px
    times the interface scale, the same units every native view uses; desktop/interface-scale.cjs). Nothing here draws anything.
 
@@ -16,7 +16,7 @@ export interface AuraAnchor {
 }
 
 const TOOLBAR_AVATAR = '.browser-shell .profile-button.toolbar-optional-profile .profile-avatar';
-/* the open sidebar's foot, or the Shelf rail's profile button (Beta 14): only one of them is drawn at a time */
+/* the open sidebar's foot, or the Shelf rail's profile button (Beta 14 K): only one of them is drawn at a time */
 const SIDEBAR_AVATAR = '.sb-foot-profile .profile-avatar';
 const TOOLBAR = '.browser-shell';
 /** What was last measured, in css px, with the window's width then and which side of the window the picture was on: when the window is resized while the toolbar is away, the place it will come back to

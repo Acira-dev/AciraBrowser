@@ -5,7 +5,9 @@ import {realpathSync} from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import {build as esbuild, transform as esbuildTransform} from 'esbuild';
+import {isRelease, releaseDefines, stripTestSwitches} from '../packages/agent-core/scripts/release-options.mjs';
 import {oneByteSource, oneByteFile, LATIN1} from './one-byte-source.mjs';
+import {agentMessagesEsbuild, agentPrefixes, diskReader, splitCatalog, writeAgentCatalogs} from './agent-messages.mjs';
 
 /** Never bundled: Electron itself, and packages the product loads by path or ships as their own file. */
 export const EXTERNAL = ['electron', 'electron-chrome-extensions'];
@@ -50,15 +52,15 @@ export const PATH_LOADED = [
   'desktop/browser-services/secured-notification-preload.cjs',
   'desktop/browser-services/site-notification-preload.cjs',   // 14.3: a page's notifications to Acira's own panel
   'desktop/browser-services/site-notification-worker-preload.cjs',   // 14.3: a service worker's notifications (type 'service-worker')
-  'desktop/browser-services/media-session-preload.cjs',   // Beta 14: the page's media-key handlers, for the now-playing card's Previous / Next
-  'desktop/devtools-divider.html',   // Beta 14: the divider between a page and its docked Developer tools
+  'desktop/browser-services/media-session-preload.cjs',   // Beta 14 N: the page's media-key handlers, for the now-playing card's Previous / Next
+  'desktop/devtools-divider.html',   // Beta 14 V: the divider between a page and its docked Developer tools
   'desktop/devtools-divider-preload.cjs',
   'desktop/rewind/peek-frame.html',
   'desktop/rewind/peek-frame-preload.cjs',
-  'desktop/screenshot-layer.html',   // Beta 14: the area picker of the page screenshot, and its preload
+  'desktop/screenshot-layer.html',   // Beta 14 R: the area picker of the page screenshot, and its preload
   'desktop/screenshot-layer-preload.cjs',
   'desktop/tab-card.html',
-  'desktop/zap-layer.html',   // Beta 14, Zap: the picker's layer above the page, and the page side that picks and hides
+  'desktop/zap-layer.html',   // Beta 14 S, Zap: the picker's layer above the page, and the page side that picks and hides
   'desktop/zap-layer-preload.cjs',
   'desktop/tab-card-preload.cjs',
   'desktop/swipe-nav.html',
@@ -77,11 +79,27 @@ export const PATH_LOADED = [
   'desktop/browser-services/search-preview-preload.cjs',
   'desktop/browser-services/de-amp-preload.cjs',
   'desktop/browser-services/extension-compat.json',
+  // Acira's agent (off until the person turns it on): the pages and preloads of its own views, opened by path only once it is on
+  'desktop/agent/panel-preload.cjs',
+  'desktop/agent/quick-ask.html',
+  'desktop/agent/quick-ask-preload.cjs',
+  'desktop/agent/glow/glow.html',
+  'desktop/agent/glow/light.html',
+  'desktop/agent/glow/glow-preload.cjs',
+  'desktop/agent/panel-fallback/index.html',
+  'desktop/agent/panel-fallback/fallback.js',
 ];
 
 /** Read by path, copied by the release builds (see release-build*.mjs) or built separately; tests/release-desktop-bundle.test.mjs checks the list is complete. */
 export const DATA_LOADED = [
   'desktop/ui-preload.cjs', // built from ui-preload-entry.cjs
+  // Acira's agent: built by the release builds (scripts/release-agent.mjs); the main bundle opens them by path once the agent is on
+  'desktop/agent/agent-core.cjs', 'desktop/agent/agent-core-pdf-worker.cjs', 'desktop/agent/panel', 'desktop/agent/phone', 'desktop/agent/glow',
+  'desktop/agent/modules.cjs', 'desktop/agent/messages', // the agent's main-process code as one bundle, and its messages (13 languages): made by bundleAgent, read only when the agent is turned on
+  'desktop/agent/panel-fallback', // the folder of the two files above
+  'desktop/agent/cloud-config.json', // optional, a build's own settings file: never in the repository
+  'desktop/agent/safety-report.json', // optional, written by the safety run
+  '.env.local', 'docs/security/safety-report.json', // development checkouts only: agent-main.cjs reads neither in an installed app
   'desktop/browser-services/autoconsent-preload.cjs', // built from autoconsent-preload-entry.cjs (the entry only: DuckDuckGo's autoconsent is the file below)
   'desktop/browser-services/frame-start-preload.cjs', // built from frame-start-preload-entry.cjs (zap, scriptlets, farbling, store bar, passkey guard, page risk, and on macOS the picture-in-picture signal and Mac passkeys, as ONE preload)
   'desktop/browser-services/autoconsent-library.js', // DuckDuckGo's autoconsent, built beside the preload by bundleAnswerPreload and handed to a frame that finds a consent tool (optional-filtering.cjs)
@@ -102,10 +120,11 @@ export const DATA_LOADED = [
  * Every module in the bundle shares one __dirname, so a file in desktop/browser-services/ that says __dirname would look beside the
  * bundle. Each module's __dirname is rewritten to the folder its source lives in, so paths like join(__dirname,'annoyance-lists') keep working.
  */
-export function rewriteDirname(relative, text) {
+export function rewriteDirname(relative, text, base = 'desktop') {
   if (!relative.startsWith('desktop/') || !text.includes('__dirname')) return text;
-  const folder = path.posix.dirname(relative.slice('desktop/'.length));
-  if (folder === '.') return text;
+  // `base` is the folder the bundle itself sits in (desktop/ for main.cjs, desktop/agent/ for the agent's bundle): each module's __dirname is its source folder, seen from there
+  const folder = path.posix.relative(base, path.posix.dirname(relative));
+  if (folder === '') return text;
   return text.replace(/\b__dirname\b/g, `require('node:path').join(__dirname,${JSON.stringify(folder)})`);
 }
 
@@ -129,12 +148,12 @@ export function runtimeAlias(root) {
 }
 
 /** For the working-tree build: desktop sources are read from disk with __dirname rewritten. */
-export function workingTreeSource(root) {
+export function workingTreeSource(root, base = 'desktop') {
   return {name: 'desktop-working-tree', setup(build) {
     build.onLoad({filter: /\.cjs$/}, async args => {
       const relative = path.relative(root, args.path).replaceAll('\\', '/');
       if (!relative.startsWith('desktop/')) return undefined;
-      return {contents: rewriteDirname(relative, await fs.readFile(args.path, 'utf8')), loader: 'js', resolveDir: path.dirname(args.path)};
+      return {contents: rewriteDirname(relative, await fs.readFile(args.path, 'utf8'), base), loader: 'js', resolveDir: path.dirname(args.path)};
     });
   }};
 }
@@ -148,13 +167,79 @@ function unpack(json) {
   return `JSON.parse(require('node:zlib').brotliDecompressSync(Buffer.from(${JSON.stringify(packed.toString('base64'))}, 'base64')).toString('utf8'))`;
 }
 export const PACKED_CATALOG = /[\\/]src[\\/]i18n[\\/](?:es|fr|de|pt-BR|it|ja|zh-CN|ar|tr|ru|ko|hi)\.json$/;
-export function packedCatalogs() {
+export function packedCatalogs(read = diskReader()) {
   return {name: 'packed-catalogs', setup(build) {
+    // the browser's ids only: the agent's messages are files of their own (scripts/agent-messages.mjs), read when the agent is turned on
+    const prefixes = agentPrefixes(read);
     build.onLoad({filter: PACKED_CATALOG}, async args => {
-      const json = JSON.stringify(JSON.parse(await fs.readFile(args.path, 'utf8')));
+      const json = JSON.stringify(splitCatalog(JSON.parse(await fs.readFile(args.path, 'utf8')), prefixes).base);
       return {contents: `module.exports = ${unpack(json)};`, loader: 'js'};
     });
   }};
+}
+
+/** 14.9: the agent is NOT in main.cjs. desktop/agent/modules.cjs (the one file the gate, desktop/agent-gate.cjs, reaches the agent through) is a file of its own beside the bundle, bundled by
+ *  bundleAgent below and read only when the agent is turned on: here its require stays a plain require. */
+export const AGENT_ENTRY = 'desktop/agent/modules.cjs';
+export const AGENT_SHARED_TABLE = 'desktop/agent-shared.cjs';
+export const AGENT_MESSAGES_DIR = 'desktop/agent/messages';
+export function agentOutOfMain() {
+  return {name: 'agent-out-of-main', setup(build) {
+    build.onResolve({filter: /^\.\/agent\/modules\.cjs$/}, args => /[\\/]desktop[\\/][^\\/]+\.cjs$/.test(args.importer) ? {path: './agent/modules.cjs', external: true} : undefined);  // from main.cjs, the gate and the dev-tools dock (all in desktop/)
+  }};
+}
+
+/** The keys of desktop/agent-shared.cjs (the browser modules the agent shares with it), from its source text. */
+export function sharedModuleKeys(text) {
+  return new Set([...text.matchAll(/^\s*'([^']+\.cjs)'\s*:\s*\(\)\s*=>/gm)].map(match => match[1]));
+}
+
+/** For the agent's bundle: a browser module that main.cjs holds (so it holds the browser's state) is NOT bundled a second time; the agent's require of it is answered from the table the gate gives
+ *  it (desktop/agent-shared.cjs). A browser module the agent reaches that the table does not list stops the build. `mainInputs` are the paths main.cjs's bundle was made from (its metafile). */
+export function agentSharedModules({root, shared, mainInputs}) {
+  const main = new Set(mainInputs.map(item => String(item).replaceAll('\\', '/')));
+  return {name: 'agent-shared-modules', setup(build) {
+    build.onResolve({filter: /^\.{1,2}\//}, async args => {
+      if (args.pluginData?.agentShared) return undefined;
+      const found = await build.resolve(args.path, {kind: args.kind, importer: args.importer, resolveDir: args.resolveDir, namespace: args.namespace, pluginData: {agentShared: true}});
+      if (found.errors.length || found.external || found.namespace !== 'file') return found.errors.length ? {errors: found.errors} : found;
+      const relative = path.relative(root, found.path).replaceAll('\\', '/');
+      if (relative.startsWith('desktop/') && !relative.startsWith('desktop/agent/') && main.has(relative)) {
+        const key = relative.slice('desktop/'.length);
+        if (!shared.has(key)) return {errors: [{text: `The agent reaches ${relative}, which main.cjs holds: list it in ${AGENT_SHARED_TABLE} so the agent shares the browser's copy.`}]};
+        return {path: key, namespace: 'acira-shared'};
+      }
+      return found;
+    });
+    build.onLoad({filter: /.*/, namespace: 'acira-shared'}, args => ({contents: `module.exports = globalThis[Symbol.for('acira.agent.shared')][${JSON.stringify(args.path)}]();`, loader: 'js'}));
+  }};
+}
+
+/** The agent's main-process code as ONE bundle at desktop/agent/modules.cjs, and its messages (13 languages) as files beside it. `plugins` are the ones the release build gave bundleDesktop (committed-tree sources),
+ *  `mainInputs` the paths of main.cjs's bundle (bundleDesktop's `metafile.inputs`), `read` how the tree's files are read. Returns esbuild's result. */
+export async function bundleAgent({root, output, plugins, mainInputs, read = diskReader(root), minify = isRelease() ? RELEASE_AGENT_MINIFY : MAIN_MINIFY}) {
+  const shared = sharedModuleKeys(read(AGENT_SHARED_TABLE));
+  // HARDEN2: the RELEASE form is made in two passes. Pass 1 bundles as written (no minifying, QA defines applied); the bundle's TEXT then loses every read of a test-only switch (also through an `env` alias:
+  // the overlay plugins serve the committed text, so the switches are removed from the bundle and not from a file on disk), and pass 2 minifies it fully (white space, syntax and identifiers: dead branches
+  // and names go). No source map is made for it: a map of pass 2 would describe a text that exists nowhere else. The development and test forms are unchanged.
+  const releaseForm = minify === RELEASE_AGENT_MINIFY;
+  const result = await esbuild({
+    ...(releaseForm ? {legalComments: 'eof', define: releaseDefines()} : minify), absWorkingDir: root, entryPoints: [path.join(root, AGENT_ENTRY)], outfile: path.join(output, AGENT_ENTRY),
+    bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, sourcemap: releaseForm ? false : 'external', sourcesContent: true, metafile: true, logLevel: 'silent',
+    plugins: [agentSharedModules({root, shared, mainInputs: Array.isArray(mainInputs) ? mainInputs : Object.keys(mainInputs)}), ghosteryPreloadPathStub(), oneSuffixList(), ...(plugins || [])],
+  });
+  const file = path.join(output, AGENT_ENTRY);
+  if (releaseForm) {
+    const out = await esbuildTransform(stripTestSwitches(await fs.readFile(file, 'utf8')), {minifyWhitespace: true, minifySyntax: true, minifyIdentifiers: true, keepNames: false, legalComments: 'eof', loader: 'js', format: 'cjs', target: 'node22'});
+    await fs.writeFile(file, out.code);
+  }
+  await fs.writeFile(file, oneByteSource(await fs.readFile(file, 'utf8')));
+  if (!releaseForm) {
+    await fs.mkdir(path.join(output, 'sourcemaps'), {recursive: true});
+    await fs.rename(`${file}.map`, path.join(output, 'sourcemaps/agent-modules.cjs.map'));
+  }
+  writeAgentCatalogs(path.join(output, AGENT_MESSAGES_DIR), read);
+  return result;
 }
 
 /** 14.7 (RAM): the cookie-banner rules (DuckDuckGo's compact-rules.json, about 480 KB) were an object written out in the bundle: that much text kept for the life of
@@ -259,12 +344,16 @@ export function checkUnbundledTree(paths, files) {
  *  splitting long strings over lines, and a check that searches main.cjs for a string could then miss it. A crash stack's line and column still name one place in
  *  the source map (scripts/symbolicate-stack.mjs). tests/release-desktop-bundle.test.mjs proves the minified bundle is the same program. */
 export const MAIN_MINIFY = Object.freeze({minifyWhitespace: true});
+/** The release form of the AGENT's main-process bundle (desktop/agent/modules.cjs), chosen by ACIRA_RELEASE=1 (packages/agent-core/scripts/release-options.mjs): legal comments kept at the end, and the QA / trace / test switches
+ *  (ACIRA_QA_RUN, ACIRA_AGENT_TEST, ... every name isTestOnlyEnv accepts) made dead (bundleAgent: `define` plus stripTestSwitches on the bundle's text), then minified in full, identifiers too (bundleAgent's second pass). desktop/main.cjs is NOT given the defines: main's own QA hooks read
+ *  ACIRA_QA_RUN and the packaged-app rigs depend on them. */
+export const RELEASE_AGENT_MINIFY = Object.freeze({minifyWhitespace: true, legalComments: 'eof', define: releaseDefines()});
 
 /** Builds output/desktop/main.cjs; the source map goes to output/sourcemaps/ (outside the product, kept with the release for crash stacks). */
-export async function bundleDesktop({root, output, plugins, packageFiles, minify = MAIN_MINIFY}) {
+export async function bundleDesktop({root, output, plugins, packageFiles, minify = MAIN_MINIFY, read = diskReader(root)}) {
   const result = await esbuild({
     ...minify, absWorkingDir: root, entryPoints: [path.join(root, 'desktop/main.cjs')], outfile: path.join(output, 'desktop/main.cjs'),
-    bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, sourcemap: 'external', sourcesContent: true, metafile: true, logLevel: 'silent', plugins: [ghosteryPreloadPathStub(), packedCatalogs(), packedRules(), oneSuffixList(), ...(plugins || [])],
+    bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: EXTERNAL, sourcemap: 'external', sourcesContent: true, metafile: true, logLevel: 'silent', plugins: [agentOutOfMain(), ghosteryPreloadPathStub(), packedCatalogs(read), agentMessagesEsbuild(read), packedRules(), oneSuffixList(), ...(plugins || [])],
   });
   // The extension API packages must be in the bundle (the committed-source builds pass the files of the tree they build; otherwise the working tree's folder is read).
   checkBundledPackages(result.metafile.inputs, packageFiles ?? extApiPackageFiles((await fs.readdir(path.join(root, EXT_API_DIR)).catch(() => [])).map(name => `${EXT_API_DIR}/${name}`)));

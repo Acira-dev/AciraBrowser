@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Answering cookie banners (founder, 2 Nov 2026): where a known consent tool offers it, Acira answers "reject" (or necessary only) and the banner goes; it never
 // accepts, never hides a banner it cannot answer, and leaves a banner that offers a paid subscription instead of a reject as the site drew it.
 // Runs the real answering preload with DuckDuckGo's real rules (tests/fixtures/cookie-banners/answer.cjs) against OneTrust-shaped banners, plus the main-process side.

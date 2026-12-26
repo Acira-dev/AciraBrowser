@@ -1,8 +1,8 @@
 // @ts-nocheck
-// Beta 14 member cards: the Insider and Founding tokens carry the member's own number on the rim (the token art must be re-lettered per member, or the number drawn live).
-// Method and glyphs come from the seal numbers (src/features/feedback/sealNumbers.ts SEAL_DESIGN): the original coin renderer
-// (seal4.js, ink4.js) draws the design the rank now stands for (Insider = the black 'founding' design, Founding = the compass 'insider' design) at its rest pose, and ONLY the words of the rim legend
-// change, in place, each centred where the old word was. The Insider token is then toned to platinum, as the pack's token_insider.png is.
+// Beta 14 member cards: the Insider and Founding tokens carry the member's own number on the rim (HANDOVER: "the token art must be re-lettered per member, or the number drawn live").
+// Method and glyphs are an earlier pass's (src/features/feedback/sealNumbers.ts SEAL_DESIGN, qa/b14-insider-cert-rig/seals/render-seals.mjs): his coin renderer
+// (seal4.js, ink4.js) draws the design the rank now stands for (Insider = his black 'founding' design, Founding = his compass 'insider' design) at his rest pose, and ONLY the words of the rim legend
+// change, in place, each centred where his word was. The Insider token is then toned to platinum, as the pack's token_insider.png is.
 import { renderCoin } from './seal4.js';
 import { LEGEND, setRelabel } from './ink4.js';
 import { toneSeal } from './cards15.js';

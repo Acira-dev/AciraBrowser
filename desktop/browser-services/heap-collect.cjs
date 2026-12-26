@@ -6,13 +6,13 @@
 // memory-reducing collection in main. V8's own memory reducer does run two of them (about 30-40 s after start), but they free only part of it when a threat-list worker ran before the engine build
 // (178 of 248 MB stayed in a window-less Electron 45.2.1 test; in the packaged 14.2 line main stayed at 238-250 MB for minutes in 1 launch in 5). The memory is V8's, so a V8 collection is the right
 // tool, but one collection is not enough and its moment matters (measured on that test, after the last worker ended: one collection at +2 s freed 40-46 of ~190 MB, at +4 s, +6 s, +10 s, +15 s and
-// +20 s all of it, at +8 s all but 50 MB; two at +2 s and +4 s all of it). earlier work's first version ran ONE collection 5 s after the jobs and 2 of 4 launches still kept 145 and 233 MB.
+// +20 s all of it, at +8 s all but 50 MB; two at +2 s and +4 s all of it). an earlier pass's first version ran ONE collection 5 s after the jobs and 2 of 4 launches still kept 145 and 233 MB.
 //
 // How: each heavy job calls request() when it ends (after its workers). The ladder runs at +4 s, +10 s and +20 s after the last request (STEPS_MS: each step 4, then 6, then 10 s after the one before;
 // a new request starts it again), each collection once no website is loading (background-work.cjs settled) and nobody has touched the keyboard or the pointer for IDLE_S (powerMonitor's system idle
 // time), so it never lands inside a load, a slide or a scroll; on a timer task of its own. While someone keeps working a step waits and looks again every RECHECK_MS, for at most GIVE_UP_MS. A
 // collection that frees nothing (the usual case once the first has run) costs main 2-6 ms. The interface and the pages are other processes: they keep drawing. The collector is V8's own gc
-// function, taken from a fresh context once V8's expose-gc flag is on (Electron 45.2.1 accepts it after start, measured); the app's own contexts never see it. It runs V8's memory-reducing full
+// function, taken from a fresh context while V8's expose-gc flag is on for that one moment (Electron 45.2.1 accepts it after start, measured; it is put back at once since 25 Dec 2026, see v8Collector); the app's own contexts never see it. It runs V8's memory-reducing full
 // collection (flavor 'last-resort': the freed pages go back to the system); a plain full collection frees the objects but keeps the heap committed. Keep this file ASCII only.
 
 /** The wait before each collection of the ladder: after the last request, then after the one before. */
@@ -25,8 +25,14 @@ let v8gc;   // undefined: not asked yet; null: not available here
 function v8Collector() {
   if (v8gc !== undefined) return v8gc;
   try {
-    require('node:v8').setFlagsFromString('--expose-gc');
-    const fn = require('node:vm').runInNewContext('gc');
+    const v8 = require('node:v8');
+    v8.setFlagsFromString('--expose-gc');
+    let fn; try { fn = require('node:vm').runInNewContext('gc'); } finally {
+      // The flag goes back at once. V8 writes a hash of its flags into every code cache and refuses a cache written under other flags: with the flag left on from the ladder's first
+      // collection, the agent core's code cache (agent/code-cache.cjs) was refused whenever the core loaded on the other side of that moment than the one its cache was written on
+      // (a full compile again, about 140 ms more of a busy main process, 6 MB rewritten). The collector taken above keeps working with the flag off.
+      try { v8.setFlagsFromString('--no-expose-gc'); } catch { /* an engine that does not take it back: the caches follow the flag, as before */ }
+    }
     v8gc = typeof fn === 'function' ? fn : null;
   } catch { v8gc = null; }
   return v8gc;

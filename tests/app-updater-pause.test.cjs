@@ -393,7 +393,7 @@ test('Mac, the real MacUpdater: the zip for this Mac\'s architecture, taken from
  assert.equal(updater.status().status,'ready');
 });
 
-// 14.0 (storage win 1), the real MacUpdater: electron-updater copied every downloaded zip to <cache>/update.zip for a differential update (255 MB) although a Mac feed has no blockmap, and
+// 14.0 (an earlier pass, storage win 1), the real MacUpdater: electron-updater copied every downloaded zip to <cache>/update.zip for a differential update (255 MB) although a Mac feed has no blockmap, and
 // pending/ kept the zip after it was installed. With the differential off no copy is made, and the launch that runs the downloaded version removes pending/.
 async function macRun(t,{legacy=false}={}){
  const feed=await feedServer(),root=tmp(),quits=[];t.after(feed.close);

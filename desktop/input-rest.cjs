@@ -7,7 +7,7 @@
 // or moving the pointer costs a timestamp per event and at most one timer callback per REST_AFTER_MS; once idle there is no timer at all.
 // Keep this file ASCII only (main's script text stays one byte per character).
 
-/** The ONE place the quiet time lives (the team's call, 21 Nov: 10 s; 30 or 60 are the alternatives that were measured). */
+/** The ONE place the quiet time lives (founder's call, 21 Nov: 10 s; 30 or 60 are the alternatives that were measured). */
 const REST_AFTER_MS = 10 * 1000;
 
 function createInputRest({ emit, afterMs = REST_AFTER_MS, now = () => Date.now(), setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (timer) => clearTimeout(timer) }) {

@@ -140,7 +140,7 @@ test('outside test mode a development run never updates itself', () => {
 test('the interface is wired: pill beside the menu button, a top menu row, and a quiet toast when the new version came without notes', () => {
   const app_ = read('src', 'App.tsx'), menu = read('src', 'components', 'BrowserMenu.tsx'), main = read('desktop', 'main.cjs'), validation = read('desktop', 'validation.cjs'), core = read('src', 'runtime', 'core.ts');
   const pillAt = app_.indexOf('<UpdatePill '); assert.ok(pillAt > 0 && pillAt < app_.indexOf('<IconButton className="toolbar-menu-control"'), 'the pill sits just before the Acira menu button');
-  assert.ok(menu.indexOf('<UpdateRow row={row}/>') > 0 && menu.indexOf('<UpdateRow row={row}/>') < menu.indexOf('<MenuList ids={layout.main}'), 'the row tops the menu');
+  assert.ok(menu.indexOf('<UpdateRow row={row} close={parts.close}/>') > 0 && menu.indexOf('<UpdateRow row={row} close={parts.close}/>') < menu.indexOf('<MenuList ids={layout.main}'), 'the row tops the menu');
   assert.match(main, /beforeInstall:flushForUpdate/); assert.match(main, /type:'update-changed'/); assert.match(main, /\{update:await appUpdater\.install\(\)\}/, 'install is async (session flush first): the service handler awaits it, a Promise cannot cross IPC');
   assert.match(main, /function announceUpdate\(note,tries\)\{if\(!note\|\|note\.notes\)return;/, 'with notes the popup shows them; the toast is only for a new version without notes');
   assert.doesNotMatch(main, /update\.whatsnew/); assert.doesNotMatch(validation, /update\.whatsnew/); assert.doesNotMatch(main, /showMessageBox\(mainWindow,\{type:'info',title:tx\.t\('update\.whatsNew'\)/, 'the old native dialog, placed by absolute screen coordinates in the upper third, is gone');
@@ -237,7 +237,7 @@ test('the stand-in updater downloads from a local feed for real, so the proof sh
 test('the update popup, the dot and the pill are wired through the one popup system, with no markup from the network', () => {
   const app_ = read('src', 'App.tsx'), validation = read('desktop', 'validation.cjs'), popup = read('src', 'ui', 'popup.ts'), main = read('desktop', 'main.cjs');
   assert.match(app_, /kind === 'update' && <UpdatePopover/); assert.match(app_, /update:'\.update-pill'/, 'the panel opens from the pill in every phase (the download dots too)');
-  assert.match(validation, /'workspace-edit', 'update', 'whats-new'(?:, 'task-manager')?, 'transfer'(?:, 'dialog', 'prompt')?\]/); assert.match(popup, /if\(kind==='update'\)return updatePanelPhase\(\)==='ready'\?\d+(?:\/\*[^*]*\*\/)?:updatePanelPhase\(\)==='error'\?\d+:\d+;/, 'the panel is taller when it shows a ready update or a stopped download (13.2)');
+  assert.match(validation, /'workspace-edit', 'update', 'whats-new'(?:, 'task-manager')?, 'transfer'(?:, 'dialog', 'prompt')?\]/); assert.match(popup, /if\(kind==='update'\)return updatePanelPhase\(\)==='ready'\|\|updatePanelPhase\(\)==='available'(?:\/\*[^*]*\*\/)?\?\d+(?:\/\*[^*]*\*\/)?:updatePanelPhase\(\)==='error'\?\d+:\d+;/, 'the panel is taller when it shows a ready update or a stopped download (13.2)');
   assert.match(main, /request\.type==='update\.prompt'/); assert.match(main, /case 'update\.status'[^]*case 'update\.prompt'/);
   for (const file of ['UpdatePill.tsx', 'UpdatePopover.tsx', 'useUpdateReady.ts']) assert.doesNotMatch(read('src', 'features', 'updates', file), /dangerouslySetInnerHTML|innerHTML/, `${file} renders text only`);
   assert.match(read('src', 'features', 'updates', 'UpdatePill.tsx'), /preset=\{ready \? 'check' : paused \|\| stopped \? 'progressHeld' : 'progress'\}/, 'the existing dot matrix: progress fill (held still while paused or after a stopped download, 13.2), then the check');
@@ -257,7 +257,7 @@ test('every new update string is in all 13 catalogs with its parameters', () => 
 
 test('a settled steady dot matrix leaves the shared loop (no idle frames), and a tip that changes while shown is redrawn in place', () => {
   const matrix = read('src', 'components', 'DotMatrix.tsx'), tooltip = read('src', 'components', 'transient', 'Tooltip.tsx');
-  assert.match(matrix, /if \(paint\(now \/ 1000\) === true\) painters\.delete\(paint\)/); assert.match(matrix, /if \(settled && steady\(preset\)\) return true;/); assert.match(matrix, /progress: torConnecting/);
+  assert.match(matrix, /if \(paint\(now \/ 1000\) === true\) painters\.delete\(paint\)/); assert.match(matrix, /if \(settled && still\) return true;/); assert.match(matrix, /progress: torConnecting/);
   assert.match(tooltip, /attributeFilter: \['data-tip'\]/); assert.match(tooltip, /id: refreshing \? serial : \+\+serial/);
 });
 
@@ -282,7 +282,7 @@ test('after a restart into a new version with notes: one popup, claimed once, wi
 
 test('the what\'s-new popup is a centred popup kind with the update popup\'s glass, shown by itself after a short calm, never a dialog window', () => {
   const popup = read('src', 'ui', 'popup.ts'), app_ = read('src', 'App.tsx'), validation = read('desktop', 'validation.cjs'), scrim = read('desktop', 'page-scrim.cjs'), pill = read('src', 'features', 'updates', 'UpdatePill.tsx'), main = read('desktop', 'main.cjs');
-  // Beta 14 adds the View ranks overlay ('ranks') to the centred kinds: the same panel family, the same dimming. Move to another computer ('transfer') is centred the same way.
+  // Beta 14 E4 adds the View ranks overlay ('ranks') to the centred kinds: the same panel family, the same dimming. Move to another computer ('transfer') is centred the same way.
   assert.match(popup, /const centered=kind==='tabs'\|\|kind==='switcher'\|\|kind==='whats-new'\|\|kind==='ranks'\|\|kind==='insider'\|\|kind==='transfer'(?:\|\|kind==='welcome')?(?:\|\|kind==='member-card')?(?:\|\|kind==='dialog')?;/, 'centred by the popup system, so at any window size, scale and sidebar state');
   assert.match(popup, /kind==='whats-new'\?400:/); assert.match(popup, /if\(kind==='whats-new'\)return \d+;/);
   assert.match(validation, /'update', 'whats-new'(?:, 'task-manager')?, 'transfer'(?:, 'dialog', 'prompt')?\]/); assert.match(scrim, /'switcher', 'transfer', 'whats-new', 'ranks', 'insider'(?:, 'member-card')?\]\)/, 'the page dims behind it like the other centred panels');

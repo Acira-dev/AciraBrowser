@@ -48,7 +48,7 @@ function centredBounds({page,window:win}){
 }
 
 const validIndex=(value,count)=>Number.isInteger(value)&&value>=0&&value<count;
-/** Beta 14 (toolbar prompts): the prompts that have a layout of their own in the card (src/features/dialogs/PromptCards.tsx); a permission uses the generic prompt layout. */
+/** Beta 14 AK (toolbar prompts): the prompts that have a layout of their own in the card (src/features/dialogs/PromptCards.tsx); a permission uses the generic prompt layout. */
 const PROMPTS=new Set(['perm','extapp','savepw']);
 const clip=(value,max)=>typeof value==='string'?value.slice(0,max):'';
 /** What a Save / Update password prompt shows: the username, the dots, the words. The password is never in here: `site.reveal` (a function) hands it to main's answer to the eye, nothing else. */
@@ -79,10 +79,10 @@ function describe(options){
   count:buttons.length,cancelId,defaultId,
   variant,strip:variant?sites(site.strip):null,list:variant?sites(site.list):null,
   top:Boolean(site.top),caption:variant?String(site.caption||'').slice(0,200):'',body:variant?String(site.body||'').slice(0,400):'',
-  /* Beta 14: which glyph the prompt wears: a badge on the site's icon (camera, microphone, pin, bell) or an accent tile with its own glyph (external, key, refresh) */
+  /* Beta 14 AK: which glyph the prompt wears: a badge on the site's icon (camera, microphone, pin, bell) or an accent tile with its own glyph (external, key, refresh) */
   fields:Array.isArray(site.fields)?site.fields.filter(f=>f&&(f.name==='username'||f.name==='password')).slice(0,2).map(f=>({name:f.name,label:String(f.label||'').slice(0,80),value:String(f.value??'').slice(0,1024),secret:f.name==='password'})):null,warns:Array.isArray(site.warns)?site.warns.map(w=>String(w).slice(0,300)).slice(0,3):null,
   tone:site.tone==='danger'?'danger':'',says:Boolean(site.says),quiet:typeof site.quiet==='string'?site.quiet.slice(0,300):'',badge:typeof site.badge==='string'?site.badge.slice(0,20):'',icon:typeof site.icon==='string'?site.icon.slice(0,20):'',
-  /* Beta 14 (toolbar prompts): which prompt this is (the card draws the sample's layout for it), where it hangs (the site-identity icon, or the right end of the address field), and what a Save / Update password prompt offers */
+  /* Beta 14 AK (toolbar prompts): which prompt this is (the card draws the sample's layout for it), where it hangs (the site-identity icon, or the right end of the address field), and what a Save / Update password prompt offers */
   ...(PROMPTS.has(site.prompt)?{prompt:site.prompt}:{}),place:site.place==='field'?'field':'identity',save:savePrompt(site),
   app:Boolean(site.app),urgent:Boolean(site.urgent),manage:Boolean(site.manage),private:Boolean(site.private),input:site.input&&typeof site.input==='object'?{value:String(site.input.value??'').slice(0,10000)}:null,
   mute:site.mute&&typeof site.mute.label==='string'?{label:site.mute.label.slice(0,120)}:null,
@@ -185,7 +185,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
  }
  /** Takes the card off screen with its exit; the request stays queued when it is only waiting (tab, popup), or is already answered. */
  function hideCard(entry){
-  /* Beta 14: a question drawn by the interface's dialog or prompt popup (desktop/site-prompt.cjs presentOverlay): main takes it back with an event, and the next one waits for the exit. */
+  /* Beta 14 AK: a question drawn by the interface's dialog or prompt popup (desktop/site-prompt.cjs presentOverlay): main takes it back with an event, and the next one waits for the exit. */
   if(entry&&entry.overlayShown){
    entry.overlayShown=false;visible=false;
    try{overlay.hide(entry.token);}catch{}
@@ -215,7 +215,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   if(want&&!shown&&!showing)void present(want);
  }
 
- /** Beta 14: the same question, drawn by the app's own pop-up system (a centred dialog or a prompt under the address field) as frosted glass, instead of this module's own card view. The queue,
+ /** Beta 14 AK: the same question, drawn by the app's own pop-up system (a centred dialog or a prompt under the address field) as frosted glass, instead of this module's own card view. The queue,
   *  who may show now, stale requests and the answer are all the same: only the drawing moved to the interface (src/features/dialogs/DialogLayer.tsx). */
  async function presentOverlay(entry){
   const token=++gen;showing=entry;
@@ -300,7 +300,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
    prune();
    if(!entry.done)pump();
   });
-  /* Beta 14: the one who asked can take the question back (a Save password prompt whose page moved on): it is answered "dismissed", as if the person closed it. */
+  /* Beta 14 AK: the one who asked can take the question back (a Save password prompt whose page moved on): it is answered "dismissed", as if the person closed it. */
   asked.cancel=()=>{if(made&&!made.done)finish(made,{response:made.cancelId,dismissed:true});};
   return asked;
  }

@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.5: zooming a page, or changing Acira's appearance, turned Always dark off until the page was reloaded. webContents.setVisualZoomLevelLimits (the old way to clear a pinch, and to
 // enable pinch at page creation) and a change of the system colour scheme make Chromium push the page's web preferences again, which resets the Auto Dark Mode override that the page's
 // debugger session holds. Real Electron, the real modules, a white page with no dark theme of its own, what the page SHOWS measured after each step (tests/fixtures/always-dark-zoom/run.cjs).

@@ -5,7 +5,7 @@ import { ScrollRegion } from '../../components/ScrollRegion';
 import { NoteList } from './NoteList';
 import { t } from '../../i18n';
 import { runtime } from '../../runtime/client';
-import { downloadLine, errorLines, pauseUpdate, restartToUpdate, resumeUpdate, tryAgainUpdate, useUpdateStatus, type UpdateView } from './useUpdateReady';
+import { downloadLine, downloadUpdate, errorLines, pauseUpdate, restartToUpdate, resumeUpdate, tryAgainUpdate, useUpdateStatus, type UpdateView } from './useUpdateReady';
 import { Glyph } from '../dialogs/glyphs';
 import { appTheme, useDialogSurface } from '../dialogs/dialogSurface';
 import '../dialogs/dialogs.css';
@@ -18,21 +18,25 @@ import './update-pill.css';
  *  The panel opens at the size of its note (popup.ts) and grows to the notes when Read more is chosen; long notes scroll inside. Nothing takes focus when it opens by itself.
  *  While the update downloads, the same pill (the dots) opens the same panel on the download instead (UpdateDownload). */
 export function UpdatePopover({ close, reducedMotion, glass = 64 }: { close: () => void; reducedMotion: boolean; glass?: number }) {
-  const update = useUpdateStatus({ fresh: true }), [reading, setReading] = useState(false), [busy, setBusy] = useState(false), [keys, setKeys] = useState(false), seen = useRef(false), notesBox = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), theme = appTheme();
-  // Beta 14: "Update ready" is the sample's prompt (an accent tile, a bold title, one quiet line, What's new on the left, Later and Restart on the right) in the glass of his dialog family; while it downloads the panel keeps its own look.
-  useDialogSurface(root, 'prompt', glass, theme, !(update && update.phase !== 'ready'));
+  const update = useUpdateStatus({ fresh: true }), [reading, setReading] = useState(false), [busy, setBusy] = useState(false), [held, setHeld] = useState(''), [keys, setKeys] = useState(false), seen = useRef(false), notesBox = useRef<HTMLDivElement>(null), root = useRef<HTMLDivElement>(null), theme = appTheme();
+  // Beta 14 AK: "Update ready" is the sample's prompt (an accent tile, a bold title, one quiet line, What's new on the left, Later and Restart on the right) in the glass of his dialog family; while it downloads the panel keeps its own look.
+  // Beta 15: a found update that waits for Download (automatic download off) asks in the same prompt: "Update available", Later and Download. Once it downloads, the panel is the download's.
+  const available = update?.phase === 'available';
+  useDialogSurface(root, 'prompt', glass, theme, !(update && update.phase !== 'ready' && !available));
   // The update went away under the panel (installed from the menu, or a failed re-check): nothing left to ask.
   useEffect(() => { if (update) seen.current = true; else if (seen.current) close(); }, [update, close]);
-  if (update && update.phase !== 'ready') return <UpdateDownload update={update} reducedMotion={reducedMotion} close={close} />;
-  const install = () => { setBusy(true); void restartToUpdate().finally(() => window.setTimeout(() => setBusy(false), 8000)); };
+  if (update && update.phase !== 'ready' && !available) return <UpdateDownload update={update} reducedMotion={reducedMotion} close={close} />;
+  // a running agent task holds the restart (14.10, PL-14): the panel's quiet line says why in main's words, and the button is back at once
+  const install = () => { setBusy(true); setHeld(''); void restartToUpdate().then(words => { if (words) { setHeld(words); setBusy(false); } else window.setTimeout(() => setBusy(false), 8000); }); };
+  const download = () => { setBusy(true); void downloadUpdate().then(() => setBusy(false)); };
   const version = update?.version ?? '';
   return (
     <div ref={root} className="update-popover update-prompt dlg dlg-pad-p" data-theme={theme} data-keys={keys || undefined} role="group" aria-labelledby="update-pop-title" data-view={reading ? 'notes' : 'ask'} aria-busy={busy || undefined} data-popup-pending={update ? undefined : ''}
       onKeyDown={(event) => { if (event.key === 'Tab') setKeys(true); }}>
       <div className="dlg-row dlg-row-start" style={{ gap: 12 }}>
         <div className="dlg-tile dlg-tile-accent"><Glyph name="refresh"/></div>
-        <div className="dlg-col"><div className="dlg-title dlg-title-sm" id="update-pop-title">{reading ? t('update.whatsNew') : t('update.readyTitle')}</div>
-          <div className="dlg-sub dlg-sub-s">{reading ? (version && t('update.version', { version })) : t('update.readyLine')}</div></div>
+        <div className="dlg-col"><div className="dlg-title dlg-title-sm" id="update-pop-title">{reading ? t('update.whatsNew') : available ? t('update.availableTitle') : t('update.readyTitle')}</div>
+          <div className="dlg-sub dlg-sub-s" role={held && !reading ? 'status' : undefined}>{reading ? (version && t('update.version', { version })) : held || (available ? t('update.availableLine') : t('update.readyLine'))}</div></div>
       </div>
       {reading && <div className="update-pop-scroll dlg-mt12"><ScrollRegion contentRef={notesBox}><div className="update-pop-notes" tabIndex={0} role="region" aria-label={t('update.whatsNew')}>{<NoteList notes={update?.notes || t('update.noNotes')} />}</div></ScrollRegion></div>}
       {/* Two installs of this version did not take (main sets lastResort): the same quiet way out as in the download panel. */}
@@ -41,7 +45,7 @@ export function UpdatePopover({ close, reducedMotion, glass = 64 }: { close: () 
         <button type="button" className="dlg-btn dlg-btn-quiet" disabled={!update} onClick={() => setReading((value) => !value)}>{reading ? t('update.back') : t('update.whatsNew')}</button>
         <div className="dlg-end">
           <button type="button" className="dlg-btn dlg-btn-glass" onClick={close}>{t('update.later')}</button>
-          <button type="button" className="dlg-btn dlg-btn-primary" data-default disabled={busy || !update} onClick={install}>{busy ? t('update.installing') : t('update.restart')}</button>
+          <button type="button" className="dlg-btn dlg-btn-primary" data-default disabled={busy || !update} onClick={available ? download : install}>{available ? t('updates.download') : busy ? t('update.installing') : t('update.restart')}</button>
         </div>
       </div>
     </div>

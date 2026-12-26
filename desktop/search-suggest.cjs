@@ -1,9 +1,9 @@
 'use strict';
 /**
- * Beta 14: search suggestions from the search engine, opt-in (Settings, Search, "Show search suggestions as I type").
+ * Beta 14 W: search suggestions from the search engine, opt-in (Settings, Search, "Show search suggestions as I type").
  *
  * Off by default, and nothing in this file runs until the person turned it on. When on, the text typed in the address bar goes to ONE service, chosen in
- * Settings, and nothing else does. The rules (the plan, all required) live here, in main, so they hold whatever the interface asks:
+ * Settings, and nothing else does. The rules (brief W, all required) live here, in main, so they hold whatever the interface asks:
  *   - only the typed text, over HTTPS, from a clean network context that shares nothing with a person's tabs: an in-memory session of its own, no cookies sent or
  *     kept (`credentials: 'omit'`), no referrer, no authorization, a user agent with no Acira or Electron token, no install or client identifier;
  *   - never from a Private window or tab, never from a Tor one (nor a secured workspace), whatever the setting says;

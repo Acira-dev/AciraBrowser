@@ -17,6 +17,12 @@
 .sheet-popup .popup-backdrop-sources{position:absolute;inset:-64px;filter:blur(32px);pointer-events:none}
 .sheet-popup .popup-backdrop-video{position:absolute;max-width:none;object-fit:fill;pointer-events:none}
 .sheet-popup .popup-backdrop-tint{position:absolute;inset:0;pointer-events:none}
+/* Beta 15 (the team, from the look's pictures: "a grey SQUARE behind the menu's round corner ... it comes and goes"): the glass's layers were plain rectangles that
+   relied on the clip above them for their round corners (.popup-backdrop-clip). On the FIRST menu a window opens that clip is sometimes not applied to the tint's own layer:
+   the tint (62 %) then fills the plate's whole rectangle, a translucent square behind each rounded corner, for as long as that menu stays open (measured in the menu's own
+   capture: alpha 158 at all four corners on the first open in 3 of 4 starts, 0 on every later open). Each layer carries the plate's rounding itself now, so none of them
+   depends on the clip; with the clip applied nothing changes (the same box, the same radius). For every menu and pop-up drawn this way, whatever the look. */
+.sheet-popup .popup-captured-material,.sheet-popup .popup-backdrop-base,.sheet-popup .popup-backdrop-tint{border-radius:inherit}
 /* Sharp rows are readable on frame one. Their own opacity/transform layers
    resolve the final 18%; a fixed-blur copy supplies restrained vapor. */
 /* At rest nothing is filtered or scaled: text is rasterized crisp at its true size. */

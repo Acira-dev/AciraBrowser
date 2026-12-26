@@ -55,9 +55,9 @@ test('the action carries tab ids only, and nothing is sent for no tabs', () => {
 
 test('the three menus carry the row, each guarded by the same rule and each with its own English text', () => {
   const en = JSON.parse(read('src/i18n/en.json')) as Record<string, string>;
-  assert.equal(en['tabsleep.menuTab'], 'Unload tab');
-  assert.equal(en['tabsleep.menuGroup'], 'Unload group');
-  assert.equal(en['tabsleep.menuWorkspace'], 'Unload workspace');
+  assert.equal(en['tabsleep.menuTab'], 'Put tab to sleep'); // REVIEW H18 (decided 23 Dec): "sleep" everywhere, as Settings › Tabs says it
+  assert.equal(en['tabsleep.menuGroup'], 'Put group to sleep');
+  assert.equal(en['tabsleep.menuWorkspace'], 'Put workspace to sleep');
   assert.ok(read('src/App.tsx').includes(`mayOfferSleep(state, context) && row(tr("tabsleep.menuTab"), Moon,`), 'the tab menu');
   assert.ok(read('src/components/TabGroupControls.tsx').includes(`groupSleepTabs(state,group.id)`) && read('src/components/TabGroupControls.tsx').includes(`t('tabsleep.menuGroup')`), 'the group menu');
   const workspace = read('src/features/workspaces/WorkspaceMenu.tsx');

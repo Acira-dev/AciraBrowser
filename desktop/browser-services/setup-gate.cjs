@@ -1,6 +1,6 @@
 'use strict';
 // A quiet first run. Until first-run setup is finished or skipped, Acira's own scheduled downloads wait here: the ad, tracker, phishing and
-// malware lists, the reviewed-sites list, the Widevine install and the update check. Nothing in them is about the person, but setup says
+// malware lists, the reviewed-sites list, the list of themes, the Widevine install and the update check. Nothing in them is about the person, but setup says
 // "no tracking" while it is still on screen, so a network monitor should see nothing from Acira until the person has been asked.
 // Only what Acira starts by itself waits. Whatever the person does (a search, "Check for updates", adding an extension, setup's own
 // choices) is never held, and neither is the anonymous usage message: that one is the person's own answer on setup's privacy step.

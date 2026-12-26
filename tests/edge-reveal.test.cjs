@@ -53,7 +53,8 @@ function rig(extra = {}) {
 const within = (value, expected, slack = STEP * 2) => assert.ok(value !== null && Math.abs(value - expected) <= slack, `expected about ${expected}ms, got ${value}`);
 
 test('the numbers are the spec\'s', () => {
-  assert.deepEqual(EDGE, { top: 8, side: 10 });
+  // 14.9 (the tester on Windows, 11 Dec; the founder: "critical"): the side's zone is the slim strip of the frame beside the page, 6 DIPs (was 10)
+  assert.deepEqual(EDGE, { top: 8, side: 6 });
   // 14.2 (D144): the side's plain waits are Fast's floors at every speed (60 / 30); the top keeps the spec's 90 / 40.
   assert.deepEqual(DWELL, { top: 90, side: 60 });
   assert.deepEqual(DWELL_PUSH, { top: 40, side: 30 });
@@ -132,7 +133,7 @@ test('11: leaving the revealed chrome hides it after the grace (200 side, 300 to
   assert.equal(back.last.side, true, 'the first exit\'s timer does not hide it');
 });
 
-test('Beta 14 (reported 16 Nov: "the search URL is disappearing later than the sidebar"): a sidebar and a toolbar the pointer leaves together hide in the same sample', () => {
+test('Beta 14 (founder, 16 Nov: "the search URL is disappearing later than the sidebar"): a sidebar and a toolbar the pointer leaves together hide in the same sample', () => {
   for (const speed of ['premium', 'fast']) {
     const r = rig({ speed });
     r.hold(at(3, 300), 200);                            // the sidebar
@@ -312,7 +313,7 @@ test('pins: Ctrl+Shift+E pins the floating sidebar without the pointer, and it i
   assert.equal(other.controller.pinned('side'), false);
 });
 
-// 14.1 (reported 21 Nov): with Seamless's "Show the sidebar at the left edge" OFF, Ctrl+Shift+E did nothing: the side was disabled and a disabled zone is reset on
+// 14.1 (tester, 21 Nov): with Seamless's "Show the sidebar at the left edge" OFF, Ctrl+Shift+E did nothing: the side was disabled and a disabled zone is reset on
 // every sample, pin included. The switch turns off the POINTER's reveal only; the shortcut's pin still shows the sidebar and holds it, as with "Never".
 test('pins: with Seamless\'s side switch off the pointer never reveals the sidebar, but Ctrl+Shift+E still pins it until pressed again', () => {
   const off = { edges: { top: true, side: false } };
@@ -504,9 +505,10 @@ test('a fullscreen window whose Space is showing is live without the keyboard: i
 });
 
 // ---- R4-24: the wider zone, intent, and a push out across the edge -----------------------------------------------------------
-test('R4-24: the zone reaches 10px into the window on the left and 8px at the top; 11px and 9px are the page', () => {
-  within(rig().until('side', at(10, 300), 400), DWELL.side);
-  assert.equal(rig().hold(at(11, 300), 400).side, false);
+test('14.9: the side zone is the slim strip, 6 DIPs at the left (columns 0 to 5; R4-24 had 10), and 8 at the top; 6 and 9 are the page', () => {
+  within(rig().until('side', at(5, 300), 400), DWELL.side);
+  assert.equal(rig().hold(at(6, 300), 400).side, false);
+  assert.equal(rig().hold(at(10, 300), 400).side, false, 'where the old zone ended: the page');
   within(rig().until('top', at(400, 8), 400), DWELL.top);
   assert.equal(rig().hold(at(400, 9), 400).top, false);
 });
@@ -514,12 +516,12 @@ test('R4-24: the zone reaches 10px into the window on the left and 8px at the to
 test('R4-24: arriving fast toward the edge is intent (the short dwell); sliding along the edge is a pass and never reveals', () => {
   // 30px in one 16ms step = 1.9px/ms toward the left edge, then resting in the zone
   const fast = rig();
-  fast.hold(at(38, 300), 16);
-  within(fast.until('side', at(6, 300), 400), DWELL_PUSH.side);
+  fast.hold(at(34, 300), 16);
+  within(fast.until('side', at(4, 300), 400), DWELL_PUSH.side);
   // a slow arrival waits the full dwell
   const slow = rig();
-  slow.hold(at(12, 300), 16);
-  within(slow.until('side', at(8, 300), 400), DWELL.side);
+  slow.hold(at(8, 300), 16);
+  within(slow.until('side', at(4, 300), 400), DWELL.side);
   // a sweep down the edge at 2px/ms (scrolling with the pointer parked at the edge, or heading for the taskbar): nothing
   const sweep = rig();
   assert.equal(sweep.hold(elapsed => at(5, 120 + elapsed * 2), 300).side, false, 'a pass along the edge is not a rest');
@@ -735,7 +737,9 @@ test('a held button keeps the edge down: a drag reaching the side does not bring
 // ---- R8 edge intent: the pointer is busy, or over something the page can use ---------------------------------------------------
 const { ENGAGED_DWELL, ENGAGED_PUSH } = require('../desktop/edge-reveal.cjs');
 test('R8: over a control the page draws (a seek bar, a slider, text) a rest at the edge is not yet a request for the sidebar', () => {
-  assert.deepEqual([ENGAGED_DWELL.side, ENGAGED_DWELL.top], [500, 650], '14.2 (D144): the side waits 500 at Premium (was 650), the top 650');
+  // 14.9 (tester on Windows, 10 Dec: "is there a still a coded delay in the pop up of the sidebar"; the team: the least that still stops accidental opens): the side's
+  // wait over a control is 300 at every speed, the floor the slow passes down a menu of links below still keep (0.1 px/ms along the edge restarts it every 24 px = 240 ms)
+  assert.deepEqual([ENGAGED_DWELL.side, ENGAGED_DWELL.top], [300, 650], '14.9: the side waits 300 at Premium too (14.2 D144: 500, was 650), the top 650');
   const calm = rig();
   within(calm.until('side', at(5, 300), 400), DWELL.side, 40);           // empty page: unchanged, instant
   const control = rig();
@@ -787,7 +791,7 @@ test('speed: Premium keeps every wait exactly, Fast and None share the shorter o
   assert.equal(WAITS.premium.keyGrace, KEY_GRACE);
   assert.equal(WAITS.premium.minVisible, MIN_VISIBLE);
   assert.equal(WAITS.premium.lockout, LOCKOUT);
-  assert.deepEqual(WAITS.fast, { dwell: { top: 60, side: 60 }, push: { top: 30, side: 30 }, engaged: { top: 300, side: 300 }, engagedPush: { top: 90, side: 90 }, grace: { top: 180, side: 120 }, keyGrace: 250, minVisible: 250, lockout: 150 });
+  assert.deepEqual(WAITS.fast, { dwell: { top: 60, side: 60 }, push: { top: 30, side: 30 }, engaged: { top: 300, side: 300 }, engagedPush: { top: 90, side: 60 }, grace: { top: 180, side: 120 }, keyGrace: 250, minVisible: 250, lockout: 150 });
   assert.strictEqual(WAITS.off, WAITS.fast, 'None waits as Fast does: the waits are about intent, not motion');
   for (const speed of [undefined, null, '', 'slow', 'constructor', '__proto__', 1]) assert.strictEqual(waitsFor(speed), WAITS.premium, `${String(speed)} is Premium`);
 });
@@ -808,14 +812,15 @@ for (const speed of ['fast', 'off']) {
     within(rig({ speed: 'premium' }).until('top', at(400, 0), 400), 40);
   });
 
-  // 14.1 (P1, P2: decided by the release owner, 21 Nov): Fast and None 300 (was 400) and 90 pressed (was 180); Premium 650 and 120 pressed (was 260).
-  test(`speed ${speed}: a control under the pointer waits 300ms (90 pressed against the edge); Premium 650 / 120`, () => {
+  // 14.1 (P1, P2: decided by the release team, 21 Nov): Fast and None 300 (was 400) and 90 pressed (was 180); Premium 650 and 120 pressed (was 260).
+  // 14.9: pressed against the edge at the side, 60 (was 90; the presses down a menu of links below still pass: 4 px at 0.1 px/ms is 40 ms); Premium's side 300 and 90 pressed.
+  test(`speed ${speed}: a control under the pointer waits 300ms (60 pressed against the edge at the side, 90 at the top); Premium side 300 / 90, top 650 / 120`, () => {
     within(rig({ speed }).until('side', at(5, 300), 900, { engaged: true }), 300, STEP * 2);
-    within(rig({ speed }).until('side', at(0, 300), 900, { engaged: true }), 90, STEP * 2);
+    within(rig({ speed }).until('side', at(0, 300), 900, { engaged: true }), 60, STEP * 2);
     within(rig({ speed }).until('top', at(400, 5), 900, { engaged: true }), 300, STEP * 2);
     within(rig({ speed }).until('top', at(400, 0), 900, { engaged: true }), 90, STEP * 2);
     assert.equal(rig({ speed }).until('side', at(5, 300), 250, { engaged: true }), null, 'no reveal before most of the click window is over');
-    assert.deepEqual([ENGAGED_PRESSED.side, ENGAGED_PRESSED.top], [120, 120], 'Premium pressed against the edge: 120');
+    assert.deepEqual([ENGAGED_PRESSED.side, ENGAGED_PRESSED.top], [90, 120], 'Premium pressed against the edge: 90 at the side (14.9; was 120), 120 at the top');
     within(rig({ speed: 'premium' }).until('side', at(5, 300), 900, { engaged: true }), ENGAGED_REST.side, STEP * 2);
     within(rig({ speed: 'premium' }).until('side', at(0, 300), 900, { engaged: true }), ENGAGED_PRESSED.side, STEP * 2);
   });
@@ -954,3 +959,57 @@ for (const speed of ['premium', 'fast', 'off']) {
     }
   });
 }
+
+// Trial 38 (his note: "the address fades later than the sidebar"). The 16 Nov rule took the toolbar along with the sidebar only once the toolbar had been out for its
+// minimum time; a toolbar the pointer had just brought out (under MIN_VISIBLE) stayed, so the sidebar left alone and the toolbar followed as a second hide, which the interface
+// plays after the first has finished: the address left after the sidebar was gone. The sidebar now waits for the toolbar's minimum and the two leave in the same sample.
+test('Trial 38: a sidebar and a toolbar the pointer leaves together hide in the same sample, also when the toolbar has only just come out', () => {
+  for (const speed of ['premium', 'fast']) {
+    const r = rig({ speed });
+    r.hold(at(3, 300), 300); r.hold(at(100, 300), 400);   // the sidebar, then along its column
+    let toolbarAt = null, shown = null;                    // up into the top zone: the toolbar comes out; the pointer leaves about 60 ms after it came
+    for (let elapsed = 0; elapsed <= 600 && (toolbarAt === null || r.clock.t - toolbarAt < 60); elapsed += STEP) {
+      shown = r.controller.sample({ ...base, speed, point: at(100, 3) });
+      if (shown.top && toolbarAt === null) toolbarAt = r.clock.t;
+      r.clock.t += STEP;
+    }
+    assert.deepEqual([shown.side, shown.top], [true, true], speed + ': both shown');
+    const leftAt = r.clock.t;
+    let sideGone = null, topGone = null;
+    for (let elapsed = 0; elapsed <= 1200 && (sideGone === null || topGone === null); elapsed += STEP) {
+      const s = r.controller.sample({ ...base, speed, point: away });
+      if (!s.side && sideGone === null) sideGone = r.clock.t;
+      if (!s.top && topGone === null) topGone = r.clock.t;
+      r.clock.t += STEP;
+    }
+    assert.equal(topGone, sideGone, speed + ': the toolbar leaves in the same sample as the sidebar (one hide, one clock)');
+    const minimum = speed === 'fast' ? 250 : MIN_VISIBLE, grace = speed === 'fast' ? 120 : GRACE.side;
+    assert.ok(topGone - toolbarAt >= minimum - STEP, speed + `: the toolbar keeps its minimum time (${topGone - toolbarAt} ms)`);
+    assert.ok(sideGone - leftAt >= grace - STEP, speed + ': and the sidebar its grace');
+    assert.ok(topGone - toolbarAt <= Math.max(minimum, leftAt - toolbarAt + grace) + STEP * 2, speed + `: and nothing waits longer than that (${topGone - toolbarAt} ms after the toolbar came)`);
+  }
+});
+
+test('Trial 38: the sidebar waits only for a toolbar the pointer has left too; a toolbar a key asked for, or one the pointer is still on, lets it go alone', () => {
+  // the pointer moves from the sidebar onto the toolbar: the sidebar goes on its grace, the toolbar stays
+  const r = rig();
+  r.hold(at(3, 300), 300); r.hold(at(100, 300), 400); r.hold(at(100, 3), 100);
+  const onBar = r.hold(at(600, 20), 400);
+  assert.deepEqual([onBar.side, onBar.top], [false, true]);
+  // a toolbar a key asked for keeps its own grace, and the sidebar does not wait for it
+  const k = rig();
+  k.hold(at(3, 300), 300); k.hold(at(100, 300), 200, { keys: { top: true, side: false } });
+  let side = null, top = null;
+  for (let elapsed = 0; elapsed <= 1200 && (side === null || top === null); elapsed += STEP) {
+    const s = k.controller.sample({ ...base, point: away });
+    if (!s.side && side === null) side = elapsed;
+    if (!s.top && top === null) top = elapsed;
+    k.clock.t += STEP;
+  }
+  within(side, GRACE.side);
+  assert.ok(top > side, 'the keyed toolbar leaves on its own, later grace');
+  // outside Seamless nothing waits (Compact / Full / Focus keep one connected frame and their own rules)
+  const c = rig({ view: 'compact', peek: { full: true, compact: true, focus: true } });
+  assert.equal(c.hold(at(1, 300), 500).side, true);
+  assert.equal(c.hold(away, 800).side, false);
+});

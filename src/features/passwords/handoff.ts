@@ -41,9 +41,12 @@ export function usePasswordHandoff(onImported?: () => void) {
     if (!passwordsAvailable()) return;
     setPhase('choosing'); setError(''); setImported(null); setTrash('idle');
     try {
-      const result = await pw<PwImportPreview & { private?: boolean }>({ type: 'passwords.import.preview' });
+      const result = await pw<PwImportPreview & { private?: boolean; denied?: { message?: string }; error?: { message?: string } }>({ type: 'passwords.import.preview' });
       if (!alive.current) return;
       if (result.unreadable) { setError(result.unreadable); setPhase('idle'); setPreview(null); return; }
+      // Q-SEC2: a verification that was cancelled or failed (the vault unlocks first) says so instead of going quiet
+      const refused = result.denied?.message || result.error?.message;
+      if (refused && !result.token) { setError(refused); setPhase(preview ? 'preview' : 'idle'); return; }
       if (result.cancelled || !result.token) { setPhase(preview ? 'preview' : 'idle'); return; }
       setPreview(result); setPhase('preview');
     } catch (failure) { if (alive.current) { setError(readable(failure)); setPhase('idle'); } }

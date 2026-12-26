@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { FOLDER_DRAWINGS, FOLDER_EASE, FOLDER_GEOMETRY, FOLDER_SILHOUETTE, FOLDER_SPAN, folderPath, type FolderGrid } from '../src/components/sidebar/folderGlyph';
 
 // Beta 14, section M (brief 12-13 Nov): the tab group's folder is an OUTLINE in the group's colour, flat; nothing white inside, no background colour behind it. The
-// the team decided the icon on 13 Nov: closed = a plain outline folder (no line through it), open = the "drop front" folder, no papers; it is ONE line that morphs
+// founder decided the icon on 13 Nov: closed = a plain outline folder (no line through it), open = the "drop front" folder, no papers; it is ONE line that morphs
 // (the front drops and widens while its top edge sweeps across from the right wall) and closing is the exact reverse. These tests hold that and the pixel grids.
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const css = read('src/components/sidebar/folders.css'), sidebarCss = read('src/components/sidebar/sidebar.css'), glyph = read('src/components/sidebar/GroupFolderGlyph.tsx'), glyphTs = read('src/components/sidebar/folderGlyph.ts');
@@ -194,7 +194,9 @@ test('the colour lives in the line work and the name: lines and name take the gr
 
 test('the header shows no tab count, and the folder is decoration only: the button already says the group, its tabs and whether it is open', () => {
   assert.ok(!/<small/.test(group), 'no count in the header');
-  assert.match(group, /className="sb-tab-icon sb-group-folder" aria-hidden="true"><GroupFolderGlyph count=\{count\} open=\{!group\.collapsed\|\|joining\}\/>/);
+  // the folder, unless this is an agent's group AND the agent is on (then its mark stands there); off, `agentMark` is undefined, the attribute is not written and the folder is drawn
+  assert.match(group, /className="sb-tab-icon sb-group-folder" data-agent=\{agentMark\?'':undefined\} aria-hidden="true">\{agentMark\?<AgentGroupGlyph chatId=\{agentMark\.chatId\} size=\{12\}\/>:<GroupFolderGlyph count=\{count\} open=\{!group\.collapsed\|\|joining\}\/>\}<\/span>/);
+  assert.match(group, /const agentOn=useAgentEnabled\(\),agentMark=agentOn\?group\.agent:undefined;/);
   assert.match(group, /aria-label=\{t\("acirasidebar\.groupCountTabs"/, 'the count is still said to a screen reader');
   assert.match(glyph, /aria-hidden="true"/);
 });
@@ -202,7 +204,7 @@ test('the header shows no tab count, and the folder is decoration only: the butt
 test('the group row carries its colour: an automatic colour from the sites, the neutral look when none of them has one, a picked colour as it is', () => {
   assert.match(sidebar, /const autoColors=useGroupAutoColors\(\[\.\.\.pinnedFolders,\.\.\.entries\]\.flatMap\(entry=>entry\.kind==='group'/, 'all folders are settled at once, in the order shown, so neighbours differ');
   assert.match(sidebar, /auto=\{autoColors\.get\(entry\.group\.id\)\}/);
-  assert.match(group, /const automatic=isAutoGroup\(group\)&&auto!==undefined,tint=automatic\?\(auto\?'auto':undefined\):group\.color==='none'\?undefined:'palette'/);
+  assert.match(group, /const automatic=isAutoGroup\(group\)&&!group\.agent&&auto!==undefined,tint=automatic\?\(auto\?'auto':undefined\):group\.color==='none'\?undefined:'palette'/);
   assert.match(group, /'--gc-h':String\(auto\.h\),'--gc-c':String\(auto\.c\)/);
   assert.match(group, /data-tint=\{tint\}/);
 });

@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Sec-CH-Prefers-Color-Scheme (desktop/browser-services/color-scheme-hint.cjs). Google and Bing list it in Accept-CH and draw their light or dark page on the
 // server from it; Electron sent none of the hints a site asks for, so the first search after Acira or the Mac turned dark came out light (Bing stayed light).
 // The Electron runner (fixtures/color-scheme-hint/run.cjs) loads local pages that ask for every client hint there is, with and without Critical-CH, through the
@@ -159,11 +160,37 @@ test('every session is guarded by content-blocking.cjs before the startup cleanu
   assert.match(cleanup, /pipeline=getPipeline\(session,profile\.id\)/);
 });
 
+test('14.10 (G4): every window of a profile answers for its own tabs; a closed window\'s answer goes; a tab nobody tells follows Acira', () => {
+  // the review's case: Website appearance Dark, Acira Light. Window 1 set the session up; window 2 shares it. Each window knows only its own tabs.
+  const tab1 = { id: 'w1-tab' }, tab2 = { id: 'w2-tab' }, loose = { id: 'nobody' };
+  const window1 = details => (details.webContents === tab1 ? true : undefined), window2 = details => (details.webContents === tab2 ? true : undefined);
+  const session = fakeSession(null), pipeline = fakePipeline();
+  hint.attach(session, pipeline, { dark: window1 });
+  hint.attach(session, fakePipeline(), { dark: window2 });   // the second window sets the same session up: no second participant, its answer joins
+  assert.equal(pipeline.sending.length, 1, 'one participant per session, however many windows');
+  const send = (wc, url) => pipeline.sending[0]({ ...page(url), webContents: wc, requestHeaders: {} }).requestHeaders?.['Sec-CH-Prefers-Color-Scheme'];
+  pipeline.headers[0]({ ...page('https://www.google.com/'), responseHeaders: { 'Accept-CH': ['Sec-CH-Prefers-Color-Scheme'] } });
+  assert.equal(send(tab1, 'https://www.google.com/search?q=a'), 'dark', "window 1's tab");
+  assert.equal(send(tab2, 'https://www.google.com/search?q=b'), 'dark', "window 2's tab is told Dark by its own window (before 14.10: light, from window 1's closure)");
+  assert.equal(send(loose, 'https://www.google.com/search?q=c'), 'light', 'a tab no window tells a scheme follows Acira (Light here: no Electron in this test)');
+  hint.release(session, window1);   // window 1 closes
+  assert.equal(send(tab2, 'https://www.google.com/search?q=d'), 'dark', 'window 2 still answers after the first window closed');
+  hint.release(session, window2);
+  assert.equal(send(tab2, 'https://www.google.com/search?q=e'), 'light', 'with every window closed, nothing is told: Acira\'s own');
+  hint.attach(session, pipeline, { dark: () => { throw new Error('a window being taken apart'); } });
+  assert.equal(send(tab1, 'https://www.google.com/search?q=f'), 'light', 'an answer that throws is no answer');
+});
+
 test('main.cjs attaches it to every browsing session after the identity hints, remembering on disk for ordinary profiles only', () => {
   const main = fs.readFileSync(path.join(__dirname, '../desktop/main.cjs'), 'utf8');
   const at = main.indexOf('function configureSession('), body = main.slice(at, main.indexOf('\nfunction ', at + 10));
-  assert.ok(at > 0 && body.includes("require('./browser-services/color-scheme-hint.cjs').attach(ses,pipeline,{remember:!profileId.startsWith('private-')&&!(languageOptions.tor||torMode),dark:details=>{"));
-  assert.ok(body.includes('siteAppearance.darkFor(details?.webContents') && body.includes('nativeTheme.shouldUseDarkColors'), 'a tab told Light or Dark by Website appearance sends that scheme; every other tab follows Acira');
+  assert.ok(at > 0 && body.includes("require('./browser-services/color-scheme-hint.cjs').attach(ses,pipeline,{remember:!profileId.startsWith('private-')&&!(languageOptions.tor||torMode),dark:schemeHintAsk});schemeHintSessions.add(ses);"));
+  // 14.10 (G4): each window adds its own answer (its Website appearance knows only its own tabs) and takes it back when it closes; a tab nobody tells follows Acira
+  assert.ok(main.includes("const schemeHintAsk=details=>siteAppearance.darkFor(details?.webContents,details?.resourceType==='mainFrame'?details.url:undefined),schemeHintSessions=new Set();"), "the window's answer: its own tabs only");
+  assert.ok(main.indexOf('const schemeHintAsk=') > main.indexOf('const siteAppearance=') && main.indexOf('const schemeHintAsk=') < at, 'made with the window, before any session is set up');
+  assert.match(main, /mainWindow\.on\('closed',\(\)=>\{\/\* 14\.10: [^]*?\*\/for\(const ses of schemeHintSessions\)try\{require\('\.\/browser-services\/color-scheme-hint\.cjs'\)\.release\(ses,schemeHintAsk\);\}catch\{\}/, 'released when the window closes');
+  const own = fs.readFileSync(path.join(__dirname, '../desktop/browser-services/color-scheme-hint.cjs'), 'utf8');
+  assert.match(own, /require\('electron'\)\.nativeTheme\?\.shouldUseDarkColors/, 'with no window telling the tab a scheme, Acira\'s own');
   assert.ok(body.indexOf('applyWebsiteLanguages(ses,pipeline') < body.indexOf('color-scheme-hint.cjs'), 'after the Sec-CH-UA participant');
   const source = fs.readFileSync(path.join(__dirname, '../desktop/browser-services/color-scheme-hint.cjs'), 'utf8');
   assert.equal((source.match(/requestHeaders: \{/g) || []).length, 1, 'one header is ever added');

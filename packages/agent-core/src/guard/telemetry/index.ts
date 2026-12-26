@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// TELEM0: the device half of the decision-report loop (TELEM1 U0). Collectors only: no decision logic, no rule ids beyond the public reason codes.
+export { collectReport, emptyHealth, zeroCounters } from './collect'
+export type { CollectInput, Health, RevisionFact } from './collect'
+export { canonicalJson, encodeReport, MAX_REPORT_BYTES, REPORT_FACT_KEYS, validateReport } from './schema'
+export { clipToLevel, createReportSender } from './sender'
+export type { ReportCallBody, ReportSender, SendResult } from './sender'
+export { reportDigest } from './digest'
+export { createDecisionReports, readReportMode, siteRefOf } from './reports'
+export type { ReportPolicy } from './reports'
+export type { DecisionReports, DecisionReportsDeps, ReportStore } from './reports'
+export { createFileRingSink, createMemorySink, DEFAULT_RING_MAX } from './sink'
+export type { ReportSink } from './sink'
+export { codeOfRuleId, noteFailClosed, notePermitCovered, noteTaskEnd, noteTelemetryGrant, observedFloor, resetObserver, setGrantKeeper, setObserverEnabled, takeRunHealth, takeTelemetryGrant } from './observer'
+export { createFileGrantKeeper } from './grant-keeper'
+export type { GrantKeeper, KeptGrant } from './grant-keeper'
+export type { DecisionReport, OutcomeRow, ReportMode } from './vocab'
+export { COUNTER_KEYS, DEFAULT_REPORT_MODE, REPORT_MODES, REPORT_SETTING, REPORT_VERSION } from './vocab'

@@ -1,4 +1,4 @@
-/* Profile transfer (beta.14): every rule here is new; tokens only. Extracted from the design pictures' rig so the app and the pictures share one stylesheet. */
+/* Profile transfer (beta.14): every rule here is new; tokens only. Extracted from the design pictures' rig (the design notes) so the app and the pictures share one stylesheet. */
 /* Transfer sheet furniture. Reuses: --text-1/2/3, --input-fill/-edge, --line, --surface-content, --focus-ring, --accent, --warning,
    --danger, buttons.css (.acira-button*), settings.css checkbox, the sheet material (.popup-surface/.popup-material). */
 .tx{position:relative;width:100%;max-width:440px;color:var(--text-1);font:400 13px/19px var(--font-ui)}
@@ -44,8 +44,6 @@
 :where(.tx-item) input.tx-check[disabled]{opacity:.5}
 .tx-sep{height:1px;margin:4px 8px;background:var(--divider,linear-gradient(90deg,transparent,rgb(var(--ink) / .1) 24px,rgb(var(--ink) / .1) calc(100% - 24px),transparent))}
 .tx-select{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 8px;border-radius:4px;background:var(--input-fill);box-shadow:inset 0 0 0 1px var(--input-edge);font:400 12px/16px var(--font-ui);color:var(--text-1);white-space:nowrap}
-:where(.tx-select) svg.tx-select-chev{width:12px;height:12px;color:var(--text-2)}
-.tx-select[data-focus]{outline:2px solid var(--focus-ring);outline-offset:1px;background:var(--input-hover)}
 .tx-warn{display:flex;gap:8px;margin:10px 0 0;font:400 12px/16px var(--font-ui);color:var(--text-1)}
 .tx-warn::before{content:'';flex:none;width:6px;height:6px;margin-top:5px;border-radius:50%;background:var(--warning)}
 .tx-warn.err::before{background:var(--danger)}
@@ -173,11 +171,6 @@
 .tx-warn-block{margin-top:12px}
 .tx-grid{display:block}
 .tx-opening{display:grid;place-items:center;margin:20px 0 8px;color:var(--text-2)}
-/* the History select: a real <select>, invisible over the picture's small field, so its menu is the system's and never clipped by the sheet */
-.tx-select{position:relative}
-:where(.tx-select) select.tx-select-input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font:inherit;cursor:default;-webkit-appearance:none;appearance:none}
-.tx-select:focus-within{outline:2px solid var(--focus-ring);outline-offset:1px;background:var(--input-hover)}
-.tx-select[data-disabled]{opacity:.5}
 /* the two digits: one real input over two drawn cells; the caret breathes in the cell it will fill */
 .tx-digits{position:relative}
 .tx-digits-input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;font:inherit;cursor:text;caret-color:transparent}
@@ -195,7 +188,7 @@
 .tx-field-in .eye{appearance:none;border:0;background:none;padding:0;margin-left:auto;color:var(--text-2);display:grid;cursor:default}
 .tx-strength{color:var(--text-1)}
 
-/* The progress line (reported 9 Nov 2026): the update's dots on a 4 px row (features/updates/UpdateLine.tsx), in a box of its own here. Held: dimmed as the update's is. */
+/* The progress line (founder, 9 Nov 2026): the update's dots on a 4 px row (features/updates/UpdateLine.tsx), in a box of its own here. Held: dimmed as the update's is. */
 .tx-line{position:relative;display:block;width:182px;max-width:100%;height:4px;pointer-events:none;color:var(--text-1)}
 .tx-line>.sb-addr-line{position:absolute;inset:0;display:block}  /* UpdateLine's own box (its sidebar rules only apply under .addr-side) */
 .tx-line .sb-addr-line-dots{display:block;width:100%;height:100%}

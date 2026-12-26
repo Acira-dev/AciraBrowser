@@ -1,0 +1,330 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Plan & usage, the Acira account sign-in and Help & feedback, on the browser's settings rows (90 §11):
+   no cards or tinted boxes; state is words (fg-3, accent ink for "needs you", danger text for a failure). Tokens only. */
+.ap-acc { display: flex; flex-direction: column; gap: 8px; }
+.ap-acc h3 { margin: 0; font: 500 13px/19px var(--font-ui); }
+.ap-acc-banner { color: var(--text-1); }
+.ap-acc-banner[data-kind="unreachable"] { color: var(--acira-caution-ink); }
+
+.ap-acc-signin { display: flex; flex-direction: column; gap: 8px; }
+.ap-acc-signin form { display: flex; flex-direction: column; gap: 8px; }
+.ap-acc-signin input:not([type='checkbox']) { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px; background: var(--input-fill); color: var(--text-1); }
+.ap-acc-pending { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ap-acc-pending p { margin: 0; }
+.ap-acc-error { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+.ap-acc-note { margin: 4px 0 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-acc-note[data-tone="warn"] { color: var(--acira-caution-ink); }
+.ap-acc-note[data-tone="bad"] { color: var(--danger); }
+
+.ap-acc-connect p { overflow-wrap: anywhere; }
+/* plan state is words, not a chip (law 3) */
+.ap-acc-state { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); white-space: nowrap; }
+.ap-acc-state[data-tone="bad"] { color: var(--danger); }
+
+.ap-acc-meter { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.ap-acc-meter__head, .ap-acc-meter__foot { display: flex; justify-content: space-between; gap: 8px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.ap-acc-meter[data-credits] .ap-acc-meter__head { flex-direction: column; gap: 2px; }
+.ap-acc-meter__bar { height: 2px; border-radius: 1px; background: rgb(var(--ink) / .12); overflow: hidden; }
+.ap-acc-meter__bar > span { display: block; height: 100%; background: rgb(var(--ink) / .8); border-radius: 1px; transition: width .25s ease; }
+.ap-acc-meter[data-level="low"] .ap-acc-meter__bar > span { background: var(--acira-caution-ink); }
+.ap-acc-meter[data-level="out"] .ap-acc-meter__bar > span { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .ap-acc-meter__bar > span { transition: none; } }
+/* MOTION-C row 9: the length is a clip, so it can go a touch past and settle on the browser's spring (the bar keeps its full width underneath) */
+.ap-acc-meter__bar--spring > span { width: 100%; transition: clip-path var(--c-bar-ms, 0ms) var(--c-bar, linear); }
+@media (prefers-reduced-motion: reduce) { .ap-acc-meter__bar--spring > span { transition: none; } }
+
+/* ACCT-ID PHASE 1: the account chip sits on the header's 28px row (same height as the icon buttons beside it) */
+.ap-acc-chip { flex: none; }
+.ap-acc-chip-btn { height: 28px; gap: 6px; padding: 0 6px 0 4px; max-width: 150px; }
+.ap-acc-chip__menu:focus { outline: none; }
+.ap-acc-link:focus-visible { border-radius: 4px; outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; }
+.ap-acc-chip-btn__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-acc-avatar { flex: none; display: inline-grid; place-items: center; box-sizing: border-box; border-radius: 50%; object-fit: cover; color: rgb(255 255 255 / 1); font: 600 11px/1 var(--font-ui); user-select: none; }
+.ap-acc-chip__menu { width: 260px; }
+.ap-acc-chip__who { display: flex; align-items: center; gap: 10px; padding: 8px 8px 6px; min-width: 0; }
+.ap-acc-chip__lines { display: flex; flex-direction: column; min-width: 0; font: 400 12px/16px var(--font-ui); }
+.ap-acc-chip__lines strong { font: 500 13px/18px var(--font-ui); color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-acc-chip__lines .ap-muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-acc-chip__credits { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 2px 8px 6px; font: 400 12px/16px var(--font-ui); }
+/* DSNB3 04: the credits line is a sentence, not a chip label: in a longer language (German) it wraps inside the popover's 260 px instead of running out of it (the chip's own nowrap is for its button) */
+.ap-acc-chip__credits > * { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.ap-acc-explain { margin-top: 2px; font: 400 12px/16px var(--font-ui); }
+/* PAY9: the panel's quiet disclosure (the .ap-act__chev rows), like the details of a step */
+.app .ap-acc-explain__toggle { margin-inline-start: -4px; /* the arrow's own empty edge: its stroke starts where the words above start */ display: inline-flex; align-items: center; gap: 4px; min-height: 24px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); transition: color .15s ease; }
+.app .ap-acc-explain__toggle .ap-act__chev { flex: none; }
+[dir="rtl"] .app .ap-acc-explain__toggle[aria-expanded="false"] .ap-act__chev { transform: scaleX(-1); } /* the arrow points into the line it opens */
+.app .ap-acc-explain__toggle:hover, .app .ap-acc-explain__toggle[aria-expanded="true"] { color: var(--text-1); text-decoration: none; }
+.app .ap-acc-explain__toggle:focus-visible { border-radius: 4px; outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; }
+.ap-acc-explain__list { margin: 6px 0 0; display: flex; flex-direction: column; }
+.ap-acc-explain__row { display: flex; justify-content: space-between; gap: 8px; min-height: 24px; align-items: center; color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.ap-acc-explain__row dt { color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+.ap-acc-explain__row dd { margin: 0; flex: none; color: var(--text-1); }
+.ap-acc-connect { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ap-acc-connect p { margin: 0; }
+
+.ap-acc-consent { display: flex; align-items: flex-start; gap: 8px; font: 400 12.5px/18px var(--font-ui); color: var(--text-1); }
+.ap-acc-consent input { margin-top: 2px; }
+/* Payments look: no blue link text (the design notes 'No native leftovers'): a link is the words' own ink, underlined */
+.ap-acc-link { background: none; border: 0; padding: 0; font: inherit; color: var(--text-1); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; }
+.ap-acc-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ap-acc-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+/* PAY9: standing links (no sentence around them) are quiet words that light up and underline under the pointer; a link inside a sentence is underlined at rest */
+.app .ap-acc-legal > .ap-acc-link { position: relative; color: var(--ip-fg-3); transition: color .15s ease; }
+.app .ap-acc-legal > .ap-acc-link::after { content: ''; position: absolute; inset: -4px; }
+.app .ap-acc-legal > .ap-acc-link:hover { color: var(--text-1); text-decoration: underline; text-underline-offset: 2px; }
+.app .ap-acc-consent .ap-acc-link { text-decoration: underline; text-underline-offset: 2px; }
+.ap-acc-legal__addr { user-select: all; color: var(--text-1); }
+.ap-acc-legal__mail { display: inline-flex; gap: 6px; align-items: center; }
+.ap-acc-code { display: flex; flex-direction: column; gap: 8px; }
+.ap-acc-code form { display: flex; flex-direction: column; gap: 8px; }
+.ap-acc-code input { height: 40px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px; background: var(--input-fill); color: var(--text-1); font: 500 17px/24px var(--font-mono); letter-spacing: .2em; }
+.ap-acc-code p { margin: 0; }
+.ap-acc-danger h3 { color: var(--text-1); }
+/* the final delete confirmation: words + one field + the one solid danger button */
+.ap-acc-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-acc-confirm p { margin: 0; }
+.ap-acc-confirm input { height: 32px; max-width: 14rem; padding: 0 10px; border: 1px solid transparent; border-radius: 4px; background: var(--input-fill); color: var(--text-1); }
+.ap-help { display: flex; flex-direction: column; gap: 10px; }
+.ap-help h3 { margin: 0; font: 500 13px/19px var(--font-ui); }
+.ap-help textarea { width: 100%; min-height: 96px; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill); color: var(--text-1); font: 400 13px/19px var(--font-ui); resize: vertical; box-sizing: border-box; }
+.ap-help input[type="email"] { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 4px; background: var(--input-fill); color: var(--text-1); }
+.ap-help__check { display: flex; align-items: flex-start; gap: 8px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-help__check input { margin-top: 2px; }
+
+/* PAY2: the plan card and the plans card: the framed list of the AI model page (.ap-conns: the menu's hairline, radius 8), one text edge at 16, the fading divider between rows only. */
+.ap-acc { container-type: inline-size; }
+/* Payments look: no rim; a card is a faint tone step over the ground (the design notes: fills .05, group cards corner 12) */
+.app .ap-acc .ap-acc-card { border-radius: 12px; background: rgb(var(--ink) / .05); box-shadow: none; }
+.app .ap-acc .ap-acc-row { display: flex; align-items: center; gap: 4px 16px; min-height: 44px; box-sizing: border-box; padding: 8px 16px; background: var(--divider) center top / 100% 1px no-repeat; }
+.app .ap-acc .ap-acc-row:first-child { background: none; min-height: 52px; }
+.app .ap-acc .ap-acc-row__words { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; align-items: flex-start; overflow-wrap: anywhere; }
+.app .ap-acc .ap-acc-row__title { font: 600 14px/20px var(--font-ui); color: var(--text-1); }
+.app .ap-acc .ap-acc-row__name, .app .ap-acc .ap-acc-row__text { font: 400 13px/18px var(--font-ui); color: var(--text-1); }
+.app .ap-acc .ap-acc-row[data-current] .ap-acc-row__name { font-weight: 500; }
+.app .ap-acc .ap-acc-row__help { margin: 0; max-width: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.app .ap-acc .ap-acc-row__cut { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* MAIL1: the full address, one line, cut with an ellipsis (the whole address is the title) */
+.app .ap-acc .ap-acc-row__keys { flex: none; display: flex; align-items: center; gap: 8px; }
+.app .ap-acc .ap-acc-row .ap-btn { white-space: nowrap; }
+/* PAY10: a key that is asking looks like it (the strength of every other busy thing: .ap-mdl-chip[data-busy]) */
+.app :is(.ap-acc, .ap-acc-gate, .ap-acc-paynote) .ap-btn[aria-busy="true"] { opacity: .55; cursor: default; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page .ap-acc .ap-acc-card .ap-acc-error { margin: 0; color: var(--danger); }
+/* the plans: words, price, key. The price and key columns are the same width in every row, so the prices end on one line and the keys on another */
+.app .ap-acc .ap-acc-plans .ap-acc-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 16px; }
+.app .ap-acc .ap-acc-row--plan { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; min-height: 52px; }
+.app .ap-acc .ap-acc-row--line { grid-column: 1 / -1; }
+.app .ap-acc .ap-acc-row__buy { display: contents; }
+.app .ap-acc .ap-acc-row__price { font: 400 13px/18px var(--font-ui); color: var(--text-1); white-space: nowrap; text-align: end; font-variant-numeric: tabular-nums; }
+.app .ap-acc .ap-acc-row__slot { grid-column: 3; display: flex; justify-content: flex-end; text-align: end; }
+.app .ap-acc .ap-acc-row__under, .app .ap-acc .ap-acc-step { grid-column: 1 / -1; }
+.app .ap-acc .ap-acc-step { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.app .ap-acc .ap-acc-step--line { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0; }
+/* PAY9: the keys of a step end where every other key ends, the main one last; the row's own key makes room for them without moving the price */
+.app .ap-acc .ap-acc-step__keys { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.app .ap-acc .ap-acc-row[data-open] .ap-acc-row__slot > .ap-btn { visibility: hidden; }
+.app .ap-acc .ap-acc-confirm__keys { justify-content: flex-end; }
+.app .ap-acc .ap-acc-plans { display: flex; flex-direction: column; gap: 8px; }
+.app .ap-acc .ap-acc-plans > .ap-acc-note { margin: 0; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page .ap-acc :is(.ap-acc-meter, .ap-acc-plans) > .ap-acc-note { max-width: none; }
+@container (max-width: 480px) {
+  .app .ap-acc .ap-acc-row--plan { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+  .app .ap-acc .ap-acc-row__buy { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 28px; }
+  .app .ap-acc .ap-acc-row__slot { margin-inline-start: auto; }
+  /* Enterprise has no price line to share: its key stands beside its words */
+  .app .ap-acc .ap-acc-row--plan[data-plan="enterprise"] { display: flex; align-items: center; gap: 12px; }
+  .app .ap-acc .ap-acc-row--plan[data-plan="enterprise"] .ap-acc-row__words { flex: 1; }
+  .app .ap-acc .ap-acc-row[data-testid="plan-sentence"] { flex-wrap: wrap; }
+  .app .ap-acc .ap-acc-row[data-testid="plan-sentence"] .ap-acc-row__words { flex-basis: 180px; }
+  .app .ap-acc .ap-acc-row[data-testid="plan-sentence"] .ap-acc-row__keys { margin-inline-start: auto; }
+}
+/* the payment line above the message box: words, its key, the small x */
+.ap-acc-paynote { display: flex; align-items: center; gap: 8px; }
+.ap-acc-paynote__text { flex: 0 1 auto; min-width: 0; }
+.ap-acc-paynote__no { display: block; }
+.ap-acc-paynote .ap-btn { flex: none; }
+.ap-acc-paynote .ap-composer__note-x { margin-inline-start: 0; }
+/* the gate in the chat: the end card's own look, with the sign-in form inside it */
+.ap-acc-gate .ap-acc-signin { margin-top: 4px; }
+/* PAY9: the gate's key is the standard secondary key, at the right like every action (another try at the limit: GateCard in TaskGateCards.tsx) */
+.ap-acc-gate__keys { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.app .ap-acc-gate__keys > .ap-btn { height: 28px; padding: 0 12px; font: var(--ap-t-ui); }
+.ap-acc .ap-acc-kicker { margin: 0; font: 500 15px/22px var(--font-ui); }
+
+/* LAYOUT1: the sign-in gate uses the panel's whole height and scrolls (with the fading edges of .ap-pinned) only when the panel is really shorter than the form.
+   The base .ap-pinned caps itself at 52vh, which cut the form to half the panel. */
+.ap-pinned--gate { max-height: none; flex: 1 1 auto; min-height: 0; }
+.ap-dock > .ap-pinned--gate { flex: none; max-height: calc(100vh - 168px); } /* above the composer: the composer keeps its room */
+.ap-acc-gate .ap-endcard__text, .ap-acc-gate .ap-acc-signin { margin-top: 0; }
+/* the two quiet lines under the title read as one paragraph block */
+.ap-acc-signin .ap-acc-intro { display: flex; flex-direction: column; gap: 2px; }
+.ap-acc-signin .ap-acc-intro p { margin: 0; }
+/* a password field: the input and its Show control share one row (as the browser's own account form does) */
+/* ACCT-ID6 row 37: Show / Hide sits INSIDE the password field, 8px in, so every field is the same width; every label is the same 12/16 */
+.ap-acc-signin .ap-field .ap-row, .ap-acc-code .ap-field .ap-row { position: relative; display: block; }
+.ap-acc-signin .ap-field .ap-row input, .ap-acc-code .ap-field .ap-row input { width: 100%; padding-inline-end: 52px; }
+.ap-acc-signin .ap-field .ap-row .ap-acc-link, .ap-acc-code .ap-field .ap-row .ap-acc-link { position: absolute; inset-inline-end: 8px; top: 50%; transform: translateY(-50%); }
+.ap-acc-signin .ap-field label, .ap-acc-signin .ap-field label > span, .ap-acc-code .ap-field label, .ap-acc-code .ap-field label > span { font: 400 12px/16px var(--font-ui); }
+/* row 39: one Back, top left (the arrow and the word on ONE line); the resend line is left-aligned with the rest */
+.ap-acc-code .ap-acc-back { display: inline-flex; align-items: center; gap: 4px; flex-wrap: nowrap; white-space: nowrap; }
+.ap-acc-code .ap-acc-link { align-self: flex-start; text-align: start; }
+.ap-acc-signin > .ap-acc-link { align-self: flex-start; text-align: start; }
+.ap-acc-signin .ap-field { gap: 4px; }
+.ap-acc-signin .ap-field > .ap-muted { margin: 0; }
+.ap-acc-signin, .ap-acc-signin form { gap: 8px; }
+/* on a wide surface (the New Tab page) the gate keeps a readable width, centred */
+.ap-pinned--gate > .ap-acc-gate { width: 100%; max-width: 440px; margin-inline: auto; box-sizing: border-box; }
+
+/* ACCT-ID PHASE 4: the first-link dialog. The one floating material (.ap-frost: opaque, frosted, the browser's menu tokens) paints it; grows in on the browser's menu spring (the d-menu tokens), plain on reduced motion; sizes on the 4 px grid. */
+@keyframes ap-acc-ilink-in { from { opacity: 0; transform: translateY(4px) scale(.96); } }
+.ap-acc-ilinkwrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; }
+.ap-acc-ilink { position: relative; box-sizing: border-box; width: min(320px, 100%); padding: 16px; border-radius: 8px; display: flex; flex-direction: column; gap: 12px; }
+.ap-acc-ilink h2 { margin: 0; padding-inline-end: 28px; font: 500 14px/20px var(--font-ui); color: var(--text-1); }
+.ap-acc-ilink p { margin: 0; font: 400 12px/16px var(--font-ui); }
+.ap-acc-ilink__close { position: absolute; top: 8px; inset-inline-end: 8px; }
+.ap-acc-ilink__who { padding: 8px; border-radius: 8px; background: var(--menu-hover, var(--ip-well)); }
+.ap-acc-ilink__fail { color: var(--text-1); }
+.ap-acc-ilink__acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* review D28: it comes out of the account chip it asks about and goes back into it (ui/useComeAndGo.ts), not out of its own middle */
+.app[data-reduced-motion="true"] .ap-acc-ilink { animation: none; }
+/* LIMUI1: the one small x of the limit note above the message box (a muted glyph in the note's own ink; the whole note is dismissed, once per window) */
+.ap-composer__note-x { display: inline-grid; place-items: center; margin-inline-start: 6px; padding: 0; border: 0; background: none; color: inherit; vertical-align: -2px; cursor: pointer; opacity: .85; }
+.ap-composer__note-x:hover { opacity: 1; }
+.ap-composer__note-x:focus-visible { border-radius: 4px; outline-offset: 2px; opacity: 1; }
+/* Payments look (Beta 15): every key of the account pages is our Key; beside words in a row it keeps its own width, 28 high, corner 8 (the co-founder's sizes: small keys 28, radius by height) */
+#root.app .au-key.ap-acc-key { flex: none; min-height: 28px; padding: 4px 12px; border-radius: 8px; }
+/* Payments look: the sign-in fields are the house's 32 (corner 10), not the 44 of a card's own form; the code field keeps its size */
+#root.app .ap-acc-signin.ac-form :is(input:not([type='checkbox'], [type='radio'], [type='range'])):not(.ac-quote) { min-height: 32px; padding-block: 6px; border-radius: 10px; }
+
+/* PLANS (24 Dec 2026): Settings › Your AI › Plans. Flat soft steps over the ground (the design notes): no rims, no drop shadows, no gradients; one plan recommended
+   by a stronger fill, a chip and the page's only solid key. The helpers on each card work (the agent's own sign); the price has real size. */
+.ap-plans { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
+.ap-plan-top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px; padding: 14px 16px; border-radius: 16px; background: rgb(var(--ink) / .05); }
+.ap-plan-top__words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ap-plan-top__words strong { font: 600 15px/20px var(--font-ui); color: var(--text-1); }
+.ap-plan-top__words span { font: 400 13px/18px var(--font-ui); color: var(--text-2); }
+.ap-plan-top__keys { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ap-plan-top > .ap-plan-meter { grid-column: 1 / -1; }
+.ap-plan-meter { display: block; height: 4px; border-radius: 2px; background: rgb(var(--ink) / .1); overflow: hidden; }
+.ap-plan-meter > span { display: block; height: 100%; border-radius: 2px; background: rgb(var(--ink) / .82); transition: width .4s cubic-bezier(.2, 0, 0, 1); }
+.ap-plan-meter[data-tone='caution'] > span { background: var(--acira-caution-ink); }
+.ap-plan-meter:is([data-tone='warning'], [data-tone='limit']) > span { background: var(--danger); }
+.ap-plan-quiet { background: transparent; }
+.ap-plan-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+@container (max-width: 560px) { .ap-plan-cards { grid-template-columns: minmax(0, 1fr); } }
+/* the one line over the cards (paused, or no connection) spans them: as a cell of the grid it pushed the cards out of their places */
+.ap-plan-cards > .ap-acc-note { grid-column: 1 / -1; margin: 0 4px; }
+/* "already has Pro" over the cards in the warning colour, as in the step: Settings' own colour for every paragraph (settings.css, five classes) painted it grey */
+.app .ap-settings--embedded .ap-settings__page .ap-plan-cards > .ap-acc-note[data-tone='warn'] { color: var(--ap-plan-caution, var(--acira-caution-ink)); }
+/* In Light on Glass the shared amber read 2.7 to 3.4 to 1 here, too pale for a sentence about money. The same hue, darker, for these two notes only (over the cards and in the buy step): 4.9 to 1 on the darkest ground measured. */
+.app[data-theme='light'] .ap-plan-cards { --ap-plan-caution: color-mix(in srgb, var(--acira-caution-ink) 55%, black); }
+.ap-plan-card { display: flex; flex-direction: column; min-width: 0; padding: 12px; border-radius: 16px; background: rgb(var(--ink) / .05); }
+.ap-plan-card[data-rec], .ap-plan-card[data-current] { background: rgb(var(--ink) / .09); }
+.ap-plan-work { display: flex; justify-content: center; gap: 10px; min-height: 64px; padding: 10px 8px; margin-bottom: 10px; border-radius: 12px; background: rgb(var(--ink) / .04); color: var(--text-1); }
+.ap-plan-helper { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; flex: 1 1 0; max-width: 96px; }
+.ap-plan-helper__task { font: 400 11px/14px var(--font-ui); color: var(--text-2); text-align: center; overflow-wrap: anywhere; animation: ap-plan-task .6s ease both; }
+@keyframes ap-plan-task { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-plan-helper__task { animation: none; } .ap-plan-meter > span { transition: none; } }
+.ap-plan-card__name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0; font: 600 17px/22px var(--font-ui); color: var(--text-1); }
+.ap-plan-chip { padding: 0 7px; border-radius: 6px; background: rgb(var(--ink) / .09); font: 500 11px/18px var(--font-ui); color: var(--text-1); }
+.ap-plan-card__line { margin: 2px 0 0; font: 400 13px/18px var(--font-ui); color: var(--text-2); }
+.ap-plan-card__price { display: flex; align-items: baseline; gap: 5px; margin: 10px 0 0; }
+.ap-plan-card__price strong { font: 600 24px/30px var(--font-ui); letter-spacing: -.02em; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.ap-plan-card__price span { font: 400 13px/18px var(--font-ui); color: var(--text-2); }
+.ap-plan-card__renew { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-plan-card__facts { list-style: none; margin: 10px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 4px; font: 400 13px/18px var(--font-ui); color: var(--text-2); }
+.ap-plan-card__facts b { font-weight: 600; color: var(--text-1); }
+.ap-plan-times { display: block; font: 500 12px/16px var(--font-ui); color: var(--text-1); }
+.ap-plan-card__foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+.ap-plan-go { width: 100%; max-width: 100%; min-width: 0; white-space: normal; }
+.ap-plan-state { min-height: 28px; display: grid; place-items: center; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+/* clip, not hidden: the focus on its main key must not scroll the step inside itself while it opens (it opened from its foot and closed from its head, and its words jumped when Cancel came in the middle) */
+.ap-plan-buy { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: clip; }
+.ap-plan-for { display: block; font: 400 12px/16px var(--font-ui); color: var(--text-2); overflow-wrap: anywhere; }
+.ap-plan-for[data-tone='warn'] { color: var(--ap-plan-caution, var(--acira-caution-ink)); }
+.ap-plan-buy__terms { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-plan-fine { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; }
+.ap-plan-fine p { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-plan-more { display: flex; flex-direction: column; border-radius: 16px; background: rgb(var(--ink) / .05); padding: 4px 12px; }
+.ap-plan-more__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.ap-plan-more__row > span { display: flex; flex-direction: column; min-width: 0; }
+.ap-plan-more__row strong { font: 500 13px/18px var(--font-ui); color: var(--text-1); }
+.ap-plan-more__row > span > span { font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-plan-welcome { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: rgb(var(--ink) / .09); }
+.ap-plan-welcome__light { position: absolute; top: -30%; bottom: -30%; left: -30%; width: 22%; border-radius: 50%; background: rgb(255 255 255 / .16); filter: blur(22px); pointer-events: none; animation: ap-plan-light 1.6s cubic-bezier(.4, 0, .2, 1) .2s both; }
+@keyframes ap-plan-light { from { transform: translateX(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } to { transform: translateX(620%); opacity: 0; } }
+.ap-plan-welcome__head { display: flex; align-items: center; gap: 12px; }
+.ap-plan-welcome__head > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.ap-plan-welcome__head strong { font: 600 20px/26px var(--font-ui); color: var(--text-1); }
+.ap-plan-welcome__head span span { font: 400 13px/18px var(--font-ui); color: var(--text-2); }
+.ap-plan-welcome__sign { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgb(var(--ink) / .09); color: var(--text-1); }
+.ap-plan-welcome__now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@container (max-width: 560px) { .ap-plan-welcome__now { grid-template-columns: minmax(0, 1fr); } }
+.ap-plan-welcome__now > span { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: rgb(var(--ink) / .05); font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-plan-welcome__now strong { font: 600 13px/18px var(--font-ui); color: var(--text-1); }
+.ap-plan-welcome__foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-plan-welcome__foot > span { flex: 1 1 200px; }
+.ap-plan-top__words .ap-plan-top__who { overflow-wrap: anywhere; }
+/* the plan card: on the account menu, and as Plan & usage's way to the Plans page */
+.ap-plan-sum { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--ink) / .05); }
+.ap-plan-sum__words { display: flex; flex-direction: column; min-width: 0; }
+.ap-plan-sum__words strong { font: 600 13px/18px var(--font-ui); color: var(--text-1); }
+.ap-plan-sum__words span { font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-plan-sum > .ap-plan-meter { grid-column: 1 / -1; }
+.ap-acc-chip__plans { display: flex; align-items: center; gap: 10px; padding: 2px 8px 8px; }
+.ap-plan-offer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 10px; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgb(var(--ink) / .05); }
+.ap-plan-offer__sign { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: rgb(var(--ink) / .08); color: var(--text-1); }
+.ap-plan-offer__words { display: flex; flex-direction: column; min-width: 0; }
+.ap-plan-offer__words strong { font: 600 13px/18px var(--font-ui); color: var(--text-1); }
+.ap-plan-offer__words span { font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-plan-lowkey { margin-inline-start: 8px; }
+.ap-plans__all { display: flex; flex-direction: column; gap: 12px; }
+.ap-plan-buy__keys { display: flex; flex-direction: column; gap: 6px; }
+.ap-plans .ap-plan-card__name { margin: 0; }
+.ap-plans .ap-plan-work { min-height: 92px; align-items: flex-start; }
+.ap-plans .ap-plan-card__line, .ap-plans .ap-plan-card__price, .ap-plans .ap-plan-card__renew { margin-inline: 0; }
+.app .ap-composer__note .ap-plan-lowkey { color: var(--text-1); text-decoration: underline; text-underline-offset: 2px; }
+/* inside Settings its own paragraph rules outweigh the ones above: the card's rhythm, said once more with the page's weight */
+.ap-plans .ap-plan-card .ap-plan-card__name { margin: 2px 0 0; }
+.ap-plans .ap-plan-card .ap-plan-card__line { margin: 2px 0 0; }
+.ap-plans .ap-plan-card .ap-plan-card__price { margin: 14px 0 0; }
+.ap-plans .ap-plan-card .ap-plan-card__renew { margin: 2px 0 0; }
+.ap-plans .ap-plan-card .ap-plan-card__facts { margin: 14px 0 16px; gap: 6px; }
+.ap-plans .ap-plan-card .ap-plan-times { margin-top: 1px; }
+/* the helpers' task words: hyphenated where the language allows, never cut in the middle of a word; the picture box one height on every card, so the names line up */
+.ap-plans .ap-plan-card .ap-plan-work { height: 104px; min-height: 0; gap: 6px; padding: 10px 6px; box-sizing: border-box; overflow: hidden; }
+.ap-plans .ap-plan-card .ap-plan-helper { max-width: none; }
+.ap-plans .ap-plan-card .ap-plan-helper__task { overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+/* polish round (24 Dec): the price in the full ink and weight of the plan's name (a div, so Settings' grey 500 for bold inside a paragraph never reaches it); the sign and its words centred in the picture box */
+.ap-plans .ap-plan-card .ap-plan-card__price strong { color: var(--text-1); }
+.ap-plans .ap-plan-card .ap-plan-work { align-items: center; justify-content: center; }
+.ap-plans .ap-plan-card .ap-plan-helper { flex: 0 1 auto; max-width: 100%; }
+/* the account menu's rows: the label beside its icon (the shared row spreads its two ends apart, which left "Plan and usage" and "Sign out" at the far right) */
+.ap-acc-chip__menu .ap-menu-item { justify-content: flex-start; }
+.ap-acc-chip__menu .ap-menu-item__label { flex: 1 1 auto; text-align: start; }
+
+/* The usage ring (24 Dec 2026, AccountRing.tsx, drawing plans/ring): 26 px and a 2 px line around the header's picture, which goes from 20 to 18 px to give it room (no ring: 20, as before); 54 and 3 px in the pop-up. */
+.app .ap-acc-ring { position: relative; flex: none; display: inline-grid; place-items: center; }
+.app .ap-acc-ring[data-pop] { width: 54px; height: 54px; }
+.app .ap-acc-ring > .ap-acc-avatar { transition: scale .74s cubic-bezier(.32, .72, 0, 1); }
+.app .ap-acc-ring[data-there]:not([data-pop]) > .ap-acc-avatar { scale: .9; }
+.app .ap-acc-ring__svg { position: absolute; inset: 50% auto auto 50%; translate: -50% -50%; rotate: -90deg; overflow: visible; pointer-events: none; }
+.app .ap-acc-ring__svg circle { fill: none; stroke: rgb(var(--ink)); stroke-linecap: round; transition: stroke-dasharray .74s cubic-bezier(.32, .72, 0, 1), opacity .2s, stroke .3s; }
+.app .ap-acc-ring__svg .ap-acc-ring__track { stroke-dasharray: 101 100; stroke-linecap: butt; opacity: .2; }
+.app .ap-acc-ring__svg .ap-acc-ring__held { stroke-dasharray: var(--held) 101; opacity: .42; }
+.app .ap-acc-ring__svg .ap-acc-ring__used { stroke-dasharray: var(--used) 101; opacity: .86; }
+@starting-style {
+  .app .ap-acc-ring__svg .ap-acc-ring__track, .app .ap-acc-ring__svg .ap-acc-ring__held, .app .ap-acc-ring__svg .ap-acc-ring__used { stroke-dasharray: 0 101; }
+  .app .ap-acc-ring__svg .ap-acc-ring__held, .app .ap-acc-ring__svg .ap-acc-ring__used { opacity: 0; }
+}
+.app .ap-acc-ring__svg[data-closing] .ap-acc-ring__track, .app .ap-acc-ring__svg[data-closing] .ap-acc-ring__held, .app .ap-acc-ring__svg[data-closing] .ap-acc-ring__used { stroke-dasharray: 0 101; transition: stroke-dasharray .4s cubic-bezier(.32, .72, 0, 1), opacity .2s .2s; }
+.app .ap-acc-ring__svg[data-closing] .ap-acc-ring__held, .app .ap-acc-ring__svg[data-closing] .ap-acc-ring__used { opacity: 0; }
+.app .ap-acc-ring__svg[data-tone='caution'] .ap-acc-ring__used { stroke: var(--acira-caution-ink); opacity: 1; }
+.app .ap-acc-ring__svg:is([data-tone='warning'], [data-tone='limit']) .ap-acc-ring__used { stroke: var(--danger); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .app .ap-acc-ring > .ap-acc-avatar, .app .ap-acc-ring__svg circle { transition: none; } }
+.app[data-reduced-motion='true'] .ap-acc-ring > .ap-acc-avatar, .app[data-reduced-motion='true'] .ap-acc-ring__svg circle { transition: none; }
+@media (forced-colors: active) { .app .ap-acc-ring__svg .ap-acc-ring__used, .app .ap-acc-ring__svg .ap-acc-ring__held { stroke: CanvasText; } .app .ap-acc-ring__svg .ap-acc-ring__track { stroke: GrayText; opacity: 1; } }
+/* the pop-up's head: the ring with the month's words beside it, then whose plan it is, then the one key */
+.ap-acc-chip__month { gap: 14px; padding: 8px 8px 8px; }
+.ap-acc-chip__month .ap-acc-chip__lines { color: var(--text-2); }
+.app .ap-acc-chip__month .ap-acc-chip__lines strong { font: 600 16px/22px var(--font-ui); letter-spacing: -.01em; }
+.app .ap-acc-chip__month + .ap-acc-chip__credits > [data-testid='chip-email'] { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root.app .ap-acc-chip__plans > .au-key.ap-acc-key { flex: 1; min-height: 32px; border-radius: 10px; }

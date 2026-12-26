@@ -18,7 +18,7 @@ test('the Initial box keeps one whole character as a person sees it, and drops s
   for (const ok of ['', 'A', 'é', 'q\u0303', '7', '日', 'ß']) assert.equal(initialAllowed(ok), true, ok);
   for (const no of ['🇩🇪', '👨‍👩‍👧', '#', 'AB']) assert.equal(initialAllowed(no), false, no);
   assert.equal(avatarInitial('q\u0303'), 'Q\u0303', 'a letter with its accent is one character to upper-case');
-  const form = readFileSync('src/features/accounts/ProfileManager.tsx', 'utf8');
+  const form = readFileSync('src/features/accounts/ProfileFront.tsx', 'utf8');
   assert.match(form, /onChange=\{\(event\) => setInitial\(typedInitial\(event\.target\.value\)\)\}/);
-  assert.match(form, /value=\{initial\}\n\s+maxLength=\{16\}/, 'room for a family emoji (main allows 16)');
+  assert.match(form, /value=\{initial\}\s+maxLength=\{16\}/, 'room for a family emoji (main allows 16)');
 });

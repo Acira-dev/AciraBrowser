@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: a video in a tab the person has not looked at yet waits; it starts when they go to the tab. A tab that was already playing keeps
+// Beta 14 Q: a video in a tab the person has not looked at yet waits; it starts when they go to the tab. A tab that was already playing keeps
 // playing when they leave it (music must not stop): nothing here touches a tab once it has been shown.
 //
 // Chrome, Firefox and Safari get this from the page being hidden (pages like YouTube and Twitch wait for the page to be visible) and from the

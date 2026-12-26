@@ -114,7 +114,7 @@ test('commands reach the page one at a time, newest wins; an unmute waits for th
 test('the card is wired: the speaker opens the slider in place, the slider is a keyboard slider, words in every catalog',()=>{
   const read=(path:string)=>readFileSync(new URL(path,import.meta.url),'utf8');
   const row=read('../src/components/sidebar/NowPlaying.tsx'),css=read('../src/components/sidebar/now-playing.css');
-  // Beta 14: the speaker (bottom-left of the open card) opens the slider in the control row; the artwork and title stay on top.
+  // Beta 14 N: the speaker (bottom-left of the open card) opens the slider in the control row; the artwork and title stay on top.
   assert.match(row,/className="np-btn np-volbtn"[^>]*onClick=\{event => step\(panel\.open \? \{ type: 'leave' \} : \{ type: 'open', keyboard: event\.detail === 0 \}\)\}/s,'the speaker opens it and closes it (keyboard when activated without a pointer)');
   assert.match(row,/role="slider" tabIndex=\{0\}/);for(const attr of ['aria-valuemin={0}','aria-valuemax={100}','aria-valuenow={percent}','aria-valuetext='])assert.ok(row.includes(attr),attr);
   assert.match(row,/setPointerCapture\(event\.pointerId\)/,'drag anywhere on the slider');assert.match(row,/addEventListener\('wheel', wheel, \{ passive: false \}\)/);

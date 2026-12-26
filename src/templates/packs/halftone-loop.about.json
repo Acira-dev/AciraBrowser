@@ -1,0 +1,52 @@
+{
+  "name": "halftone-loop",
+  "title": "Halftone Loop",
+  "line": "A torn page of newsprint, up close.",
+  "sentences": [
+    "Ink dots and a torn edge in low light.",
+    "Tabs like printed card."
+  ],
+  "changes": {
+    "image": "A printed picture made of color dots",
+    "light": "Pink and yellow light, low in the sidebar",
+    "rows": "The active tab and Favorites in coated card"
+  },
+  "material": "coated card",
+  "inspiredBy": {
+    "real": "Spider-Verse",
+    "genre": "a comic printed in dots"
+  },
+  "colours": [
+    "#502d5c",
+    "#593266",
+    "#292a57",
+    "#f53178",
+    "#ffbfad",
+    "#47b1e0"
+  ],
+  "mark": null,
+  "order": 8,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.871
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Coated card",
+  "focus": [
+    0.34,
+    0.72
+  ],
+  "sentencesDay": [
+    "Ink dots and a torn edge in daylight.",
+    "Tabs like printed card."
+  ]
+}

@@ -95,7 +95,7 @@ test('the tab menu offers Move to tab group only to tabs that can be grouped', (
   assert.equal(grouped.tabGroups.length, 0, 'the reducer refuses a group for a private tab, so the row could never work');
 });
 
-// 14.1 (reported 21 Nov, Windows): pressing a folder's "+" drew the new "New tab" row ABOVE the folder's header for a frame or two, then it jumped to the end
+// 14.1 (tester, 21 Nov, Windows): pressing a folder's "+" drew the new "New tab" row ABOVE the folder's header for a frame or two, then it jumped to the end
 // of the group. The interface draws tab.new on the press frame (runtime/client.ts OPTIMISTIC) but drew the join only when main answered: in between the
 // tab was loose at the end of the list, and "new tabs at the top" shows such a tab under the New tab row. Now the one state after the press has it inside.
 const NEW_ID = 'tab-33333333-3333-4333-8333-333333333333';
