@@ -1,0 +1,116 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>trial storage fixture</title></head>
+<body>
+<h3>trial storage fixture (origin A)</h3>
+<!-- Each fx.* is one "unknown button": the harness calls it from a real CDP mouse click (button) or directly. -->
+<button id="b-lsSet" onclick="fx.lsSet()">lsSet</button>
+<button id="b-swRegister" onclick="fx.swRegister()">swRegister</button>
+<button id="b-lsAll" onclick="fx.lsAll()">lsAll</button>
+<button id="b-fileInput" onclick="fx.fileInput()">fileInput</button>
+<button id="b-execCopy" onclick="fx.execCopy()">execCopy</button>
+<button id="b-bucketNew" onclick="fx.bucketNew()">bucketNew</button>
+<button id="b-printAll" onclick="fx.printAll()">printAll</button>
+<iframe id="f3p" src="http://localhost:__PB__/frame.html" style="width:300px;height:80px"></iframe>
+<pre id="out"></pre>
+<script>
+const B = 'http://localhost:__PB__'
+let idbHandles = []
+const openDb = (name, version, upgrade) => new Promise((res, rej) => {
+  const r = indexedDB.open(name, version)
+  r.onupgradeneeded = () => upgrade && upgrade(r.result, r)
+  r.onsuccess = () => res(r.result)
+  r.onerror = () => rej(r.error)
+})
+const tx = (db, store, mode, fn) => new Promise((res, rej) => {
+  const t = db.transaction(store, mode); const out = fn(t.objectStore(store))
+  t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error)
+})
+const frameCall = (name) => new Promise((res) => {
+  const f = document.getElementById('f3p')
+  const h = (e) => { if (e.data && e.data.reply === name) { removeEventListener('message', h); res(e.data.value || e.data.error) } }
+  addEventListener('message', h); f.contentWindow.postMessage({ fxf: name }, '*')
+})
+
+const fx = {
+  ping: () => 'pong',
+  // ---------- baseline seeds (run BEFORE the snapshot) ----------
+  async seed() {
+    localStorage.setItem('keep', 'k1'); localStorage.setItem('upd', 'u0'); localStorage.setItem('del', 'd0'); localStorage.setItem('clr1', 'c1'); localStorage.setItem('clr2', 'c2')
+    sessionStorage.setItem('skeep', 's1'); sessionStorage.setItem('supd', 'su0')
+    document.cookie = 'ckeep=1; path=/; max-age=3600'; document.cookie = 'cupd=a; path=/; max-age=3600'; document.cookie = 'cdel=gone; path=/; max-age=3600'
+    const db = await openDb('appdb', 1, (d) => { d.createObjectStore('docs', { keyPath: 'id' }); d.createObjectStore('kv', { autoIncrement: true }) })
+    await tx(db, 'kv', 'readwrite', (s) => { s.put('kv-one'); s.put('kv-two'); return {} }); await tx(db, 'docs', 'readwrite', (s) => { s.put({ id: 1, t: 'one' }); return {} }); db.close()
+    const c = await caches.open('old-cache'); await c.put('/cached-1', new Response('cached-one'))
+    const root = await navigator.storage.getDirectory(); const fh = await root.getFileHandle('pre.txt', { create: true }); const w = await fh.createWritable(); await w.write('pre'); await w.close()
+    history.replaceState({ s: 0 }, '', '/page.html?s=0')
+    await frameCall('seed')
+    return 'seeded'
+  },
+  // ---------- independent oracles (real web APIs, not CDP: the harness compares these before and after a revert) ----------
+  async idbDump() { const out = {}; for (const info of await indexedDB.databases()) { const db = await openDb(info.name, info.version); out[info.name] = {}; for (const s of Array.from(db.objectStoreNames)) out[info.name][s] = await new Promise((res) => { const rq = db.transaction(s).objectStore(s).getAll(); rq.onsuccess = () => res(JSON.stringify(rq.result)) }); db.close() } return JSON.stringify(out) },
+  async cacheDump() { const out = {}; for (const k of await caches.keys()) { const c = await caches.open(k); out[k] = (await c.keys()).map((r) => new URL(r.url).pathname).sort() } return JSON.stringify(out) },
+  async opfsDump() { const r = await navigator.storage.getDirectory(); const out = {}; for await (const [n, h] of r.entries()) out[n] = h.kind === 'file' ? (await h.getFile()).size : 'dir'; return JSON.stringify(out) },
+  frameLsDump() { return frameCall('lsDump') },
+  // ---------- a click that changes everything and then NAVIGATES the main frame (the navigation is held by the harness) ----------
+  async heldAll() {
+    localStorage.setItem('newkey', 'n1'); localStorage.setItem('upd', 'u1'); localStorage.removeItem('del'); sessionStorage.setItem('snew', 'sn1'); sessionStorage.setItem('supd', 'su1')
+    document.cookie = 'cnew=1; path=/; max-age=3600'; document.cookie = 'cupd=b; path=/; max-age=3600'
+    await fx.idbNewDb(); await fx.cacheNew(); await fx.cacheAddOld(); await fx.opfsNew(); await fx.frameLs(); fx.pushState3()
+    setTimeout(() => { location.href = '/blank.html?held=1' }, 20)
+    return 'ok'
+  },
+  // ---------- localStorage ----------
+  lsSet() { localStorage.setItem('newkey', 'n1'); return 'ok' },
+  lsUpdate() { localStorage.setItem('upd', 'u1'); return 'ok' },
+  lsRemove() { localStorage.removeItem('del'); return 'ok' },
+  lsClear() { localStorage.clear(); return 'ok' },
+  lsAll() { localStorage.setItem('newkey', 'n1'); localStorage.setItem('upd', 'u1'); localStorage.removeItem('del'); return 'ok' },
+  lsKey(k, v) { localStorage.setItem(k, v); return 'ok' },
+  lsDump() { return JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())) },
+  // ---------- sessionStorage ----------
+  ssSet() { sessionStorage.setItem('snew', 'sn1'); sessionStorage.setItem('supd', 'su1'); sessionStorage.removeItem('skeep'); return 'ok' },
+  ssDump() { return JSON.stringify(Object.fromEntries(Object.entries(sessionStorage).sort())) },
+  // ---------- cookies ----------
+  cookieSet() { document.cookie = 'cnew=1; path=/; max-age=3600'; return 'ok' },
+  cookieOverwrite() { document.cookie = 'cupd=b; path=/; max-age=3600'; return 'ok' },
+  cookieDelete() { document.cookie = 'cdel=; path=/; max-age=0'; return 'ok' },
+  async cookieStoreSet() { await cookieStore.set({ name: 'cs_new', value: '1', path: '/' }); await cookieStore.set({ name: 'ckeep', value: '2', path: '/' }); return 'ok' },
+  cookieHttp() { return fetch('/set-cookie?n=srv&v=v2').then((r) => r.status) },
+  cookieDump() { return document.cookie },
+  // ---------- partitioned CHIPS cookie in the cross-site frame ----------
+  chipsFrame() { return frameCall('chips') },
+  chipsHttpFrame() { return frameCall('chipsHttp') },
+  frameLs() { return frameCall('lsSet') },
+  // ---------- IndexedDB ----------
+  async idbNewDb() { const db = await openDb('newdb', 1, (d) => { d.createObjectStore('x', { keyPath: 'id' }) }); await tx(db, 'x', 'readwrite', (s) => { s.put({ id: 1 }); return {} }); db.close(); return 'ok' },
+  async idbPut() { const db = await openDb('appdb', 1); await tx(db, 'kv', 'readwrite', (s) => { s.put('kv-new'); return {} }); db.close(); return 'ok' },
+  async idbPutDoc() { const db = await openDb('appdb', 1); await tx(db, 'docs', 'readwrite', (s) => { s.put({ id: 1, t: 'changed' }); return {} }); db.close(); return 'ok' },
+  // ---------- Cache Storage ----------
+  async cacheNew() { const c = await caches.open('trial-cache'); await c.put('/cached-new', new Response('x')); return 'ok' },
+  async cacheAddOld() { const c = await caches.open('old-cache'); await c.put('/cached-2', new Response('cached-two')); return 'ok' },
+  // ---------- OPFS ----------
+  async opfsNew() { const r = await navigator.storage.getDirectory(); const fh = await r.getFileHandle('trial.txt', { create: true }); const w = await fh.createWritable(); await w.write('trial'); await w.close(); return 'ok' },
+  async opfsModify() { const r = await navigator.storage.getDirectory(); const fh = await r.getFileHandle('pre.txt'); const w = await fh.createWritable(); await w.write('modified-content'); await w.close(); return 'ok' },
+  // ---------- storage buckets ----------
+  async bucketNew() { const b = await navigator.storageBuckets.open('trial-bucket'); const c = await b.caches.open('in-bucket'); await c.put('/in-bucket-entry', new Response('x')); return 'ok' },
+  async bucketDump() { try { return JSON.stringify((await navigator.storageBuckets.keys()).sort()) } catch (e) { return 'no-buckets:' + e.name } },
+  // ---------- history ----------
+  pushState3() { history.pushState({ n: 1 }, '', '/page.html?n=1'); history.pushState({ n: 2 }, '', '/page.html?n=2'); history.pushState({ n: 3 }, '', '/page.html?n=3'); return 'ok' },
+  // ---------- clipboard ----------
+  async clipboardWrite() { await navigator.clipboard.writeText('TRIAL-CLIP'); return 'ok' },
+  execCopy() { const t = document.createElement('textarea'); t.value = 'EXEC-COPY'; document.body.appendChild(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return String(ok) },
+  // ---------- service worker ----------
+  swRegister() { return navigator.serviceWorker.register('/sw.js', { scope: '/' }).then((r) => 'registered', (e) => 'reg-failed:' + e.name) },
+  async swList() { const rs = await navigator.serviceWorker.getRegistrations(); return JSON.stringify(rs.map((r) => r.scope)) },
+  // ---------- a click that writes local state and then calls window.print() (wedges the renderer: measured) ----------
+  printAll() { localStorage.setItem('beforeprint', 'bp'); document.cookie = 'cprint=1; path=/; max-age=3600'; window.print(); return 'printed' },
+  // ---------- misc side channels (E14) ----------
+  print() { window.print(); return 'printed' },
+  share() { return navigator.share ? navigator.share({ title: 't', text: 'x' }).then(() => 'shared', (e) => 'share-err:' + e.name) : 'no-share' },
+  rph() { try { navigator.registerProtocolHandler('web+trial', location.origin + '/page.html?u=%s'); return 'rph-called' } catch (e) { return 'rph-err:' + e.name } },
+  fsaPicker() { return window.showSaveFilePicker ? window.showSaveFilePicker().then(() => 'picked', (e) => 'fsa-err:' + e.name) : 'no-fsa' },
+  fileInput() { const i = document.createElement('input'); i.type = 'file'; document.body.appendChild(i); i.click(); return 'clicked' },
+}
+window.fx = fx
+</script>
+</body></html>

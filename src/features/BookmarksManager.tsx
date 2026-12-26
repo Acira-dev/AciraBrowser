@@ -1,9 +1,11 @@
+import { LibraryGround } from './LibraryGround';
+import { toastTitle } from '../ui/toastTitle';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { ArrowUpRight, Bookmark, Folder, FolderOpen, PenLine, Pin, Plus, Star, Trash2, X } from '../components/AppIcons';
 import { SiteIdentityIcon } from '../components/SiteIdentityIcon';
 import { noteUse } from './metrics/noteUse';
 import type { BookmarkNode, BrowserAction, BrowserSnapshot } from '../runtime/types';
-import { openPage, savedPageIdentity } from '../ui/pageActions';
+import { bookmarkContext, openPage, savedPageIdentity } from '../ui/pageActions';
 import { openBookmarkMenu } from '../ui/bookmarkMenu';
 import { folderTitle } from '../ui/bookmarkFolderName';
 import { openSavedPage } from '../ui/bookmarkControl';
@@ -54,12 +56,12 @@ export function BookmarksManager({ state, dispatch, onNavigate }: { state: Brows
   const removeNode = (node: BookmarkNode) => {
     const gone = branchOf(node), count = gone.filter(item => item.url).length;
     dispatch({ type: 'bookmark.remove', id: node.id });
-    offer(node.url ? t('bm.removed', { title: title(node) }) : t('bm.deletedAnd', { count, title: title(node) }), () => dispatch({ type: 'bookmark.restore', nodes: gone }));
+    offer(node.url ? t('bm.removed', { title: toastTitle(title(node)) }) : t('bm.deletedAnd', { count, title: toastTitle(title(node)) }), () => dispatch({ type: 'bookmark.restore', nodes: gone }));
   };
   const clearFolder = (node: BookmarkNode) => {
     const gone = branchOf(node).slice(1), count = gone.filter(item => item.url).length;
     dispatch({ type: 'bookmark.clear', id: node.id });
-    offer(t('bm.removedFrom', { count, title: title(node) }), () => dispatch({ type: 'bookmark.restore', nodes: gone }));
+    offer(t('bm.removedFrom', { count, title: toastTitle(title(node)) }), () => dispatch({ type: 'bookmark.restore', nodes: gone }));
   };
   const toggleBar = (node: BookmarkNode) => move(node.id, onBar.has(node.id) ? 'other-bookmarks' : 'bookmarks-bar', 0);
   const rename = (node: BookmarkNode, value: string) => { setEditing(null); const next = value.trim(); /* the field shows a special folder's translated name: kept as it is, it is no rename */ if (next && next !== node.title && next !== title(node)) dispatch({ type: 'bookmark.rename', id: node.id, title: next }); };
@@ -180,7 +182,7 @@ export function BookmarksManager({ state, dispatch, onNavigate }: { state: Brows
   const heading = folder ? title(folder) : t('bm.all');
   const headActions = <button type="button" className="acira-button acira-button-secondary" onClick={() => { setQuery(''); setCreating(true); }}><Plus size={14} />{t('bm.newFolder')}</button>;
 
-  return <LibraryPage title={t('bm.title')} description={nodes.length ? t('bm.description').replace('Ctrl+D',formatShortcut('Ctrl+D')) : t('bm.descriptionShort')}
+  return <LibraryGround state={state}><LibraryPage title={t('bm.title')} description={nodes.length ? t('bm.description').replace('Ctrl+D',formatShortcut('Ctrl+D')) : t('bm.descriptionShort')}
     count={total ? `${t('plural.bookmarks', { count: total })} · ${t('plural.sites', { count: sites })}` : undefined}
     search={{ label: t('bm.search'), placeholder: t('bm.search'), value: query, onChange: setQuery, inputRef: bookmarkSearch }} actions={nodes.length ? headActions : undefined} notice={notice} onDismissNotice={dismiss}>
     {nodes.length === 0 && !creating
@@ -220,7 +222,8 @@ export function BookmarksManager({ state, dispatch, onNavigate }: { state: Brows
                   </div>
                   {!selected && !query && unsaved.length > 0 && <LibrarySection title={t('bm.fromHistory')} count={t('bm.notSaved')}>
                     {unsaved.map(item => <div className="lib-row" key={item.url}>
-                      <button type="button" className="lib-open" data-lib-stop title={`${item.title} · ${item.url}`} onClick={event => openPage(event, item.url, dispatch, onNavigate)} onAuxClick={event => openPage(event, item.url, dispatch, onNavigate)}>
+                      <button type="button" className="lib-open" data-lib-stop title={`${item.title} · ${item.url}`} onClick={event => openPage(event, item.url, dispatch, onNavigate)} onAuxClick={event => openPage(event, item.url, dispatch, onNavigate)}
+                        onContextMenu={event => bookmarkContext(event, item.url, state)}>
                         <SiteIdentityIcon url={item.url} favicon={savedPageIdentity(item.url, state).favicon || siteIcon(item.url)} size={16} className="lib-site" />
                         <span className="lib-text"><span className="lib-title">{item.title}</span><span className="lib-host">{pageHost(item.url)}</span></span>
                       </button>
@@ -230,5 +233,5 @@ export function BookmarksManager({ state, dispatch, onNavigate }: { state: Brows
                 </>}
           </div>
         </div>}
-  </LibraryPage>;
+  </LibraryPage></LibraryGround>;
 }

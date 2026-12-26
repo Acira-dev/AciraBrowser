@@ -1,4 +1,6 @@
+import { LibraryGround } from './LibraryGround';
 import { LineIcon } from '../components/LineIcon';
+import { useFileIcon } from './downloadIcons';
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import type { BrowserDownload, BrowserSnapshot, ServiceRequest } from '../runtime/types';
 import { runtime } from '../runtime/client';
@@ -83,9 +85,10 @@ function DownloadRow({ item, act, reduced }: { item: BrowserDownload; act: (id: 
   const [hot, setHot] = useState(false), cooling = useRef(0);
   const warm = () => { window.clearTimeout(cooling.current); setHot(true); }, cool = () => { window.clearTimeout(cooling.current); cooling.current = window.setTimeout(() => setHot(false), 90); };
   useEffect(() => () => window.clearTimeout(cooling.current), []);
+  const own = useFileIcon(item);
   const settled = item.status === 'Ready', matrix = live(item) ? <DownloadMatrix phase={item.status === 'Paused' ? 'held' : 'run'} progress={downloadShare(item)} grid={7} size={24} reducedMotion={reduced} /> : settled && hot ? <DownloadMatrix phase="done" progress={1} grid={7} size={24} reducedMotion={reduced} /> : null;
   return <div className="lib-row dl" data-status={item.status} data-settled={!live(item) || undefined} {...drag}>
-    <span className="dl-lead" data-matrix={matrix ? '' : undefined} onPointerEnter={settled ? warm : undefined} onPointerLeave={settled ? cool : undefined}><FileGlyph name={item.name}>{matrix}</FileGlyph></span>
+    <span className="dl-lead" data-matrix={matrix ? '' : undefined} onPointerEnter={settled ? warm : undefined} onPointerLeave={settled ? cool : undefined}><FileGlyph name={item.name} own={own}>{matrix}</FileGlyph></span>
     <div className="dl-body">
       <span className="dl-name" onPointerEnter={settled ? warm : undefined} onPointerLeave={settled ? cool : undefined}><MiddleName name={item.name} /></span>
       <span className="dl-meta">{meta}{item.dangerous ? <> · <span data-warn>{t('dl.review')}</span></> : null}</span>
@@ -127,7 +130,7 @@ export function Downloads({ state }: { state: BrowserSnapshot }) {
     return [...(active.length ? [{ label: t('dl.inProgress'), key: -1, items: active }] : []), ...days];
   }, [items]);
   const anyReady = profileDownloads(state, state.activeBrowserProfileId).some(item => item.status === 'Ready');
-  return <LibraryPage title={t('dl.title')} description={t('dl.description')} count={total ? t('plural.files', { count: total }) : undefined}
+  return <LibraryGround state={state}><LibraryPage title={t('dl.title')} description={t('dl.description')} count={total ? t('plural.files', { count: total }) : undefined}
     search={{ label: t('dl.find'), placeholder: t('dl.find'), value: query, onChange: setQuery, inputRef: downloadSearch }}
     actions={anyReady ? <button type="button" className="acira-button acira-button-secondary" aria-pressed={hideReady} onClick={toggle}>{hideReady ? t('dl.showCompleted') : t('dl.hideCompleted')}</button> : undefined}>
     <TorDownloadNotice active={fromTor} variant="page"/>
@@ -138,5 +141,5 @@ export function Downloads({ state }: { state: BrowserSnapshot }) {
       : <LibraryEmpty title={query ? t('dl.noMatchTitle') : hideReady && total ? t('dl.hiddenTitle') : t('dl.emptyTitle')} text={query ? t('dl.noMatchText', { query: query.trim() }) : hideReady && total ? t('dl.hiddenText') : t('dl.emptyText')}>
         {(query || (hideReady && total > 0)) && <button type="button" className="acira-button acira-button-secondary" onClick={() => { if(query){setQuery(''); downloadSearch.current?.focus({preventScroll:true});}else toggle(); }}>{query ? t('lib.clearSearch') : t('dl.showCompleted')}</button>}
       </LibraryEmpty>}
-  </LibraryPage>;
+  </LibraryPage></LibraryGround>;
 }

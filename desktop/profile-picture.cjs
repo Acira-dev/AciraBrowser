@@ -38,6 +38,9 @@ function webpSize(bytes) {
   return null;
 }
 
+/** {width, height} of a PNG, JPEG or WebP, read from its header alone (nothing is decoded), or null. */
+const pictureSize=bytes=>pngSize(bytes)||jpegSize(bytes)||webpSize(bytes);
+
 /** null when the value is an acceptable picture, otherwise the reason in plain words. */
 function profilePictureProblem(value) {
   const reason = 'A profile picture must be a PNG, JPEG or WebP image, at most 64 KB and 256 by 256 pixels';
@@ -57,4 +60,4 @@ function profileEmailProblem(value) {
   return typeof value === 'string' && value.length <= 254 && EMAIL.test(value.trim()) ? null : 'A profile email must look like name@example.com';
 }
 
-module.exports = {profilePictureProblem, profileEmailProblem, MAX_BYTES, MAX_SIDE};
+module.exports = {pictureSize, profilePictureProblem, profileEmailProblem, MAX_BYTES, MAX_SIDE};

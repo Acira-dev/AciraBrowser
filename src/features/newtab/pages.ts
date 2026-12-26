@@ -23,6 +23,7 @@ export function frequentPages(history: History, skip: Set<string>, limit: number
   const pages = new Map<string, { url: string; title: string; count: number; time: string }>();
   for (const item of history) {
     if (!/^https?:\/\//i.test(item.url)) continue;
+    if (item.agent) continue; // 99 §26.4 (b): a visit made by a page only Acira opened never counts (history itself keeps it)
     const current = pages.get(item.url);
     if (current) current.count++;
     else pages.set(item.url, { url: item.url, title: item.title, count: 1, time: item.time });
@@ -36,7 +37,8 @@ export function recentPages(history: History, limit = 4, privateMode = false) {
   // First visit of each distinct address, newest first: one pass that stops at the limit (it was a findIndex per item, quadratic over 5000 visits: ~50 ms for every New tab).
   const seen = new Set<string>(), found: History = [];
   for (const item of history) {
-    if (item.url.startsWith('acira://') || seen.has(item.url)) continue;
+    // 99 §26.4 (b): the "recent" links in the New Tab's row of tiles follow the same rule as the frequent ones: a visit made by a page only Acira opened never counts
+    if (item.url.startsWith('acira://') || item.agent || seen.has(item.url)) continue;
     seen.add(item.url); found.push(item);
     if (found.length >= limit) break;
   }

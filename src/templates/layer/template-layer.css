@@ -1,0 +1,327 @@
+/* THE TEMPLATE LAYER (one stylesheet for every template; it would ship in the app: new work). It reads ONLY the values a pack gives
+   (packs/<name>/values.json -> the --tpl-* variables below, checked against fixed ranges by the loader). A pack carries no code and no CSS.
+
+   A template is three things on the unchanged Acira: the browser image, the gradient from the side, the row decoration.
+   ONE LIGHT: the image's low sun (on the page side of the sidebar, at the image's horizon) under its sky. Every surface answers to it:
+   a face toward the page catches the sun, top edges catch the sky, the far side falls into shade.
+   Nothing here changes a size, a shape or a place. Nothing runs at rest. Scope: <html data-template>. Dark only. The docked sidebar only
+   (the Mini rail draws its rows another way and keeps Acira's own look; the open tab's plate rides Acira's own card through the rail's dock switch).
+   The layer never styles a pseudo-element that Acira itself draws with, except to give Acira's own open-tab card its picture. */
+
+:root[data-template] .app.style-acira {
+  /* colours, as "r g b" (the loader turns the pack's hex into these) */
+  --tpl-sun: 255 176 112;  --tpl-gold: 255 232 204;  --tpl-rose: 244 96 142;  --tpl-sky: 190 150 255;  --tpl-deep: 12 5 28;
+  --tpl-body-a: 70 30 140;  --tpl-body-b: 140 36 112;
+  /* B. the side: where the light comes in (share of the sidebar's height), and how strong each part is (0 to 1) */
+  /* the picture's own edge colours, at four heights, falling on the sidebar from the page side (colour, height as a share, strength) */
+  --tpl-side-c1: 166 79 138;  --tpl-side-y1: 32%;  --tpl-side-s1: .10;
+  --tpl-side-c2: 195 95 142;  --tpl-side-y2: 54%;  --tpl-side-s2: .14;
+  --tpl-side-c3: 255 176 112; --tpl-side-y3: 70%;  --tpl-side-s3: .26;
+  --tpl-side-c4: 156 61 81;   --tpl-side-y4: 82%;  --tpl-side-s4: .12;
+  --tpl-side-sky: .07;  --tpl-side-shadow: .34;  --tpl-side-foot: .50;
+  /* C. rows */
+  --tpl-row-tint: .32;  --tpl-row-top: .07;  --tpl-row-shade: .26;  --tpl-row-bloom: .30;  --tpl-row-bloom-rose: .15;
+  --tpl-row-glow: .26;  --tpl-row-glow-sun: .30;  --tpl-rim-angle: 252deg;  --tpl-hover-bloom: .13;
+  --tpl-sheen: .30;  --tpl-sheen-w: 34%;  --tpl-sheen-c: var(--tpl-gold);      /* the band of the one motion: peak, width (share of the row), colour */
+  /* D. tiles */
+  --tpl-tile-bloom: .28;  --tpl-tile-hover: .20;  --tpl-tile-rim-angle: 322deg;
+  /* E. the profile picture's rim: where its one highlight sits (clockwise from the top) */
+  --tpl-ring-at: 108deg;
+  /* the layer's own grain (64 px tile, one speck per device pixel at 2x); 1 = on, 0 = off */
+  --tpl-grain: 1;
+  /* the light itself, drawn once per pack and per size by the loader from the values above (one picture per surface; see rig/bake.py for why not stacked gradients).
+     The loader writes each picture straight into the one rule that uses it (it replaces var(--tpl-img-...) below): a long picture inside an inherited variable makes every style pass heavier. */
+  --tpl-img-frame: none;  --tpl-img-row-hover: none;  --tpl-img-tile-open: none;  --tpl-img-tile-hover: none;  --tpl-img-texture: none;
+  /* the open tab's shadow and glow, as ONE value: the docked row wears it, and Acira's own tokens for the open tab's shadow are given the same value, so every animation of Acira's that
+     carries the open tab's highlight (the mini rail's dock switch reads them, miniRail.ts prepareRowPlate) carries the template's and hands it over without a change */
+  --tpl-row-shadow: 0 1px 2px rgb(0 0 0 / .30), 0 0 3px rgb(var(--tpl-rose) / var(--tpl-row-glow)), 0 2px 10px -2px rgb(var(--tpl-rose) / var(--tpl-row-glow)), 10px 5px 24px -8px rgb(var(--tpl-sun) / var(--tpl-row-glow-sun));
+}
+:root[data-template][data-template][data-template-tint=site] .app.style-acira { --tpl-row-shadow: 0 1px 2px rgb(0 0 0 / .30), 10px 5px 24px -8px rgb(var(--tpl-sun) / var(--tpl-row-glow-sun)); }
+
+
+/* ---------- B. the gradient from the side: ONE extra layer, drawn on the window's ONE frame surface ----------
+   Acira paints the frame once, on .app, and the sidebar and the top bar are see-through over it. A layer on the sidebar's own box stops dead at the
+   box's edge (a step where the sidebar meets the top bar, a band or a box wherever a motion has not brought the box yet: D196). So the light lies on
+   the frame itself, under everything .app contains: no box, no edge.
+   It is an element of its own, the first thing the template's loader puts into .app: <i class="tpl-frame-light" aria-hidden="true">. Not a
+   pseudo-element of .app: Acira draws with BOTH of them (.app::before while the sidebar floats over the page, .app::after as the mini rail's own
+   strip and all through the mini rail's dock switch), and a layer that borrows one is switched off by Acira's own rules in exactly those motions
+   (measured: gone for the whole dock switch, back in one frame at its end). Being unnamed, the element is part of the frame's own picture in every
+   view transition, live, so its fade below is seen in them.
+   It is sized from the sidebar's live width (--navigation-width, the app's own variable), 2.2 sidebar widths wide, and fades to nothing on both sides
+   of the page's left edge. Only where it is right: the sidebar docked on the left. Anywhere else the template adds nothing here (Acira's own look). */
+/* The light lies UNDER everything .app contains (z-index -1), so .app must be its own stacking context: otherwise the light is drawn below .app's own frame
+   colour and cannot be seen. Something else made it one in most looks (the site glow, Ambient's light), not in all: Neon Coast in Light showed no side light
+   at all (11 Dec, measured: .app isolation auto, the baked light present but covered). While a theme is on, .app is one, as the site glow makes it. */
+:root[data-template][data-template] .app.style-acira:not(.native-layer) { isolation: isolate; }
+.app > .tpl-frame-light { display: none; }
+:root[data-template][data-template] .app.style-acira:not(.native-layer) > .tpl-frame-light {
+  display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: var(--tpl-img-frame);
+  background-size: calc(var(--navigation-width, 0px) * 2.2) 100%;
+  background-repeat: no-repeat;
+  background-position: left top;
+  /* the light comes from the page, and the page begins under the top bar: for the whole height of the top bar the layer is not there at all (the frame is Acira's own, pixel for pixel, so the sidebar meets the top bar exactly as it does without a template), and it comes in gently below */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4));
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4));
+  /* not shown unless the sidebar is docked open on the left. Leaving that state it fades out, and its size (which Acira's width variable changes in
+     one step) changes only after it has gone; coming back, the size is set first and then it fades in. The light never travels: it belongs to the
+     frame, and Acira's own moving parts (the page's card, the sidebar's rows) pass over it. Opacity only: nothing is repainted. */
+  opacity: 0;
+  transition: opacity calc(200ms * var(--motion-scale, 1)) linear, background-size 0s linear calc(200ms * var(--motion-scale, 1));
+}
+/* Beta 15 (agreed with the sidebar's own light, site-glow.css): beside one of Acira's own pages, which lies at the frame's depth (<html data-page-ground>, PageGround), no card stands at
+   the sidebar's page-side edge, and the light (its picture is wider than the sidebar: the page covers the rest beside a website) would run on under the page. There it is gone before
+   the sidebar's edge: the same fade over the sidebar's last 96 px, one more layer in its mask (the top bar's), still. Its size is the sidebar's width and, like the light's own size, changes only while the layer cannot be seen (after the 200 ms fade; at once when the sidebar docks again, the docked rule's transition), so a sidebar closing beside such a page never cuts the light in one frame. Beside a website nothing changes. */
+:root[data-template][data-template][data-page-ground='frame'] .app.style-acira:not(.native-layer) > .tpl-frame-light { -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4)), linear-gradient(90deg, #000 calc(100% - 96px), rgb(0 0 0 / .844) calc(100% - 72px), rgb(0 0 0 / .5) calc(100% - 48px), rgb(0 0 0 / .156) calc(100% - 24px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4)), linear-gradient(90deg, #000 calc(100% - 96px), rgb(0 0 0 / .844) calc(100% - 72px), rgb(0 0 0 / .5) calc(100% - 48px), rgb(0 0 0 / .156) calc(100% - 24px), transparent 100%); -webkit-mask-size: 100% 100%, var(--navigation-width, 0px) 100%; mask-size: 100% 100%, var(--navigation-width, 0px) 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-composite: source-in; mask-composite: intersect; transition: opacity calc(200ms * var(--motion-scale, 1)) linear, background-size 0s linear calc(200ms * var(--motion-scale, 1)), -webkit-mask-size 0s linear calc(200ms * var(--motion-scale, 1)), mask-size 0s linear calc(200ms * var(--motion-scale, 1)); }
+/* The grain lies on the sidebar's own stretch of the frame only, and ends softly BEFORE the sidebar's inner edge (gone at 97 % of the sidebar's width). So at every
+   junction of the frame (the page's gap, the strip under the page, the far gaps) the pixels on both sides carry no grain: a step measured there is Acira's own,
+   at every width, for every pack. (Laid over the whole frame it was one random value a pixel on both sides of the foot's junction, and three pixels against three
+   read as a step of 1 to 1.8 levels at Narrow.) Its mask is sized from the sidebar's live width and, like the light's size, changes only while the layer cannot be seen. */
+:root[data-template][data-template] .app.style-acira:not(.native-layer) > .tpl-frame-light::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: url(GRAIN); background-size: calc(64px * var(--tpl-grain)) calc(64px * var(--tpl-grain)); background-repeat: repeat;
+  /* and along the side light: less grain where the frame is lit (the pack's own mask, bake's grainMask: the themes audit, tell 2), the two masks laid over each other */
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent 97%), var(--tpl-img-grain); mask-image: linear-gradient(90deg, #000 0, #000 84%, transparent 97%), var(--tpl-img-grain);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+  -webkit-mask-size: var(--navigation-width, 0px) 100%; mask-size: var(--navigation-width, 0px) 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  transition: -webkit-mask-size 0s linear calc(200ms * var(--motion-scale, 1)), mask-size 0s linear calc(200ms * var(--motion-scale, 1));
+}
+:root[data-template][data-template][data-sidebar-side=left][data-m-rail~=expanded][data-m-rail~=docked]:is([data-m-rail~=minidocked], :not([data-m-rail~=mini])):not([data-sidebar-overlay]):not([data-edge-float]) .app.style-acira:not(.native-layer) > .tpl-frame-light::before { transition: -webkit-mask-size 0s, mask-size 0s; }
+/* in Light the grain at half its strength (a filter, so it multiplies the fade above): on a pale sidebar it read as speckle (art lead, LIGHT-TABS round 1) */
+:root[data-template][data-template] .app.style-acira[data-theme=light]:not(.native-layer) > .tpl-frame-light::before { filter: opacity(calc(.5 * var(--tpl-grain-k, 1))); }
+/* Make it yours (the shop, 8 Dec): the person's Light (50 to 140 % of the side light: below 100 % it is fainter, above it brighter) and Grain (0 to 100 %), set on <html> by the
+   root component; as made, both are 1 and nothing changes */
+:root[data-template][data-template] .app.style-acira:not(.native-layer) > .tpl-frame-light { filter: opacity(min(var(--tpl-light-k, 1), 1)) brightness(max(var(--tpl-light-k, 1), 1)); }
+:root[data-template][data-template] .app.style-acira:not([data-theme=light]):not(.native-layer) > .tpl-frame-light::before { filter: opacity(var(--tpl-grain-k, 1)); }
+:root[data-template][data-template][data-sidebar-side=left][data-m-rail~=expanded][data-m-rail~=docked]:is([data-m-rail~=minidocked], :not([data-m-rail~=mini])):not([data-sidebar-overlay]):not([data-edge-float]) .app.style-acira:not(.native-layer) > .tpl-frame-light {
+  opacity: 1;
+  transition: opacity calc(200ms * var(--motion-scale, 1)) linear, background-size 0s;
+}
+
+/* The agent's side panel (11 Dec, the founder: "make it like how the sidebar is"): the panel paints its own ground as the frame round the sidebar is
+   painted, mirrored about the page (agent-panel ui/ground: the same field, the same lamps, the same grain), and the frame round the panel (the gap
+   beside the page, the strips at the window's right and bottom edges, the panel's corners) carries the same light, so the panel and the sidebar are one
+   pair framing the page and no edge shows where the panel's own pixels end. The same baked picture, mirrored: its unit is the panel's cut (the window's
+   right edge to the panel's inner edge, --agent-cut-r, which the side pane writes), as the sidebar's is its width. No grain here: the frame's grain lies
+   on the sidebar's own stretch only, and the panel draws its own. Shown while the panel is open or sliding in; it fades as the panel goes. */
+.app > .tpl-frame-light-side { display: none; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira:not(.native-layer) > .tpl-frame-light-side {
+  display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: var(--tpl-img-frame);
+  background-size: calc(var(--agent-cut-r, 0px) * 2.2) 100%;
+  background-repeat: no-repeat;
+  background-position: left top;
+  transform: scaleX(-1);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4));
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4));
+  opacity: 0;
+  filter: opacity(min(var(--tpl-light-k, 1), 1)) brightness(max(var(--tpl-light-k, 1), 1));
+  transition: opacity calc(200ms * var(--motion-scale, 1)) linear;
+}
+:root[data-template][data-template][data-sidebar-side=left]:is([data-agent-side=open], [data-agent-side=moving]) .app.style-acira:not(.native-layer) > .tpl-frame-light-side { opacity: 1; }
+
+/* ---------- E. the window's edge in Seamless ----------
+   With nothing on screen but the page, the few points of frame round it were a flat colour: the side light belongs to the docked sidebar, so the theme was gone the moment
+   the sidebar was. Here the same light lies on those points, still: slivers as wide as the strip, and the little the page's round corners leave beside it, over the frame's own
+   paint and never over the page. The edge is not wider for it, and in full screen there is no edge. The frame's own background is left as it is: the sidebar carries a copy of
+   it when it slides in, and a light in there would be copied with it. Placed, never fixed: a fixed sliver is a layer of its own and takes the whole interface above it into
+   a second one, the size of the window (counted 14 Dec: 66 MB of layers against 133).
+   FOOT, the lamp's quiet answer along the bottom: under everything .app holds, and it stays as it is whatever slides.
+   NEAR, the lamps on the sidebar's side: the sidebar that slides in stands over this strip from the slide's first frame to its last, so under it the lamps went out and came
+   back in a cut (real frames, 14 Dec). Over it, with a name of their own, they fade out as the sidebar comes and back in as it goes, on the slide's own clock. With no slide
+   to ride (Reduce motion) it is a cut, as the sidebar is. */
+.app > :is(.tpl-edge-near, .tpl-edge-foot) { display: none; }
+:root[data-template][data-template][data-m-colours=picture][data-sidebar-side=left][data-m-seamless]:not([data-m-rail~=docked]):not([data-window-fullscreen]) .app.style-acira:not(.native-layer) > :is(.tpl-edge-near, .tpl-edge-foot) { display: block; position: absolute; left: 0; bottom: 0; pointer-events: none; }
+:root[data-template][data-template][data-sidebar-side=left][data-m-seamless] .app.style-acira:not(.native-layer) > .tpl-edge-near { z-index: 11; top: 0; width: 16px; background: var(--tpl-edge-near);
+  /* the strip; the two ends of the top and the bottom strip, where a lamp near a corner falls off along them; the two corners the round page leaves */
+  --tpl-r: var(--geometry-pageRadius, 8px); --tpl-strip: linear-gradient(#000 0 0);
+  --tpl-corner-top: radial-gradient(circle at 100% 100%, transparent calc(var(--tpl-r) - .5px), #000 var(--tpl-r)) 6px 6px / var(--tpl-r) var(--tpl-r) no-repeat;
+  --tpl-corner-foot: radial-gradient(circle at 100% 0, transparent calc(var(--tpl-r) - .5px), #000 var(--tpl-r)) 6px calc(100% - 6px) / var(--tpl-r) var(--tpl-r) no-repeat;
+  mask: var(--tpl-strip) 0 0 / 6px 100% no-repeat, var(--tpl-strip) 0 100% / 100% 6px no-repeat, var(--tpl-corner-foot), var(--tpl-strip) 0 0 / 100% 6px no-repeat, var(--tpl-corner-top); }
+/* with the bar out, the top of the window is the bar's: the light begins under it, gently, as the side light does */
+:root[data-template][data-template][data-sidebar-side=left][data-m-seamless=shown] .app.style-acira:not(.native-layer) > .tpl-edge-near { mask: linear-gradient(transparent var(--geometry-toolbar, 36px), #000 calc(var(--geometry-toolbar, 36px) * 2.4)) 0 0 / 6px 100% no-repeat, var(--tpl-strip) 0 100% / 100% 6px no-repeat, var(--tpl-corner-foot); }
+:root[data-template][data-template][data-sidebar-side=left][data-m-seamless][data-m-rail~=peek] .app.style-acira:not(.native-layer) > .tpl-edge-near { opacity: 0; }
+/* named only while the sidebar or the bar slides, and never while setup is up (R4-50: whatever has a name then is drawn over setup's own scene) */
+:root[data-mode-switch=edge][data-template][data-m-seamless]:not([data-fr-finale]):not([data-m-setup]) .app.style-acira > .tpl-edge-near { view-transition-name: tpl-edge-near; }
+:root[data-template][data-mode-switch=edge]::view-transition-group(tpl-edge-near) { z-index: 1; }
+:root[data-template][data-template][data-sidebar-side=left][data-m-seamless] .app.style-acira:not(.native-layer) > .tpl-edge-foot { z-index: -1; width: 70%; height: 6px; background: var(--tpl-edge-foot); }
+
+/* ---------- C. tab rows (resting rows are Acira's own) ---------- */
+/* hovered row, hovered New tab row: Acira's own hover fill stays; the sun end warms, the top catches the sky */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) :is(.sb-tab:not([aria-current=true]), .sb-new-tab):hover {
+  background-image: var(--tpl-img-row-hover);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 rgb(var(--tpl-gold) / .07);
+}
+/* the active row (and Acira's card that glides to it): a plate with real relief. The picture is drawn once from a height map and cut in three (two ends that keep their size, a middle that stretches),
+   lit as the Founding card is (rig/bake.py relief()): the rim's faces toward the sun catch one crisp warm line, faces toward the sky a cool one,
+   faces turned away fall into shade; the face is very slightly domed. The grain lies over it as a tile, one value per device pixel at the card's strength. */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) :is(.sb-tab[aria-current=true], .sb-glide:not(.sb-apps > .sb-glide)),
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]:is([data-mini=open], [data-mini=closing]) .sb-tab[aria-current=true]::after {
+  background-image: url(GRAIN), var(--tpl-img-texture), var(--tpl-img-plate-l), var(--tpl-img-plate-r), var(--tpl-img-plate-m);
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, 0 0, left top, right top, 20px top;
+  background-size: calc(64px * var(--tpl-grain)) calc(64px * var(--tpl-grain)), 96px 96px, 20px 100%, min(100px, calc(100% - 20px)) 100%, calc(100% - 120px) 100%;   /* the grain and the material's own texture as tiles at their own size, two ends that never stretch, a middle that does: nothing is drawn again when the row's width changes. (Narrower than the two ends together, which only Acira's card is for a moment in the mini rail's dock switch, the lamp end is fitted beside the far end instead of lying over it.) */
+}
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) :is(.sb-tab[aria-current=true], .sb-glide:not(.sb-apps > .sb-glide)) { box-shadow: var(--tpl-row-shadow); }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true] { --sb-current-shadow: var(--tpl-row-shadow); --tg-lit: var(--tpl-row-shadow); }
+/* THE MINI RAIL'S DOCK SWITCH (full <-> rail). While it runs Acira draws the open tab's highlight on the row's card (its ::after) and changes the card's shape and colour on the switch's own clock; the rail
+   itself keeps Acira's own look. So the plate rides on that card (the same three slices: the ends keep their size while the card narrows) and goes out, or comes in, as a cross-fade over the switch's time on
+   the switch's curve: never a swap. (Five clear pictures, so that both ends of the fade are lists of five pictures.) */
+@keyframes tpl-dock-in { from { background-image: url(CLEAR), url(CLEAR), url(CLEAR), url(CLEAR), url(CLEAR); } }
+@keyframes tpl-dock-out { to { background-image: url(CLEAR), url(CLEAR), url(CLEAR), url(CLEAR), url(CLEAR); } }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in][data-mini=open] .sb-tab[aria-current=true]::after { animation: tpl-dock-in var(--mini-d, 480ms) var(--mini-spring, cubic-bezier(.16, 1, .3, 1)) both; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=out][data-mini=closing] .sb-tab[aria-current=true]::after { animation: tpl-dock-out var(--mini-d, 480ms) var(--mini-spring, cubic-bezier(.16, 1, .3, 1)) both; }
+/* the template's own colour for the active row (the default), or Acira's own site colour kept under the same light (data-template-tint=site: the plate then carries light and relief only) */
+/* (docked, and while the sidebar OPENS from the mini rail, so the highlight that Acira brings back as it lands is already the template's colour. Never while it CLOSES to the rail: Acira reads the open
+   tab's colour during that switch to colour the rail's own marker, and the rail keeps Acira's own look. The plate and the keyline carry the template's colour by their own rules.) */
+:root[data-template][data-template]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) :is(.sb-tab[aria-current=true], .sb-glide:not(.sb-apps > .sb-glide)),
+:root[data-template][data-template]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in] .sb-tab[aria-current=true] { --ab-c: rgb(var(--tpl-rose)); --site: rgb(var(--tpl-rose)); }
+/* (the three pictures of the site-colour plate are written into the stylesheet only while that switch is on: the loader leaves this block out otherwise, so they are never
+   carried as text or decoded for nothing; pack.mjs inline()) */
+/*@only tint=site*/
+:root[data-template][data-template][data-template-tint=site][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) :is(.sb-tab[aria-current=true], .sb-glide:not(.sb-apps > .sb-glide)),
+:root[data-template][data-template][data-template-tint=site][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]:is([data-mini=open], [data-mini=closing]) .sb-tab[aria-current=true]::after { background-image: url(GRAIN), var(--tpl-img-texture), var(--tpl-img-plate-light-l), var(--tpl-img-plate-light-r), var(--tpl-img-plate-light-m); }
+/*@end*/
+/* the keyline is Acira's own Lit edge (the Active border setting), kept quiet so the relief carries the light: a little warmth at the sun end, the sky's colour into the shade. Never fainter than a readable keyline. */
+:root[data-template][data-template][data-active-border=lit-edge]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) :is(.sb-tab:not([data-drop]):not([data-split-insert]), .sb-glide:not(.sb-apps > .sb-glide))::before {
+  background: linear-gradient(var(--tpl-rim-angle), rgb(var(--tpl-sun) / .62) 0%, rgb(var(--tpl-rose) / .44) 26%, rgb(var(--tpl-sky) / .34) 62%, rgb(var(--tpl-sky) / .30) 100%) border-box;
+  -webkit-mask: linear-gradient(var(--tpl-rim-angle), #000 calc(var(--ab-t) * 130% - 30%), transparent calc(var(--ab-t) * 130%)) border-box, linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
+}
+/* The two values the follow script writes on the open row. Registered so that they are the row's OWN: an ordinary custom property is handed down to every child,
+   and each pointer move then restyled the row's icon, title and close button as well; now a move restyles the row and its band, nothing else. */
+@property --tpl-fx { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --tpl-fs { syntax: '<number>'; inherits: false; initial-value: 0; }
+/* THE ONE MOTION: a soft band of light on the active row that FOLLOWS THE POINTER while it is over the sidebar (layer/template-follow.js sets the three
+   values below and nothing else). Like the card's foil it is scaled from zero: --tpl-fs is how near the pointer is to the row (0 far, 1 on it), the band's
+   strength is --tpl-sheen times that, and its middle sits under the pointer (--tpl-fx). Transform and opacity only. When the pointer leaves, it fades and the
+   mark is taken off: at rest the band does not exist, and the row is the approved still. Off with Reduce motion, Animation speed Off, battery saver. */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true][data-tpl-follow]:not([data-glide])::after {
+  content: ""; position: absolute; top: 1px; bottom: 1px; left: 0; width: var(--tpl-sheen-w, 34%); pointer-events: none;
+  --tpl-fx: inherit; --tpl-fs: inherit;          /* the band takes the row's two values by name (they are not handed down by themselves) */
+  opacity: var(--tpl-fs, 0); transform: translateX(var(--tpl-fx, 0px)) skewX(-16deg);
+  background: linear-gradient(90deg, transparent 0%, rgb(var(--tpl-sheen-c) / calc(var(--tpl-sheen) * .30)) 28%, rgb(var(--tpl-sheen-c) / var(--tpl-sheen)) 50%, rgb(var(--tpl-sheen-c) / calc(var(--tpl-sheen) * .30)) 72%, transparent 100%);
+  transition: opacity calc(160ms * var(--motion-scale, 1)) linear, transform calc(70ms * var(--motion-scale, 1)) linear;
+}
+/* playing sound, loading: Acira's own dot matrix, recoloured only */
+/* (the same scope as the rows: on the left, docked, and through the mini rail's dock switch. On the right, floating, in the rail: Acira's own colour, as everything else there) */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) :is(.sb-tab, .sb-app) .sound-toggle[data-sound=playing] :is(.dot-matrix, .st-layer) { color: rgb(var(--tpl-sun)); }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) .sb-tab .sb-tab-icon[data-loading] { color: rgb(var(--tpl-sun)); }
+/* a carried row (being dragged): the same plate, lifted */
+:root[data-template][data-template][data-sidebar-side=left] .app .sidebar-tab-drag-preview {
+  background-image: url(GRAIN), var(--tpl-img-texture), var(--tpl-img-carried-l), var(--tpl-img-carried-r), var(--tpl-img-carried-m);
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-position: 0 0, 0 0, left top, right top, 20px top;
+  background-size: calc(64px * var(--tpl-grain)) calc(64px * var(--tpl-grain)), 96px 96px, 20px 100%, min(100px, calc(100% - 20px)) 100%, calc(100% - 120px) 100%;   /* the grain and the material's own texture as tiles at their own size, two ends that never stretch, a middle that does: nothing is drawn again when the row's width changes. (Narrower than the two ends together, which only Acira's card is for a moment in the mini rail's dock switch, the lamp end is fitted beside the far end instead of lying over it.) */
+  box-shadow: inset 0 0 0 1px rgb(var(--tpl-sky) / .18), 0 2px 6px rgb(0 0 0 / .34), 0 12px 28px -10px rgb(var(--tpl-deep) / .80), 8px 6px 24px -10px rgb(var(--tpl-sun) / .22);
+}
+
+/* ---------- D. Favorites tiles: hover takes the light, the open site is the same plate as the active row ---------- */
+/* every tile at rest carries the material's texture only (the art lead's THEME-DESIGN-STUDY-2, Q1: "a whisper you see when you look"): no plate, no light, Acira's own fill
+   under it, the texture at half its depth (its own tile, baked by the add step: at full depth it was louder than a whisper, EXTRAS mark). The tile is the texture's own size
+   (96 px, as on the open tile), so nothing is drawn again when the sidebar's width changes. */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-app:not([aria-current=page]):not(:hover) {
+  background-image: var(--tpl-img-texture-rest);
+  background-size: 96px 96px;
+  background-repeat: repeat;
+}
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-app:hover {
+  background-image: var(--tpl-img-tile-hover);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 0 1px 0 rgb(var(--tpl-gold) / .10);
+}
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-app[aria-current=page],
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=out] .sb-app[aria-current=page],
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in][data-mini=open] .sb-app[aria-current=page] {
+  background-image: url(GRAIN), var(--tpl-img-texture), var(--tpl-img-tile-open);
+  background-size: calc(64px * var(--tpl-grain)) calc(64px * var(--tpl-grain)), 96px 96px, 100% 100%;
+  background-repeat: repeat, repeat, no-repeat;
+}
+:root[data-template][data-template]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-app[aria-current=page],
+:root[data-template][data-template]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in] .sb-app[aria-current=page] { --ab-c: rgb(var(--tpl-rose)); --sb-site: rgb(var(--tpl-rose)); }
+@keyframes tpl-tile-out { to { background-image: url(CLEAR), url(CLEAR), url(CLEAR); } }
+@keyframes tpl-tile-in { from { background-image: url(CLEAR), url(CLEAR), url(CLEAR); } 72% { background-image: url(CLEAR), url(CLEAR), url(CLEAR); } }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=out] .sb-app[aria-current=page] { animation: tpl-tile-out calc(64ms * var(--motion-pace, 1)) linear both; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in][data-mini=open] .sb-app[aria-current=page] { animation: tpl-tile-in calc(var(--mini-d, 480ms) * .716) linear both; }
+/* the open Favorite's keyline: Acira's own Lit edge, quiet, warm toward the sun (below and to the right of the tiles) */
+:root[data-template][data-template][data-active-border=lit-edge]:not([data-template-tint=site])[data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) .sb-app:not([data-drop]):not(.sb-app-stack)::before {
+  background: linear-gradient(var(--tpl-tile-rim-angle), rgb(var(--tpl-sun) / .62) 0%, rgb(var(--tpl-rose) / .44) 28%, rgb(var(--tpl-sky) / .34) 64%, rgb(var(--tpl-sky) / .30) 100%) border-box;
+  -webkit-mask: linear-gradient(var(--tpl-tile-rim-angle), #000 calc(var(--ab-t) * 130% - 30%), transparent calc(var(--ab-t) * 130%)) border-box, linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box;
+  -webkit-mask-composite: source-in, xor; mask-composite: intersect, exclude;
+}
+
+/* ---------- E. the profile picture's rim: a thin metal rim with ONE highlight, toward the sun ---------- */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) .sb-foot-profile { position: relative; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini), [data-mini-dock-st]):is(:not(.is-peek), .is-lit) .sb-foot-profile::before {
+  content: ""; position: absolute; left: 0; top: 2px; width: 28px; height: 28px; border-radius: 50%; padding: 1.5px; box-sizing: border-box; pointer-events: none;
+  /* one metal: a cool rim that mirrors the sky on its upper left, falls into shade on the far side, and carries ONE hot highlight toward the sun */
+  background: conic-gradient(from calc(var(--tpl-ring-at) - 108deg),
+    color-mix(in srgb, rgb(var(--tpl-sky)) 52%, #fff 48%) 0deg,
+    rgb(var(--tpl-sky) / .62) 64deg,
+    rgb(var(--tpl-sun) / .92) 94deg, rgb(var(--tpl-gold)) 108deg, rgb(var(--tpl-sun) / .92) 121deg,
+    rgb(var(--tpl-sky) / .40) 150deg, rgb(var(--tpl-sky) / .24) 236deg, rgb(var(--tpl-sky) / .50) 318deg,
+    color-mix(in srgb, rgb(var(--tpl-sky)) 52%, #fff 48%) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+
+/* in a dock switch the rim leaves over the first third of a collapse and comes over the last third of an expand (the rail has Acira's own picture, no rim) */
+@keyframes tpl-rim-in { from { opacity: 0; } 66% { opacity: 0; } }
+@keyframes tpl-rim-out { 34% { opacity: 0; } to { opacity: 0; } }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in]:not([data-mini=open]) .sb-foot-profile::before { opacity: 0; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in][data-mini=open] .sb-foot-profile::before { animation: tpl-rim-in var(--mini-d, 480ms) linear both; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=out][data-mini=closing] .sb-foot-profile::before { animation: tpl-rim-out var(--mini-d, 480ms) linear both; }
+
+/* ---------- F. the sidebar that slides in over the page in Seamless ----------
+   It is the same sidebar, so it wears the same things: the open row's plate, the hover, the tiles (every rule below that asks for a docked sidebar also takes one marked
+   .is-lit, which AciraSidebar puts on the sliding one while a theme is on; the mark weighs exactly what :not(.is-peek) weighs, so nothing else about the rules changes) and
+   the side light. The frame's own light cannot lend itself here: the frame stands still and this sidebar travels. So the sidebar carries the same baked picture inside its
+   own box, under everything it holds and over its own fill, and it is in the one picture the slide moves. The site's glow stands down in it, as the light here is the theme's;
+   it eases out at the two ends, where the sidebar meets the frame's bands. */
+.acira-sidebar > .tpl-slide-light { display: none; }
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-peek.is-lit > .tpl-slide-light {
+  display: block; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: var(--tpl-img-frame); background-size: 220% 100%; background-repeat: no-repeat; background-position: left top;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 32px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 32px), transparent 100%);
+  filter: opacity(min(var(--tpl-light-k, 1), 1)) brightness(max(var(--tpl-light-k, 1), 1));
+}
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar.is-peek.is-lit > .st-glow-rail { opacity: 0 !important; }
+/* Beta 15 (agreed with the sidebar's own light, site-glow.css): beside one of Acira's own pages, which lies at the frame's depth (<html data-page-ground>, PageGround), no card stands at the
+   sidebar's page-side edge, so the light is gone before it: the same fade over the sidebar's last 96 px, one more layer in the mask it has. Beside a website nothing changes. */
+:root[data-template][data-template][data-sidebar-side=left][data-page-ground='frame'] .app.style-acira .acira-sidebar.is-peek.is-lit > .tpl-slide-light { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 32px), transparent 100%), linear-gradient(90deg, #000 calc(100% - 96px), rgb(0 0 0 / .844) calc(100% - 72px), rgb(0 0 0 / .5) calc(100% - 48px), rgb(0 0 0 / .156) calc(100% - 24px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 48px, #000 calc(100% - 32px), transparent 100%), linear-gradient(90deg, #000 calc(100% - 96px), rgb(0 0 0 / .844) calc(100% - 72px), rgb(0 0 0 / .5) calc(100% - 48px), rgb(0 0 0 / .156) calc(100% - 24px), transparent 100%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+
+
+/* ---------- Reduce motion (the system's or Acira's own switch), Animation speed Off, battery saver: the one moving thing does not exist ---------- */
+/* (template-follow.js does not set the mark in these cases; these rules are the second lock) */
+@media (prefers-reduced-motion: reduce) { :root[data-template][data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true][data-tpl-follow]::after { content: none; } }
+:root[data-template][data-template][data-template][data-sidebar-side=left] .app.style-acira[data-reduced-motion=true] .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true][data-tpl-follow]::after { content: none; }
+/* battery saver: Acira's rule (on battery at or below 20 %) lives in its edge-light code and is not marked for stylesheets; the loader sets data-template-still while it holds */
+:root[data-template][data-template][data-template][data-template-still][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true][data-tpl-follow]::after { content: none; }
+
+/* ---------- the loading line in the theme's own light (the art lead's THEME-DESIGN-STUDY, P1) ----------
+   Acira's own line, in its own place, shape and motion: only its colour is the theme's. The window sets the line's colour on .app itself (an inline value, readable on
+   the chrome), so the theme's is set on the line. Dark: the light's sun. Light: the same sun as ink (values.ts sunInk: in its own hue, 3.6 : 1 on white), since a pale sun
+   on a light toolbar would not be seen. The download line keeps Acira's. */
+:root[data-template][data-template] .app.style-acira .navigation-progress { --navigation-progress-core: rgb(var(--tpl-sun)); --navigation-progress-glow: rgb(var(--tpl-sun) / .34); }
+:root[data-template][data-template] .app.style-acira[data-theme=light] .navigation-progress { --navigation-progress-core: rgb(var(--tpl-sun-ink)); --navigation-progress-glow: rgb(var(--tpl-sun-ink) / .28); }
+
+/* ---------- G. words on the light (EVERY WORD READABLE, Beta 15) ---------- */
+/* The side light lifts the frame beside the page, where counts stand and long names end. The engine reads the baked light and gives the share of the ink that keeps 4.5:1 there (templates/words.ts), a little
+   more as the person's Light dial goes over 100 %; never under the floor every look has (--side-ink-floor, themeTokens), nor a label under the .68 it has in every look. A sleeping tab stays the quieter one by its icon, which keeps 3:1. */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .ed-rail.acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) {
+  --sb-rest: color-mix(in srgb, var(--sb-fg) calc(max(var(--tpl-word-rest, .8), var(--side-ink-floor, 0)) * 100%), transparent); --sb-label: color-mix(in srgb, var(--sb-fg) calc(max(.68, var(--tpl-word, .76), var(--side-ink-floor, 0)) * 100%), transparent); --sb-faint: color-mix(in srgb, var(--sb-fg) calc(max(.68, var(--tpl-word, .76), var(--side-ink-floor, 0)) * 100%), transparent);
+  --sb-sleeping: color-mix(in srgb, var(--sb-fg) calc(max(var(--tpl-word, .76), var(--side-ink-floor, 0)) * 100%), transparent); --sb-quiet: color-mix(in srgb, var(--sb-fg) calc(max(var(--tpl-word-count, .8), var(--side-ink-floor, 0)) * 100%), transparent); --sb-sleeping-icon: .74;
+}
+/* the lit row's own marks (Close, Unmute) lie on the plate's brightest end: the row's full ink there, as its name has */
+:root[data-template][data-template][data-sidebar-side=left] .app.style-acira .acira-sidebar:is(.is-mini-docked, :not(.is-mini)):is(:not(.is-peek), .is-lit) .sb-tab[aria-current=true] :is(.sb-tab-close, .sb-tab-action) { color: var(--sb-current-fg, var(--sb-fg)); }
+/* A deep finish chosen while the theme is on makes the frame dark in Light too (the side light and the plates are the theme's night ones then, TemplateRoot.tsx). The open row still had the white card of a light
+   frame beneath the night plate, with that card's dark words: the one pale row on a dark sidebar. Here it is a step with the sidebar's own ink, as on a deep finish without a theme (agent-soft-look.css);
+   .06, because the side light lies under it: at a dark frame's .10 the words came to 4.3. */
+@container style(--sidebar-tone: dark) {
+  :root[data-template][data-template][data-template][data-template] .app.style-acira[data-appearance=light] .ed-rail.acira-sidebar { --sb-current: rgb(var(--side-step-rgb, 255 255 255) / .06); --sb-current-fg: var(--sb-fg); }
+  :root[data-template][data-template][data-template][data-template] .app.style-acira[data-appearance=light] .acira-sidebar .sb-tab[aria-current=true] { --sb-fg: inherit; --sb-muted: inherit; --brand-tone: inherit; --private-mark: inherit; --tor-mark: inherit; --mark-on: inherit; --sb-private: inherit; --sb-tor: inherit; }
+}

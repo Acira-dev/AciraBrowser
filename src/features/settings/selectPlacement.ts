@@ -11,6 +11,14 @@ export function hostScale(drawnWidth: number, layoutWidth: number): number {
   return Number.isFinite(scale) && scale > 0.05 && Math.abs(scale - 1) > 0.002 ? scale : 1;
 }
 
+/** The list's own measures (choice-select.css, settings/look/look.css): one row, and the room round them. */
+const ROW = 32, PAD = 7;
+/** A list with more than it can show ends in the middle of a row, so it is seen that there is more; cut between two rows it looked like the end. */
+export function endInARow(room: number, count: number): number {
+  const rows = (room - PAD) / ROW;
+  return count * ROW + PAD * 2 <= room || rows < 2 ? room : PAD + (Math.floor(rows - .5) + .5) * ROW;
+}
+
 export function selectListBox({ rect, host, window: view, height, listWidth = 0, scale = 1 }: { rect: Box & { height?: number }; host: Box | null; window: { width: number; height: number }; height: number; listWidth?: number; scale?: number }) {
   const left = host?.left ?? 0, top = host?.top ?? 0;
   const right = Math.min(view.width, host?.right ?? view.width), bottom = Math.min(view.height, host?.bottom ?? view.height);

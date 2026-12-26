@@ -10,7 +10,7 @@ type CycleTab = Pick<TabSession, 'id' | 'pinned' | 'group' | 'browserProfileId'>
  * current tab (which the sidebar keeps visible under the group's header). Pure. */
 export function tabCycleOrder(tabs: readonly CycleTab[], groups: readonly TabGroup[], activeId: string, sidebar: boolean): string[] {
   const groupOf = (tab: CycleTab) => groupForTab({ tabGroups: groups as TabGroup[] }, tab);
-  // a tab is hidden when its group, or any group around it, is folded (Beta 14: groups inside groups)
+  // a tab is hidden when its group, or any group around it, is folded (Beta 14 AE: groups inside groups)
   const shown = (tab: CycleTab) => tab.id === activeId || !groupFolded({ tabGroups: groups as TabGroup[] }, groupOf(tab));
   if (!sidebar) return [...tabs].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)).filter(tab => tab.pinned || shown(tab)).map(tab => tab.id);
   const profileId = tabs.find(tab => tab.id === activeId)?.browserProfileId;

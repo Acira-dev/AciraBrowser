@@ -1,3 +1,4 @@
+import { Segmented } from '../../components/Segmented';
 import type { BrowserAction, BrowserSnapshot, SidebarReveal, SidebarSide } from '../../runtime/types';
 import { effectiveView, hideToolbarOn, seamlessEdgesOf, sidebarHeldOpenIn, sidebarPeekOf } from '../../runtime/windowView';
 import { sidebarModeOn } from '../../ui/sidebarMode';
@@ -17,7 +18,8 @@ export function SidebarSideRow({ state, dispatch, always }: Props & { always?: b
   const noSidebar = !sidebarOn(state.settings);
   return (
     <SettingRow id="sidebar-side" title={t('sidebar.side')} detail={noSidebar ? t('settings.reasonNoSidebar') : t('sidebar.sideDetail')}>
-      <Select<SidebarSide> label={t('sidebar.side')} value={sidebarSideOf(state.settings)} disabled={noSidebar} onChange={(next) => dispatch({ type: 'settings.update', patch: { sidebarSide: next } })} options={[{ value: 'left', label: t('sidebar.sideLeft') }, { value: 'right', label: t('sidebar.sideRight') }]} />
+      {/* as drawn: Left or Right, two words */}
+      <Segmented<SidebarSide> label={t('sidebar.side')} value={sidebarSideOf(state.settings)} off={noSidebar ? ['left', 'right'] : undefined} onChange={(next) => dispatch({ type: 'settings.update', patch: { sidebarSide: next } })} options={[['left', t('sidebar.sideLeft')], ['right', t('sidebar.sideRight')]] as const} />
     </SettingRow>
   );
 }
@@ -26,7 +28,7 @@ export function SidebarSideRow({ state, dispatch, always }: Props & { always?: b
  * Sidebar › "When the sidebar is closed, show it at the left edge": a closed sidebar showing itself in Full, Compact or Focus (one switch each). */
 export function SidebarPeekRow({ state, dispatch }: Props) {
   const s = state.settings, windowView = effectiveView(s, state.windowUi), side = sidebarSideOf(s);
-  // Beta 14: with Mini, a closed sidebar is a rail beside the page and nothing waits at the edge. Beta 14: with a handle only, or never, the whole edge has nothing to decide.
+  // Beta 14 AJ: with Mini, a closed sidebar is a rail beside the page and nothing waits at the edge. Beta 14 T: with a handle only, or never, the whole edge has nothing to decide.
   const mini = miniRailOn(s, state.windowUi);
   const wholeEdge = s.sidebarReveal !== 'handle' && s.sidebarReveal !== 'never';
   const view = windowView === 'seamless' ? 'full' : windowView;
@@ -53,13 +55,13 @@ export function SeamlessSideRow({ state, dispatch }: Props) {
   );
 }
 
-/** Beta 14, "Show the hidden sidebar when the mouse touches": the whole edge (as it always was, the default), a handle only (a short faint line on the edge that is dragged to where it suits; only it reveals the sidebar),
+/** Beta 14 T, "Show the hidden sidebar when the mouse touches": the whole edge (as it always was, the default), a handle only (a short faint line on the edge that is dragged to where it suits; only it reveals the sidebar),
  * or never (the shortcut and the menu only). Shown only where the sidebar can hide: sidebar tabs, and not Sidebar + address in Full, where it is held open. In the handle and never modes the views' own edge switches above
  * have nothing to decide (the handle is there for any hidden sidebar), so they are shown but off the table. */
 export function SidebarRevealRow({ state, dispatch }: Props) {
   const s = state.settings;
   const noSidebar = !sidebarOn(s), heldOpen = !noSidebar && sidebarHeldOpenIn(s, state.windowUi);
-  // Beta 14: only a Hidden sidebar comes back from the edge (and Seamless's, whatever the choice says): with Mini the rail is what the mouse reaches, so the choice is shown off the table with the reason.
+  // Beta 14 AJ: only a Hidden sidebar comes back from the edge (and Seamless's, whatever the choice says): with Mini the rail is what the mouse reaches, so the choice is shown off the table with the reason.
   const mini = miniRailOn(s, state.windowUi);
   const mode: SidebarReveal = s.sidebarReveal === 'handle' || s.sidebarReveal === 'never' ? s.sidebarReveal : 'edge';
   return (

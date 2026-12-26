@@ -1,0 +1,10 @@
+/* MOTION-D3 row 19: the panel's tip for icon-only buttons. One element that moves: it fades in at the first button and GLIDES to the next one on the browser's menu.grow spring. Our menu material
+   (the .ap-frost float of the toast and the menus: the material is painted by that class, not here), no new colour. It never takes the pointer. Reduced motion / the browser's Off: it simply appears where it belongs. */
+#root .ap-tip { position: fixed; left: 0; top: 0; z-index: 70; max-width: min(260px, calc(100vw - 16px)); padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: pre-line; overflow-wrap: anywhere;
+  font: var(--ap-t-meta, 400 12px/16px var(--font-ui)); color: var(--text-1); opacity: 0; visibility: hidden; transition: opacity var(--d-tip-fade-ms, 85ms) ease-out, visibility 0s linear var(--d-tip-fade-ms, 85ms); }
+#root .ap-tip[data-open] { opacity: 1; visibility: visible; transition: opacity var(--d-tip-fade-ms, 85ms) ease-out, visibility 0s; }
+#root .ap-tip[data-open][data-glide] { transition: transform var(--d-tip-glide-ms, 170ms) var(--d-tip-glide-ease, cubic-bezier(.2, .8, .2, 1)), opacity var(--d-tip-fade-ms, 85ms) ease-out, visibility 0s; }
+/* a press: gone in that frame, nothing fades over the words being typed */
+#root .ap-tip[data-cut] { transition: none; }
+@media (prefers-reduced-motion: reduce) { #root .ap-tip, #root .ap-tip[data-open], #root .ap-tip[data-open][data-glide] { transition: none; } }
+#root .app[data-reduced-motion="true"] .ap-tip, #root .app[data-reduced-motion="true"] .ap-tip[data-open] { transition: none; }

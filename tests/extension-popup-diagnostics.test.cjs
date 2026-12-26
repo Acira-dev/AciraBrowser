@@ -1,5 +1,5 @@
 'use strict';
-// A Linux user's Proton Pass popup opened as a small empty window that was not under its icon (9 Nov 2026, 0.1.0-beta.13.4), and the packaged app cannot
+// A Linux tester's Proton Pass popup opened as a small empty window that was not under its icon (9 Nov 2026, 0.1.0-beta.13.4), and the packaged app cannot
 // be debugged from outside. The popup now writes what it did to the local extension trace (desktop/browser-services/extension-popup-diagnostics.cjs):
 // whether the window system honoured the position and size it was asked for, whether the page built anything, whether the extension's worker runs.
 // These tests pin what is written, that it is bounded, and that nothing in it can reach into the popup.

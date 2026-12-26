@@ -1,0 +1,18 @@
+{
+  "_note": "Template. Copy to cloud-config.json in this folder and fill in PUBLIC values only (never a service-role key, Stripe or OpenRouter key, webhook secret or database password: the packager and `npm run golive:ship` refuse any). scripts/package-agent.mjs copies it into the installer (inside app.asar); with no cloud-config.json the installed app says accounts are not set up. Leave a value empty until you have it.",
+  "url": "",
+  "anonKey": "",
+  "functionsUrl": "",
+  "phonePageUrl": "",
+  "authProviders": [],
+  "feedUrl": "",
+  "legalTermsUrl": "",
+  "legalPrivacyUrl": "",
+  "legalRefundUrl": "",
+  "supportEmail": "",
+  "supportUrl": "",
+  "sourceCodeUrl": "",
+  "captchaProvider": "",
+  "captchaSiteKey": "",
+  "captchaPageUrl": ""
+}

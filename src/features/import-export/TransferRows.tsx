@@ -1,5 +1,5 @@
-// Settings › Import & export, beta.14 (spec 4.1): the "Another computer" group (Send this profile, Receive a profile) and the two profile-file rows of the Files group
-// (Save profile file…, Open profile file…). Same row look as the Files group (`.aip-file-row`); each opens the transfer sheet on its side. No hooks here, so the rows can be called and clicked in tests.
+// Settings › Import & export, beta.14 (spec 4.1), 14.11: the rows of the Files group that carry a profile: Save profile file…, Open profile file… and the one quiet row that moves it to another computer
+// with a code (it was a group of its own, "Another computer", until 14.11). Same row look as the Files group (`.aip-file-row`); each opens the transfer sheet. No hooks here, so the rows can be called and clicked in tests.
 import { t } from '../../i18n';
 import { openTransferSheet } from '../transfer/client';
 import { useSendLive } from '../transfer/useSendLive';
@@ -16,18 +16,13 @@ export function LiveDot({ live }: { live: boolean }) {
 /** Its own component, so a status nudge re-renders the dot and not the panel. */
 export function SendLiveDot() { return <LiveDot live={useSendLive()} />; }
 
-/** The new first group. `disabled`: an import is running, or this is a private window (the same rule as every button in the Files group). */
-export function AnotherComputerGroup({ disabled, privateWindow = false, open = openSheet }: { disabled: boolean; /** No status is read in a private window: nothing can be sent from there. */ privateWindow?: boolean; open?: Open }) {
-  return <div className="aip-section">
-    <header className="aip-header"><h2 className="aip-heading">{t('transfer.settings.group')}</h2></header>
-    <div className="aip-file-row" data-setting="transfer-send">
-      <div><h3>{t('transfer.settings.send')}{!privateWindow && <SendLiveDot />}</h3><p className="aip-copy">{t('transfer.settings.sendDesc')}</p></div>
-      <button type="button" className="aip-button" disabled={disabled} onClick={() => void open('send')}>{t('transfer.settings.sendBtn')}</button>
-    </div>
-    <div className="aip-file-row" data-setting="transfer-receive">
-      <div><h3>{t('transfer.settings.receive')}</h3><p className="aip-copy">{t('transfer.settings.receiveDesc')}</p></div>
-      <button type="button" className="aip-button" disabled={disabled} onClick={() => void open('receive')}>{t('transfer.settings.receiveBtn')}</button>
-    </div>
+/** 14.11 (founder, 18 Dec: Sync is the way to carry the browser between computers; moving a profile no longer gets a group of its own): ONE quiet row of the Files group, after the two profile-file rows. It opens the
+ *  transfer sheet on its first screen, the same two-card choice (Send this profile / Receive a profile) as the main menu's item, and carries the live dot while a send waits. `disabled`: an import is running, or this is a private
+ *  window (the same rule as every button in the Files group). */
+export function MoveRow({ disabled, privateWindow = false, open = openSheet }: { disabled: boolean; /** No status is read in a private window: nothing can be sent from there. */ privateWindow?: boolean; open?: Open }) {
+  return <div className="aip-file-row" data-setting="transfer-move">
+    <div><h3>{t('transfer.choice.title')}{!privateWindow && <SendLiveDot />}</h3><p className="aip-copy">{t('transfer.settings.moveDesc')}</p></div>
+    <button type="button" className="aip-button" disabled={disabled} onClick={() => void open('choice')}>{t('transfer.settings.moveBtn')}</button>
   </div>;
 }
 

@@ -49,7 +49,7 @@ html[data-sidebar-side=right] .st-amb-side > .amb-l { -webkit-mask-image:
 /* D54 (c), 19 Nov: nor when the docked sidebar ARRIVES in a layout switch (`data-rail-slide=in`): the light is whole from the first frame and slides in with the sidebar, as in an edge reveal. The growing reach
    lit the 8 px beside the page by 9 levels from one frame to the next early in a dock, and left the arriving head dimmer than the bar it meets at the travelling edge. */
 :root[data-ambient-light][data-mode-switch=layout][data-rail-slide=in] .st-amb-side[data-arrive] { animation: none; }
-/* earlier work (reported 18 Nov): NOT in an edge reveal. There the light is in the sidebar's picture, whole, from the first frame, and slides in with it: a reach that grew over the slide (a custom property: the main thread)
+/* an earlier pass (founder, 18 Nov): NOT in an edge reveal. There the light is in the sidebar's picture, whole, from the first frame, and slides in with it: a reach that grew over the slide (a custom property: the main thread)
    brought the sidebar in DARK beside the lit top bar and lit it after it had arrived ("it's a different colour and doesn't match around it"). */
 .app[data-reduced-motion=true] :is(.st-amb-side, .st-amb-top) { animation: none !important; }
 /* WHEN IT CLOSES: the exit is the entrance played backwards. The sidebar's light is its own view-transition group (it is the same size as the sidebar, so the sidebar's own slide fits it exactly), and a group that
@@ -131,7 +131,7 @@ html[data-sidebar-side=right]:root[data-mode-switch=layout][data-rail-slide=in]:
 :root:root[data-page-follow][data-sidebar-side=right][data-mode-switch=layout]::view-transition-new(acira-amb-side):only-child { animation-name: acira-sidebar-arrive-follow-right; }
 :root:root[data-page-follow][data-sidebar-side=right][data-mode-switch=layout]::view-transition-old(acira-amb-side):only-child { animation-name: acira-sidebar-leave-follow-right, amb-retract-right; }
 :root:root[data-mode-switch=edge]::view-transition-new(acira-amb-side):only-child { animation: var(--edge-ms) var(--edge-ease) both sb-slide-in; opacity: 1; }
-/* leaving, the light goes with the sidebar, whole: the clip that drew it back ran on the main thread, behind the compositor's slide, and took the light off a sidebar that was still on screen. */
+/* (an earlier pass) leaving, the light goes with the sidebar, whole: the clip that drew it back ran on the main thread, behind the compositor's slide, and took the light off a sidebar that was still on screen. */
 :root:root[data-mode-switch=edge]::view-transition-old(acira-amb-side):only-child { animation: var(--edge-ms) var(--edge-ease) both sb-slide-out; opacity: 1; }
 :root:root[data-mode-switch=edge][data-sidebar-overlay]::view-transition-new(acira-amb-side):only-child, :root:root[data-mode-switch=edge][data-sidebar-overlay]::view-transition-old(acira-amb-side):only-child { animation-timing-function: var(--edge-ease-px, var(--edge-ease)); }
 @media (forced-colors: active), (prefers-contrast: more) { .st-amb-side, .st-amb-top, .st-amb-strip { display: none !important; } }
@@ -142,11 +142,11 @@ html[data-sidebar-side=right]:root[data-mode-switch=layout][data-rail-slide=in]:
 html[data-sidebar-side=right] .st-amb-top { inset: 0 0 -1px -4px; }
 /* ...and every shell lets it paint there (`overflow: clip` with `overflow-clip-margin: border-box`, frost-preview.css and navigation-progress.css) except the BARE one: Sidebar + address with its
    sidebar hidden, a 6 px band over the page (address-in-sidebar.css), is `overflow: hidden`, which clips at the padding box whatever the clip margin. Its last px, the one right above the page, was
-   the bare frame across the whole window: 28 against 100 levels in the 5 px over it, a dark line under the lit band (the team's circles, 20 Nov; the release tip alike). With the light on, the
+   the bare frame across the whole window: 28 against 100 levels in the 5 px over it, a dark line under the lit band (the founder's circles, 20 Nov; the release tip alike). With the light on, the
    bare band clips like every other shell: at its border box, nothing past it. */
 :root:root:root[data-ambient-light] .browser-root .browser-shell[data-sbmode='bare'] { overflow: clip; overflow-clip-margin: border-box; }
 
-/* THE TOP IS ONE LIT FIELD (reported 14 Nov, preview 2: with the tabs on top, the strip row and the toolbar row read as two stripes with a hard edge between them). The strip is recessed a step back (a black .22 in a dark frame, .05 in a light one:
+/* THE TOP IS ONE LIT FIELD (founder, 14 Nov, preview 2: with the tabs on top, the strip row and the toolbar row read as two stripes with a hard edge between them). The strip is recessed a step back (a black .22 in a dark frame, .05 in a light one:
    toolbar-controls.css `--tab-strip-recess`) and the toolbar row, and the bookmarks bar, have their own fill (`--tab-surface`); over the light that is a dark band above a lighter one (measured, the step between the two rows: 39 levels in a dark frame, 92 in a light one, of which
    the light itself adds 4 to 23). The light is already one field over both rows (`.st-amb-top` is the whole shell, anchored at its bottom). So while Ambient mode is on the rows are not painted over it, as in every sidebar layout (sidebar.css: the toolbar is transparent beside a docked sidebar) and with the Shelf
    docked (shelf.css: no recess): the strip's recess token is clear (what reads it follows: the narrow tab's close patch, the active tab's lift) and the rows are transparent. Not while a sidebar floats over the page (`data-edge-float`: the toolbar needs its fill there). Tied to the mode, not to the light being
@@ -155,7 +155,7 @@ html[data-sidebar-side=right] .st-amb-top { inset: 0 0 -1px -4px; }
 :root:root:root[data-ambient-mode]:not([data-edge-float]) .app.style-acira .browser-shell > :is(.browser-toolbar.acira-persistent-toolbar, .acira-bookmarks-row) { background: transparent; }
 
 /* THE PAGE CARD'S CORNERS (ui/ambient.ts `.st-amb-corners`). The card is rounded; what shows outside its curve, inside its box, is the frame, and the sidebar's light and the toolbar's, each ending at its own box, never reached it:
-   the lit L met the card at a SQUARE corner with a notch of plain frame in it (the team's report: in 13.8 that corner is the card's curve). So under the card there is a host the size of its box with a piece at each corner, each
+   the lit L met the card at a SQUARE corner with a notch of plain frame in it (the founder's report: in 13.8 that corner is the card's curve). So under the card there is a host the size of its box with a piece at each corner, each
    piece only the cut-out (a circle mask of the card's own radius: transparent in the card, opaque outside it; an explicit radius, a view-transition snapshot paints nothing for one without) in the light of the page's own corner
    colour (the first and last stops of the sidebar's and the toolbar's rows). It is the card's own group in a layout switch (same box, same spring), so in a docked sidebar's opening and closing it glides with the card. */
 @property --amb-c-tl { syntax: '<color>'; inherits: true; initial-value: transparent; }
@@ -167,7 +167,7 @@ html[data-sidebar-side=right] .st-amb-top { inset: 0 0 -1px -4px; }
 .app[data-reduced-motion=true] .st-amb-corners { transition: none; }
 /* UNDER A WEBSITE'S PAGE the pieces lie over the card's edge and reach 1 px under the page's curve. The card's dark surface (opaque) runs exactly to that curve under the native page, and
    the page's soft edge pixels blended with it: a ring round every corner of the page darker than both the page and the light beside it (50 to 73 levels where the page is 143 and the
-   light 85; real windows, every layout; the team: 'corners that need filling', 20 Nov). Over the card and 1 px under the curve the page's soft edge lies on the light; under the page
+   light 85; real windows, every layout; the founder: 'corners that need filling', 20 Nov). Over the card and 1 px under the curve the page's soft edge lies on the light; under the page
    the piece is never seen. A page the interface draws in the card (a new tab, Settings) has one edge, the card's own: the pieces stay under it as they were. */
 .browser-body:has(> .page-area > .page-content[data-native]) > .st-amb-corners { z-index: 1; --amb-cr-in: 1px; }
 /* THE LIP ALONG THE CARD'S TOP EDGE (D121, 21 Nov). In the Sidebar mode morph (`data-mode-switch=morph`: the live layout, no view transition) the card's top eases to its new place and the
@@ -197,7 +197,7 @@ html[data-sidebar-side=right] .st-amb-top { inset: 0 0 -1px -4px; }
 :root[data-mode-switch=layout]::view-transition-old(acira-amb-corners), :root[data-mode-switch=layout]::view-transition-new(acira-amb-corners) { height: 100%; }
 
 
-/* THE FRAME IS ONE SURFACE (Beta 14, frame at rest; the team 18 Nov: "the colour is not merged with how the sidebar and the top bar is. Same thing for the below part and for the right line... one interface, not multiple interfaces put together").
+/* THE FRAME IS ONE SURFACE (Beta 14, frame at rest; founder 18 Nov: "the colour is not merged with how the sidebar and the top bar is. Same thing for the below part and for the right line... one interface, not multiple interfaces put together").
    The page card is ringed by four linings: the sidebar, the top bar, the thin strip on the far side and the strip under the card. The first two carried the light; the other two stayed the plain frame, so the light stopped at a hard
    edge at the card's top-right and bottom-left corners (66 to 77 levels in a dark frame). Here the light goes all the way round: two thin strips (ui/ambient.ts) sit in the corners' host, where the card sits, one along the far side
    and one under the card, in the page's own colours on those edges (desktop/ambient-edge.cjs reads them), at the strength the field has at the card's edge, and each of the four corners is ONE colour (ui/ambientColours.ts: the
@@ -284,7 +284,7 @@ html[data-sidebar-side=right] .st-amb-strip[data-s=top] { left: -4px; }
 :root:root[data-mode-switch=edge]::view-transition-old(acira-amb-cap):only-child { animation: calc(var(--edge-ms, 340ms) * .3) ease-out both amb-cap-out; opacity: 1; mix-blend-mode: normal; }
 :root:root[data-mode-switch=edge]::view-transition-new(acira-amb-cap):only-child { animation: var(--edge-ms, 289ms) var(--edge-ease, cubic-bezier(.65, 0, .35, 1)) both amb-cap-uncover; opacity: 1; mix-blend-mode: normal; clip-path: inset(calc(var(--amb-bar, 36px) - var(--edge-h, 72px) * var(--amb-cap-u)) 0 0 0); }
 
-/* NO RING ROUND THE PAGE CARD (frame at rest, the team 18 Nov: "no line to it, so it blends"). The card used to wear a 1px ring (6% white in a dark frame, 8% black in a light one: 12 to 20 levels at the card's edge along the top, the far side, the bottom and round its curves);
+/* NO RING ROUND THE PAGE CARD (frame at rest, founder 18 Nov: "no line to it, so it blends"). The card used to wear a 1px ring (6% white in a dark frame, 8% black in a light one: 12 to 20 levels at the card's edge along the top, the far side, the bottom and round its curves);
    with the light going all the way round, the frame and the page meet with nothing drawn between them. The sources no longer draw it (sidebar.css, address-in-sidebar.css, seamless.css, frost-preview.css, the peek's rim in sidebar-overlay.css). This one rule is the guarantee for any layout whose own
    rule still did (miniRail.css draws one with !important, over the Mini rail): it is the longest selector, so it wins there. Nothing else puts a shadow on the card. */
 :root:root:root:root:root:root .app .browser-root .browser-body > .page-area { box-shadow: none !important; }
@@ -299,7 +299,7 @@ html[data-sidebar-side=right] .st-amb-strip[data-s=top] { left: -4px; }
    fall-off across LESS A TRIANGLE at the corner: a diagonal gradient in a square as tall as the band (`--amb-y0` / `--amb-foot`), nothing on the diagonal dx = h and below it, rising to the corner (`--amb-d1..4`,
    ambientColours cornerClamp: exact along the window's top row, never over the bar's value under it). At the edge the head is the bar's light on every row, beyond dx = h it is the column's, nothing between is
    brighter than either: monotone across the edge, no blend, and the two are the same sample (the rows' shared corner stop; the cut's colour under a floating sidebar).
-   D201 (14.6, the crease was circled in a picture): the diagonal dx = h was a CORNER in the field's slope (flat across the sidebar's last stretch, the column's fall-off beyond: about 0.2 level per px in one step, a line from the page's corner up to the
+   D201 (14.6, the founder circled the crease): the diagonal dx = h was a CORNER in the field's slope (flat across the sidebar's last stretch, the column's fall-off beyond: about 0.2 level per px in one step, a line from the page's corner up to the
    window's top). The triangle's alphas are eased in over the first quarter of the band past the diagonal (eleven stops, `--amb-d1..11`, ambientColours cornerClamp / CORNER_AT): the slope is continuous, the value at the edge is still the bar's, the price is
    a ridge over the bar's value of at most 2 % alpha along the ease. UNSEEN IN FRAMES when it was made.
    A DOCKED sidebar and the MINI rail: the side layer itself, with that mask (there is no page above their head: the column's first colour is the only one there).
@@ -321,12 +321,12 @@ html[data-sidebar-side=right] .ed-rail.is-peek > .st-amb-side[data-headed] > .am
 html[data-sidebar-side=right] .ed-rail:not(.is-peek) > .st-amb-side[data-headed] > .amb-l, html[data-sidebar-side=right] .app > .st-amb-side.sb-mini-amb[data-headed] > .amb-l { -webkit-mask-image: linear-gradient(to right, #000 0, rgb(0 0 0 / .7) calc(48px * var(--amb-reach)), rgb(0 0 0 / .34) calc(112px * var(--amb-reach)), rgb(0 0 0 / .1) calc(176px * var(--amb-reach)), transparent calc(232px * var(--amb-reach))), linear-gradient(to top left, transparent 50%, rgb(0 0 0 / var(--amb-d5, .0004)) 51.563%, rgb(0 0 0 / var(--amb-d6, .0028)) 53.125%, rgb(0 0 0 / var(--amb-d7, .0084)) 54.688%, rgb(0 0 0 / var(--amb-d8, .0175)) 56.25%, rgb(0 0 0 / var(--amb-d9, .0297)) 57.813%, rgb(0 0 0 / var(--amb-d10, .0436)) 59.375%, rgb(0 0 0 / var(--amb-d11, .0571)) 60.938%, rgb(0 0 0 / var(--amb-d1, .0677)) 62.5%, rgb(0 0 0 / var(--amb-d2, .1268)) 75%, rgb(0 0 0 / var(--amb-d3, .1788)) 87.5%, rgb(0 0 0 / var(--amb-d4, .225)) 100%); -webkit-mask-position: 0 0, 0 0; }
 @media (forced-colors: active), (prefers-contrast: more) { .st-amb-head { display: none !important; } }
 /* THE PAGE'S CORNERS AT A FLOATING SIDEBAR'S EDGE (ui/ambient.ts paintCorners, `--amb-cut`): the cut-outs there are the pieces that slide with the sidebar (`.sidebar-page-corners`, sidebar-overlay.css: the frame's veil in the
-   corner's shape). Their light is in them, so it is at the page's corner in every frame of a reveal and a hide; the card's own pieces at that edge are clear while the sidebar floats (reported 18 Nov: "check the corners too"). */
+   corner's shape). Their light is in them, so it is at the page's corner in every frame of a reveal and a hide; the card's own pieces at that edge are clear while the sidebar floats (founder, 18 Nov: "check the corners too"). */
 :root[data-ambient-light][data-sidebar-overlay] .app.style-acira:has(>.acira-sidebar.is-peek) .sidebar-page-corners::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--amb-cut, transparent); }
 /* its colours are a picture of their own in an edge reveal or hide (the sidebar's other descendants are unnamed there, seamless.css; this is the second exception, with the side light above) */
 :root[data-ambient-light][data-mode-switch='edge'][data-mode-switch][data-mode-switch][data-mode-switch]:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog))>.ed-rail.acira-sidebar.is-peek>.st-amb-head>.st-amb-head-in { view-transition-name: acira-amb-head !important; }
 
-/* D148 (23 Nov 2026, the team's own window: finish Ocean, a toolbar colour of its own, Site colour Rich, Ambient on): the toolbar wears its colour (frame.css: --tab-surface, the toolbar colour at its veil, solid
+/* D148 (23 Nov 2026, the founder's own window: finish Ocean, a toolbar colour of its own, Site colour Rich, Ambient on): the toolbar wears its colour (frame.css: --tab-surface, the toolbar colour at its veil, solid
    without the window's material) and ended in a hard edge on the margin beside the page, which wears the finish: 80,62,98 against 12,22,35 on the rig, 107,74,122 against 0,15,24 on his screen, a step of 66 to
    about 100 levels at the page's corner by the bar's end. The margin now CONTINUES THE BAR'S OWN PAINT: under the margin's light (the Ambient strips and the corner pieces are later children of the column) the
    very surface the toolbar wears, the same colour at the same veil over the same frame, from the bar's foot down, fading out over the field's ramp (160 px, ambientColours FIELD_RAMP_PX, the same smoothstep as
@@ -341,7 +341,7 @@ html[data-sidebar-side=right] .ed-rail:not(.is-peek) > .st-amb-side[data-headed]
 }
 :root:is([data-material=acrylic]:is([data-window-active=false], [data-system-transparency=off]), :not(:is([data-material=acrylic], [data-material=vibrancy]))) .app.style-acira[data-toolbar-color]:not(.native-layer) .browser-body::before { background: rgb(var(--toolbar-rgb)); }
 :root[data-sidebar-side=right] .app.style-acira[data-toolbar-color]:not(.native-layer) .browser-body::before { right: auto; left: 0; }
-/* D148, THE SIDEBAR'S FOOT (the team's screen: the sidebar's lit edge 78,59,95 against the strip under the card 40,37,70, about 38 levels in the 6 px row under the page). The edge light's second layer carries its
+/* D148, THE SIDEBAR'S FOOT (the founder's screen: the sidebar's lit edge 78,59,95 against the strip under the card 40,37,70, about 38 levels in the 6 px row under the page). The edge light's second layer carries its
    own foot fade (site-glow.css, "the edge light ends where the card does": transparent 6 px above the window's bottom), and that layer BREATHES: at the top of its breath (translateY(12px) scale(1.07, 1.12) about the
    selected row, opacity 1) the fade is carried below the window, so the sidebar's foot is lit, every 17 s, in the active window only (a window that is not the active one never breathes: hidden windows read 0 to 2).
    With Ambient mode on, the light now goes ON under the margin: in the 6 px row under the card, and only there, the same three rails reach 160 px past the sidebar's edge, their lights drawn whole about the seam

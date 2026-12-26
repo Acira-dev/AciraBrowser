@@ -3,7 +3,7 @@ import { useEdgeLight } from './useEdgeLight';
 import { AmbientSideLayer } from './AmbientSideLayer';
 import { AnimatePresence,motion } from 'motion/react';
 import { Fragment,createContext,useCallback,useContext,useEffect,useInsertionEffect,useLayoutEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type DragEvent,type KeyboardEvent,type MouseEvent,type PointerEvent,type ReactNode } from 'react';
-import { ArrowUp,ArrowUpRight,BookOpen,Bookmark,Check,ChevronDown,Clock3,Columns2,Download,FileText,History as HistoryGlyph,PanelTop,Folder,FolderOpen,Link2,Maximize2,PanelsTopLeft,Pin,Plus,Search,Settings2,Star,VolumeX,Volume2,X,type LucideIcon } from '../AppIcons';
+import { ArrowUp,ArrowUpRight,BookOpen,Bookmark,Check,ChevronDown,Clock3,Columns2,Download,FileText,History as HistoryGlyph,MessageSquare,PanelTop,Folder,FolderOpen,Link2,Maximize2,PanelsTopLeft,Pin,Plus,Search,Settings2,Star,VolumeX,Volume2,X,type LucideIcon ,Pause,RefreshCw} from '../AppIcons';
 import { BrandLogo } from '../BrandLogo';
 import { useAddressSidebar } from '../../ui/addressSidebarStore';
 import { DotMatrix } from '../DotMatrix';
@@ -11,10 +11,23 @@ import { PeekMarkerCard } from '../PeekMarkerCard';
 import { soundToggle,tabSound } from '../../ui/tabSound';
 import { SoundToggle } from '../SoundToggle';
 import { tabShowsLoading } from '../../ui/tabLoading';
+import { agentLive, isChatTabKey, useAgentPages, useAgentTabs } from '../../ui/agentTabs';
+import { useAgentTabState } from '../../ui/useAgentLights';
+import { useBehaviour } from '../../features/settings/behaviour';
+import { useAgentEnabled } from '../../features/settings/agentSwitch';
+import { ALL_CHATS, chatDo, chatWhen, isLive, isUnread, listedChats, openChat as openAgentChat, startNewChat, useChatsFeed, type ChatItem } from '../../ui/agentChats';
+import { CHAT_ROW_KEYS, RENAME_CHAT_EVENT, chatRef, renamedTitle } from '../../ui/agentChatMenu';
+import { AgentTabLights } from '../AgentTabLights';
+import { AgentChatMark } from '../AgentChatMark';
+import { AgentGroupGlyph } from '../AgentGroupGlyph';
+import { AgentForkMark } from '../AgentForkMark';
+import { forkLabel } from '../../ui/forkLabel';
+import { CheckMark } from '../CheckMark';
 import { EditorGlyph,type EditorIconName } from '../EditorGlyph';
 import { LineIcon } from '../LineIcon';
 import { PreviewIcon } from '../PreviewIcon';
 import { SiteIdentityIcon } from '../SiteIdentityIcon';
+import { isChatPageUrl } from '../../ui/addressIdentity';
 import { useSiteIconColor } from '../../ui/siteIconColor';
 import { useSidebarClickAway } from '../../ui/sidebarClickAway';
 import { currentSiteColor, rowGlowColour, useOwnPageAccent } from '../../ui/ownPageGlow';
@@ -39,10 +52,12 @@ import type { SidebarFolders } from '../../ui/railPrefs';
 import type { SplitGroup } from '../../runtime/splitLayout';
 import { dropPlace,folderEndFlip,groupKeyboardDrop,groupKeyboardNest,stayDrop,tabDropAtPoint,type DropPlace } from '../tabGroupDrag';
 import { sidebarPatch,workspaceIsOpen } from '../../runtime/browserChrome';
-import { effectiveView,hideToolbarOn } from '../../runtime/windowView';
+import { effectiveView,hideToolbarOn } from '../../runtime/windowView';import { templateNamed } from '../../templates/catalog';
 import { BellIcon } from '../../features/siteNotifications/NotificationsPanel';
 import { useSiteNotifications } from '../../features/siteNotifications/useSiteNotifications';
-import { runtime } from '../../runtime/client';
+import { runtime,workspaceAhead } from '../../runtime/client';
+import { onPager,pagerActive,pagerMessage,pagerNodes,pagerRig,pagerSwitched,type SwipeMessage } from '../../ui/workspaceSwipe';
+import { isMac } from '../../ui/platform';
 import { siteIdentity } from '../../runtime/sites';
 import { isAddressLike } from '../../runtime/siteMark';
 import { familyTabs,groupForTab,groupPinned,inPinnedFolder } from '../../runtime/tabGroups';
@@ -66,6 +81,7 @@ import { useFileDrag,type DownloadCommand } from '../../features/Downloads';
 import { useNewTabPreferences } from '../../ui/newTabPreferences';
 import { animateSpring,classScale,frequentStretch,motionSpeed,stripEase,stripMs,useListMotion } from '../../ui/sharedMotion';
 import { bookmarkContext,navigateFromRow,openPage,savedPageIdentity } from '../../ui/pageActions';
+import { setSidebarEditing } from '../../ui/sidebarEditing';
 import { openRailSection,setRailPrefs,toggleRailSection,useRailPrefs } from '../../ui/railPrefs';
 import { useShownTabsSwitch } from '../../ui/layoutSync';
 import { allowedDropEffect,appClickPlan,appHost,appTabFor,droppedLink,setBookmarkLinkData,listedInSidebar,moveSidebarApp,normalizeAppUrl,noteReleasedTab,removeSidebarAppWithUndo,seedSidebarApps,setSidebarAppsHidden,setSidebarAppsPlace,updateSidebarApp,useSidebarApps,type SidebarApp } from '../../ui/sidebarApps';
@@ -129,7 +145,8 @@ import { favoritesSeparator,favoritesTop } from './favoritesTop';
 import { addFavorite,favoriteToast,iconsToBackfill,planFavorite,type FavoriteResult } from '../../ui/favoriteAdd';
 import { favoriteMorphing,favoriteSlot,favoriteTile,holdFavoriteTile,releaseFavoriteTile,splitFavoriteFromRow } from '../../ui/favoriteMorph';
 import { foldPlan } from './foldMotion';
-import { clipTravel,slideOffset } from './flipLeave';
+import { clipTravel,crossTimes,dipKeys,dwells,easeOf,passSpan,slideOffset,slotTaken,TAKEN_SHARE } from './flipLeave';
+import { followHover } from '../../ui/hoverFollow';
 import './shelf.css';
 import '../../styles/sidebar-controls.css';
 import './sidebar.css';
@@ -150,6 +167,7 @@ import { SidebarExtensions,SidebarExtensionsWarm } from './SidebarExtensions';
 import { EdgeThumb } from '../EdgeThumb';
 import { revealQuiet } from '../../ui/revealQuiet';
 import { screenshotMenuCommand } from '../../ui/screenshotKinds';
+import { notePointerMenu } from '../../ui/pointerMenuRing';
 import { t } from '../../i18n';
 import { ProfileDot } from '../../features/feedback/ProfileDot';
 type Dispatch=(action:BrowserAction)=>void;
@@ -163,6 +181,7 @@ const isWeb=(tab?:TabSession)=>!!tab&&/^https?:\/\//i.test(tab.url);
  * pointer, so the menu hangs from the row itself. popupGeometry clamps either one inside the window. */
 function popup(state:BrowserSnapshot,kind:string,target:HTMLElement,targetTabId?:string,pointer?:{clientX:number;clientY:number}){
  const {x,y,width,height}=pointer?pointerAnchor(pointer.clientX,pointer.clientY):target.getBoundingClientRect();
+ if(pointer)notePointerMenu(target);/* 14.10: Esc closing it leaves no keyboard ring on the row (ui/pointerMenuRing.ts) */
  void runtime.browserCommand({type:'ui',tabId:state.activeTabId,action:'open',kind,...(targetTabId?{targetTabId}:{}),anchor:{x,y,width,height}});
 }
 /** Arrow keys walk every focusable sidebar row in reading order, the way a tree view does. */
@@ -176,7 +195,7 @@ function moveFocus(event:KeyboardEvent<HTMLElement>,from:HTMLElement=event.curre
 
 /** Scrolls the tab list (only it, and only up or down) so `node` shows. scrollIntoView scrolled every box around the row too: the
  * sidebar is overflow:hidden, so while a switch slid the new list in from the right it scrolled 8px sideways, and the space row and
- * the footer drifted left and back (reported 3 Nov). */
+ * the footer drifted left and back (founder, 3 Nov). */
 function revealRow(box:HTMLElement,node:HTMLElement,block:'nearest'|'center',behavior:ScrollBehavior):boolean{
  let top=0,at:HTMLElement|null=node;while(at&&at!==box){top+=at.offsetTop;at=at.offsetParent as HTMLElement|null;}
  if(at!==box)return false;
@@ -226,7 +245,7 @@ function useActiveReveal(activeId:string,tabs:TabSession[],enabled:boolean,reduc
 
 /** True while the element `selector` names starts below the scroll region's visible bottom (concept: with many tabs a
  * sticky "Bookmarks" row above the footer jumps there). */
-/** `key`: what the scroll box is drawn as (Beta 14: the open sidebar's list or the rail's panel are different boxes, so the listeners follow the box, not only whether it is shown). */
+/** `key`: what the scroll box is drawn as (Beta 14 K: the open sidebar's list or the rail's panel are different boxes, so the listeners follow the box, not only whether it is shown). */
 function useBelowFold(root:{current:HTMLDivElement|null},selector:string,enabled:boolean,key='',unlatch=false){
  const [below,setBelow]=useState(false),[boxEl,setBoxEl]=useState<HTMLDivElement|null>(null);
  useEffect(()=>{if(root.current!==boxEl)setBoxEl(root.current);});// Customize unmounts the list and mounts a new one: the listeners below follow the box that is there now (the 'Bookmarks' row stayed after Bookmarks was turned off)
@@ -362,7 +381,7 @@ function RailButton({label,icon,current,onClick,count,children,popupTrigger=fals
 export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Dispatch}){
  const addressSide=useAddressSidebar();
  const current=state.tabs.find(tab=>tab.id===state.activeTabId)||state.tabs[0];
- // LAYOUT_MODES §5: tabs live in the sidebar only in the vertical layout (`vertical`); in the horizontal layout they are in the strip. Beta 14: the Shelf (Top + sidebar) is a sidebar beside the strip,
+ // LAYOUT_MODES §5: tabs live in the sidebar only in the vertical layout (`vertical`); in the horizontal layout they are in the strip. Beta 14 K: the Shelf (Top + sidebar) is a sidebar beside the strip,
  // with no tab list in it. `exists` is the question "is there a sidebar to open, peek and size"; `vertical` stays "are the tabs in it" (runtime/shelf.ts).
  const vertical=layoutOf(state)==='vertical',exists=hasSidebar(state),shelf=shelfOn(state.settings),expanded=exists&&workspaceIsOpen(state.windowUi,current);
  const profile=state.browserProfiles.find(item=>item.id===current.browserProfileId),privateMode=!!profile?.private,profileId=current.browserProfileId;
@@ -384,6 +403,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  // Open (floating or docked) is the NORMAL sidebar; only the rail has its own geometry (6px in, the taller Favorites band), and opening/closing animates between the two (miniRail.css).
  /* A Mac window in fullscreen keeps its chrome and its docked sidebar, so it keeps the Mini rail too (it was switched off here: a fullscreen window had no rail and no edge reveal). A website's own fullscreen covers the window with the page, over the interface. */const miniMode=exists&&miniRailFor(state.settings,state.windowUi),mini=miniMode&&!expanded,miniDocked=miniMode&&expanded,miniPhase=useMiniPhase(),asideRef=useRef<HTMLElement>(null),miniSide=sidebarSideOf(state.settings);
  const miniW=mini&&collapsedFrom!==null&&(miniPhase!=='open'||performance.now()-collapsedAt<900)?collapsedFrom:(collapsedFrom=null,width);
+ /* 14.9: in Seamless a theme dresses the sidebar that slides in as it dresses the docked one */const slideLit=!!templateNamed(state.settings.template)&&effectiveView(state.settings,state.windowUi)==='seamless';
  const peeking=useSidebarPeek()&&exists&&!expanded&&!mini,setPeeking=setSidebarPeek,shown=expanded||peeking||mini;
  useLayoutEffect(()=>{const root=document.documentElement;if(peeking&&!expanded)root.style.setProperty('--sidebar-rail',`var(--sidebar-width,${width}px)`);else if(mini)root.style.setProperty('--sidebar-rail',`${MINI_RAIL}px`);else root.style.removeProperty('--sidebar-rail');},[peeking,expanded,width,mini]);
  const wasDocked=useRef(miniDocked);
@@ -409,15 +429,50 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  useEffect(()=>()=>{document.documentElement.style.removeProperty('--sidebar-rail');},[]);
  const peek=useActiveReveal(state.activeTabId,listedProfileTabs,(expanded||peeking||mini)&&listTabs&&!prefs.folded.tabs,reduced,state.activeWorkspaceId);
  const boxKey='open';
+ // 14.11 (ui/workspaceSwipe.ts): a swipe over the sidebar's body moves the workspace's title and list with the fingers, the workspace it goes to
+ // beside them (the ghost below: the same title and list, drawn from the state the switch will give, inert), and the switch lands under them.
+ const ghostRef=useRef<HTMLDivElement>(null),oldScoped=useRef<BrowserSnapshot|null>(null),shownWs=useRef(state.activeWorkspaceId),shownScoped=useRef(state);
+ const pagerNow=useRef({order:[] as string[],active:'',motion:true,swipe:true});pagerNow.current={order:windowWorkspaces(state).map(item=>item.id),active:state.activeWorkspaceId,motion:!reduced&&motionSpeed()!=='off',swipe:isMac()||state.settings.touchpadSwipe===true};
+ // The ghost's first frame (14.11, measured in a hidden window: drawing a neighbour of 60 tabs took 20 to 24 ms, of 120 tabs 31 to 34, so the pages set off a frame or
+ // two late): the first sideways wheel over the sidebar draws the neighbour it points to, hidden (sidebar.css: shown only while the pages move), before main has even
+ // seen enough of the swipe to start it. A start toward that neighbour then draws nothing new: the sidebar does not render at all, the pages only move. Dropped 700 ms
+ // after the last sideways wheel if no swipe used it. `ghostView` changes only when the ghost to draw does (the swap, the end, a start toward the other side).
+ const [ghostView,setGhostView]=useState<{id:string;swapped:boolean}|null>(null),[prepared,setPrepared]=useState<string|null>(null),preparedNow=useRef<string|null>(null);
+ useEffect(()=>onPager(view=>{
+  if(!view){preparedNow.current=null;setPrepared(null);setGhostView(null);return;}
+  setGhostView(prev=>!view.swapped&&!prev&&view.ghost===preparedNow.current?prev:prev&&prev.id===view.ghost&&prev.swapped===view.swapped?prev:{id:view.ghost,swapped:view.swapped});
+ }),[]);
+ useEffect(()=>{const side=asideRef.current;if(!side)return;let timer:ReturnType<typeof setTimeout>|undefined;
+  const expire=()=>{timer=undefined;if(pagerActive()){timer=setTimeout(expire,700);return;}preparedNow.current=null;setPrepared(null);};
+  const wheel=(event:WheelEvent)=>{
+   if(!event.isTrusted||event.ctrlKey||!event.deltaX||Math.abs(event.deltaX)<=Math.abs(event.deltaY)||pagerActive())return;
+   const now=pagerNow.current,at=now.order.indexOf(now.active),id=at>=0?now.order[at+(event.deltaX<0?-1:1)]:undefined;
+   if(!now.motion||!now.swipe||!id)return;
+   if(preparedNow.current!==id){preparedNow.current=id;setPrepared(id);}
+   clearTimeout(timer);timer=setTimeout(expire,700);
+  };
+  side.addEventListener('wheel',wheel,{capture:true,passive:true});
+  return()=>{side.removeEventListener('wheel',wheel,{capture:true});clearTimeout(timer);};},[]);
+ useEffect(()=>{const deliver=(event:SwipeMessage)=>{const now=pagerNow.current;pagerMessage(event,now.order,now.active,now.motion,motionSpeed()==='fast'?.6:1);};
+  const off=runtime.subscribeBrowser(raw=>{const event=raw as unknown as SwipeMessage;if(event.type==='workspace-swipe')deliver(event);});
+  /* The video rig (qa/b1411-swipe-follow) replays a recorded swipe into the same handler and steps the pages' clock, one frame at a time. Only when main
+     passed the interface --acira-qa-pager (ACIRA_QA_PAGER=1 on a test profile, desktop/test-hooks.cjs: a released build drops it): otherwise no listener. */
+  const rigOn=(window as unknown as {acira?:{qaPager?:boolean}}).acira?.qaPager===true;
+  const rig=(raw:Event)=>{const detail=(raw as CustomEvent).detail as {message?:SwipeMessage;manual?:boolean;frame?:number;time?:number}|null;if(!detail)return;if(typeof detail.manual==='boolean')pagerRig.manual(detail.manual,detail.time??0);else if(typeof detail.time==='number')pagerRig.setTime(detail.time);if(detail.message)deliver(detail.message);if(typeof detail.frame==='number')pagerRig.frame(detail.frame);document.documentElement.dataset.qaPager=JSON.stringify(pagerRig.state());};
+  if(rigOn)window.addEventListener('qa-pager-step',rig);
+  return()=>{off();if(rigOn)window.removeEventListener('qa-pager-step',rig);};},[]);
  const bookmarksBelow=useBelowFold(peek.root,'[data-zone=bookmarks]',shown,boxKey,miniMode);
  useStuckHeaders(peek.root,shown,boxKey);
- // D191 part 5 (the team rule: a visible glitch found is fixed): when a split's members change (a pane closed, Unsplit, a drop) the rows go to the layout the commit gives them, at once. The FLIP played them across each other while the split card dissolved (two rows over each other by 5-12 px for about a second at his speed).
+ // D191 part 5 (founder rule: a visible glitch found is fixed): when a split's members change (a pane closed, Unsplit, a drop) the rows go to the layout the commit gives them, at once. The FLIP played them across each other while the split card dissolved (two rows over each other by 5-12 px for about a second at his speed).
  const splitShape=JSON.stringify((state.windowUi.splitGroups??[]).map(group=>[group.id,group.tabIds])),lastSplitShape=useRef(splitShape);
  if(lastSplitShape.current!==splitShape){lastSplitShape.current=splitShape;skipNextFlip();}
  useFlip(peek.root,reduced,state.activeWorkspaceId);
  useSettledPress(peek.root);
  useCardGlide(peek.root,'.sb-tab[aria-current=true]:not([data-hidden])',reduced);
  useEdgeLight(peek.root,()=>reduced?0:springMs(),SPRING);
+ // The workspace swipe's pages (ui/workspaceSwipe.ts): the nodes it moves, and the switch landing under them, before paint.
+ useLayoutEffect(()=>{const wrap=peek.root.current?.parentElement??null,title=wrap?.querySelector<HTMLElement>(':scope > .sb-ws-title')??null;pagerNodes({wrap,title,list:peek.root.current,ghost:ghostRef.current});if(ghostRef.current)ghostRef.current.style.top=`${title?.offsetTop??0}px`;
+  if(shownWs.current!==state.activeWorkspaceId){oldScoped.current=shownScoped.current;shownWs.current=state.activeWorkspaceId;pagerSwitched(state.activeWorkspaceId);}shownScoped.current=state;});
  // One layout store: native settings.verticalTabs is the truth; the per-profile switch follows it, and a change
  // made through that switch (Settings) is written back to the native setting.
  // Another profile coming on screen in this window (profiles as spaces) brings its own switch, which follows the native setting
@@ -449,9 +504,11 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  // the tabs. Right-click on empty sidebar space, or Settings › Sidebar, opens Customize sidebar.
  const saved=sectionLayout(prefs,shelf),layout:SectionLayout={...saved,hidden:[...saved.hidden.filter(id=>id!=='favorites'),...(favorites.hidden?['favorites' as const]:[])]};
  const show=(id:SectionId)=>sectionShown(layout,id),[customizing,setCustomizing]=useState(false);
- /* Beta 14.0 (reported 20 Nov): asked for from the Mini rail, Customize sidebar opens the sidebar first (the rail's own expand) and comes in once the dock has landed (miniRail.ts afterMiniDock): the rail clips it to 56 px. */
+ /* Beta 14.0 (founder, 20 Nov): asked for from the Mini rail, Customize sidebar opens the sidebar first (the rail's own expand) and comes in once the dock has landed (miniRail.ts afterMiniDock): the rail clips it to 56 px. */
  const customizeNow=useRef(()=>{});customizeNow.current=()=>{if(!miniRailShown(state)){setCustomizing(true);return;}dispatch({type:'ui.update',patch:sidebarPatch(true)});afterMiniDock(()=>setCustomizing(true));};
  useEffect(()=>{const open=()=>customizeNow.current();window.addEventListener(CUSTOMIZE_SIDEBAR_EVENT,open);return()=>window.removeEventListener(CUSTOMIZE_SIDEBAR_EVENT,open);},[]);
+ /* 14.9 (founder, 10 Dec: Seamless, Customize sidebar from the sidebar's menu, "it disappeared"): while Customize sidebar is open it holds a floating sidebar out (ui/sidebarEditing.ts, read by chromeEdge.ts sendEdgeFlags); Done lets go. */
+ useEffect(()=>{setSidebarEditing(customizing);return()=>setSidebarEditing(false);},[customizing]);
  // Favorites keeps one switch, the Favorites store's (Settings › Sidebar "Show Favorites" reads the same one).
  const changeLayout=(next:SectionLayout)=>{const off=next.hidden.includes('favorites');if(off!==favorites.hidden)setSidebarAppsHidden(profileId,privateMode,off);saveSections({...next,hidden:next.hidden.filter(id=>id!=='favorites')},profileId,privateMode,shelf);};
  // A section's right-click menu (drawn in the popup renderer) asks this window's sidebar to hide that section or to open Customize sidebar.
@@ -459,6 +516,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  useEffect(()=>onSidebarRequest(sidebarWindowId(state),request=>{
   if(request.kind==='customize'){customizeNow.current();return;}
   if(request.kind==='edit-favorite'){window.dispatchEvent(new CustomEvent('acira-edit-favorite',{detail:request.appId}));return;}
+  if(request.kind==='rename-chat'){window.dispatchEvent(new CustomEvent(RENAME_CHAT_EVENT,{detail:request.chatId}));return;}
   const now=sectionsNow.current;if(now.layout.hidden.includes(request.section))return;
   now.changeLayout(hideSection(now.layout,request.section));now.dispatch(sectionHiddenToast(now.profileId,now.privateMode,request.section,now.shelf));
  }),[state.windowId]);// eslint-disable-line react-hooks/exhaustive-deps
@@ -466,21 +524,30 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  // Customize sidebar: what is drawn where (ui/customizeModel.ts arrangeOf): the two edges, the list between them, and what is turned off. Pinned tabs and Tabs are two blocks of the list; an empty Pinned tabs block draws nothing (and takes no separator).
  // A pinned extension's icon is drawn once: the sidebar's row only where the toolbar's copy is not on screen (ui/pinnedExtensionPlace.ts).
  const extPlace=pinnedExtensionPlace(state.settings,state.windowUi),sidePanelSites=sitesOf(state).length,arrangement=arrangeOf(layout,{shelf,favoritesPlace:favorites.place==='bottom'?'bottom':'top',sidePanel:sidePanelSites>0}),pinnedNow=pinnedTabsOf(state,listedProfileTabs);
- const blocks:{id:SectionId;lead:boolean}[]=[];
- for(const id of arrangement.middle)if(id!=='footer'&&(id==='tabs'?listTabs:id==='pinned'?listTabs&&pinnedNow.length>0:id==='extensions'?extPlace==='sidebar':true))blocks.push({id,lead:blocks.length>0});
- const openFolds:Record<string,boolean>={'bookmarks-open':true,'bookmarks-shelf-closed':false,'downloads-closed':false,'history-closed':false,'reading-closed':false};
+ // 99 B10 (founder-approved exception a, 26.3): Chats are the sidebar's own zone and rows; absent until the first chat exists, and when Settings > Acira > Behaviour turns them off.
+ // N2 (22 Dec 2026, the blend research the founder's team chose): they stand directly above the tabs (above Pinned tabs when that block comes first), in the open sidebar and in the Mini rail alike; with no tabs in the list (tabs on top) above History as before, else at the end. Nothing else here changes.
+ const chatsFeed=useChatsFeed(shown),showChats=useBehaviour('behaviour.chatsInSidebar'),recentChats=useBehaviour('behaviour.recentChats'),chatsOn=showChats&&chatsFeed.chats.length>0;
+ const blocks:{id:SectionId|'chats';lead:boolean}[]=[];
+ const blockListed=(id:SectionId)=>id==='tabs'?listTabs:id==='pinned'?listTabs&&pinnedNow.length>0:id==='extensions'?extPlace==='sidebar':true,chatsBefore=arrangement.middle.find(id=>(id==='pinned'||id==='tabs')&&blockListed(id))??'history';
+ for(const id of arrangement.middle){if(id===chatsBefore&&chatsOn)blocks.push({id:'chats',lead:blocks.length>0});if(id!=='footer'&&(id==='tabs'?listTabs:id==='pinned'?listTabs&&pinnedNow.length>0:id==='extensions'?extPlace==='sidebar':true))blocks.push({id,lead:blocks.length>0});}
+ // Beta 14's default arrangement has no History block in the list (History is a footer icon): the Chats section then stands at the end of the list, so it is never invisible (round 101, H1/H2)
+ if(chatsOn&&!blocks.some(block=>block.id==='chats'))blocks.push({id:'chats',lead:blocks.length>0});
+ const openFolds:Record<string,boolean>={'bookmarks-open':true,'bookmarks-shelf-closed':false,'downloads-closed':false,'history-closed':false,'reading-closed':false,'chats-closed':false};
  // `open`: every section drawn open whatever was folded (the rail's panel shows one section, so a folded header would be an empty panel).
- const block=({id,lead,open}:{id:SectionId;lead:boolean;open?:boolean})=>id==='tabs'?<SidebarTabList key={id} lead={lead}/>
+ const blockOf=(state:BrowserSnapshot,current:TabSession)=>({id,lead,open}:{id:SectionId|'chats';lead:boolean;open?:boolean})=>id==='tabs'?<SidebarTabList key={id} lead={lead}/>
   :id==='pinned'?<SidebarPinned key={id} lead={lead}/>
   :id==='extensions'?(extPlace==='sidebar'?<SidebarExtensions key={id} tab={current} place="list"/>:null)
   :id==='sidepanel'?<SidePanelIcons key={id} state={state} dispatch={dispatch} current={current} mini={mini} place="list"/>
   :id==='bookmarks'?<SidebarBookmarks key={id} state={state} dispatch={dispatch} profileId={profileId} privateMode={privateMode} folded={open?openFolds:prefs.folded} reduced={reduced} lead={lead} shelf={shelf}/>
   :id==='downloads'?<SidebarDownloads key={id} state={state} dispatch={dispatch} profileId={profileId} privateMode={privateMode} folded={open?openFolds:prefs.folded} reduced={reduced} lead={lead} navigate={navigate}/>
+  :id==='chats'?<SidebarChats key={id} chats={chatsFeed.chats} recent={recentChats} dispatch={dispatch} profileId={profileId} privateMode={privateMode} folded={open?openFolds:prefs.folded} reduced={reduced} lead={lead}/>
   :id==='history'?<SidebarHistory key={id} state={state} dispatch={dispatch} profileId={profileId} privateMode={privateMode} folded={open?openFolds:prefs.folded} reduced={reduced} lead={lead} navigate={navigate}/>
   :<SidebarReading key={id} state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode} folded={open?openFolds:prefs.folded} reduced={reduced} lead={lead}/>;
+ const block=blockOf(state,current);
  // One block of an edge. The Favorites grid (with its separator) stands at either edge; the footer is the profile and the four small icons, the side panel sites their own row (they stand together at the bottom by default).
  // In the default shape (Favorites, then the pinned extensions' row, nothing else on the top edge) the row stays the first child of the sections wrapper, where it always was: the Favorites panel pushes it with the list (favorites-stack.css).
  const extInWrap=arrangement.top.at(-1)==='extensions'&&arrangement.top.at(-2)==='favorites';
+ const ghostWant=ghostView??(prepared?{id:prepared,swapped:false}:null),ghostState=ghostWant?(ghostWant.swapped?oldScoped.current:workspaceAhead(ghostWant.id)):null,ghostCurrent=ghostState?ghostState.tabs.find(tab=>tab.id===ghostState.activeTabId)||ghostState.tabs[0]||current:current,ghostTabs=ghostState?ghostState.tabs.filter(tab=>tab.browserProfileId===profileId&&tab.blank!==true):[];
  const edge=(id:BlockId,zone:'top'|'bottom'):ReactNode=>id==='favorites'?(zone==='top'?<Fragment key={id}><SidebarTop state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode}/>{favoritesSeparator(favorites.apps.length)&&<div className="sb-sep sb-sep-fav" role="separator"/>}</Fragment>:<div key={id} className="sb-favorites-bottom">{favoritesSeparator(favorites.apps.length)&&<div className="sb-sep" role="separator"/>}<SidebarTop state={state} dispatch={dispatch} current={current} profileId={profileId} privateMode={privateMode}/></div>)
   :id==='extensions'?(extPlace==='sidebar'?<SidebarExtensions key={id} tab={current} place={zone}/>:null)
   :id==='sidepanel'?<SidePanelIcons key={id} state={state} dispatch={dispatch} current={current} mini={mini} place={zone==='bottom'&&arrangement.bottom.at(-1)==='sidepanel'?'end':zone}/>
@@ -490,8 +557,8 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
  bottomNodes.splice(workspaceAt,0,<WorkspaceRow key="workspaces" state={state} dispatch={dispatch} moveFocus={moveFocus}/>);
  /* 14.1: a click on empty sidebar space closes a side panel site that floats over the page (ui/sidebarClickAway.ts) */const clickAway=useSidebarClickAway();
  if(!shown)return <aside className="ed-rail acira-sidebar" aria-label={t("acirasidebar.sidebar")} aria-hidden="true" inert data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined}><RootMirror name="rail-collapsed"/>{extPlace==='sidebar'&&<SidebarExtensionsWarm tab={current} tabs={state.tabs} width={state.settings.sidebarWidth}/>}</aside>;
- return <><aside ref={asideRef} className={`ed-rail acira-sidebar is-expanded${peeking&&!expanded?' is-peek':shelf?' is-shelf':''}${miniMode?' is-mini':''}${miniDocked?' is-mini-docked':''}`} data-mini={miniDocked?'open':mini?miniPhase:undefined} style={miniMode?{'--mini-w':`${miniW}px`,'--mini-band-dy':`${bandDy}px`,'--mini-favs-h':`${favsH}px`} as CSSProperties:undefined} aria-label={t("acirasidebar.sidebar")} data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined} data-addr-side={addressSide.block||undefined} data-addr-open={addressSide.open||undefined} onDragStartCapture={mini?(event:DragEvent<HTMLElement>)=>event.preventDefault():undefined/* Beta 14.0: no native drag starts in the Mini rail either (a Favorite's or a bookmark's own, a favicon picture) */} onPointerDown={clickAway.onPointerDown} onClick={clickAway.onClick}>
-  {/* the site glow's left wash lives here so it travels with the sidebar (siteGlowEngine.ts railGlowRef); the same three layers stand in the aside in EVERY state (the rail too: translated back to the rail's edge, miniRail.css), so a dock or an undock never unmounts them */}<span className="st-glow-rail" aria-hidden="true" ref={railGlowRef0}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef1}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef2}/>{/* Ambient mode (ui/ambient.ts): the page's edge colours as light, inside the sidebar so it opens, slides and leaves with it */}{!mini&&<AmbientSideLayer/>}{state.settings.noelOn===true&&<NoelSnow/>}
+ return <><aside ref={asideRef} className={`ed-rail acira-sidebar is-expanded${peeking&&!expanded?` is-peek${slideLit?' is-lit':''}`:shelf?' is-shelf':''}${miniMode?' is-mini':''}${miniDocked?' is-mini-docked':''}`} data-mini={miniDocked?'open':mini?miniPhase:undefined} style={miniMode?{'--mini-w':`${miniW}px`,'--mini-band-dy':`${bandDy}px`,'--mini-favs-h':`${favsH}px`} as CSSProperties:undefined} aria-label={t("acirasidebar.sidebar")} data-current-privacy={currentPrivacy} data-reduced-motion={reduced||undefined} data-addr-side={addressSide.block||undefined} data-addr-open={addressSide.open||undefined} onDragStartCapture={mini?(event:DragEvent<HTMLElement>)=>event.preventDefault():undefined/* Beta 14.0: no native drag starts in the Mini rail either (a Favorite's or a bookmark's own, a favicon picture) */} onPointerDown={clickAway.onPointerDown} onClick={clickAway.onClick}>
+  {/* a theme's side light in the sidebar that slides in over the page (the theme layer, section F) */}{peeking&&!expanded&&slideLit&&<i className="tpl-slide-light" aria-hidden="true"/>}{/* the site glow's left wash lives here so it travels with the sidebar (siteGlowEngine.ts railGlowRef); the same three layers stand in the aside in EVERY state (the rail too: translated back to the rail's edge, miniRail.css), so a dock or an undock never unmounts them */}<span className="st-glow-rail" aria-hidden="true" ref={railGlowRef0}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef1}/><span className="st-glow-rail" aria-hidden="true" ref={railGlowRef2}/>{/* Ambient mode (ui/ambient.ts): the page's edge colours as light, inside the sidebar so it opens, slides and leaves with it */}{!mini&&<AmbientSideLayer/>}{state.settings.noelOn===true&&<NoelSnow/>}
   {/* Favorites sit at the top (the default) or at the bottom, above the workspace row and the footer (Settings > Tabs > Sidebar > Favorites). */}
   {customizing?<SidebarCustomize key={profileId+':'+(shelf?'shelf':'full')} layout={layout} onChange={changeLayout} onDone={()=>setCustomizing(false)} favoritesPlace={favorites.place==='bottom'?'bottom':'top'} onFavoritesPlace={place=>setSidebarAppsPlace(profileId,privateMode,place)} shelf={shelf} sidePanel={sidePanelSites>0} extensionsPlace={extPlace} glow={activeGlow} size={sizeOf(width)} previews={{favorites:favorites.apps.map(app=>({icon:app.icon,title:app.title})),pinned:pinnedNow.map(tab=>({favicon:tab.favicon,title:tab.title}))}}/>:<>
   {/* The top edge: Favorites, the pinned extensions' row, the icon row, the side panel sites, in the order Customize sidebar put them (the default: Favorites, then the extensions). With no Favorites there, the band that drags the window. */}
@@ -500,7 +567,10 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
    <SidebarTabs state={state} dispatch={dispatch} tabs={listedProfileTabs} openCount={profileTabs.length} groups={groups} newTabsTop={!!prefs.newTabsTop} folders={prefs.folders??'mixed'} enabled={listTabs}>{blocks.map(block)}</SidebarTabs>
   </div>
   <EdgeThumb scroller={peek.root} region=".acira-sidebar"/>
-  {/* Below the list, in flow, always in this order: the Bookmarks row (the header's own mark, label and chevron: it stands in for the header while the header is out of view), then the current tab's row. The two used to be the other way round, so the same Bookmarks label swapped places with the pill as the list scrolled, and the row had no mark (Beta 14, A4). */}
+  {ghostState&&<div ref={ghostRef} className="sb-sections-wrap sb-swipe-ghost" aria-hidden="true" inert>{!shelf&&<WorkspaceTitle state={ghostState} count={ghostTabs.length}/>}<div className="sb-scroll">
+   <SidebarTabs state={ghostState} dispatch={()=>{}} tabs={ghostTabs.filter(listed)} openCount={ghostTabs.length} groups={sidebarGroups(ghostState,profileId,listed)} newTabsTop={!!prefs.newTabsTop} folders={prefs.folders??'mixed'} enabled={listTabs}>{blocks.map(blockOf(ghostState,ghostCurrent))}</SidebarTabs>
+  </div></div>}
+  {/* Below the list, in flow, always in this order: the Bookmarks row (the header's own mark, label and chevron: it stands in for the header while the header is out of view), then the current tab's row. The two used to be the other way round, so the same Bookmarks label swapped places with the pill as the list scrolled, and the row had no mark (Beta 14 A3, A4). */}
   {bookmarksBelow&&<button type="button" className="sb-jump sb-zone-toggle" data-sb-focus onClick={()=>peek.root.current?.querySelector<HTMLElement>('[data-zone=bookmarks]')?.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'})}><span className="sb-tab-icon sb-zone-mark" aria-hidden="true"><PreviewIcon icon={Bookmark} size={14}/></span><span className="sb-zone-label">{t("browsermenu.bookmarks")}</span><span className="sb-zone-chev sb-zone-chev-end" aria-hidden="true"><PreviewIcon icon={ChevronDown} size={10}/></span></button>}
   {peek.edge&&active&&<button type="button" className="sb-active-peek" data-edge={peek.edge} title={t("acirasidebar.showTheCurrentTab")} onClick={peek.reveal}><SiteIdentityIcon url={active.url} favicon={active.favicon} size={16}/><span className="sb-active-peek-title">{title(active)}</span><PreviewIcon icon={peek.edge==='above'?ArrowUp:ChevronDown} size={12}/></button>}
   </div>
@@ -555,7 +625,7 @@ function SidebarFooter({state,dispatch,current,navigate,edge='bottom',hidden}:{/
    {footerIconShown({footerHidden:hidden},'history')&&place(`History · ${formatShortcut('Ctrl H')}`,current.url==='acira://history',()=>navigate('history'),<LineIcon name="history" size={16}/>)}
    {footerIconShown({footerHidden:hidden},'settings')&&place(`Settings · ${formatShortcut('Ctrl ,')}`,current.url==='acira://settings',()=>navigate('settings'),<LineIcon name="settings" size={16}/>)}
    {state.settings.noelOn===true&&<NoelTree label={t('noelsettings.tree')} snowOff={state.settings.noelSnow==='off'} onMenu={event=>popup(state,'noel-context',event.currentTarget,undefined,event)}/>}
-   {/* Beta 14: the optional camera button (Settings > Screenshot button > Sidebar bottom row); off by default. It opens the menu the shortcut opens. */}
+   {/* Beta 14 R: the optional camera button (Settings > Screenshot button > Sidebar bottom row); off by default. It opens the menu the shortcut opens. */}
    {state.settings.screenshotButton==='sidebar'&&<button type="button" className="sb-foot-icon sb-foot-screenshot" data-popup-trigger aria-haspopup="menu" aria-label={t('shortcutCmd.screenshot')} title={`${t('shortcutCmd.screenshot')} · ${formatShortcut('Ctrl Shift 7')}`} onClick={event=>void runtime.browserCommand(screenshotMenuCommand(state.activeTabId,event.currentTarget.getBoundingClientRect()))}><LineIcon name="camera" size={16}/></button>}
   </div>
  </div></>;
@@ -588,7 +658,7 @@ function ResizeHandle({width,onChange,onCollapse,side}:{width:number;onChange:(w
 }
 
 /** Pinned sites above everything else. Click returns to the app's tab, or opens it. */
-/** `rail` (Beta 14): the Shelf's rail draws the Favorites as one column of tiles in its own 52px (the brief's picture, variant C): every Favorite is a tile (the column scrolls past the rail's height, no stack),
+/** `rail` (Beta 14 K1): the Shelf's rail draws the Favorites as one column of tiles in its own 52px (the brief's picture, variant C): every Favorite is a tile (the column scrolls past the rail's height, no stack),
  * and what the open sidebar does around the grid (the pin tile, the drop ghost's row of three) is left out. The tiles themselves, their active border, dot, menus and keys are this component's. */
 /** B14 Mini sidebar: the rail's Favorites, one scrollable column (miniRail.css). The wheel moves it one row (32px) per notch, smoothly, and
  * never reaches the tab list or opens the sidebar (miniRail.ts noteMiniWheel); a soft fade marks the cut edge where more are hidden. */
@@ -684,7 +754,7 @@ function SidebarApps({state,dispatch,current,profileId,privateMode,rail=false}:{
   </div></div>;
  }
  const open=(event:MouseEvent<HTMLButtonElement>,app:SidebarApp)=>{
-  openApp(event,app,state,dispatch,profileId);
+  openApp(event,app,state,/* the person's own click (runtime/personLeave.ts) */action=>dispatch(action.type==='tab.navigate'?{...action,byHand:true}:action),profileId);
  };
  // Up to `places` Favorites show as tiles (12 by default; Settings › Sidebar › Favorites); with more, the last place is the stack and a click on it opens the panel with all of them
  // (no "+N" tile and no fold arrow: the stack replaces them). The size sets the columns: 2, 3 or 4 across; Standard keeps 4 across for the counts where 3 leaves a ragged last row (Zen).
@@ -817,7 +887,7 @@ function SidebarTabList({lead}:{lead:boolean}){const parts=useContext(TabsPartsC
 /** Pinned tabs (their own zone, no close), then the Tabs zone: New tab first (last when "New tabs at the top" is off),
  * then groups and loose tabs in tab order (a group sits where its first tab is; groups are not hoisted). */
 function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='mixed',enabled=true,children}:{state:BrowserSnapshot;dispatch:Dispatch;tabs:TabSession[];/** Every tab open in this profile, the Favorites' tabs that live only in their tile too (the New tab button says how many are open). */openCount?:number;groups:{group:TabGroup;members:TabSession[]}[];newTabsTop:boolean;/** Where the groups sit among the tabs (Settings > Sidebar > Tab groups). */folders?:SidebarFolders;/** Beta 14 Customize sidebar: the tab list is drawn (Sidebar layouts). The Shelf has no tab list: the controller stays mounted (so the sections around it never remount on a layout switch) and does nothing. */enabled?:boolean;/** The sidebar's sections: the Pinned tabs block and the Tabs block are among them (SidebarPinned, SidebarTabList), wherever the person put them. */children?:ReactNode}){
- // Arc/Dia (reported 24 Oct): newest tabs first, right under the New tab row. A tab that was just appended is shown
+ // Arc/Dia (founder, 24 Oct): newest tabs first, right under the New tab row. A tab that was just appended is shown
  // at the top at once (the model is reordered a moment later), so it never flashes at the bottom first; a reopened
  // tab keeps its own place.
  const known=useRef<Set<string>|null>(null),closedBefore=useRef<Set<string>>(new Set()),topHolds=useRef<Map<string,NewTabHold>>(new Map()),reduced=state.settings.reducedMotion;
@@ -918,7 +988,7 @@ function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='m
  };
  const startDrag=(event:PointerEvent<HTMLElement>,tab:TabSession,split?:SplitGroup,card=false,rowId=tab.id,group?:TabGroup)=>{
   if(event.button!==0||(event.target as HTMLElement).closest('.sb-tab-close,.sb-tab-action,.sb-header-add'))return;
-  // Beta 14.0 (reported 20 Nov): the Mini rail carries no drag: a press and a move on a rail icon lifts, ghosts and reorders nothing (a click still selects, the middle and right buttons keep their jobs).
+  // Beta 14.0 (founder, 20 Nov): the Mini rail carries no drag: a press and a move on a rail icon lifts, ghosts and reorders nothing (a click still selects, the middle and right buttons keep their jobs).
   if(miniRailShown(latest.current.state))return;
   // Where the sidebar ends and the page begins: its right edge on the left, its left edge on the right (the sidebar is the region up to the edge, or from it).
   const side=sidebarSideOf(latest.current.state.settings),sidebarEdge=()=>sidebarEdgeOf(document.querySelector('.acira-sidebar')?.getBoundingClientRect(),side);
@@ -1051,12 +1121,12 @@ function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='m
  const moveBy=(tab:TabSession,direction:-1|1)=>{const at=visible.findIndex(item=>item.id===tab.id),target=visible[at+direction];if(!target)return;skipNextFlip();dispatch({type:'tab.drop',from:tab.id,to:target.id,position:direction<0?'before':'after',groupId:groupForTab(state,target)?.id??null});};
  // A linked tab (reported 28 Oct) has two rows: its own in the group (`link`: also in that split) and a copy in the split's card
  // (`copy`: × removes it from the split, a drag out only leaves the split). They share the tab id, so the copy has its own keys.
- const row=(tab:TabSession,options:{pinned?:boolean;hidden?:boolean;pane?:SplitGroup;link?:SplitGroup;copy?:boolean}={})=>{const rowKey=options.copy?'link:'+tab.id:tab.id;return <TabRow key={rowKey} tab={tab} state={state} dispatch={dispatch} pinned={options.pinned} hidden={options.hidden} pane={options.pane} link={options.link} copy={options.copy} number={options.copy||options.hidden?undefined:numbers?.figures.get(tab.id)} numberLeaving={numbers?.leaving||undefined} numberTyped={options.copy||options.hidden||!numbers||numbers.typed===null?undefined:(numbers.figures.get(tab.id)!==undefined&&tabNumberMatches(numbers.figures.get(tab.id)!,numbers.typed)?'match':'other')} dragging={dragging===rowKey} hint={!options.copy&&hint&&'id' in hint&&hint.id===tab.id?hint.position:undefined} hintOut={!options.copy&&!!hint&&'id' in hint&&hint.id===tab.id&&hint.out} onMove={direction=>moveBy(tab,direction)} onClose={()=>dispatch(options.copy?{type:'split.separate',tabId:tab.id}:{type:'tab.close',id:tab.id})} onPointerDown={event=>startDrag(event,tab,undefined,!!options.pane,rowKey)}/>;};
+ const row=(tab:TabSession,options:{pinned?:boolean;hidden?:boolean;pane?:SplitGroup;link?:SplitGroup;copy?:boolean;quiet?:boolean}={})=>{const rowKey=options.copy?'link:'+tab.id:tab.id;return <TabRow key={rowKey} tab={tab} state={state} dispatch={dispatch} pinned={options.pinned} hidden={options.hidden} pane={options.pane} quiet={options.quiet} link={options.link} copy={options.copy} number={options.copy||options.hidden?undefined:numbers?.figures.get(tab.id)} numberLeaving={numbers?.leaving||undefined} numberTyped={options.copy||options.hidden||!numbers||numbers.typed===null?undefined:(numbers.figures.get(tab.id)!==undefined&&tabNumberMatches(numbers.figures.get(tab.id)!,numbers.typed)?'match':'other')} dragging={dragging===rowKey} hint={!options.copy&&hint&&'id' in hint&&hint.id===tab.id?hint.position:undefined} hintOut={!options.copy&&!!hint&&'id' in hint&&hint.id===tab.id&&hint.out} onMove={direction=>moveBy(tab,direction)} onClose={()=>dispatch(options.copy?{type:'split.separate',tabId:tab.id}:{type:'tab.close',id:tab.id})} onPointerDown={event=>startDrag(event,tab,undefined,!!options.pane,rowKey)}/>;};
  // A split row and its panes; inside a group it is one of the group's members (indented, in the group's colour).
  const splitBlock=(split:SplitGroup,members:TabSession[],nestedIn?:TabGroup,hidden=false)=><SidebarSplit key={split.id} state={state} dispatch={dispatch} split={split} members={members} reduced={reduced} row={row} focusFrom={moveFocus} nestedIn={nestedIn} hidden={hidden} dragging={dragging==='split:'+split.id} onPointerDown={event=>{const anchor=state.tabs.find(tab=>split.tabIds.includes(tab.id));if(anchor&&(event.target as HTMLElement).closest('.split-group-parent'))startDrag(event,anchor,split);}} openMenu={(node,pointer)=>{const lead=members.find(tab=>tab.id===split.lastActiveTabId)||members[0];if(lead)popup(state,'split-context',node,lead.id,pointer);}}/>;
  // A tab of a pinned folder is drawn as a pinned row (its x puts it to sleep and it stays: runtime/pinnedClose.ts).
  const groupChildren=(group:TabGroup,members:TabSession[])=>groupRows(group,members).map(item=>item.kind==='tab'?row(item.tab,{hidden:item.hidden,link:item.link,pinned:groupPinned(state,group)}):splitBlock(item.split,item.members,group,item.hidden));
- // The open-tab count sits at the row's end (reported 25 Oct: kept, but not as a header of its own); Ctrl+T takes its
+ // The open-tab count sits at the row's end (founder, 25 Oct: kept, but not as a header of its own); Ctrl+T takes its
  // place on hover.
  const newTab=<button key="new-tab" className="sb-new-tab" data-flip="new-tab" data-sb-focus onContextMenu={event=>{event.preventDefault();event.stopPropagation();popup(state,'strip-context',event.currentTarget,undefined,event);}} aria-label={t("acirasidebar.newTabCountOpen", { count: openCount ?? tabs.length })} onKeyDown={moveFocus} onClick={()=>dispatch({type:'tab.new'})}><span className="sb-tab-icon"><PreviewIcon icon={Plus} size={14}/></span><span className="sb-new-label">{t("browsermenu.newTab")}</span><span className="sb-new-end" aria-hidden="true"><kbd>{formatShortcut('Ctrl T')}</kbd></span></button>;
  // Groups in an area of their own (item 14): a line is the area's edge, as it is for the zones (no header, founder 25 Oct).
@@ -1071,7 +1141,7 @@ function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='m
  const wrap={'data-dragging':dragging?'':undefined,onClickCapture:(event:MouseEvent<HTMLElement>)=>{if(suppressClick.current){event.preventDefault();event.stopPropagation();}}};
  const pinnedItems=[...pinnedTabs.map(tab=>({at:tabs.indexOf(tab),node:row(tab,{pinned:true})})),...pinnedFolders.map(entry=>({at:Math.min(...[...entry.members,...entry.inner.flatMap(item=>item.members)].map(tab=>tabs.indexOf(tab))),node:groupNode(entry,true)}))].sort((a,b)=>a.at-b.at);
  const pinnedBlock=pinnedItems.length>0?<div ref={pinned} className="sb-pinned sb-tabs" role="list" aria-label={t("acirasidebar.pinnedTabs")} {...wrap}>{pinnedItems.map(item=>item.node)}</div>:null;
- // No header (reported 25 Oct): the separator above is the zone's edge and New tab is its first row. One flat keyed list per zone, so a close never remounts the rows around it.
+ // No header (founder, 25 Oct): the separator above is the zone's edge and New tab is its first row. One flat keyed list per zone, so a close never remounts the rows around it.
  const listBlock=<div ref={list} className="sb-tabs" {...wrap}><section className="sb-zone" data-zone="tabs" aria-label={t("acirasidebar.tabs")} onDragOver={tileOver} onDrop={tileDrop}><div className="sb-zone-body" role="list">{body}</div></section></div>;
  return <TabsPartsContext.Provider value={{pinned:pinnedBlock,list:listBlock}}>{children}</TabsPartsContext.Provider>;
 }
@@ -1089,6 +1159,9 @@ const holdFlip=(on:boolean)=>{flipHold=on;};
 /** 1-(1+wt)e^(-wt), w=9.3, sampled 24 times: a critically damped spring that settles by t=1 with no overshoot. */
 // The tab strip's spring (B 28bee146: stiffness 360, damping 38, critically damped), sampled for the compositor; the
 // sidebar moves on the same feel and timing as the strip.
+// 14.10: a selected row that opens a slot (Cmd+T): its card, the plate, shows once the row it pushes has mostly left the slot: hidden until SLOT_SHOW of the slide (eased
+// progress), in full by SLOT_FULL. Opacity only: a clip-path slide here crashed the interface's renderer (exit code 5) twice in a row.
+const SLOT_SHOW=.6,SLOT_FULL=.95;
 const SPRING=stripEase,springMs=()=>stripMs*frequentStretch(classScale(motionSpeed(),'S'));
 // The fold's fade starts as fast as the unfold's does (R4-32): the old exit curve (.4,0,1,1) held the rows at full ink for the first
 // third and then dropped them at once, which read as "stuck" and then "gone".
@@ -1123,7 +1196,7 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
   // Another workspace or profile's space came on screen: the list is replaced, not changed, and the switch's own slide carries it
   // (useWorkspaceSlide). Played as a change, the last space's rows faded out as pictures over the new ones while every new row dropped
   // into a slot (reported 3 Nov: "it glitches, then gets good"). The new list stands at once; nothing of the last one stays behind.
-  if(switched){for(const anim of box.getAnimations({subtree:true}))if(anim.id==='sb-flip'||anim.id==='sb-arrive')anim.cancel();box.querySelectorAll(':scope>.sb-flip-ghosts').forEach(node=>node.remove());ghosts.current.clear();slides.current.clear();flipSkip=false;return;}
+  if(switched){for(const anim of box.getAnimations({subtree:true}))if(anim.id==='sb-flip'||anim.id==='sb-arrive'||anim.id==='sb-dip')anim.cancel();box.querySelectorAll(':scope>.sb-flip-ghosts').forEach(node=>node.remove());ghosts.current.clear();slides.current.clear();flipSkip=false;return;}
   // Speed Off (or reduced motion): a fold or an unfold is instant, nothing is left to fade.
   if(flipSkip||flipHold||reduced||!previous.size||!springMs()){flipSkip=false;return;}
   const arrivals:(FlipBox&{key:string})[]=[],moves:{key:string;el:HTMLElement;dy:number;from:number;was:number;top:number;height:number}[]=[];let slide=0;
@@ -1138,7 +1211,7 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
    moves.push({key,el:item.el,dy,from:dy+drawn,was:was.top,top:item.top,height:item.height});
   }
   // Rows leaving (a fold, a closed tab): drawn once more where they were, as pictures (see below).
-  // 14.1 (reported 21 Nov): a row that leaves while it still slides from the last change (a second close in quick succession) is drawn `off` px from its
+  // 14.1 (tester, 21 Nov): a row that leaves while it still slides from the last change (a second close in quick succession) is drawn `off` px from its
   // layout place; its picture starts there, where it was on the last frame, not at the layout place (a picture a row away from its row, over its neighbour).
   // A slide's offset is read from its own animation: the element has gone, the animation and its progress have not.
   const offsetOf=(key:string)=>{const running=slides.current.get(key);return running?slideOffset({from:running.from,playState:running.anim.playState,progress:running.anim.effect?.getComputedTiming().progress}):0;};
@@ -1154,15 +1227,33 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
   const arriving=switching?[...arrivals].sort((a,b)=>a.top-b.top):[];
   const turns=switching?listSwitchPlan(moves.map(move=>({was:move.was,top:move.top,height:move.height})),arriving.map(item=>({top:item.top,height:item.height})),springMs(),springMs()/(stripMs||1)):null;
   const fold=!switching&&leaving.length&&(leaving.length>1||!leaving[0].was.el.matches('.sb-tab'))?foldPlan(leaving.map(({was})=>({top:was.top,height:was.height})),slide,springMs()):null;
-  // Tabs opened or closed in a burst (reported 1 Nov: rows piling up over each other). Until 14.1 a change while the last slide still ran stood every row in its place
-  // at once: no overlap, but the list jumped a row in one frame (reported 21 Nov: "the list jumps"). Now every slide carries on from where its row is drawn (`from`, above),
+  // Tabs opened or closed in a burst (founder, 1 Nov: rows piling up over each other). Until 14.1 a change while the last slide still ran stood every row in its place
+  // at once: no overlap, but the list jumped a row in one frame (tester, 21 Nov: "the list jumps"). Now every slide carries on from where its row is drawn (`from`, above),
   // a leaving row's picture starts where that row was drawn (offsetOf) and its clip closes with the rows that follow it (below): continuous, and still nothing overlaps.
+  // 14.10 (motion hunt): two rows that slide through each other (a tab pinned or unpinned swaps with "New tab"; a tab moved past its neighbours) were drawn in one place for
+  // most of the slide, one title inside the other's plate. The row that gives way (not the tab on screen; else the one that travels less) fades out while they cover each
+  // other and back once they are apart (flipLeave.ts crossTimes, both slides followed with their own wait: an unpin also folds a separator away). Rows side by side never cross.
+  const dips=new Map<HTMLElement,[number,number]>(),waitOf=(move:typeof moves[number])=>fold&&move.dy>0&&move.was>=fold.top+fold.span-.5?fold.wait:0;
+  const dipRun=springMs()+(fold?.wait??0),passes=new Map<HTMLElement,[number,number][]>();
+  if(!turns&&dipRun>0)for(let i=0;i<moves.length;i++)for(let j=i+1;j<moves.length;j++){
+   const a=moves[i],b=moves[j];
+   if(Math.sign(a.top+a.from-(b.top+b.from))===Math.sign(a.top-b.top))continue;
+   const ra=a.el.getBoundingClientRect(),rb=b.el.getBoundingClientRect();if(Math.min(ra.right,rb.right)-Math.max(ra.left,rb.left)<Math.min(ra.width,rb.width)/2)continue;
+   const span=crossTimes({from:a.from,top:a.top,delay:waitOf(a)},{from:b.from,top:b.top,delay:waitOf(b)},springMs(),easeOf(SPRING),Math.min(a.height,b.height));
+   const onScreen=(move:typeof a)=>move.el.hasAttribute('aria-current');
+   if(!dwells(span,springMs())){const goes=Math.abs(a.dy)>=Math.abs(b.dy)?a:b;if(span&&!onScreen(goes))passes.set(goes.el,[...(passes.get(goes.el)??[]),span]);continue;}
+   const gives=onScreen(a)!==onScreen(b)?(onScreen(a)?b:a):Math.abs(a.dy)<Math.abs(b.dy)||Math.abs(a.dy)===Math.abs(b.dy)&&a.dy<b.dy?a:b;
+   const had=dips.get(gives.el);dips.set(gives.el,had?[Math.min(had[0],span[0]),Math.max(had[1],span[1])]:span);
+  }
+  // a row that only passes others (two or more) fades for its whole pass (flipLeave.ts passSpan); one it settles on still dips as above
+  for(const [el,spans] of passes){const pass=passSpan(spans);if(!pass)continue;const had=dips.get(el);dips.set(el,had?[Math.min(had[0],pass[0]),Math.max(had[1],pass[1])]:pass);}
+  for(const [el,[from,to]] of dips){for(const anim of el.getAnimations())if(anim.id==='sb-dip')anim.cancel();el.animate(dipKeys([from/dipRun,to/dipRun]),{id:'sb-dip',duration:dipRun,easing:'linear'});}
   for(const move of moves){
    const below=!!fold&&move.dy>0&&move.was>=fold.top+fold.span-.5;
    const timing={id:'sb-flip',duration:springMs(),easing:SPRING,...(turns?{delay:turns.wait,fill:'backwards' as const}:below?{delay:fold.wait,fill:'backwards' as const}:{})},keys=[{transform:`translateY(${move.from}px)`},{transform:'none'}];
    slides.current.set(move.key,{anim:move.el.animate(keys,timing),from:move.from});
    // A group's guide line (its `::before`, or the connecting line of a group that holds groups) is not a row of its own: it travels with the group's header, on the same
-   // slide, so a group below one that opens or closes never shows its line at its final place before its rows arrive (Beta 14: "lines travel with their rows").
+   // slide, so a group below one that opens or closes never shows its line at its final place before its rows arrive (Beta 14 AE: "lines travel with their rows").
    if(move.el.classList.contains('sb-group-header')){
     const members=move.el.parentElement?.querySelector<HTMLElement>(':scope>.sb-group-members');
     if(members){
@@ -1173,6 +1264,9 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
     }
    }
   }
+  // 14.9: the rows slide on the compositor, so Chromium would leave the hover (and the x it shows) on the row that slid away from under a pointer at rest, and give
+  // the row now under it none, until the slide ended. While they slide under the pointer, the hover follows them frame by frame (ui/hoverFollow.ts).
+  if((moves.length||leaving.length)&&box.matches(':hover'))followHover(springMs()+Math.max(fold?.wait??0,turns?.wait??0)+120);
   // A picture still leaving is dropped (its row is back): the section toggled again mid-fold, and the row rises from where its picture had faded to.
   const dropGhost=(key:string)=>{const g=ghosts.current.get(key);if(!g)return;ghosts.current.delete(key);const wrap=g.parentElement;g.getAnimations().forEach(animation=>{animation.onfinish=null;animation.oncancel=null;animation.cancel();});g.remove();if(wrap?.classList.contains('sb-flip-ghosts')&&!wrap.querySelector('.sb-flip-ghost'))wrap.remove();};
   arrivals.sort((a,b)=>a.top-b.top).forEach((item,index)=>{
@@ -1181,8 +1275,19 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
    // A new tab opens a slot (Round 2; founder: new tabs overlapped and arrived late): the rows below slide down and its
    // content comes down into the slot with them, on the same spring and clipped to the row, so nothing ever overlaps.
    if(item.el.matches('.sb-tab')&&item.el.closest('[data-zone=tabs]')){
-    const parts=[...item.el.children] as HTMLElement[];let left=parts.length;item.el.style.overflow='clip';
-    for(const part of parts){const slide=part.animate([{transform:`translateY(${-item.height}px)`},{transform:'none'}],{id:'sb-arrive',duration:springMs(),easing:SPRING});slide.onfinish=slide.oncancel=()=>{if(--left<=0)item.el.style.overflow='';};}
+    const parts=[...item.el.children] as HTMLElement[];
+    // 14.10: a row that takes, in place, the slot a closed row leaves (closing the last tab opens its fresh New Tab there; nothing below moves) opens no slot: coming down from
+    // a row above, its plate stood empty for a few frames and then its title dropped in from the top edge. It fades in where it stands while the closed row's picture goes.
+    // The same for a SELECTED row that arrives with nothing below it moving to make room (the fresh New Tab of a last close comes a render after the close): its plate is
+    // there from the first frame, so a title coming down into it left it empty. A row that opens a slot (rows below slide down) keeps coming down with them.
+    const inPlace=!fold&&(leaving.some(({was,off})=>slotTaken({top:was.top+off,height:was.height},[{top:item.top}]))||item.el.getAttribute('aria-current')==='true'&&!moves.some(move=>move.top>item.top-.5));
+    if(inPlace){for(const part of parts)part.animate([{opacity:0},{opacity:1}],{id:'sb-arrive',duration:Math.round(springMs()*TAKEN_SHARE*1.5),easing:EXIT});return;}
+    // 14.10 (motion hunt): a SELECTED row that opens a slot (Cmd+T: the new tab is on screen at once) has a plate, the card (useCardGlide, which runs after this): drawn in
+    // its slot from the first frame, it held the row being pushed out of the slot and the new title at its top edge, two titles in one plate. The card reads this mark and
+    // shows the plate only once the pushed row has mostly gone; the title comes down as every new row's does.
+    const slotIn=item.el.getAttribute('aria-current')==='true';if(slotIn)item.el.setAttribute('data-slot-in','');
+    let left=parts.length;item.el.style.overflow='clip';
+    for(const part of parts){const slide=part.animate([{transform:`translateY(${-item.height}px)`},{transform:'none'}],{id:'sb-arrive',duration:springMs(),easing:SPRING});slide.onfinish=slide.oncancel=()=>{if(--left<=0){item.el.style.overflow='';if(slotIn)item.el.removeAttribute('data-slot-in');}};}
     return;
    }
    item.el.animate([{opacity:from,transform:'translateY(-4px) scale(.98)'},{opacity:1,transform:'none'}],{id:'sb-arrive',duration:springMs(),delay:Math.min(index,4)*16,easing:SPRING,fill:'backwards'});
@@ -1202,6 +1307,8 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
    Object.assign(wrap.style,{position:'absolute',left:'0',right:'0',top:(top-HEAD)+'px',height:(span+HEAD)+'px',overflow:'hidden',pointerEvents:'none',zIndex:'1'});
    box.appendChild(wrap);
    let live=leaving.length;
+   // 14.10: tab rows that arrive in this change, where they stand (flipLeave.ts slotTaken)
+   const tabArrivals=turns||fold?[]:arrivals.filter(item=>item.el.matches('.sb-tab')).map(item=>({top:item.top}));
    leaving.forEach(({key,was,off},at)=>{
     const nested=was.nested||!!was.el.closest('[data-nested]');
     const ghost=(was.el.isConnected?was.el.cloneNode(true):was.el) as HTMLElement;
@@ -1212,14 +1319,16 @@ function useFlip(root:{current:HTMLDivElement|null},reduced:boolean,space:string
     for(const node of [ghost,...ghost.querySelectorAll<HTMLElement>('*')])for(const name of ['data-flip','data-tab-id','data-group-header','data-group-tab','aria-current','data-sb-focus','data-glide'])node.removeAttribute(name);
     if(selected)ghost.setAttribute('aria-current','true');
     ghost.setAttribute('aria-hidden','true');ghost.inert=true;ghost.classList.add('sb-flip-ghost');if(nested)ghost.setAttribute('data-nested','');
-    // A group's header that leaves (an inner group going with its folded parent, Beta 14) is a picture of the header only: the folder's colour and the name's live on the group around it, so they are written onto the picture as they were drawn.
+    // A group's header that leaves (an inner group going with its folded parent, Beta 14 AE) is a picture of the header only: the folder's colour and the name's live on the group around it, so they are written onto the picture as they were drawn.
     if(was.el.isConnected&&was.el.matches('.sb-group-header')){const name=ghost.querySelector<HTMLElement>('.sb-group-name'),icon=ghost.querySelector<HTMLElement>('.sb-group-folder'),liveName=was.el.querySelector('.sb-group-name'),liveIcon=was.el.querySelector('.sb-group-folder');if(name&&liveName)name.style.color=getComputedStyle(liveName).color;if(icon&&liveIcon)icon.style.color=getComputedStyle(liveIcon).color;const live=getComputedStyle(was.el);Object.assign(ghost.style,{gap:live.columnGap,padding:live.padding,alignItems:'center',font:live.font,textAlign:'left'});}
     Object.assign(ghost.style,{position:'absolute',top:(was.top+off-top+HEAD)+'px',left:was.left+'px',width:was.width+'px',height:was.height+'px',margin:'0',display:'flex'});
     wrap.appendChild(ghost);railGhost(ghost);// B14 Mini: in the rail the copy of a folder's tab goes back onto the axis (no observer at rest)
     const shown=getComputedStyle(ghost),o=Number.parseFloat(shown.opacity),at0=shown.transform;
     ghost.getAnimations().forEach(animation=>animation.cancel());
     ghosts.current.set(key,ghost);
-    const fade=ghost.animate([{opacity:Number.isFinite(o)?o:1,transform:at0&&at0!=='none'?at0:'none'},{opacity:0,transform:turns?(at0&&at0!=='none'?at0:'none'):'translateY(-4px) scale(.98)'}],turns?{duration:life,easing:EXIT,fill:'both'}:fold?{duration:life,delay:fold.delays[at],easing:SPRING,fill:'both'}:{duration:life,delay:Math.min(leaving.length-1-at,4)*16,easing:EXIT,fill:'both'});
+    // a picture whose place a new row takes at once goes quickly and where it is: two rows are never drawn in one place
+    const taken=tabArrivals.length>0&&slotTaken({top:was.top+off,height:was.height},tabArrivals);
+    const fade=ghost.animate([{opacity:Number.isFinite(o)?o:1,transform:at0&&at0!=='none'?at0:'none'},{opacity:0,transform:turns||taken?(at0&&at0!=='none'?at0:'none'):'translateY(-4px) scale(.98)'}],turns?{duration:life,easing:EXIT,fill:'both'}:fold?{duration:life,delay:fold.delays[at],easing:SPRING,fill:'both'}:taken?{duration:Math.round(spring*TAKEN_SHARE),easing:EXIT,fill:'both'}:{duration:life,delay:Math.min(leaving.length-1-at,4)*16,easing:EXIT,fill:'both'});
     const end=()=>{if(ghosts.current.get(key)===ghost)ghosts.current.delete(key);ghost.remove();if(--live<=0)wrap.remove();};
     fade.onfinish=end;fade.oncancel=end;
    });
@@ -1258,7 +1367,7 @@ function useCardGlide(root:{current:HTMLElement|null},selector:string,reduced:bo
    const prior=was&&was.el!==now.el?flying.current.get(role):undefined;
    if(prior){flying.current.delete(role);if(prior.glide.isConnected){const a=prior.glide.getBoundingClientRect(),b=box.getBoundingClientRect();was={...was!,x:a.left-b.left+box.scrollLeft-box.clientLeft,y:a.top-b.top+box.scrollTop-box.clientTop,w:a.width,h:a.height};}/* 14.1: this card is superseded, never landed: see land() */prior.superseded=true;prior.motion.cancel();}
    // When the current tab was closed there is nothing to hand off from: the next tab's own card slides up with its row
-   // (reported: the highlight lingered on the row below before sliding up). 14.1 (reported 21 Nov): its look stands on the close's own frame. Its own transitions
+   // (founder: the highlight lingered on the row below before sliding up). 14.1 (tester, 21 Nov): its look stands on the close's own frame. Its own transitions
    // (fill 120 ms, ring) used to fade it in while the closed row's picture had already lost the mark: 3 to 5 frames with no row selected, then an outline, then the fill.
    if(was&&was.el!==now.el&&now.h&&(!was.el.isConnected||was.el.classList.contains('sb-flip-ghost')))finish(now.el);
    if(reduced||!was||was.el===now.el||!now.h||!was.el.isConnected||was.el.classList.contains('sb-flip-ghost'))continue;
@@ -1269,15 +1378,19 @@ function useCardGlide(root:{current:HTMLElement|null},selector:string,reduced:bo
    Object.assign(glide.style,{left:now.x+'px',top:now.y+'px',width:now.w+'px',height:now.h+'px',borderRadius:getComputedStyle(el).borderRadius});
    // A Favorites tile's card carries its site's ring colour (sidebar.css): it flies in the colour of the tile it leaves and arrives in the colour of the tile it lands on.
    const tile=el.classList.contains('sb-app'),ring=(node:HTMLElement)=>getComputedStyle(node).getPropertyValue('--sb-site').trim();
-   // Site color Off (reported 17 Nov: "Off must mean off"): the card computes no colour at all, so none of it can show (sidebar.css gives the card the accent ring and no tint under Off).
+   // Site color Off (founder, 17 Nov: "Off must mean off"): the card computes no colour at all, so none of it can show (sidebar.css gives the card the accent ring and no tint under Off).
    const off=document.documentElement.getAttribute('data-site-color')==='off';
    if(tile&&!off)glide.style.setProperty('--sb-site',ring(el));
    box.prepend(glide);el.setAttribute('data-glide','');const noelLetGo=tile?undefined:noelCarry(glide);/* Noël: the card carries the tab's snow as it glides */finish(el);if(was.el.isConnected)finish(was.el);
    // Tab glow (item 11): the raised card carries the ring and the glow in the site's colour, blending from the old tab's to the new one's on this same
    // animation (one curve, one clock); tab-glow.css draws them from --glow-c, a registered colour, so the browser interpolates it.
    const tones=off?null:glideColors(was.el.style.getPropertyValue('--site'),el.style.getPropertyValue('--site'));if(tones)glide.setAttribute('data-glow','');if(tile||tones)el.setAttribute('data-glide-ring','');/* the row's own ring is held finished under a card that carries one; under a card without a colour (a tab whose site colour is not known yet) it arrives by its own motion */
+   // 14.10 (motion hunt): Cmd+T. The new tab takes the old one's slot and its title comes down into it (useFlip, which runs first, marks the row): the card, from that same
+   // slot to that same slot, stood there from the first frame and held the row being pushed out and the new title at its top edge. It shows once that row has mostly gone.
+   const slotIn=el.hasAttribute('data-slot-in');
    const lift=`translate(${was.x-now.x}px,${was.y-now.y}px) scale(${was.w/now.w},${was.h/now.h})`;
-   const motion=glide.animate([{transform:lift,...(tile&&!off?{'--sb-site':ring(was.el)}:{}),...(tones?{'--glow-c':tones[0]}:{})},{transform:'none',...(tones?{'--glow-c':tones[1]}:{})}],{duration:springMs(),easing:SPRING,fill:'forwards'/* the card keeps its last keyframe until it lands: a finished animation without a fill lets the card fall back to its base paint (no glow, no colour) for the frame before the finish event runs: the dip of G3 */});
+   const fadeFrom:Keyframe=slotIn?{opacity:0}:{},fadeTo:Keyframe=slotIn?{opacity:1}:{},fadeMid:Keyframe[]=slotIn?[{opacity:0,offset:SLOT_SHOW},{opacity:1,offset:SLOT_FULL}]:[];
+   const motion=glide.animate([{transform:lift,...fadeFrom,...(tile&&!off?{'--sb-site':ring(was.el)}:{}),...(tones?{'--glow-c':tones[0]}:{})},...fadeMid,{transform:'none',...fadeTo,...(tones?{'--glow-c':tones[1]}:{})}],{duration:springMs(),easing:SPRING,fill:'forwards'/* the card keeps its last keyframe until it lands: a finished animation without a fill lets the card fall back to its base paint (no glow, no colour) for the frame before the finish event runs: the dip of G3 */});
    /* A tab opened a moment ago has no site colour for its first state update (a few ms): the card then flew from the old tab's colour to nothing, and the row, which has its colour by the time the card lands, showed its whole ring, glow and wash in one frame. When the colour arrives while the card flies, the card's colour carries on from what it shows now to the new tab's (a second animation on the colour alone, over what is left of the flight), so the card lands in the colour the row has. */
    let heading=tones?tones[1]:'',tint:Animation|undefined;
    const follow=tile||off?null:new MutationObserver(()=>{
@@ -1287,7 +1400,7 @@ function useCardGlide(root:{current:HTMLElement|null},selector:string,reduced:bo
     if(!effect||!(left>16))return;// the card is about to land: the row's own motion takes it from here
     heading=site;
     const shown=getComputedStyle(glide).getPropertyValue('--glow-c').trim()||site+'00';
-    tint?.cancel();effect.setKeyframes([{transform:lift},{transform:'none'}]);glide.setAttribute('data-glow','');el.setAttribute('data-glide-ring','');
+    tint?.cancel();effect.setKeyframes([{transform:lift,...fadeFrom},...fadeMid,{transform:'none',...fadeTo}]);glide.setAttribute('data-glow','');el.setAttribute('data-glide-ring','');
     tint=glide.animate([{'--glow-c':shown},{'--glow-c':site}],{duration:left,easing:SPRING,fill:'forwards'});
    });
    follow?.observe(el,{attributes:true,attributeFilter:['style']});
@@ -1295,7 +1408,7 @@ function useCardGlide(root:{current:HTMLElement|null},selector:string,reduced:bo
    const land=()=>{
     follow?.disconnect();
     /* The card's last paint (fill, glow, and the wash's colour) is handed to the row as its starting values, the card goes, the style is computed with transitions off (a forced recalculation: a rAF alone clears the inline `transition: none` before the next one, and the row's fill and glow then transitioned in from nothing: 7 to 20 levels down and back up, G3 of the 14 Nov pass), and only then do the row's own transitions run, from the card's look to its own: no step at the landing, and when the two are the same nothing moves. */
-    // 14.1 (reported 21 Nov): a card superseded mid-flight (another tab chosen or opened before it landed: the new card flies on from where it is) never
+    // 14.1 (tester, 21 Nov): a card superseded mid-flight (another tab chosen or opened before it landed: the new card flies on from where it is) never
     // lands. Handing its paint to the row it was flying to gave that row, no longer the current one, a selected plate that faded for 120 ms beside the new card.
     const card=glide.isConnected&&!flight.superseded?getComputedStyle(glide):null;
     el.style.transition='none';
@@ -1341,10 +1454,10 @@ function useLoadingSignal(on:boolean){
  return on&&late;
 }
 
-function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,link,copy=false,number,numberTyped,numberLeaving,dragging,hint,hintOut=false,onMove,onClose,onPointerDown}:{tab:TabSession;state:BrowserSnapshot;dispatch:Dispatch;pinned?:boolean;hidden?:boolean;/** The split whose card lists this row (the one place a pane shows, 28 Oct). */pane?:SplitGroup;/** Linked copies (reported 28 Oct): `link` marks the tab's row in its group as also drawn in this loose split; `copy` marks the split card's row of such a tab (its × removes it from the split, its group colour and tooltip say where the tab lives). */link?:SplitGroup;copy?:boolean;/** The figure Ctrl/Cmd+number goes to this tab by, drawn at the row's end while the key is held. */number?:number;/** The figure is fading out (Ctrl/Cmd was let go): it stays for the fade, ui/tabNumbers.ts. */numberLeaving?:boolean;/** While a first digit waits for its second (Ctrl/Cmd+1, then 5 = tab 15): 'match' for the figures it can still lead to (10…19 for 1), 'other' for the rest. */numberTyped?:'match'|'other';dragging:boolean;hint?:'before'|'after';hintOut?:boolean;onMove:(direction:-1|1)=>void;onClose:()=>void;onPointerDown:(event:PointerEvent<HTMLDivElement>)=>void}){
+function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,quiet=false,link,copy=false,number,numberTyped,numberLeaving,dragging,hint,hintOut=false,onMove,onClose,onPointerDown}:{tab:TabSession;state:BrowserSnapshot;dispatch:Dispatch;pinned?:boolean;hidden?:boolean;/** The split whose card lists this row (the one place a pane shows, 28 Oct). */pane?:SplitGroup;/** RAIL (founder 23 Dec, circled): a split inside an agent group, whose glyph above already wears the agent's lights: its page keeps its own site icon while the agent works there (needs you still shows). */quiet?:boolean;/** Linked copies (founder, 28 Oct): `link` marks the tab's row in its group as also drawn in this loose split; `copy` marks the split card's row of such a tab (its × removes it from the split, its group colour and tooltip say where the tab lives). */link?:SplitGroup;copy?:boolean;/** The figure Ctrl/Cmd+number goes to this tab by, drawn at the row's end while the key is held. */number?:number;/** The figure is fading out (Ctrl/Cmd was let go): it stays for the fade, ui/tabNumbers.ts. */numberLeaving?:boolean;/** While a first digit waits for its second (Ctrl/Cmd+1, then 5 = tab 15): 'match' for the figures it can still lead to (10…19 for 1), 'other' for the rest. */numberTyped?:'match'|'other';dragging:boolean;hint?:'before'|'after';hintOut?:boolean;onMove:(direction:-1|1)=>void;onClose:()=>void;onPointerDown:(event:PointerEvent<HTMLDivElement>)=>void}){
  // D's private tabs and N's Tor tabs (TabSession.privacy; 'tor' is typed when N's tabs land).
  const active=tab.id===state.activeTabId,sound=tabSound(tab),name=title(tab),raw=tab.privacy as string|undefined,privacy:'private'|'tor'|undefined=raw==='private'||raw==='tor'?raw:undefined,privateTab=privacy==='private',torTab=privacy==='tor',markInIcon=!!privacy&&isNewTabState(tab.url);
- const loading=useLoadingSignal(tabShowsLoading(tab));
+ const loading=useLoadingSignal(tabShowsLoading(tab)),agent=useAgentTabState(tab.id,tab.url),agentPages=useAgentPages(),agentOwned=agent!==undefined||agentPages.pages.includes(tab.id); // 96 §4.7: Acira working / needs you / done on this tab
  // Tab glow (item 11): the site icon's colour, for a row that may wear it (not private, Tor, asleep, outlined for a risk, or a linked copy); the stylesheet (tab-glow.css) decides how much, from Settings › Site colour.
  const siteColor=rowGlowColour({url:tab.url,iconColour:useSiteIconColor(tab.url,tab.favicon,!privacy&&!tab.sleeping&&!tab.risk&&!copy&&!hidden,!!tab.error),siteColor:currentSiteColor(tab),accentGlow:useOwnPageAccent(),enabled:!privacy&&!tab.sleeping&&!tab.risk&&!copy&&!hidden,error:!!tab.error});   /* an Acira page (no icon colour of its own) takes the theme's accent, ui/ownPageGlow.ts */
  // Inline rename (R3 zen-extras): double-click the row, F2, or Rename tab in its menu; the field takes the button's place.
@@ -1368,25 +1481,26 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,link,copy=fal
   <button className="sb-tab-main" data-sb-focus onDoubleClick={event=>{event.preventDefault();setRenaming('inline');}} aria-current={active?'page':undefined} aria-label={privacy||sound==='playing'||linkTip?`${name}${privacy?`, ${privacyNames[privacy].label}`:''}${sound==='playing'?`, ${t("tabsound.playing")}`:''}${linkTip?`, ${linkTip}`:''}`:undefined} title={cardAnswers(cardMode,tab)?undefined:`${name}${tab.customTitle?' · '+t("tabrename.renamedTip"):''}${privacy?' · '+privacyNames[privacy].tip:''}${tab.sleeping?' · '+t("tabsleep.tipSleeping"):''}${isWeb(tab)?'\n'+address(tab.url):''}`} onClick={()=>{if(pressMemo.spentBy(tab.id))return;choose();}}
    onKeyDown={event=>{
     if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();event.stopPropagation();context(event.currentTarget);return;}
-    if(event.key==='Delete'&&pinned){event.preventDefault();/* Beta 14: the row stays (asleep), so the keyboard stays on it */if(pinnedCloseOffered(tab,pinned))onClose();return;}
+    if(event.key==='Delete'&&pinned){event.preventDefault();/* Beta 14 P: the row stays (asleep), so the keyboard stays on it */if(pinnedCloseOffered(tab,pinned))onClose();return;}
     if(event.key==='Delete'){event.preventDefault();const root=event.currentTarget.closest('.acira-sidebar'),next=root?neighbourTabId(listedTabIds(root),tab.id):undefined;onClose();if(next)keepTabFocus(next,tabFocusEnvironment());return;}
     if(pane&&event.key==='Enter'&&event.shiftKey&&!event.ctrlKey&&!event.altKey&&!event.metaKey){event.preventDefault();toggle();return;}
     if(event.key==='F2'&&!event.altKey&&!event.ctrlKey&&!event.shiftKey){event.preventDefault();setRenaming('inline');return;}
     if(event.altKey&&event.shiftKey&&(event.key==='ArrowUp'||event.key==='ArrowDown')){event.preventDefault();onMove(event.key==='ArrowUp'?-1:1);keepTabFocus(tab.id,tabFocusEnvironment());return;}
     moveFocus(event);}}>
-   <span className="sb-tab-icon" data-loading={loading||undefined}>{loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16} error={!!tab.error}/>}</span><span className="sb-tab-title" dir="auto"><span className="sb-tab-title-text">{name}</span>{copy&&<span className="sb-tab-leave" aria-hidden="true">{t("acirasidebar.removeFromSplit")}</span>}</span>
+   <span className="sb-tab-icon" data-loading={loading||undefined} data-agent={agent} data-chat-tab={isChatPageUrl(tab.url)||undefined}>{isChatPageUrl(tab.url)&&!markInIcon?<SiteIdentityIcon url={tab.url} size={16}/>:agentLive(agent)&&!(quiet&&agent==='working')?<AgentTabLights state={agent} size={13} reducedMotion={state.settings.reducedMotion}/>:agent==='done'?<CheckMark size={14}/>:loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16} error={!!tab.error}/>}</span><span className="sb-tab-title" dir="auto"><span className="sb-tab-title-text">{name}</span>{copy&&<span className="sb-tab-leave" aria-hidden="true">{t("acirasidebar.removeFromSplit")}</span>}</span>
    <PeekMarkerCard tabId={tab.id} size={12} reduced={state.settings.reducedMotion}/>{/* the Link preview marker (item 17): a card with the preview's site icon beside this icon while a preview is open from this tab */}
   </button>}
   {tab.capturing?.length ? <button className="sb-tab-action sb-tab-capture" data-persistent aria-label={t("acirasidebar.stopSharingYourAndWith", { and: tab.capturing.join(' and '), name: name })} title={t("app.usingYourAndClickTo", { and: tab.capturing.join(' and ') })} onClick={()=>void runtime.browserCommand({type:'stop-capture',tabId:tab.id})}><span aria-hidden="true"/></button> : null}
   {/* B's shared mark (the strip draws the same): F's mask for a private tab, N's onion for a Tor tab, in the mark colour;
       on the new-tab state it takes the icon's place instead. */}
   {privacy&&!markInIcon&&<TabPrivacyMark privacy={privacy} className="sb-tab-mark"/>}
+  {agentPages.forks.includes(tab.id)&&<AgentForkMark className="sb-tab-fork"/>}
   {linkTip&&!hidden&&<span className="sb-tab-link" data-role={copy?'group':'split'} title={linkTip} aria-hidden="true"><PreviewIcon icon={copy?Link2:Columns2} size={12}/></span>}
   {/* Open alone / Show split view (reported 28 Oct): on hover and on the current pane; kept while the pane is shown by itself. */}
   {pane&&!hidden&&<button type="button" className="sb-tab-action sb-tab-solo" data-persistent={solo||undefined} aria-label={`${soloName}: ${name}`} title={`${soloName} (${formatShortcut('Shift Enter')})`} onClick={toggle}><PreviewIcon icon={solo?Columns2:Maximize2} size={12}/></button>}
   {/* R4-30: a muted tab keeps its speaker-off button (one click unmutes); a tab playing sound shows the equaliser in the close slot (the x on hover or focus), or in its own slot when pinned. Mute is in the tab's menu. */}
-  {sound&&<SoundToggle sound={sound} className="sb-tab-sound-toggle" tabIndex={0} label={t(sound==='muted'?"tabsound.unmuteName":"tabsound.muteName", { name })} title={t(sound==='muted'?"acirasidebar.unmute":"acirasidebar.mute")} reducedMotion={state.settings.reducedMotion} onToggle={()=>dispatch({type:'tab.mute',id:tab.id,muted:soundToggle(sound)!.next})}/>}
-  {/* Beta 14: a pinned tab's x puts it to sleep and keeps its place (runtime/pinnedClose.ts); an asleep pinned tab has nothing to close, its menu removes it. */}
+  {sound&&!agentOwned&&<SoundToggle sound={sound} className="sb-tab-sound-toggle" tabIndex={0} label={t(sound==='muted'?"tabsound.unmuteName":"tabsound.muteName", { name })} title={t(sound==='muted'?"acirasidebar.unmute":"acirasidebar.mute")} reducedMotion={state.settings.reducedMotion} onToggle={()=>dispatch({type:'tab.mute',id:tab.id,muted:soundToggle(sound)!.next})}/>}
+  {/* Beta 14 P: a pinned tab's x puts it to sleep and keeps its place (runtime/pinnedClose.ts); an asleep pinned tab has nothing to close, its menu removes it. */}
   {(!pinned||pinnedCloseOffered(tab,pinned))&&<button className="sb-tab-close" aria-label={copy?`${t("acirasidebar.removeFromSplit")}: ${name}`:pinned?t("tabpin.sleepName",{name}):t("acirasidebar.closeName", { name: name })} title={copy?t("acirasidebar.removeFromSplit"):pinned?t("tabpin.sleepTip"):controlTitle('Close tab')} onClick={()=>{if(active&&state.settings.noelOn===true)dropSelectedSnow();onClose();}}><LineIcon name="x" size={14}/></button>}
   {number!==undefined&&<span className="sb-tab-number" data-typed={numberTyped} data-leaving={numberLeaving||undefined} aria-hidden="true">{number}</span>}
   {active&&!hidden&&!copy&&state.settings.noelOn===true&&<NoelFx kind="sel"/>}
@@ -1397,6 +1511,8 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,link,copy=fal
  * edge, chevron on hover (always when collapsed), members one step in beside a rail in the group's color. Reuses the strip's inline rename. */
 function SidebarGroup({pinnedFolder=false,group,members,family=[],nested=false,folded=false,state,dispatch,showMembers=false,auto,joining=false,dragging=false,onPointerDown,children}:{/** Beta 14, pinned folders: the folder is drawn in the Pinned block. */pinnedFolder?:boolean;group:TabGroup;members:TabSession[];/** Beta 14 (AE): the tabs of its inner groups (a parent). */family?:TabSession[];/** An inner group, drawn inside its parent's rows. */nested?:boolean;/** An inner group whose parent is folded: its header goes with the parent's rows. */folded?:boolean;state:BrowserSnapshot;dispatch:Dispatch;showMembers?:boolean;/** Beta 14: the automatic colour from the group's sites (hue and chroma); `null` when no site has a colour; absent for a group whose colour was picked or that no list colours (a split's nested view). */auto?:{h:number;c:number}|null;joining?:boolean;/** Carried by its header to a workspace. */dragging?:boolean;onPointerDown?:(event:PointerEvent<HTMLButtonElement>)=>void;children?:ReactNode}){
  const root=useRef<HTMLDivElement>(null),editor=useGroupRename(root),activeInside=members.some(tab=>tab.id===state.activeTabId)||family.some(tab=>tab.id===state.activeTabId),count=members.length+family.length;
+ // A group saved with the agent's mark wears it only while the agent is on; off, it is drawn as the folder it is.
+ const agentOn=useAgentEnabled(),agentMark=agentOn?group.agent:undefined;
  const lead=members.find(tab=>tab.id===group.lastActiveTabId)||members[0]||family[0];
  const context=(node:HTMLElement,pointer?:{clientX:number;clientY:number})=>popup(state,'group-context',node,lead.id,pointer);
  // Collapsing keeps the current tab where it is, visible under the header (Arc); the strip keeps Chrome's rule.
@@ -1405,7 +1521,7 @@ function SidebarGroup({pinnedFolder=false,group,members,family=[],nested=false,f
  const addTab=()=>newTabInGroupActions(group,members.at(-1)?.id,lead.browserProfileId,'tab-'+crypto.randomUUID()).forEach(dispatch);
  // Beta 14 (section M): the folder's colour. Automatic takes the colour of its sites (`auto`, from useGroupAutoColors); when none of them has a colour, or the group has
  // no colour at all, the folder keeps the neutral look. A picked palette colour is used as it is. `data-tint` says which: the name is tinted only when there is a colour.
- const automatic=isAutoGroup(group)&&auto!==undefined,tint=automatic?(auto?'auto':undefined):group.color==='none'?undefined:'palette';
+ const automatic=isAutoGroup(group)&&!group.agent&&auto!==undefined,tint=automatic?(auto?'auto':undefined):group.color==='none'?undefined:'palette';
  const groupStyle={'--group-color':tabGroupColor(automatic?'none':group.color),...(automatic&&auto?{'--gc-h':String(auto.h),'--gc-c':String(auto.c)}:{})} as CSSProperties;
  useFolderRail(root,!!group.collapsed);
  // Beta 14 (AE): a group that holds groups draws its connecting line (nestRail.ts) from the layout, again whenever its rows or its inner groups' fold states change.
@@ -1413,8 +1529,8 @@ function SidebarGroup({pinnedFolder=false,group,members,family=[],nested=false,f
  return <div ref={root} className="ed-rail-tab-group sb-group" role={showMembers?'listitem':undefined} data-sidebar-group={showMembers?undefined:group.id} data-collapsed={group.collapsed||undefined} data-group-id={group.id} data-nested-group={nested||undefined} data-pinned-folder={pinnedFolder||undefined} data-has-inner={family.length>0||undefined} data-hidden={nested&&folded||undefined} data-all-asleep={count>0&&[...members,...family].every(member=>member.sleeping)||undefined} data-holds-active={activeInside||undefined} style={groupStyle} data-tint={tint} data-joining={joining||undefined} data-dragging={dragging||undefined} onContextMenu={event=>{event.preventDefault();event.stopPropagation();context(event.currentTarget,event);}}>
   {editor.editing?<GroupNameInput group={group} groups={state.tabGroups} onSave={name=>dispatch({type:'tab.group.update',id:group.id,patch:{name}})} onCancel={()=>{editor.stop();requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.sb-group-header')?.focus());}}/>
    :<button type="button" className="ed-rail-tab-group-name sb-group-header" data-flip={"g:"+group.id} data-sb-focus data-group-header={showMembers?group.id:undefined} data-group-tab={showMembers?lead.id:undefined} aria-label={t("acirasidebar.groupCountTabs", { group: group.name||t('acirasidebar.unnamedGroup'), count })} aria-expanded={showMembers?!group.collapsed:undefined} title={t("acirasidebar.groupDoubleClickToRename", { group: group.name||t('acirasidebar.unnamedGroup') })} onClick={select} onDoubleClick={editor.start} onPointerDown={showMembers?onPointerDown:undefined}
-    onKeyDown={event=>{if(event.key==='F2'){event.preventDefault();editor.start();return;}if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();context(event.currentTarget);return;}if(event.altKey&&event.shiftKey&&(event.key==='ArrowUp'||event.key==='ArrowDown')){const drop=groupKeyboardDrop(state.tabs,state.tabGroups,group.id,event.key);if(drop){event.preventDefault();dispatch(drop);}return;}if(event.altKey&&event.shiftKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){/* Beta 14: Right nests the group into the one above it, Left takes it out */const nest=groupKeyboardNest(state.tabs,state.tabGroups,group.id,event.key);if(nest){event.preventDefault();dispatch(nest);}return;}moveFocus(event);}}>
-    <span className="sb-tab-icon sb-group-folder" aria-hidden="true"><GroupFolderGlyph count={count} open={!group.collapsed||joining}/></span><span className="sb-group-name">{group.name||t('acirasidebar.unnamedGroup')}</span>{showMembers&&<PreviewIcon icon={ChevronDown} size={12} className="sb-group-chev"/>}</button>}
+    onKeyDown={event=>{if(event.key==='F2'){event.preventDefault();editor.start();return;}if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();context(event.currentTarget);return;}if(event.altKey&&event.shiftKey&&(event.key==='ArrowUp'||event.key==='ArrowDown')){const drop=groupKeyboardDrop(state.tabs,state.tabGroups,group.id,event.key);if(drop){event.preventDefault();dispatch(drop);}return;}if(event.altKey&&event.shiftKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){/* Beta 14 AE: Right nests the group into the one above it, Left takes it out */const nest=groupKeyboardNest(state.tabs,state.tabGroups,group.id,event.key);if(nest){event.preventDefault();dispatch(nest);}return;}moveFocus(event);}}>
+    <span className="sb-tab-icon sb-group-folder" data-agent={agentMark?'':undefined} aria-hidden="true">{agentMark?<AgentGroupGlyph chatId={agentMark.chatId} size={12}/>:<GroupFolderGlyph count={count} open={!group.collapsed||joining}/>}</span><span className="sb-group-name">{group.name||t('acirasidebar.unnamedGroup')}</span>{showMembers&&<PreviewIcon icon={ChevronDown} size={12} className="sb-group-chev"/>}</button>}
   {showMembers&&!editor.editing&&<button type="button" className="sb-header-add" aria-label={t("acirasidebar.newTabInGroup")} title={t("acirasidebar.newTabInGroup")} onClick={addTab}><PreviewIcon icon={Plus} size={14}/></button>}
   {showMembers&&<div className="ed-rail-group-members sb-group-members" role="list">{!nested&&<div className="sb-group-rail" aria-hidden="true"><svg className="ng-conn" focusable="false"><defs><linearGradient id={'ngg-'+group.id} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="18"><stop offset="0" stopColor="currentColor" stopOpacity="0"/><stop offset=".1" stopColor="currentColor" stopOpacity="1"/><stop offset=".9" stopColor="currentColor" stopOpacity="1"/><stop offset="1" stopColor="currentColor" stopOpacity="1"/></linearGradient></defs><g className="ng-g"><path className="ng-trunk" stroke={`url(#ngg-${group.id})`}/><path className="ng-preview" stroke={`url(#ngg-${group.id})`}/><path className="ng-lifted" stroke={`url(#ngg-${group.id})`}/></g></svg></div>}{children}</div>}
  </div>;
@@ -1473,6 +1589,43 @@ function SidebarReading({state,dispatch,current,profileId,privateMode,folded,red
  </Zone></>;
 }
 
+/** 99 B10 (26.3, approved exception a), round 101 (H2, spec 105 §2.12): the Chats section, directly above History. The sidebar's own zone (the 32px header, the mark, the fold) and its own flat rows, on the
+ * tab rows' text edge (no nesting: they are not a sub-list), each with a 16px state slot: the agent's lights for a chat that works (loader) or needs you (accent), the chat glyph at rest (44% ink). A finished chat
+ * that has not been opened carries a 6px accent dot at its end; every other row a quiet note (the time, "Tue"; a status word when it is not plain Done; "Needs you" in the accent). One light per chat on screen:
+ * a chat that is open in a tab of this window already shows its lights on that tab, so its row stays at rest. Needs you first, then running, then the most recent (the person's count), then one quiet "All chats" row.
+ * No Stop and no speaker on a row: Stop stays in the composer, the pill and the presence menus. */
+function SidebarChats({chats,recent,dispatch,profileId,privateMode,folded,reduced,lead}:{chats:readonly ChatItem[];recent:number;dispatch:Dispatch;profileId:string;privateMode:boolean;folded:Record<string,boolean>;reduced:boolean;lead:boolean}){
+ const newChat=()=>{void startNewChat(dispatch);};// the same door as the toolbar menu's New chat and the + of Reading list's header: a fresh chat in a new Acira tab
+ const listed=listedChats(chats,recent),rows=[...listed.needs,...listed.running,...listed.recent],tabs=useAgentTabs();
+ // R101 W8: the menus are the browser's own popup (ui/bookmarkMenu.ts openBookmarkMenu, components/AgentChatRowMenu.tsx; the rows are ui/agentChatMenu.ts, shared with every list of chats). Rename edits the row itself.
+ const [renaming,setRenaming]=useState<{chatId:string;value:string}|null>(null);
+ useEffect(()=>{const ask=(event:Event)=>{const chatId=(event as CustomEvent<string>).detail,chat=chats.find(item=>item.chatId===chatId);if(chat)setRenaming({chatId,value:chat.title});};window.addEventListener(RENAME_CHAT_EVENT,ask);return()=>window.removeEventListener(RENAME_CHAT_EVENT,ask);},[chats]);
+ const saveName=(chat:ChatItem,value:string)=>{setRenaming(null);const title=renamedTitle(value);if(title&&title!==chat.title)void chatDo({chatId:chat.chatId,action:'rename',title});};
+ const rowKeys=(chat:ChatItem)=>(event:KeyboardEvent<HTMLElement>)=>{
+  if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10')){event.preventDefault();event.stopPropagation();const box=event.currentTarget.getBoundingClientRect();openBookmarkMenu(chatRef(chat.chatId),{x:box.left,y:box.top,width:box.width,height:box.height});return;}
+  if(event.key===CHAT_ROW_KEYS.rename){event.preventDefault();setRenaming({chatId:chat.chatId,value:chat.title});return;}
+  moveFocus(event);
+ };
+ const onTab=new Set(Object.entries(tabs).filter(([key,tab])=>isChatTabKey(key)&&tab.chatId&&agentLive(tab.state)).map(([,tab])=>tab.chatId as string));
+ const note=(chat:ChatItem)=>chat.kind==='needs'?(chat.wait==='takeover'?chat.ask||t('agent.chats.youHaveTheTab'):t('agent.chats.needsYou')):chat.kind==='stopped'?t('agent.chats.stopped'):chat.kind==='error'?t('agent.chats.didntFinish'):chat.kind==='interrupted'?t('agent.chats.interrupted'):chat.kind==='done'?chatWhen(chat.at):'';
+ const allChats=()=>openAgentChat(ALL_CHATS);
+ return <>{lead&&<div className="sb-sep" role="separator" data-flip="sep:chats"/>}<Zone id="chats" title={t("agent.chats.section")} folded={!!folded['chats-closed']} toggleKey="chats-closed" mark={<EditorGlyph name="MessageSquare"/>} reduced={reduced} profileId={profileId} privateMode={privateMode}
+  action={<span className="sb-zone-actions"><button type="button" className="sb-zone-action sb-zone-icon" aria-label={t('agent.chats.newChat')} title={t('agent.chats.newChat')} onClick={newChat}><PreviewIcon icon={Plus} size={14}/></button></span>}
+  onContextMenu={event=>{event.preventDefault();event.stopPropagation();openBookmarkMenu(zoneRef('chats'),{x:event.clientX,y:event.clientY,width:2,height:2});}}>
+  {rows.map(chat=>{
+   const lit=(chat.kind==='needs'||chat.kind==='running')&&!onTab.has(chat.chatId),unread=isUnread(chat),sched=!!chat.schedule&&!isLive(chat.kind),paused=sched&&chat.schedule==='paused'&&chat.kind==='done',word=paused?t('agent.chats.schedulePaused'):unread?'':note(chat);
+   const mark=<span className="sb-tab-icon sb-chat-mark" data-agent={lit?(chat.kind==='needs'?'needs':'working'):undefined}>{lit?<AgentTabLights state={chat.kind==='needs'?'needs':'working'} size={14} reducedMotion={reduced}/>:sched?/* 14.12 clarity: the panel's own mark (a repeat, the pause while paused), in the row's ink */(chat.schedule==='paused'?<PreviewIcon icon={Pause} size={14}/>:<PreviewIcon icon={RefreshCw} size={14}/>):<AgentChatMark kind={chat.kind=='needs'||chat.kind=='running'?'done':chat.kind} reducedMotion={reduced}/>}</span>;
+   // Rename (the menu's, or F2): the row itself becomes the name field; Enter or leaving saves, Escape keeps the old name
+   if(renaming?.chatId===chat.chatId)return <div key={chat.chatId} className="sb-bookmark sb-chat sb-chat-renaming" data-flip={'c:'+chat.chatId} data-kind={chat.kind}>{mark}<input className="sb-chat-rename" autoFocus value={renaming.value} maxLength={120} aria-label={t('agent.chats.renameLabel')} onFocus={event=>event.currentTarget.select()} onChange={event=>setRenaming({chatId:chat.chatId,value:event.target.value})} onBlur={()=>{if(renaming)saveName(chat,renaming.value);}} onKeyDown={event=>{event.stopPropagation();if(event.key==='Enter'){event.preventDefault();saveName(chat,renaming.value);}else if(event.key==='Escape'){event.preventDefault();setRenaming(null);}}}/></div>;
+   return <button key={chat.chatId} type="button" className="sb-bookmark sb-chat" data-flip={'c:'+chat.chatId} data-sb-focus data-kind={chat.kind} data-unread={unread||undefined} data-chat-id={chat.chatId} title={[chat.title,chat.schedule==='on'&&sched?t('agent.chats.scheduled'):'',word].filter(Boolean).join(' · ')} aria-haspopup="menu" onKeyDown={rowKeys(chat)} onClick={()=>openAgentChat(chat.chatId)} onContextMenu={event=>{event.preventDefault();event.stopPropagation();openBookmarkMenu(chatRef(chat.chatId),{x:event.clientX,y:event.clientY,width:2,height:2});}}>
+    {mark}<span className="sb-tab-title" dir="auto">{chat.title}</span>{chat.forkOf&&<AgentForkMark label={forkLabel(chats,chat.forkOf)}/>}{word?<small className="sb-row-note sb-chat-note" data-kind={chat.kind}>{word}</small>:null}{unread?<i className="sb-chat-unread" aria-hidden="true"/>:null}
+    {/* the row's "…" on hover or focus: the same menu as the right-click and the menu key (a button inside a button is not valid, so it is a plain target; the keyboard has Shift+F10) */}
+    <span className="sb-chat-more" role="presentation" title={t('rewind.moreActions')} onClick={event=>{event.preventDefault();event.stopPropagation();const box=event.currentTarget.getBoundingClientRect();openBookmarkMenu(chatRef(chat.chatId),{x:box.left,y:box.top,width:box.width,height:box.height});}}><EditorGlyph name="Ellipsis"/></span></button>;
+  })}
+  <button type="button" className="sb-bookmark sb-bookmark-more sb-chat-all" data-flip="c:all" data-sb-focus onKeyDown={moveFocus} onClick={allChats}><span className="sb-tab-icon"><EditorGlyph name="Ellipsis"/></span><span className="sb-tab-title" dir="auto">{t("agent.chats.allChats")}</span></button>
+ </Zone></>;
+}
+
 /** A zone: one 32px header row (a mark or, on hover, the chevron in the icon column, the label on the text edge, no
  * count) over a body that folds away; the choice is remembered on this device. Bookmarks is the only one. */
 function Zone({id,title,action,folded,reduced,profileId,privateMode,role,hint=false,mark,toggleKey,onContextMenu,children}:{id:string;title:string;action?:ReactNode;folded:boolean;reduced:boolean;profileId:string;privateMode?:boolean;role?:string;hint?:boolean;mark?:ReactNode;toggleKey?:string;onContextMenu?:(event:MouseEvent<HTMLElement>)=>void;children:ReactNode}){
@@ -1489,7 +1642,7 @@ function Zone({id,title,action,folded,reduced,profileId,privateMode,role,hint=fa
  * shows up to five loose bookmarks and an open folder up to eight items; the rest is one click away on the Bookmarks
  * page. Right-click (or Shift+F10) on any row, or on the zone, opens the shared bookmark menu; the zone's + makes a
  * folder. A bookmark open in a tab reads at full ink and a click goes to that tab (open-or-focus). */
-function SidebarBookmarks({state,dispatch,profileId,privateMode,folded,reduced,lead,shelf=false}:{state:BrowserSnapshot;dispatch:Dispatch;profileId:string;privateMode:boolean;folded:Record<string,boolean>;reduced:boolean;lead:boolean;/** Beta 14: in the shelf Bookmarks starts open (it is what the shelf is for), with a remembered choice of its own. */shelf?:boolean}){
+function SidebarBookmarks({state,dispatch,profileId,privateMode,folded,reduced,lead,shelf=false}:{state:BrowserSnapshot;dispatch:Dispatch;profileId:string;privateMode:boolean;folded:Record<string,boolean>;reduced:boolean;lead:boolean;/** Beta 14 K: in the shelf Bookmarks starts open (it is what the shelf is for), with a remembered choice of its own. */shelf?:boolean}){
  const dropping=useBookmarkHint(),siteIcon=useSiteIcons(state),arrival=useBookmarkArrival(profileId);
  const [revealed,setRevealed]=useState<string|null>(null);useEffect(()=>{if(arrival)setRevealed(arrival.url);},[arrival]);
  // Drag to reorder (R3-52): HTML drag and drop like the Bookmarks bar and the Bookmarks page. Over a row's top or bottom edge
@@ -1554,7 +1707,7 @@ function SidebarBookmarks({state,dispatch,profileId,privateMode,folded,reduced,l
  const body:ReactNode[]=nodes.length?planned.map(row=>row.kind==='folder'?folderHead(row.node,row.level,row.expanded,row.bar):row.kind==='page'?page(row.node,row.level):row.kind==='more'?more(row.key,row.level,row.label):null)
   :dropping||arrival?[landing]:[<div key="empty" className="sb-bookmarks-empty" data-flip="empty:bookmarks"><span className="sb-tab-icon"><PreviewIcon icon={Star} size={14}/></span><span className="sb-empty-text">{t("acirasidebar.starAPageOrDrag")}</span></div>];
  const anchorOf=(event:MouseEvent<HTMLButtonElement>)=>{const box=event.currentTarget.getBoundingClientRect();return {x:box.left,y:box.top,width:box.width,height:box.height};};
- // Folded by default (reported 25 Oct): one "Bookmarks" row under the tabs, so saved pages never read as more tabs.
+ // Folded by default (founder, 25 Oct): one "Bookmarks" row under the tabs, so saved pages never read as more tabs.
  return <>{lead&&<div className="sb-sep" role="separator" data-flip="sep:bookmarks"/>}<Zone id="bookmarks" title={t("browsermenu.bookmarks")} folded={(shelf?!!folded['bookmarks-shelf-closed']:!folded['bookmarks-open'])&&!dropping&&!arrival} toggleKey={shelf?"bookmarks-shelf-closed":"bookmarks-open"} mark={<PreviewIcon icon={Bookmark} size={14}/>} hint={dropping} reduced={reduced} profileId={profileId} privateMode={privateMode}
   onContextMenu={event=>menuAt(event,'node:root')}
   action={<span className="sb-zone-actions">

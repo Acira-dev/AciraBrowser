@@ -26,7 +26,14 @@ const SHIPPED = Object.freeze({
   loadBrowserProcessSpecificV8Snapshot: false,
   grantFileProtocolExtraPrivileges: true,
 });
-const WINDOWS = Object.freeze({ ...SHIPPED, enableEmbeddedAsarIntegrityValidation: false, onlyLoadAppFromAsar: false, enableNodeCliInspectArguments: true });
+// QA_WINDOWS: the OPEN variant for the qualification rigs and the folder package (npm run build:windows): ASAR checks off, --inspect on. Never the set a customer receives.
+const QA_WINDOWS = Object.freeze({ ...SHIPPED, enableEmbeddedAsarIntegrityValidation: false, onlyLoadAppFromAsar: false, enableNodeCliInspectArguments: true });
+// WINDOWS keeps its old meaning (the open set) for the folder-based build:windows twin and its rigs, which still drive the program with Playwright (--inspect) from a resources\app folder.
+const WINDOWS = QA_WINDOWS;
+// RELEASE_WINDOWS: what the electron-builder path (scripts/release.mjs, packaging/signing-config.cjs) burns by DEFAULT: ASAR integrity on, the app loaded only from app.asar, the Node CLI inspect switch off.
+// The open set is asked for explicitly: ACIRA_FUSES=qa, or the QA build identity (ACIRA_BUILD_IDENTITY=qa). That is what a rig must pass to get a program it can attach to.
+const RELEASE_WINDOWS = SHIPPED;
+const windowsFor = (env = process.env) => (env.ACIRA_FUSES === 'qa' || env.ACIRA_BUILD_IDENTITY === 'qa' ? QA_WINDOWS : RELEASE_WINDOWS);
 // electron-builder's name -> @electron/fuses option name
 const ENUM = Object.freeze({
   runAsNode: 'RunAsNode',
@@ -52,6 +59,16 @@ async function fuseProblems(program, expected) {
   return Object.keys(expected).filter(name => have[name] !== expected[name]).map(fuse => ({ fuse, expected: expected[fuse], actual: have[fuse] }));
 }
 const describe = problems => problems.map(p => `${p.fuse} is ${p.actual === null ? 'missing' : p.actual ? 'on' : 'off'}, must be ${p.expected ? 'on' : 'off'}`).join('; ');
+/**
+ * U5 (RULED 10 Dec 2026 by the founder): the release gate. What a CUSTOMER artefact may never have, read from the finished program (readFuses' answer): the asar checks off (the app could be swapped for a
+ * folder), the Node inspector switch on (a debugger in the main process can patch the decisions live), NODE_OPTIONS or ELECTRON_RUN_AS_NODE working (anything that starts the program runs its own script in it).
+ * A fuse that is missing (null: this Electron does not have it, or the read failed) is a failure too: an unknown fuse is not a closed one. Empty = a customer may receive it.
+ */
+function customerFuseProblems(read) {
+  const need = { enableEmbeddedAsarIntegrityValidation: true, onlyLoadAppFromAsar: true, enableNodeCliInspectArguments: false, enableNodeOptionsEnvironmentVariable: false, runAsNode: false };
+  if (!read || typeof read !== 'object') return ['the fuses of the program could not be read'];
+  return Object.entries(need).filter(([name, want]) => read[name] !== want).map(([name, want]) => `fuse ${name} is ${read[name] === null || read[name] === undefined ? 'unknown' : read[name] ? 'ON' : 'OFF'}, a customer build needs it ${want ? 'ON' : 'OFF'}`);
+}
 /** Burns `set` into the program and reads it back; throws when the program does not carry exactly that set afterwards. */
 async function burnFuses(program, set) {
   const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
@@ -62,4 +79,4 @@ async function burnFuses(program, set) {
   if (problems.length) throw new Error('The Electron fuses did not take: ' + describe(problems));
   return readFuses(program);
 }
-module.exports = { SHIPPED, WINDOWS, ENUM, forPlatform, readFuses, fuseProblems, describe, burnFuses };
+module.exports = { SHIPPED, WINDOWS, QA_WINDOWS, RELEASE_WINDOWS, windowsFor, ENUM, forPlatform, readFuses, fuseProblems, customerFuseProblems, describe, burnFuses };

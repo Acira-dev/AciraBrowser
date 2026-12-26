@@ -1,5 +1,5 @@
 'use strict';
-// 13.8, a hand test: "sometimes when Electron is not in focus, Tabrr glitches when hovering on the sidebar" (Mac, a 13.8 test build). CODE ONLY, not reproduced.
+// 13.8, the founder's hand test: "sometimes when Electron is not in focus, Tabrr glitches when hovering on the sidebar" (Mac, an earlier pass). CODE ONLY, not reproduced.
 // Nothing in main reacts to a hover on the sidebar by touching a page (the poller does not look at an unfocused window; the hover card and the sidebar rows are the
 // interface's own). What 13.8 did change is that the New Tab's extension page became an ordinary page of the tab, and two things written for websites started to act on it:
 //  - the SITE COLOUR: every few seconds after a load and on every in-page navigation it captured the page's top 24 px (capturePage) and read its theme-color and icon, and

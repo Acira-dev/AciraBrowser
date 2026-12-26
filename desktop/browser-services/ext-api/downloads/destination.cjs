@@ -1,7 +1,7 @@
 'use strict';
-// Where an extension's download goes (chrome.downloads.download's filename, conflictAction and saveAs). Chrome puts it in the Downloads folder
-// without asking, whatever the person's "ask where to save" setting says; saveAs (or conflictAction "prompt" when the file exists) shows the
-// Save dialog. The download engine calls chooseDestination() once the response has started.
+// Where an extension's download goes (chrome.downloads.download's filename, conflictAction and saveAs). It lands in the Downloads folder;
+// saveAs (or conflictAction "prompt" when the file exists) shows the Save dialog, and so does the person's "Ask where to save each file",
+// whatever the extension says (the download engine passes it in as saveAs). The engine calls chooseDestination() once the response has started.
 const fs = require('node:fs');
 const path = require('node:path');
 const { deviceSafe, fitName, windowsNameUnits, saveContext } = require('../../../download-preferences.cjs'); // Windows device names ("aux.pdf") get an underscore, as Chromium's own names do

@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Phishing and malware lists: parsing, matching, the download/refresh state machine, the request gate, and a real Electron navigation to a listed local host.
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
 const {parseThreatList,listMatches,validate,createThreatLists,SOURCES}=require('../desktop/browser-services/threat-lists.cjs'),{createThreatGate}=require('../desktop/browser-services/threat-gate.cjs');

@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { appearancePalettes, palettePreference } from '../src/runtime/appearancePalettes';
 import { createInitialState } from '../src/runtime/core';
 import { contrast, mix, rgb, themeTokens, type WindowFinish } from '../src/ui/theme';
+import { frameGrounds, over as laid, ratio } from '../src/ui/readableFloor';
 
 const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
 const css = (file: string) => read(file).replace(/\/\*[\s\S]*?\*\//g, '');
@@ -230,7 +231,7 @@ test('the cascade: a carried tab keeps the carry card\'s ink, and only a resting
 });
 
 test('the narrow current tab\'s × patch is the current tab\'s own paint', () => {
-  const [, patch] = rule('components/BrowserTabs.css', '.tab-strip-container:not(.vertical) .browser-tab.selected:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-close', true);
+  const [, patch] = rule('components/BrowserTabs.css', '.tab-strip-container:not(.vertical) .browser-tab.selected:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-close', true);
   assert.match(patch, /^background:var\(--tab-close-patch,var\(--frame-selection-bg\)\)$/);
   const [, plain] = rule('styles/toolbar-controls.css', '.app.style-acira .tab-strip-container .tabs-strip>.browser-tab.selected:not([data-drag-surface])');
   assert.match(plain, /--tab-close-patch:linear-gradient\(var\(--tab-surface\),var\(--tab-surface\)\),linear-gradient\(var\(--tab-strip-recess\),var\(--tab-strip-recess\)\),var\(--frame\)/);
@@ -274,10 +275,15 @@ test('a sleeping tab is clearly quieter, not gone: icons and titles dimmed on ev
   for (const state of ['.selected', ':hover', ':focus-visible']) assert.ok(sleeping.includes(`:not(${state})`), `the dim skips ${state}`);
   // All-asleep group label (strip and compact strip) and sidebar header.
   assert.match(sleeping, /\.tab-group-header\[data-all-asleep\] \.tab-group-label:not\(:hover\):not\(:focus-visible\)>:is\(span,small,svg\) \{ opacity: 0\.6; \}/);
+  // 25 Dec (every word in every look): the dim never takes a name or a count under what reads in the look; the full sums are in the next test.
+  const label = '\\.tab-group-header\\[data-all-asleep\\] \\.tab-group-label:not\\(:hover\\):not\\(:focus-visible\\)>';
+  assert.match(sleeping, new RegExp(`${label}span \\{ opacity: max\\(\\.6, calc\\(var\\(--side-ink-floor, 0\\) \\+ \\.05\\)\\); \\}`));
+  assert.match(sleeping, new RegExp(`${label}small \\{ opacity: \\.9; \\}`)); assert.match(sleeping, new RegExp(`${label}svg \\{ opacity: \\.72; \\}`));
   assert.match(css('components/TabGroupTray.tsx'), /data-all-asleep=\{allAsleep\|\|undefined\}/);
   assert.match(css('components/TabGroupTray.tsx'), /groupForTab\(\{tabGroups:groups\},member\)\?\.id===group\.id/, 'members are found by the group name in scope, like everywhere else');
   assert.match(css('components/sidebar/AciraSidebar.tsx'), /data-all-asleep=\{count>0&&\[\.\.\.members,\.\.\.family\]\.every\(member=>member\.sleeping\)\|\|undefined\}/);
   assert.match(css('components/sidebar/sidebar.css'), /\.sb-group\[data-all-asleep\]>\.sb-group-header:not\(:hover\):not\(:focus-visible\) :is\(\.sb-group-name,\.sb-group-folder,small\)\{opacity:\.62\}/);
+  assert.match(css('components/sidebar/sidebar.css'), / \.sb-group-name\{opacity:max\(\.62,calc\(\(max\(var\(--side-ink-floor,0\),var\(--tpl-word,0\)\) \+ \.02\) \/ \.94\)\)\}/, 'and never under what reads in the look');
   // Sidebar: the row's title takes --sb-sleeping; the icon wrapper takes --sb-sleeping-icon of the row's rest ink, and the current, hovered and focused rows are skipped.
   const quiet = ':not([aria-current=true]):not(:hover):not(:has(.sb-tab-main:focus-visible))';
   assert.match(rule('components/sidebar/sidebar.css', `.app.style-acira .acira-sidebar .sb-tab[data-sleeping]${quiet}`)[1], /^color:var\(--sb-sleeping,var\(--sb-faint\)\)$/);
@@ -303,7 +309,63 @@ test('a sleeping tab is clearly quieter, not gone: icons and titles dimmed on ev
   }
 });
 
-// Beta 14, r3 (reported 13 Nov): while the Shelf is open its top is one flat surface, so the strip row loses the recess (shelf.css clears --tab-strip-recess there). The rule above (a tab's ink
+// 25 Dec (every word in every look): after a restart every folder's tabs are asleep, so this is how a folder looks at every start. At a flat .62 its name read 3.8:1 on the plain
+// Light frame, a coloured one 2.8:1; along the top the count read 2.6:1. The strengths are read off the two stylesheets, the inks and the grounds are the look's own tokens.
+test('a folder whose tabs are all asleep: its name reads 4.5:1 and its mark 3:1 in every look, in the sidebar and along the top, and it stays quieter than awake', () => {
+  type RGB = [number, number, number];
+  const side = css('components/sidebar/sidebar.css'), top = css('components/tab-sleeping.css'), number = (text: string, pattern: RegExp) => { const found = pattern.exec(text); assert.ok(found, String(pattern)); return Number(found[1]); };
+  const head = String.raw`\.sb-group\[data-all-asleep\]`, rest = String.raw`>\.sb-group-header:not\(:hover\):not\(:focus-visible\) `, label = String.raw`\.tab-group-header\[data-all-asleep\] \.tab-group-label:not\(:hover\):not\(:focus-visible\)>`;
+  const least = number(side, new RegExp(head + rest + String.raw`\.sb-group-name\{opacity:max\(([\d.]+),`)), mark = number(side, new RegExp(head + rest + String.raw`\.sb-group-folder\{opacity:max\(\.62,calc\(var\(--side-ink-floor,0\) \* ([\d.]+)\)\)`));
+  const tinted = number(side, new RegExp(head + String.raw`\[data-tint\]` + rest + String.raw`\.sb-group-name\{opacity:([\d.]+)\}`)), tintedDark = number(side, new RegExp(String.raw`@container style\(--sidebar-tone: dark\)\{\.app\.style-acira \.acira-sidebar ` + head + String.raw`\[data-tint\]` + rest + String.raw`\.sb-group-name\{opacity:([\d.]+)\}`));
+  const count = number(top, new RegExp(label + String.raw`small \{ opacity: ([\d.]+);`)), chevron = number(top, new RegExp(label + String.raw`svg \{ opacity: ([\d.]+);`));
+  assert.deepEqual({ least, mark, tinted, tintedDark, count, chevron }, { least: .62, mark: 1.25, tinted: 1, tintedDark: .85, count: .9, chevron: .72 });
+  const triple = (value: string) => value.trim().split(/[\s,]+/).map(Number) as RGB, hex = (value: string) => [1, 3, 5].map(at => parseInt(value.slice(at, at + 2), 16)) as RGB, reads = (ink: RGB, share: number, grounds: RGB[]) => Math.min(...grounds.map(ground => ratio(laid(ink, Math.min(1, share), ground), ground)));
+  // a coloured folder's name (folders.css): the site's hue at .86 with .7 of its chroma on a dark sidebar
+  const oklch = (L: number, C: number, h: number) => { const a = C * Math.cos(h * Math.PI / 180), b = C * Math.sin(h * Math.PI / 180), l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s].map(v => { const c = Math.max(0, Math.min(1, v)); return 255 * (c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055); }) as RGB; };
+  const own = (color: string) => ({ colourSource: 'own', colorPreset: 'Own', browserTint: color, accentColor: color, ownColours: [color], frameGradient: [] }), base = createInitialState().settings;
+  const looks: Record<string, object> = { 'Colors off': {}, ...Object.fromEntries(appearancePalettes.map(palette => [palette.name, palettePreference(palette)])), ...Object.fromEntries(['#0fb5ae', '#ffff00', '#5b0f2e', '#ff00aa', '#39ff14'].map(color => ['My colors ' + color, own(color)])) };
+  for (const dark of [false, true]) for (const frameMaterial of ['matte', 'glossy', 'glass']) for (const [name, look] of Object.entries(looks)) {
+    const t = themeTokens({ ...base, ...look, frameMaterial, appearance: dark ? 'dark' : 'light' } as never, dark) as Record<string, string>, key = `${dark ? 'Dark' : 'Light'}, ${frameMaterial}, ${name}`, floor = Number(t['--side-ink-floor']);
+    const ink = triple(t['--sidebar-ink-rgb']), grounds = frameGrounds(t, dark, 'side') as RGB[], light = t['--sidebar-tone'] !== 'dark', quiet = Math.min(1, Math.max(least, (floor + .02) / .94));
+    assert.ok(reads(ink, .94 * quiet, grounds) >= 4.5, `${key}: the name, ${reads(ink, .94 * quiet, grounds).toFixed(2)}`); assert.ok(quiet <= .9, `${key}: still quieter than awake, ${quiet.toFixed(2)}`);
+    assert.ok(reads(hex(t['--frame-muted']), Math.max(.62, floor * mark), grounds) >= 3, `${key}: the folder mark, ${reads(hex(t['--frame-muted']), Math.max(.62, floor * mark), grounds).toFixed(2)}`);
+    const tray = [hex(t['--group-tray'])];
+    assert.ok(reads(hex(t['--group-label']), Math.max(.6, floor + .05), tray) >= 4.5, `${key}: the name along the top`); assert.ok(reads(hex(t['--group-count']), count, tray) >= 4.5, `${key}: the count along the top`); assert.ok(reads(hex(t['--group-count']), chevron, tray) >= 3, `${key}: the chevron`);
+    // a coloured name asleep: on a light frame it is as strong as awake (1, above); on a dark one its .85 still reads
+    if (!light && dark && frameMaterial !== 'glossy') for (let hue = 0; hue < 360; hue += 15) { const worst = reads(oklch(.86, .13 * .7, hue), tintedDark, grounds); assert.ok(worst >= 4.5, `${key}: a coloured name at hue ${hue}, ${worst.toFixed(2)}`); }
+  }
+});
+
+// 25 Dec: the same mistake looked for everywhere once: a dim laid over a name or a mark that already rests on the look's floor. Strengths read off the stylesheets, inks and grounds the look's own.
+test('no dim lies over a name or a mark that already rests on the floor: a tab that is also open in a split, a split\'s count, a muted speaker, a sleeping Favorite\'s letter, the tab list\'s cross', () => {
+  type RGB = [number, number, number];
+  const side = css('components/sidebar/sidebar.css'), top = css('components/tab-sleeping.css'), number = (pattern: RegExp) => { const found = pattern.exec(top); assert.ok(found, String(pattern)); return found.slice(1).map(Number); };
+  // in the sidebar the copy takes the sleeping tab's own ink and no dim; the row takes it, so the pointer and the focus bring the full ink back with the row's own fade
+  assert.ok(side.includes('.app.style-acira .acira-sidebar .sb-tab[data-link-role=split]:not([aria-current=true]) .sb-tab-main .sb-tab-title{opacity:1}'));
+  assert.ok(side.includes('.app.style-acira .acira-sidebar .sb-tab[data-link-role=split]:not([aria-current=true]):not(:hover):not(:has(.sb-tab-main:focus-visible)){color:var(--sb-sleeping,var(--sb-rest))}'));
+  assert.ok(side.includes('.app.style-acira .acira-sidebar .sb-app[data-sleeping]:not([aria-current=page]):not(:hover):not(:focus-visible)>.sb-app-initial{color:var(--sb-rest)}'));
+  const [copy, copyMore] = number(/\.acira-compact-tab\.link-copy:not\(\.selected\) \.acira-compact-tab-label \{ opacity: max\(([\d.]+), calc\(\(var\(--side-ink-floor, 0\) \+ ([\d.]+)\) \/ \.8\)\); \}/);
+  const [count, countMore] = number(/\.split-group-open>\.split-group-count \{ opacity: max\(([\d.]+), calc\(\(var\(--side-ink-floor, 0\) \+ ([\d.]+)\) \/ \.94\)\); \}/);
+  assert.ok(top.includes('.app .tab-audio.sound-toggle[data-sound=muted]>.st-icon { color: var(--st-ink); }')); const mutedShare = Number(/\.sound-toggle\[data-sound=muted\]>\.st-icon\{opacity:([\d.]+)/.exec(css('styles/sound-toggle.css'))![1]);
+  const [cross] = number(/\.tab-result-close \{ opacity: ([\d.]+); \}/);
+  const triple = (value: string) => value.trim().split(/[\s,]+/).map(Number) as RGB, hex = (value: string) => [1, 3, 5].map(at => parseInt(value.slice(at, at + 2), 16)) as RGB, reads = (ink: RGB, share: number, grounds: RGB[]) => Math.min(...grounds.map(ground => ratio(laid(ink, Math.min(1, share), ground), ground)));
+  const own = (color: string) => ({ colourSource: 'own', colorPreset: 'Own', browserTint: color, accentColor: color, ownColours: [color], frameGradient: [] }), base = createInitialState().settings;
+  const looks: Record<string, object> = { 'Colors off': {}, ...Object.fromEntries(appearancePalettes.map(palette => [palette.name, palettePreference(palette)])), ...Object.fromEntries(['#0fb5ae', '#ffff00', '#5b0f2e', '#ff00aa', '#39ff14'].map(color => ['My colors ' + color, own(color)])) };
+  for (const dark of [false, true]) for (const frameMaterial of ['matte', 'glossy', 'glass']) for (const [name, look] of Object.entries(looks)) {
+    const t = themeTokens({ ...base, ...look, frameMaterial, appearance: dark ? 'dark' : 'light' } as never, dark) as Record<string, string>, key = `${dark ? 'Dark' : 'Light'}, ${frameMaterial}, ${name}`;
+    const floor = Number(t['--side-ink-floor']), ink = triple(t['--sidebar-ink-rgb']), light = t['--sidebar-tone'] !== 'dark', at = (share: number, part: 'side' | 'bar') => reads(ink, share, frameGrounds(t, dark, part, part === 'bar') as RGB[]);
+    const least = (what: string, value: number, bar: number) => assert.ok(value >= bar, `${key}: ${what}, ${value.toFixed(2)}`);
+    least('the copy in the sidebar', at(Math.max(light ? .52 : .42, floor), 'side'), 4.5);
+    least('the copy along the top', at(.8 * Math.min(1, Math.max(copy, (floor + copyMore) / .8)), 'bar'), 4.5);
+    least('a split\'s count', at(.94 * Math.min(1, Math.max(count, (floor + countMore) / .94)), 'bar'), 4.5);
+    for (const part of ['side', 'bar'] as const) least(`a muted speaker, ${part}`, at(mutedShare, part), 3);
+    least('a sleeping Favorite\'s letter', at(Math.max(light ? .76 : .62, floor) * Number(t['--side-sleeping-icon']), 'side'), 3);
+    least('the tab list\'s cross', reads(hex(t['--muted']), cross, [hex(t['--surface'])]), 3);
+  }
+});
+
+// Beta 14 K, r3 (founder, 13 Nov): while the Shelf is open its top is one flat surface, so the strip row loses the recess (shelf.css clears --tab-strip-recess there). The rule above (a tab's ink
 // follows the surface it sits on) and the 25 Oct lift rule (the active tab at least 0.06 OKLab off the strip) are re-measured on the flat strip, in every finish.
 const oklabL = (color: string) => {
   const lin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };

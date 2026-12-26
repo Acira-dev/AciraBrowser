@@ -1,3 +1,4 @@
+import { systemReducedMotion } from './sharedMotion';
 /** Long tab titles (founder, Round 2): while the pointer rests on a tab whose title does not fit, the title scrolls
  * like a marquee: it waits a beat, glides to its end, holds, glides back, holds, and loops. On leave it eases home
  * from wherever it is. Transform only, so it runs on the compositor; reduced motion keeps the faded title still.
@@ -7,7 +8,7 @@ const speed=42; // px per second, slow enough to read
 
 export function startTitleMarquee(box:HTMLElement|null){
  const text=box?.firstElementChild as HTMLElement|null;
- if(!box||!text||running.has(box)||box.closest('[data-reduced-motion=true]')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(!box||!text||running.has(box)||box.closest('[data-reduced-motion=true]')||systemReducedMotion())return;
  const distance=Math.ceil(text.scrollWidth-box.clientWidth)+18; // past the end fade, so the last word reads
  if(distance<24)return;
  const lead=650,glide=Math.min(7000,Math.max(700,distance/speed*1000)),hold=1100,back=Math.min(1200,Math.max(450,glide*.45));

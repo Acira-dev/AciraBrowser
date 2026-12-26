@@ -24,12 +24,13 @@ import { fixedGlowSample } from './frameField';
 import { NOEL_LIGHT } from '../season/noelSettings';
 import { effectiveView } from '../runtime/windowView';
 import { motionPace, scaled } from './sharedMotion';
+import { systemReducedMotion } from './sharedMotion';
 import { cubicBezier, fadeAtRest, fadeShown, type OpacityFade } from './cubicBezier';
 import type { SiteColorLevel } from '../runtime/types';
 
 interface Surface { host: HTMLElement; layers: HTMLElement[]; front: number; kind: 'side' | 'top' | 'far' | 'bottom' | 'head' | 'above' | 'near' | 'lip'; paintedKey: string }
 const sides = new Set<Surface>();
-/** THE HEAD OF A FLOATING SIDEBAR. While a sidebar floats beside the page's frame (a classic layout's peek) the page keeps its place under it, so the top bar's light is the same row of the page's own colours
+/** THE HEAD OF A FLOATING SIDEBAR (an earlier pass). While a sidebar floats beside the page's frame (a classic layout's peek) the page keeps its place under it, so the top bar's light is the same row of the page's own colours
  *  from the window's edge to its far edge, with the sidebar hidden, sliding and floating. What the sidebar brings is only the FALL-OFF across it, away from the edge it makes with the page (styles/ambient.css).
  *  So the head's light is not the side layer's corner square (one colour, moving with the sidebar's picture) but a piece of its own: a wrapper that carries the fall-off ACROSS (linear, the sidebar's own curve)
  *  and stays with the sidebar, and inside it the top row's colours laid over the page's real rectangle with the band's own vertical fall-off, exactly the bar's light. In a reveal and a hide the bar's light is
@@ -63,7 +64,7 @@ export const ambientLayers = { subscribe: (listener: () => void) => { mountListe
 
 const root = () => document.documentElement;
 const app = () => document.querySelector<HTMLElement>('.app.style-acira:not(.native-layer)');
-const reduced = () => app()?.getAttribute('data-reduced-motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduced = () => app()?.getAttribute('data-reduced-motion') === 'true' || systemReducedMotion();
 /** The sample's durations, verbatim (item 01 v3 `.b14-amb > i`: "arriving: a slow fade (300ms x the speed setting); leaving: quicker (140ms x)"): the animation speed setting scales them (`--motion-scale`: Premium 1.7, Fast .6),
  *  and Reduce motion (the setting or the system's) plays none. */
 /** A read after the page was given a new size (its reason 'resize') fades in evenly (linear) over its own time, the corners with it: a fast-start fade stepped the margin 8 to 12 levels a frame. */
@@ -72,7 +73,7 @@ const LINEAR = (p: number) => p;
 let fadeNow: number | null = null;   // a push that asks for its own fade (a tab's last read on a switch: 140 ms) has it for the one paint it makes
 const fadeInMs = () => reduced() ? 0 : fadeNow ?? Math.round(scaled(300)), fadeOutMs = () => reduced() ? 0 : Math.round(scaled(140));
 /** The cross-fade's curves are the APPROVED SAMPLE's (item 01 v3, `.b14-amb > i`: in `cubic-bezier(.2, 0, 0, 1)`, "a slow fade"; out `--motion-ease-exit`, `cubic-bezier(.4, 0, 1, 1)`, "quicker, like every exit in the app"):
- *  they stay as they are (the team's exact-sample-parity rule). The corner pieces (styles/ambient.css `.st-amb-corners`) fade on the in curve. */
+ *  they stay as they are (the founder's exact-sample-parity rule). The corner pieces (styles/ambient.css `.st-amb-corners`) fade on the in curve. */
 const FADE_IN_EASE = 'cubic-bezier(.2,0,0,1)', FADE_OUT_EASE = 'cubic-bezier(.4,0,1,1)';
 /** Layers per surface. THREE: a read that arrives while a cross-fade is running (the 'on-screen' read and a 'load' read 50 ms apart; a tab switch inside the last fade) must not repaint a layer that is still on screen. */
 const LAYERS = 3;
@@ -358,7 +359,7 @@ function syncHeads() {
     const rail = side.host.parentElement, floats = !!rest && !!rail && rail.classList.contains('is-peek') && side.host.isConnected;
     // THE MINI RAIL AT REST is the same: its light layer stands outside the rail (miniRail.css `.sb-mini-amb`: as wide as the sidebar, its page-side edge at the rail's edge), and the head inside that layer is the rise at the
     // rail's edge over the rail's own fill. It rides with the layer when the rail floats open.
-    // DOCKED (reported 18 Nov 23:00, on the collapse work's frames: "none of these lines and discoloration, different colors"): THE HEAD IS THE SIDEBAR in every state. A docked sidebar's head was the quarter circle of
+    // DOCKED (founder, 18 Nov 23:00, on the collapse work's frames: "none of these lines and discoloration, different colors"): THE HEAD IS THE SIDEBAR in every state. A docked sidebar's head was the quarter circle of
     // ONE FIELD: the bar's light carried 232 px into the sidebar along its top (+17 to +19 levels at the edge, +3 still 80 pt in), a lit band over the head. Now the same piece as the floating sidebar's: the short rise
     // at the edge, the tail below the foot, the column coming in from the foot. Nothing floats here, so the piece stands INSIDE the side layer (it slides, grows and leaves with it in every transition the layer already has)
     // and its colours are the top row over the page card: the corner's colour across the head. Not in Sidebar + address, which has no bar beside the sidebar (the band there is the frame's 6 px).

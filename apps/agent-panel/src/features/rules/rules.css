@@ -1,0 +1,159 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Rules (stream C) on the browser's settings rows (90-target-design.md §11): the kind-of-rule tabs are the segmented
+   control (counts as plain tabular numbers), each rule is a 48px row - name 13/500 + where it comes from 12 fg-3 on the
+   left, its Allow / Ask / Block segmented control on the right - on THE divider. Failures are danger text; no tinted
+   boxes, no bubbles. Tokens only. */
+.rl-editor { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; align-items: flex-start; }
+.rl-locked { display: flex; align-items: center; gap: 4px; margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rl-warning { margin: 2px 0 0; font: 400 12px/16px var(--font-ui); color: var(--acira-caution-ink); }
+.rl-error { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+
+.rl-settings { display: flex; flex-direction: column; gap: 8px; }
+.rl-actions { gap: 8px; }
+/* the segmented control (B/components/Segmented.css .acira-seg metrics) */
+.rl-tabs { display: inline-flex; align-self: flex-start; gap: 0; margin-top: 8px; padding: 2px; border-radius: 6px; background: rgb(var(--ink) / .06); }
+.rl-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font: 500 12px/16px var(--font-ui); transition: background-color 100ms var(--ease-ui, ease), color 100ms var(--ease-ui, ease); }
+.rl-tabs button:hover:not([data-active]) { color: var(--text-1); }
+.rl-tabs button[data-active] { background: var(--raised); color: var(--text-1); box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 1px 2px rgb(0 0 0 / .08); }
+.rl-count { font: 400 12px/16px var(--font-ui); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.rl-search { max-width: 100%; }
+.rl-note, .rl-empty { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rl-list { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.rl-item { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; }
+.rl-item:first-child { background: none; }
+/* R101 LEARN: a learned answer is a sentence on the left and Forget on the right, the way a rule row puts its choice on the right; the dates sit under the sentence */
+.rl-item[data-testid="learned-row"] { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.rl-item[data-testid="learned-row"] .rs-row__name { min-width: 0; }
+.rl-item[data-testid="learned-row"] .rs-row__name .ap-muted { display: block; font: 400 12px/16px var(--font-ui); }
+.rl-item[data-testid="learned-row"] .ap-link-btn { flex: none; }
+/* a General rule: one row, the decision on the right */
+.rl-item[data-testid="general-row"] { display: grid; grid-template-columns: minmax(0, 1fr) max(104px, calc(var(--rl-word, 5ch) + 42px)); grid-template-areas: "top seg" "sub seg"; column-gap: 36px; row-gap: 0; align-items: center; min-height: 48px; padding: 6px 0; } /* the gap holds the lock, which stands beside the column and not in it */
+.rl-item[data-testid="general-row"] > .rl-item__top { grid-area: top; }
+.rl-item[data-testid="general-row"] > .ap-seg { grid-area: seg; }
+.rl-item[data-testid="general-row"] > .rl-item__sub { grid-area: sub; }
+.rl-item__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rl-item__top .ap-icon { color: var(--ip-fg-3); }
+.rl-item__name { flex: 0 1 auto; min-width: 0; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.rl-item__scope { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rl-item__sub { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rl-item .ap-seg button { height: 24px; padding: 0 10px; }
+.rl-item__lock { display: inline-flex; color: var(--ip-fg-3); }
+/* the three groups of the General tab */
+.rl-groups { margin-top: 16px; }
+.rl-group + .rl-group { margin-top: 28px; }
+.rl-group__head .rl-count { margin-inline-start: 4px; font: inherit; font-weight: 400; }
+.rl-item[data-testid="general-row"] .rl-item__lock { position: absolute; inset-inline-end: calc(100% + 8px); top: 50%; translate: 0 -50%; }
+/* the decision as a compact menu button: plain words in one ink, Allow, Ask and Block alike (the safer choice is not louder than the riskier one, U3-22); a soft plate under the pointer, on the keyboard's focus and while its menu is open */
+.rl-menu { position: relative; grid-area: seg; justify-self: stretch; }
+.rl-menu__trigger { display: inline-flex; position: relative; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; width: 100%; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 6px; background: transparent; font: 500 12.5px/18px var(--font-ui); color: var(--text-1); transition: background-color 120ms var(--ease-ui, ease); }
+.rl-menu__trigger:is(:hover, :focus-visible), .rl-menu[data-open] .rl-menu__trigger { background: rgb(var(--ink) / .08); }
+.rl-menu__chev { color: var(--ip-fg-3); transition: transform 140ms var(--ease-ui, ease); }
+.rl-menu[data-open] .rl-menu__chev { transform: rotate(180deg); }
+.rl-menu__list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; display: flex; flex-direction: column; width: 180px; }
+.rl-menu[data-side='up'] .rl-menu__list { top: auto; bottom: calc(100% + 4px); }
+.rl-menu:not([data-open]) .rl-menu__list { display: none; }
+.rl-menu__list .acira-menu-row { color: var(--text-1); }
+.rl-item[data-testid="general-row"] { grid-template-areas: "top seg" "sub seg"; }
+.rl-item[data-testid="general-row"]:not(:has(.rl-item__sub)) .rl-item__top { grid-row: 1 / span 2; }
+/* what a change would have done is as wide as the row, not only as the column of the names */
+.rl-item[data-testid="general-row"] > .rl-draft { grid-column: 1 / -1; }
+.rl-reset { align-self: flex-start; margin-top: 12px; }
+.rl-actions { margin: 4px 0 8px; }
+/* a picked element: plain words and its answers on a hairline, no tinted box */
+.rl-pick { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; }
+/* the change history hangs off one fading rail (the browser's sidebar pattern: 1px, ink .14, faded 12px at both ends) */
+.rl-history { position: relative; margin: 4px 0 0 7.5px; padding: 0 0 0 18px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.rl-history::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.rl-history ol { display: flex; flex-direction: column; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.rl-history li { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.rl-add { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; padding-top: 12px; }
+
+.rl-pop { display: flex; flex-direction: column; gap: 8px; padding: 10px; min-width: 260px; max-width: 340px; }
+.rl-pop__title { margin: 0; font: 500 13px/19px var(--font-ui); }
+.rl-pop__sub, .rl-pop__help, .rl-pop__empty { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+
+.rl-sentence { margin: 0 0 2px; font-weight: 500; }
+.rl-change { gap: 6px; }
+.rl-change__edit { display: flex; flex-direction: column; gap: 6px; }
+/* R101 final: the card's "Effect on past actions" (RuleEffect, 'inline'): the wrapper carries THE divider, so a row's name (when the card has several) sits under it, above its own check */
+.app .rl-change__effect { padding-top: 12px; }
+.app .rl-change__effect .ap-effect { padding-top: 0; background: none; }
+.app .rl-change__effect-for { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-3); }
+.app .rl-change__effect-for + .ap-effect { padding-top: 4px; }
+.rl-notes { display: flex; flex-direction: column; gap: 2px; list-style: none; padding: 0; margin: 0; font-size: 12px; }
+.rl-preview { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.rl-tabs--small button { height: 24px; padding: 0 8px; }
+.rl-add__words, .rl-add__list { display: flex; flex-direction: column; gap: 8px; }
+.rl-add__examples { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+/* S2: site posture chip popover (effective rules for the current site) */
+.rl-posture { display: flex; flex-direction: column; gap: 6px; font-size: 12px; max-width: 360px; }
+.rl-posture__head { margin: 0; }
+.rl-posture__pack { padding: 2px 0; color: var(--text-2); }
+.rl-posture__pack p { margin: 0 0 4px; }
+.rl-posture__rows { border-collapse: collapse; width: 100%; }
+.rl-posture__rows th { text-align: left; font-weight: 500; padding: 2px 6px 2px 0; }
+.rl-posture__rows td { padding: 2px 6px 2px 0; white-space: nowrap; }
+/* S2 (CH-3 / NG-6): when Acira asks (skip review, reviewed sites, approval lifetime) */
+.rl-review { display: flex; flex-direction: column; gap: 0; padding: 0; }
+.rl-review__help { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rl-review__sites p { margin: 0 0 2px; font-size: 12px; }
+.rl-review__list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.rl-review__site { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rl-review__wait { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; font: 400 13px/19px var(--font-ui); }
+.rl-review__wait select { width: auto; }
+/* Sweep 99: the wait row's box ends where its help text begins (it used to keep 10px of padding under the select, which the help was pulled up into) */
+.app .ap-settings__page .ap-field.rl-review__wait { min-height: 0; padding: 10px 0 0; }
+.app .ap-settings__page .ap-field.rl-review__wait + .ap-muted.rl-review__help { margin-top: 2px; }
+
+/* UX pass FC (U3-18, U3-19, U3-23): one label pattern in the Add a rule form (label above every field), the decision control as wide as its content, read-only as a preset on top */
+.app .ap-settings__page .rl-add__list .ap-field:has(> select) { flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; gap: 4px; min-height: 0; padding: 0; }
+.app .ap-settings__page .rl-add__list .ap-field:has(> select) > span { flex: none; font: 500 12px/16px var(--font-ui); color: var(--text-2); }
+/* R101 final (founder: equal widths in a stack): the text inputs, both drop-downs and the decision control are ONE width, the form's. The Settings page's 248px drop-down rule (settings.css, for a row with its
+   control on the right) is for rows; in this column of labelled fields it left the two selects at 248 and the control at its content's width while the inputs ran full width. */
+.app.style-acira .ap-settings .browser-settings.settings-acira .rl-add .rl-add__list .ap-field:has(> select) select.ap-input,
+.app.style-acira .ap-settings .browser-settings.settings-acira .rl-add .rl-add__list .ap-field:has(> select) select { width: 100%; min-width: 0; max-width: 100%; }
+.app .ap-settings__page .rl-add__list .ap-seg { display: flex; align-self: stretch; width: 100%; }
+.app .ap-settings__page .rl-add__list .ap-seg button { flex: 1 1 0; min-width: 0; }
+.app .ap-settings__page .rl-add__list .rl-scope-help { font: 400 12px/16px var(--font-ui); }
+.app .ap-settings__page .rl-add__list .rl-preset { padding-bottom: 8px; }
+.app .ap-settings__page .rl-add__list .rl-readonly-note { margin: 0; font: 400 12px/16px var(--font-ui); }
+/* Website and path are the form's width too: they were held at 248 from the time when the two drop-downs were 248. Every label above a field is 12/16 500 (select labels were 13/400) */
+.app .ap-settings__page .rl-add .rl-add__list .ap-field > input.ap-input { width: 100%; min-width: 0; }
+.app .ap-settings__page .rl-add .rl-add__list .ap-field:has(> :is(input.ap-input, select)) > span { font: 500 12px/16px var(--font-ui); color: var(--text-2); }
+
+/* the two options about how Acira asks come after the rules, set apart from them */
+.app .ap-settings__page .rl-review { margin-top: 24px; }
+/* GUARD RULES1: a changed row is not in force until it is saved: the row says so, and with two or more a bar with Save lies over the page's foot: a notice's own material, no line, and nothing under it moves.
+   The page keeps room for it at its end (always, so nothing jumps when it comes or goes), and while it is there a row that takes the focus is scrolled clear of it. */
+.rl-item[data-testid="general-row"] > .rl-item__top { flex-wrap: wrap; gap: 0 6px; }   /* no room beside the name: under it */
+.rl-item__unsaved { flex: none; font: 500 12px/16px var(--font-ui); color: var(--text-1); }
+.rl-settings { position: relative; }
+.app .ap-settings__over { position: absolute; z-index: 3; bottom: 16px; left: max(28px, 50% - 352px); right: max(28px, 50% - 352px); height: 0; }
+.app .ap-settings__over:not(:empty) + .bs-main { scroll-padding-bottom: 104px; }
+.app.style-acira .ap-settings--embedded .ap-settings__frame.settings-acira[data-page="rules"] .bs-page { padding-bottom: 120px; }
+.rl-unsaved-bar { position: absolute; z-index: 3; inset: auto 0 0; box-sizing: border-box; min-height: 38px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-block: 5px; padding-inline: 14px 5px; border-radius: 14px; background: var(--au-glass-solid, var(--au-solid, var(--raised))); box-shadow: var(--au-rim, 0 0 transparent), var(--au-drop, 0 0 transparent); font: 500 12px/16px var(--font-ui); color: var(--text-1); animation: rl-bar-in calc(240ms * var(--motion-scale, 1)) var(--ease-strong, ease-out) both; }
+.rl-unsaved-bar[data-closing] { animation: rl-bar-out calc(240ms * var(--motion-scale, 1)) cubic-bezier(.68, 0, .77, 0) both; pointer-events: none; }
+/* THE BAR HAS A STRIP OF ITS OWN (25 Dec 2026). It was a solid plate in one colour, because the page's list ran on under it, and one colour cannot stand for glass where the ground has several. While it is
+   there the list ends just above it now (the room comes from the bar itself, RulesSettings.tsx: --rl-bar-room on <html>, with the mark data-rl-bar), on a short fade as the thread ends over its box. So
+   nothing lies under the bar, and on glass it is glass: the veil, and the glass's filter without its blur (ui/look.css --ap-glass-still), with the pane's own ink for its words. Without the mark it is
+   the solid plate as before. */
+/* THE STRIP COMES AND GOES WITH ITS PLATE. The room is a registered length, so it can move: the list's end rises from the page's foot to its place with the bar's own time and curve, and the bar slides in from
+   under the foot by exactly that room (its height and the 16 px), so the end of the list is the bar's top edge in every frame: glass from the first frame, nothing under it, no row that vanishes at once.
+   While the bar leaves (data-closing; the mark says "out" and the room is 0) it goes back the same way on the bar's leaving curve, and the mark is taken away only when the bar is gone. Room that
+   changes while the bar stands (it wraps) moves the same way; the 12 px of the fade grow with the room. With reduced motion: at once, as the bar itself. */
+@property --ap-page-foot { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.app .ap-settings--embedded .bs-main { transition: --ap-page-foot calc(240ms * var(--motion-scale, 1)) var(--ease-strong, ease-out); }
+html[data-rl-bar='out'] .app .ap-settings--embedded .bs-main { transition-timing-function: cubic-bezier(.68, 0, .77, 0); }
+@media (prefers-reduced-motion: reduce) { .app .ap-settings--embedded .bs-main { transition: none; } }
+.app[data-reduced-motion="true"] .ap-settings--embedded .bs-main { transition: none; }
+html[data-rl-bar] .app .ap-settings--embedded .bs-main { --ap-page-foot: var(--rl-bar-room, 0px); -webkit-mask-image: linear-gradient(to bottom, black calc(100% - var(--ap-page-foot) - min(12px, var(--ap-page-foot))), transparent calc(100% - var(--ap-page-foot))); mask-image: linear-gradient(to bottom, black calc(100% - var(--ap-page-foot) - min(12px, var(--ap-page-foot))), transparent calc(100% - var(--ap-page-foot))); }
+html[data-rl-bar] .app.au[data-glass] .rl-unsaved-bar { --au-glass-filter: var(--ap-glass-still); background: var(--au-glass); -webkit-backdrop-filter: var(--au-glass-filter); backdrop-filter: var(--au-glass-filter); box-shadow: none; color: var(--au-1); }
+.app .ap-settings__over .rl-unsaved-bar .acira-button { flex: none; height: 28px; padding: 0 12px; font: var(--ap-t-ui); }
+.rl-unsaved-bar > span { flex: 1 1 auto; min-width: 0; padding-block: 4px; }
+/* the keys stay together: where a longer language leaves no room beside the words, they take a line of their own */
+.rl-unsaved-bar__keys { display: flex; flex: none; gap: 8px; margin-inline-start: auto; }
+/* from below the page's edge, and back there the way it came */
+@keyframes rl-bar-in { from { opacity: 0; transform: translateY(calc(100% + 16px)); } }
+@keyframes rl-bar-out { to { opacity: 0; transform: translateY(calc(100% + 16px)); } }
+@media (prefers-reduced-motion: reduce) { .rl-unsaved-bar, .rl-unsaved-bar[data-closing] { animation: none; } }
+.app[data-reduced-motion="true"] .rl-unsaved-bar { animation: none; }

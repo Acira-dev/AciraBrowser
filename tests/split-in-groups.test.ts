@@ -54,7 +54,7 @@ test('case A: two tabs of one group open a split that lives inside that group (m
   unique(sidebarIds(s));
 });
 
-// Coordinator decision on the founder's simplification (28 Oct): no clones, no mirrors. A tab that joins a split moves to where
+// The team decision on the founder's simplification (28 Oct): no clones, no mirrors. A tab that joins a split moves to where
 // the split lives.
 test('move on join, case B: a loose tab joining a split inside a group moves into that group, next to the panes; no remnant row', () => {
   const { s: start, b, d, g } = world();

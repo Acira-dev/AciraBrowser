@@ -51,9 +51,9 @@ test('phishing and malware protection is a real switch in setup and the first ro
   assert.match(antiTracking, /id="phishing-lists" title=\{t\("privacy\.phishingProtection"\)\}[^>]*info=\{t\("setup\.phishing\.info"\)\}/);
   assert.match(antiTracking, /patch: \{ phishingLists: next \}/);
   const privacy = settings.slice(settings.indexOf('section === "Protection" && ('));
-  // Beta 14.4 (the team's pick for the team): phishing and malware protection is on Protection, the first row of "Scams, phishing and malware",
-  // right after Ads and trackers and Anti-tracking (it was an untitled block at the top of Privacy, R4-07); its own named, searchable row.
-  const order = ['<ProtectionGroup', '<AntiTracking', '<PhishingLists', '<PhishingProtection', '<Https'].map((tag) => privacy.indexOf(tag));
+  // Beta 14.4 (the team's pick for the founder): phishing and malware protection is on Protection, the first row of "Scams, phishing and malware",
+  // right after Ads and trackers (it was an untitled block at the top of Privacy, R4-07); its own named, searchable row.
+  const order = ['<ProtectionGroup', '<PhishingLists', '<PhishingProtection', '<AntiTracking', '<Https'].map((tag) => privacy.indexOf(tag));
   assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), `the order on the page: ${order.join(', ')}`);
   const entry = read('src/features/settings/entries/privacy.ts');
   const line = entry.split('\n').find((item) => item.includes("id: 'phishing-lists'"))!;

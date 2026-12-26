@@ -1,8 +1,8 @@
 /**
- * Beta 14: the sidebar's row of pinned extensions is ONE line. What does not fit goes behind a "more" button at the end of the line.
+ * Beta 14 AD2: the sidebar's row of pinned extensions is ONE line. What does not fit goes behind a "more" button at the end of the line.
  *
  * The buttons keep the size and the spacing they have always had (the toolbar's 30 px buttons with the engine's 5 px gap: the tester pointed at Arc, which shrinks them, and the
- * the team decided against it: smaller targets, uneven beside our other icons). So the row's width decides how many fit, and when there are more pinned than that, the last slot
+ * founder decided against it: smaller targets, uneven beside our other icons). So the row's width decides how many fit, and when there are more pinned than that, the last slot
  * is the "more" button, never a smaller icon. The order is the person's pinned order; what does not fit is taken from the end. Pure; the row measures and applies it.
  */
 export const rowMetrics = {

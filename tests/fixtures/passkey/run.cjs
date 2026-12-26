@@ -91,10 +91,22 @@ app.whenReady().then(async () => {
   await win.webContents.executeJavaScript('(' + guard + ')(() => window.__passkeysAllowed !== false)');
   const without = await win.webContents.executeJavaScript(CALLS);
   // A click or key press gives the page transient activation; executeJavaScript with userGesture=true is the same state.
+  // Beta 15: a press counts only while the page has the focus and is on screen. This window is hidden and never focused: a press here is refused.
+  const screen = () => win.webContents.executeJavaScript('({ focused: document.hasFocus(), visible: document.visibilityState })');
   await win.webContents.executeJavaScript('window.__calls = []');
-  const withGesture = await win.webContents.executeJavaScript(CALLS, true);
+  // A real press (trusted pointer and mouse events through the engine's input path, as a person's click): Beta 15 counts a press in the frame itself.
+  const click = () => { for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, x: 20, y: 20, button: 'left', clickCount: 1 }); return new Promise(resolve => setTimeout(resolve, 120)); };
+  await click();
+  const unfocused = Object.assign(await win.webContents.executeJavaScript(CALLS, true), { screen: await screen() });
+  // The page in front of the person: the engine's own focus emulation (DevTools protocol) gives the hidden test page the focus a real window has.
+  win.webContents.debugger.attach('1.3');
+  await win.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled', { enabled: true });
+  await win.webContents.executeJavaScript('window.__calls = []');
+  await click();
+  const withGesture = Object.assign(await win.webContents.executeJavaScript(CALLS, true), { screen: await screen() });
   // The person turns the choice off while the page is open: the very next request is refused, a click or not.
   await win.webContents.executeJavaScript('window.__passkeysAllowed = false; window.__calls = []');
+  await click();
   const off = await win.webContents.executeJavaScript(CALLS, true);
   const native = {}, notices = [];
   // macOS: the guard's notice (main shows the toast; here it only records who asked). Answered "shown", so a document asks once.
@@ -119,6 +131,6 @@ app.whenReady().then(async () => {
     const popup = await popupReady;
     native.popup = await popup.webContents.executeJavaScript(NATIVE_PROBE);
   }
-  process.stdout.write('RESULT ' + JSON.stringify({ before, without, withGesture, off, native, notices }) + '\n');
+  process.stdout.write('RESULT ' + JSON.stringify({ before, without, unfocused, withGesture, off, native, notices }) + '\n');
   app.exit(0);
 });

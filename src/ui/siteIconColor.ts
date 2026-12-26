@@ -25,6 +25,8 @@ const BINS = 24;
 const GREY_CHROMA = 0.05, DARKEST = 0.18, LIGHTEST = 0.96;
 /** An icon needs at least this share of its opaque pixels to have colour (GitHub's cat, Wikipedia's globe, Notion's cube do not). */
 const MIN_COLOURED_SHARE = 0.12;
+/** UI-8: the share an icon needs for the colour of an agent tab group (ui/agentGroupColor.ts): a logo whose brand colour is a small part of a dark tile (Amazon's orange smile) still gives it. A grey logo has no coloured pixel at any share. */
+export const LOGO_COLOURED_SHARE = 0.04;
 
 const linear = (value: number) => { const v = value / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const gamma = (value: number) => { const v = value <= 0.0031308 ? 12.92 * value : 1.055 * value ** (1 / 2.4) - 0.055; return v; };
@@ -38,7 +40,7 @@ function toOklab(r: number, g: number, b: number) {
 }
 
 /** Pure: RGBA pixels (as a canvas gives them) to the icon's dominant hue and chroma, or `null` when the icon has no real colour. */
-export function analyseIcon(data: ArrayLike<number>): IconColor | null {
+export function analyseIcon(data: ArrayLike<number>, minShare: number = MIN_COLOURED_SHARE): IconColor | null {
   const weight = new Float64Array(BINS), sumA = new Float64Array(BINS), sumB = new Float64Array(BINS);
   let opaque = 0, coloured = 0;
   for (let i = 0; i + 3 < data.length; i += 4) {
@@ -50,7 +52,7 @@ export function analyseIcon(data: ArrayLike<number>): IconColor | null {
     const bin = Math.floor(((Math.atan2(b, a) * 180 / Math.PI + 360) % 360) / (360 / BINS)) % BINS, w = chroma * chroma; // the more vivid a pixel, the more it counts
     weight[bin] += w; sumA[bin] += a * w; sumB[bin] += b * w;
   }
-  if (!opaque || coloured / opaque < MIN_COLOURED_SHARE) return null;
+  if (!opaque || coloured / opaque < minShare) return null;
   let best = 0, bestScore = -1;
   for (let i = 0; i < BINS; i++) {
     const score = weight[i] + 0.5 * (weight[(i + 1) % BINS] + weight[(i + BINS - 1) % BINS]); // a hue straddling two bins still wins as one
@@ -106,7 +108,7 @@ export function iconKey(src: string): string {
   fingerprints.set(src, value);
   return value;
 }
-const keyOf = (site: string, src: string) => `${site}#${iconKey(src)}`;
+const keyOf = (site: string, src: string, minShare?: number) => `${site}#${iconKey(src)}${minShare === undefined ? '' : '@' + minShare}`;
 
 function load(): Record<string, [number, number] | 0> {
   if (stored) return stored;
@@ -120,7 +122,7 @@ function save(key: string, value: IconColor | null) {
   try { localStorage.setItem(STORE, JSON.stringify(all)); } catch { /* the colour is just read again next time */ }
 }
 
-function read(src: string): Promise<IconColor | null | undefined> {
+function read(src: string, minShare?: number): Promise<IconColor | null | undefined> {
   return new Promise(resolve => {
     if (typeof Image === 'undefined' || typeof document === 'undefined') return resolve(undefined);
     const image = new Image();
@@ -131,7 +133,7 @@ function read(src: string): Promise<IconColor | null | undefined> {
         const context = canvas.getContext('2d', { willReadFrequently: true });
         if (!context) return resolve(undefined);
         context.drawImage(image, 0, 0, 32, 32);
-        resolve(analyseIcon(context.getImageData(0, 0, 32, 32).data));
+        resolve(analyseIcon(context.getImageData(0, 0, 32, 32).data, minShare));
       } catch { resolve(undefined); } // an icon from another origin taints the canvas: unreadable, not colourless
     };
     image.onerror = () => resolve(undefined);
@@ -140,9 +142,9 @@ function read(src: string): Promise<IconColor | null | undefined> {
 }
 
 /** The colour of one icon: `IconColor`, `null` (no real colour) or `undefined` (not read yet, or unreadable). Starts the read when needed. */
-export function iconColor(site: string, src: string | undefined, persist = true): IconColor | null | undefined {
+export function iconColor(site: string, src: string | undefined, persist = true, minShare?: number): IconColor | null | undefined {
   if (!src) return null;
-  const key = keyOf(site, src);
+  const key = keyOf(site, src, minShare);
   if (memory.has(key)) return memory.get(key);
   if (persist) {
     const saved = load()[key];
@@ -150,7 +152,7 @@ export function iconColor(site: string, src: string | undefined, persist = true)
   }
   if (!pending.has(key)) {
     pending.add(key);
-    void read(src).then(value => {
+    void read(src, minShare).then(value => {
       pending.delete(key);
       memory.set(key, value);
       if (value !== undefined && persist) save(key, value);
@@ -161,18 +163,18 @@ export function iconColor(site: string, src: string | undefined, persist = true)
 }
 
 /** True while an icon's colour is being read (not read yet, and not unreadable): a caller that must not flicker waits for the answer. */
-export function iconPending(site: string, src: string | undefined): boolean {
+export function iconPending(site: string, src: string | undefined, minShare?: number): boolean {
   if (!src) return false;
-  const key = keyOf(site, src);
+  const key = keyOf(site, src, minShare);
   return pending.has(key) || (!memory.has(key) && load()[key] === undefined);
 }
 
 /** For a list of icons (`key` names the result, `site` is what the answer is remembered under, with the icon's fingerprint): their colours,
  * filled in as the reads finish. Re-renders when one does. */
-export function useIconColors(items: readonly { key: string; site: string; src?: string }[], persist = true): Record<string, IconColor | null | undefined> {
+export function useIconColors(items: readonly { key: string; site: string; src?: string; minShare?: number }[], persist = true): Record<string, IconColor | null | undefined> {
   useSyncExternalStore(subscribe, () => version);
   const out: Record<string, IconColor | null | undefined> = {};
-  for (const { key, site, src } of items) out[key] = iconColor(site, src, persist);
+  for (const { key, site, src, minShare } of items) out[key] = iconColor(site, src, persist, minShare);
   return out;
 }
 

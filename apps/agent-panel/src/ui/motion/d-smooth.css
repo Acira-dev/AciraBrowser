@@ -1,0 +1,50 @@
+/* MOTION-D5: the design lead's SMOOTH-LIST rows owned by D (13 Dec 2026), one block per row. #root prefix: these win over the older stacked sheets. */
+
+/* 11: step rows rise 40 ms apart (the first seven), never all together */
+@keyframes d-rise-in { from { opacity: 0; transform: translateY(4px); } }
+#root .app.app .ap-chat .ap-log__list > .ap-step { animation: d-rise-in var(--d-fade-ms, 120ms) cubic-bezier(.2, 0, 0, 1) both; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(2) { animation-delay: calc(40ms * var(--motion-scale, 1)); }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(3) { animation-delay: calc(80ms * var(--motion-scale, 1)); }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(4) { animation-delay: calc(120ms * var(--motion-scale, 1)); }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(5) { animation-delay: calc(160ms * var(--motion-scale, 1)); }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(6) { animation-delay: calc(200ms * var(--motion-scale, 1)); }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(n+7) { animation-delay: calc(240ms * var(--motion-scale, 1)); }
+
+/* 12: ONE fade for streamed words (d-word-in): the bubble and the paragraph no longer fade as well */
+#root .ap-bubble--agent { animation: none; }
+#root .ap-bubble--agent[data-streaming] .ap-md > *, #root .ap-bubble--agent[data-streaming] .ap-md li { animation: none; }
+
+/* 13: fades are short: the motion scale (Premium 1.7) never takes one past 150 ms */
+#root { --d-fade-ms: min(calc(90ms * var(--motion-scale, 1)), 150ms); }
+#root .ap-md__fade { animation-duration: var(--d-fade-ms); }
+
+/* 14: the answer's summary comes with the answer */
+#root .app.app .ap-chat .ap-result { animation: ap-d-fade var(--d-fade-ms) cubic-bezier(.2, 0, 0, 1) calc(40ms * var(--motion-scale, 1)) both; }
+
+/* 15: reduced motion: no chevron roll, no fades, no shimmer */
+@media (prefers-reduced-motion: reduce) {
+  #root .app.app .ap-chat .ap-log__list > .ap-step, #root .app.app .ap-chat .ap-result, #root .ap-md__fade { animation: none; }
+}
+#root .app.app[data-reduced-motion="true"] :is(.ap-chat .ap-log__list > .ap-step, .ap-chat .ap-result) { animation: none; }
+
+/* 24: the answer's actions show on hover or focus (and on touch, and while their menu is open) */
+@media (hover: hover) {
+  #root .app.app .ap-chat .ap-result__actions { opacity: 0; transition: opacity 90ms ease-out; }
+  #root .app.app .ap-chat :is(.ap-result:hover, .ap-result:focus-within, .ap-bubble:hover + .ap-result) .ap-result__actions,
+  #root .app.app .ap-chat .ap-result__actions:has([aria-expanded="true"]) { opacity: 1; }
+}
+
+/* 26: "(2x)" sits one space after its words: the words' box hugs its text */
+#root .ap-step__body:has(+ .ap-step__times) { flex: 0 1 auto; min-width: 0; }
+
+/* 27: the log's chevron is centred in its 16 px column */
+
+/* D7 (the real build measured 255 / 340 / 170 ms: the older rules won): the lengths are pinned with !important so no stacked sheet can lengthen them */
+#root .app.app .ap-chat .ap-log__list > .ap-step { animation-duration: var(--d-fade-ms) !important; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(2) { animation-delay: calc(40ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(3) { animation-delay: calc(80ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(4) { animation-delay: calc(120ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(5) { animation-delay: calc(160ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-chat .ap-log__list > .ap-step:nth-child(n+6) { animation-delay: calc(200ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-chat .ap-result { animation-duration: var(--d-fade-ms) !important; animation-delay: calc(40ms * var(--motion-scale, 1)) !important; }
+#root .app.app .ap-dock :is(.ap-ask > .ap-approval > *, .ap-ask .op-review-actions) { animation-duration: var(--d-fade-ms) !important; }

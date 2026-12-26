@@ -16,7 +16,7 @@ const LIMIT_MS = 1500;
  * Does this placement widen the page beside a right sidebar at a VIEW switch (its left edge staying, its width growing by 40 points or more)?
  * `viewSwitched` (createViewWatch): the window's view itself changed just now. `pageSwitch` alone is every `layout` mode switch, and a sidebar opening,
  * closing or collapsing to Mini is one too: a Sidebar -> Mini close on the right widens the page the same way, and the float's hole then cut the
- * sidebar's own surface out of the whole-window picture for its first frames (24 Nov 18:4x: black sidebar, white tiles).
+ * sidebar's own surface out of the whole-window picture for its first frames (an earlier pass, 24 Nov 18:4x: black sidebar, white tiles).
  */
 function widensBesideRightSidebar({ was, bounds, side, animated, pageSwitch, dockSlide, viewSwitched }) {
   if (viewSwitched !== true || !animated || pageSwitch !== true || dockSlide || side !== 'right' || !was || !bounds) return false;

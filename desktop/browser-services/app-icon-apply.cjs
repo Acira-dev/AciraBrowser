@@ -42,7 +42,9 @@ function createIconApplier({ platform = process.platform, app = null, windows = 
     const png = io.readFileSync(target.file), name = `appicon-v${target.version}.ico`, file = path.join(directory, name);
     const resize = (bytes, side) => nativeImage.createFromBuffer(bytes).resize({ width: side, height: side, quality: 'best' }).toPNG();
     if (!io.existsSync(file)) writeFileAtomic(file, makeIco(png, resize), { fileSystem: io });
-    for (const old of io.readdirSync(directory)) if (/^appicon-v\d{1,9}\.ico$/.test(old) && old !== name && !Object.values(load().shortcuts).some((s) => s && samePath(s.wrote, path.join(directory, old)))) attempt('tidy', () => io.rmSync(path.join(directory, old), { force: true }));
+    // 14.10: an earlier icon's .ico is never removed. Pinning Acira to the taskbar from the Start menu copies that shortcut, picture path included, into Windows'
+    // own pinned folder, which this module never reads or writes: removing appicon-v7.ico when v8 came would leave such a pin with a blank picture. A few small
+    // files, one per icon ever applied (versions only go up, a handful a year); they go with the data folder.
     return file;
   }
   function windowsShortcuts(target) {

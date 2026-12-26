@@ -1,0 +1,52 @@
+{
+  "name": "gilded-wilds",
+  "title": "Gilded Wilds",
+  "line": "Light breaking through onto one ridge.",
+  "sentences": [
+    "Gray land under a heavy sky, one ridge catching gold.",
+    "Hammered metal where your tab is."
+  ],
+  "changes": {
+    "image": "Dark hills with the sun under the clouds",
+    "light": "Gold light, low in the sidebar",
+    "rows": "The active tab and Favorites in worn gilded metal"
+  },
+  "material": "worn gilded metal",
+  "inspiredBy": {
+    "real": "Elden Ring",
+    "genre": "gold light over a gray broken land"
+  },
+  "colours": [
+    "#585a5c",
+    "#5c5652",
+    "#4d4c4b",
+    "#f5ac3e",
+    "#ffe4a8",
+    "#d1d6db"
+  ],
+  "mark": null,
+  "order": 4,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.79
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Worn gilded metal",
+  "focus": [
+    0.62,
+    0.86
+  ],
+  "sentencesNight": [
+    "Dark land under a heavy sky, one ridge catching the moon.",
+    "Hammered metal where your tab is."
+  ]
+}

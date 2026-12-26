@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 
 const css = readFileSync(new URL('../src/styles/view-morph.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2].trim()] as const);
-const live = ':root[data-mode-switch=layout][data-desktop-material=ready]:not([data-edge-float]):not([data-sidebar-overlay])';
+const live = ':root[data-mode-switch=layout]:not(:where([data-page-ground]))[data-desktop-material=ready]:not([data-edge-float]):not([data-sidebar-overlay])';
 const app = '.app.style-acira:not(.native-layer)';
 const find = (needle: (selector: string) => boolean) => rules.filter(([selector]) => needle(selector));
 
@@ -194,6 +194,8 @@ test('D54: when a docked sidebar leaves, the page content\'s live picture is cli
   assert.ok(css.includes('@keyframes frame-edge-out-right{from{--frame-clip:var(--frame-rail-width,0px)}to{--frame-clip:0px}}'), 'the sidebar on the right: the same length, read from its own side');
   assert.ok(css.includes('html[data-sidebar-side=right]:root:root[data-mode-switch=layout]:has(.browser-body>.page-area>.page-content[data-native])::view-transition-image-pair(acira-page-content){clip-path:inset(0 var(--frame-clip) 0 0 round 8px)}'), 'on the right the clip is from the right');
   const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2].trim()] as const).filter(([selector]) => selector.includes('::view-transition-image-pair(acira-page-content)'));
+  const all = rule.splice(0), window = all.filter(([selector]) => selector.includes('[data-rail-leaves]')); rule.push(...all.filter(one => !window.includes(one)));
+  assert.equal(window.length, 2, 'a leaving sidebar has the travelling window and its mirror (the next test)');
   assert.equal(rule.length, 4, 'the website rule and its right-side reading, and the same two for a page that rises (the toolbar leaving: the fill clipped at the top on the page\'s curve)');
   assert.ok(rule[2][0].includes('[data-page-rise][data-page-plain]') && rule[3][0].includes('[data-page-rise][data-page-plain]'), 'the two others are the rise\'s only');
   assert.ok(rule[0][0].startsWith(':root:root[data-mode-switch=layout]:has(.browser-body>.page-area>.page-content[data-native])'), 'a website only: a page the interface draws follows the edge itself (sharedMotion followPage)');
@@ -255,4 +257,36 @@ test('D54 (c): with the mark, the bar\'s light group stands still, its image pai
   const slide = readFileSync(new URL('../src/styles/view-morph.css', import.meta.url), 'utf8').match(/::view-transition-old\(acira-sidebar\):only-child\{animation:calc\(480ms \* var\(--motion-pace, 1\)\) (linear\([^)]*\)) both acira-sidebar-leave\}/)?.[1] ?? 'none';
   const pair = css.split(`${S}]::view-transition-image-pair(acira-amb-top) {`)[1]?.split('}')[0] ?? '';
   assert.ok(pair.includes('animation-duration: calc(480ms * var(--motion-pace, 1));') && pair.replace(/\s/g, '').includes(slide.replace(/\s/g, '')), 'the window: the sidebar\'s 480 ms and its curve');
+});
+
+test('beside one of Acira\'s own pages nothing is cut out of the frame\'s veil: the page is see-through, so the column ahead of the sliding edge stood bare under it (25 Dec); every rule of the cut asks for no page ground, at no weight', () => {
+  const right = readFileSync(new URL('../src/styles/sidebar-right.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), all = [...(css + right).matchAll(/([^{}]+)\{[^{}]*\}/g)].flatMap(m => m[1].trim().split(/,\s*(?=html)/));
+  const cut = all.filter(s => s.includes('data-mode-switch=layout') && s.includes('data-material=vibrancy') && (s.includes('is-expanded:not(.is-peek)') || s.includes('::view-transition-image-pair(root)')));
+  assert.ok(cut.length >= 11, `${cut.length} rules`); for (const s of cut) assert.ok(s.includes('[data-mode-switch=layout]:not(:where([data-page-ground]))'), s);
+});
+
+// Beta 15, 25 Dec 2026: the clip above is counted on the main thread and the sidebar slides on the compositor: a late frame left up to 38 px of bare glass between the sidebar's edge and the fill (the interface's own
+// picture, 30 of 48 closings beside a website). The fill now stands still behind a window that slides as the sidebar does, by transforms alone.
+test('a leaving sidebar and the page\'s fill share one edge: the fill stands still behind a window that slides by a bare transform on the sidebar\'s own clock, on either side', async () => {
+  const at = ':root:root[data-mode-switch=layout][data-rail-leaves]:not([data-page-rise][data-page-plain]):has(.browser-body>.page-area>.page-content[data-native])';
+  const one = (selector: string) => { const found = find(s => s === selector); assert.equal(found.length, 1, selector); return found[0][1]; };
+  const slide = one(':root[data-mode-switch=layout]::view-transition-old(acira-sidebar):only-child').match(/^animation:(calc\(480ms \* var\(--motion-pace, 1\)\) linear\([^)]+\)) both acira-sidebar-leave$/)![1];
+  assert.equal(one(`${at}::view-transition-image-pair(acira-page-content)`), `animation:${slide} both frame-window-out;clip-path:inset(0 -8px 0 0 round 8px)`, 'the window: the sidebar\'s duration and curve, its own clip still, round at the sidebar\'s edge');
+  assert.equal(one(`${at}::view-transition-old(acira-page-content),\n${at}::view-transition-new(acira-page-content)`), `animation:${slide} both frame-window-back`, 'the pictures in it: the same clock');
+  assert.equal(one(`${at}::view-transition-group(acira-page-content)`), 'clip-path:inset(0 round 0 8px 8px 0)', 'the box that does not move keeps the far corners round, and only those: a corner cut twice is thinner');
+  assert.equal(one(`html[data-sidebar-side=right]${at}::view-transition-image-pair(acira-page-content)`), 'clip-path:inset(0 0 0 -8px round 8px)', 'the mirror'); assert.equal(one(`html[data-sidebar-side=right]${at}::view-transition-group(acira-page-content)`), 'clip-path:inset(0 round 8px 0 0 8px)', 'the mirror');
+  // the two moves cancel at every moment, so the fill never moves; and they move nothing but a transform (anything else would put them back on the main thread)
+  const out = css.match(/@keyframes frame-window-out\{from\{transform:translateX\(calc\(([^{}]*)\)\)\}to\{transform:none\}\}/)?.[1], back = css.match(/@keyframes frame-window-back\{from\{transform:translateX\(calc\(([^{}]*)\)\)\}to\{transform:none\}\}/)?.[1];
+  assert.equal(back, 'var(--sf-dir, -1) * var(--frame-rail-width, 0px)'); assert.equal(out, `-1 * ${back}`, 'sidebar on the left: the window starts its width to the right; on the right (--sf-dir 1) to the left');
+  // the mark: only where a docked sidebar leaves a frame that keeps no rail, in every layout, and gone when the switch ends
+  const { startModeTransition } = await import('../src/ui/sharedMotion');
+  const gone = { rail: 0, card: box(6, 6, 1088, 688) }, mini = { rail: 0, mini: 56, card: box(56, 36, 1032, 658) };
+  for (const [name, from, to, side, block, want] of [['leaves, left', docked, gone, undefined, false, ''], ['leaves, right', docked, gone, 'right', false, ''], ['leaves, Sidebar + address', docked, gone, undefined, true, ''],
+    ['arrives', gone, docked, undefined, false, undefined], ['to the Mini rail', docked, mini, undefined, false, undefined], ['docked in both', docked, docked, undefined, false, undefined]] as const) {
+    const run = stage(from, side); if (block) run.dataset.mSbmode = 'block'; run.dataset.railLeaves = 'left over';
+    startModeTransition(() => run.set(to), 'layout');
+    assert.equal(run.dataset.railLeaves, want, name);
+    run.ready(); run.finish(); delete run.dataset.mSbmode; await new Promise(resolve => setTimeout(resolve, 0));
+    assert.equal(run.dataset.railLeaves, undefined, `${name}: gone at the end`);
+  }
 });

@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
 // Memory: every built chunk as Latin-1 text (one byte per character in the renderers) with the program unchanged: scripts/one-byte-chunks.mjs.
 import { oneByteChunks } from "./scripts/one-byte-chunks.mjs";
+// The agent's messages are files of their own (src/i18n/agent/keys.json, scripts/agent-messages.mjs): a build keeps them out of the browser's catalogs.
+import { agentMessagesPlugin } from "./scripts/agent-messages.mjs";
 
 export default defineConfig({
   base: "./",
@@ -23,7 +25,7 @@ channel.onmessage=event=>{if(event.data==='refresh')location.reload();};`);
       // CSS and JavaScript while the person evaluates its intermediate frames.
       return [];
     },
-  }, oneByteChunks()],
+  }, agentMessagesPlugin(import.meta.dirname), oneByteChunks()],
   server: {
     host: "127.0.0.1",
     port: 5194,

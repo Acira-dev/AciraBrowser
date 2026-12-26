@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: a page the person already had open</title>
+<!-- WP-A fixture for ATTACHED tabs: a page opened by the "user", claimed AFTER it loaded. open = comma list of what this page has open:
+     ws-same, ws-cross, ws-closed, sse, rtc (a connected loopback pair), worker-ws, worker-ws-cross, iframe (same-origin frame opening a cross-site socket),
+     oopif (cross-site frame opening a cross-site socket), sub (same-site, other-origin frame: its realm cannot be scripted from here), busy (blocks the main thread). -->
+<body>
+<div id="go" role="button" aria-label="Show more" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#dde;cursor:pointer">Show more</div>
+<form id="f" method="POST" action="{{E}}/attached-nav?n=__R__-attnav"><input type="hidden" name="a" value="x"></form>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', O = (q.get('open') || '').split(',').filter(Boolean), isTop = q.get('top') !== '0';
+window.__alive = Math.random(); window.__log = [];
+const f = document.getElementById('f'); f.action = f.action.replace('__R__', R);
+const has = k => O.includes(k);
+if (has('ws-same')) { window.__w1 = new WebSocket('{{WS_S}}/ws?n=' + R + '-wsame'); window.__w1.onopen = () => window.__log.push('ws-same:open'); }
+if (has('ws-cross')) { window.__w2 = new WebSocket('{{WS_E}}/ws?n=' + R + '-wcross'); window.__w2.onopen = () => window.__log.push('ws-cross:open'); }
+if (has('ws-closed')) { const w = new WebSocket('{{WS_E}}/ws?n=' + R + '-wclosed'); w.onopen = () => { w.close(); window.__log.push('ws-closed:closed'); }; }
+if (has('sse')) { window.__es = new EventSource('/c/sse?n=' + R + '-sse'); }
+if (has('rtc')) {
+  const a = new RTCPeerConnection(), b = new RTCPeerConnection(); window.__pcs = [a, b];
+  a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate); b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
+  a.createDataChannel('x');
+  a.createOffer().then(o => a.setLocalDescription(o).then(() => b.setRemoteDescription(o))).then(() => b.createAnswer()).then(an => b.setLocalDescription(an).then(() => a.setRemoteDescription(an)));
+  a.onconnectionstatechange = () => window.__log.push('rtc:' + a.connectionState);
+}
+if (has('worker-ws')) window.__wk = new Worker('/wsworker.js?r=' + R + '&cross=0');
+if (has('worker-ws-cross')) window.__wk = new Worker('/wsworker.js?r=' + R + '&cross=1');
+if (isTop && has('iframe')) { const i = document.createElement('iframe'); i.src = '/attached.html?top=0&r=' + R + '&open=ws-cross'; document.body.appendChild(i); }
+if (isTop && has('oopif')) { const i = document.createElement('iframe'); i.src = '{{O}}/attached.html?top=0&r=' + R + '&open=ws-cross'; document.body.appendChild(i); }
+if (isTop && has('oopif2')) { const i = document.createElement('iframe'); i.src = '{{O}}/attached.html?top=0&nested=1&r=' + R; document.body.appendChild(i); }
+if (q.get('nested') === '1') { const i = document.createElement('iframe'); i.src = '{{L}}/attached.html?top=0&r=' + R + '&open=ws-cross'; document.body.appendChild(i); } // a cross-site frame inside a cross-site frame (two processes deep)
+if (isTop && has('many')) for (let k = 0; k < 20; k++) { const i = document.createElement('iframe'); i.src = k % 5 === 0 ? '{{O}}/attached.html?top=0&r=' + R + '&open=' : 'about:blank'; document.body.appendChild(i); } // an ad-heavy page: many frames
+if (isTop && has('sub')) { const i = document.createElement('iframe'); i.src = '{{SUB}}/attached.html?top=0&r=' + R + '&open=ws-same'; document.body.appendChild(i); }
+if (has('heavy')) { window.__heap = []; for (let i = 0; i < 1500000; i++) window.__heap.push({ a: i, b: 'row-' + i }); window.__log.push('heavy:allocated'); } // a big heap: every Runtime.queryObjects heap walk (and its GC) takes a while
+if (has('busy')) setTimeout(() => { const end = Date.now() + 60000; while (Date.now() < end) { /* main thread blocked */ } }, 300);
+document.getElementById('go').addEventListener('click', () => { window.__clicked = (window.__clicked || 0) + 1; if (q.get('mode') === 'nav') f.submit(); });
+</script>
+</body>

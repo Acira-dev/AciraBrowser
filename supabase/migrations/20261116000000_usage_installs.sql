@@ -2,7 +2,7 @@
 -- Safe to run more than once, and after 20261113000000_usage_schema4.sql (it reads usage_daily_real and the schema-4 columns first_ever and is_returning).
 -- Views only: no table, no column and no grant changes. Row level security stays ON with NO policies; every grant to public/anon/authenticated is revoked.
 --
--- Beta 14 (the Insider build) sends to its own project, so in that project every row is an Insider install and these are Insider-only counts;
+-- Beta 14 (the Insider build) sends to its own project (acira-insider), so in that project every row is an Insider install and these are Insider-only counts;
 -- the public 13.x builds send to acira-usage and are never counted there.
 --
 -- What "unique install" means: one installation of Acira (its data folder), counted once, on its first message ever (first_ever = 'yes'). The app decides

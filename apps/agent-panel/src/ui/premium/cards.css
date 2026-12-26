@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass: approvals, the plan card, decision cards, the saved-file card, the error card. Owner: an earlier pass (the plan of the pass). Rules here override the old shared sheets, which nobody edits
+   during the pass; type and plate only from tokens.css (--ap-t-*, --ap-plate*). Every new rule ends in a class.
+   CRAFT.md in one line per rule: ONE plate (the composer's: no line round it, a contact and an ambient shadow, its light a falloff inside its fill); the head is a kicker as a LABEL, then what will
+   happen in the TITLE size; facts are a LABEL over a VALUE; separation is space (multiples of 4, the plate's inset 16), never a hairline; ONE primary (the browser's neutral ink fill) and ONE quiet
+   way out (a tone, no ring); links in the body ink, underlined; the waiting light (r101-wait) is the card's only edge and it keeps its place. */
+
+/* the label's tracking: capitals with +.06 em, except where a script joins its letters (tracking would break them) */
+.app { --ap-label-track: .06em; }
+.app:is(:lang(ar), :lang(fa), :lang(he), :lang(hi), :lang(th), :lang(ja), :lang(ko), :lang(zh)) { --ap-label-track: 0em; }
+.app:is([dir="rtl"], [dir="rtl"] *) { --ap-label-track: 0em; }
+
+/* ── 1. the plate: every decision, the plan, the account cards, the error and the saved file are the composer's one raised material ── */
+.app :is(.ap-card.ap-dcard, .ap-error.ap-endcard) { border-radius: 8px; background: var(--ap-plate); box-shadow: var(--ap-plate-shadow); }
+.app .ap-ask > .ap-approval { background: none; box-shadow: none; }
+.app :is(.ap-approval, .ap-dcard)::after { box-shadow: none; }
+.app .ap-approval > .op-review-actions { background-color: var(--raised); }
+.app.app .ap-app .ap-ask > .ap-approval > .op-review-actions { background-color: var(--raised); } /* SIMPLE1: the question card's answers row is the card's own raised colour (opaque: it is sticky), not the canvas slab ui/styles.css gave it */
+/* the reply field under a question is a well in the plate (the plate is one surface: no second raised plate inside it) */
+
+/* ── 2. the head: a kicker as a label, what will happen in the title size ── */
+.app.app .ap-approval .op-review-head { gap: 4px; padding: 16px 16px 8px; }
+.app.app .ap-approval .op-review-kicker { gap: 8px; font: var(--ap-t-label); letter-spacing: var(--ap-label-track); text-transform: uppercase; color: var(--text-2); }
+.app .ap-approval .ap-approval__asks { color: var(--text-2); font: var(--ap-t-label); }
+.app.app .ap-approval .op-review-title, .app .ap-approval__headline.ap-approval__title { font: var(--ap-t-title); letter-spacing: -.012em; color: var(--text-1); }
+.app .ap-approval .ap-approval__where { font: var(--ap-t-meta); color: var(--text-2); }
+.app .ap-approval__headline { font: var(--ap-t-title); letter-spacing: -.012em; color: var(--text-1); }
+
+/* the old sheets paint THE divider as a background image above the facts and the answers: none of it */
+.app.app .ap-app :is(.op-review-facts, .op-review-actions, .ap-card__foot, .ap-consent__actions) { background-image: none; }
+.app .ap-approval .op-evidence { box-shadow: none; }
+
+/* ── 3. facts: a label over a value, no rule above them; the person's typed words sit on a tone, not in a box ── */
+.app.app .ap-approval .op-review-facts { gap: 12px; margin: 0; padding: 12px 16px 0; border: 0; }
+.app.app .ap-approval .op-review-facts .ap-fact { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.app.app .ap-approval .op-review-facts .ap-fact__label { font: var(--ap-t-label); letter-spacing: var(--ap-label-track); text-transform: uppercase; color: var(--text-2); }
+.app.app .ap-approval .op-review-facts .ap-fact__value { font: var(--ap-t-ui); color: var(--text-1); }
+.app .ap-approval > .op-review-facts + .op-review-facts { padding-top: 12px; }
+.app .ap-approval__quote { font: var(--ap-t-body); }
+.app .ap-approval__quote-box { padding: 8px 12px; border-radius: 4px; background: rgb(var(--ink) / .05); box-shadow: none; }
+
+.app .ap-approval .ap-frame { border-radius: 4px; box-shadow: none; }
+
+/* the explanations and cautions: quiet lines, no rule above them, links in the body ink */
+.app.app .ap-approval .op-why, .app.app .ap-approval .ap-approval__why, .app .ap-approval .ap-q__why { margin: 0 16px 16px; padding: 0; border: 0; font: var(--ap-t-meta); color: var(--text-2); }
+
+
+.app.app .ap-approval .op-caution { margin: 0 16px 16px; padding: 8px 12px; border-radius: 4px; font: var(--ap-t-meta); }
+.app :is(.ap-approval, .ap-dcard) :is(.ap-link-btn, .ap-link) { color: var(--text-1); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); }
+.app :is(.ap-approval, .ap-dcard) :is(.ap-link-btn, .ap-link):hover { color: var(--text-1); text-decoration-color: currentColor; }
+.app .ap-approval .ap-q__held, .app .ap-approval .ap-q__words { margin-inline: 16px; font: var(--ap-t-ui); }
+
+/* ── 4. the answers: one primary, one quiet way out, on the plate's own fill with no rule above ── */
+.app.app .ap-approval .op-review-actions { gap: 8px; padding: 16px; border: 0; }
+.app.app :is(.ap-approval, .ap-dcard, .ap-endcard) .acira-btn:not(.is-dark), .app.app :is(.ap-endcard__actions, .ap-card__foot) .acira-button:not(.acira-button-primary) { background: rgb(var(--ink) / .06); box-shadow: none; color: var(--text-1); }
+.app.app :is(.ap-approval, .ap-dcard, .ap-endcard) .acira-btn:not(.is-dark):hover:not(:disabled), .app.app :is(.ap-endcard__actions, .ap-card__foot) .acira-button:not(.acira-button-primary):hover:not(:disabled) { background: rgb(var(--ink) / .10); box-shadow: none; }
+.app.app :is(.ap-approval, .ap-dcard) .acira-btn { height: 32px; padding: 0 16px; border-radius: 4px; font: var(--ap-t-ui); }
+.app.app :is(.ap-endcard__actions, .ap-card__foot) .acira-button { height: 32px; padding: 0 16px; border-radius: 4px; font: var(--ap-t-ui); }
+.app.app .ap-approval .acira-btn.is-quiet { background: transparent; color: var(--text-2); font: var(--ap-t-ui); }
+.app.app .ap-approval .acira-btn.is-quiet:hover:not(:disabled) { background: rgb(var(--ink) / .06); color: var(--text-1); }
+
+/* the one primary is the browser's neutral primary (ink fill), in every card: the same material as the composer's Send */
+.app.app :is(.ap-endcard__actions, .ap-card__foot, .ap-consent__actions) .acira-button-primary { background: var(--np-bg); background-image: none; box-shadow: none; color: var(--np-fg); }
+.app.app :is(.ap-endcard__actions, .ap-card__foot, .ap-consent__actions) .acira-button-primary:hover:not(:disabled) { background: var(--np-hover); box-shadow: none; }
+
+/* ── 5. the plan card ("Before the AI starts"): the task as its title, groups as labels over their rows, the footer on the plate ── */  /* a long group label wraps at a word: it is never cut */
+
+/* ── 6. account, lease and consent cards (ap-dcard): the kicker a label, the question the title, facts a label over a value, answers at the plate's foot ── */
+.app .ap-dcard { gap: 12px; padding: 16px 16px 0; }
+
+
+.app .ap-consent__path, .app .ap-consent__lead, .app .ap-lease__note { font: var(--ap-t-ui); color: var(--text-2); }
+.app :is(.ap-consent__row, .ap-lease__grid) > .ap-fact__label:not(:first-child) { margin-top: 8px; }
+.app .ap-consent__row, .app .ap-lease__grid { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-top: 0; }
+.app .ap-lease dl.ap-lease__grid { padding-top: 0; }
+.app :is(.ap-consent__row, .ap-lease__grid) .ap-fact__label { font: var(--ap-t-label); letter-spacing: var(--ap-label-track); text-transform: uppercase; color: var(--text-2); padding-top: 0; }
+.app :is(.ap-consent__row, .ap-lease__grid) .ap-fact__value { font: var(--ap-t-ui); color: var(--text-1); gap: 4px; }
+.app .ap-consent__who { font: var(--ap-t-ui); gap: 8px; }
+.app .ap-consent__label, .app .ap-consent__perm .ap-perm__name { font: var(--ap-t-ui); font-weight: 560; }
+.app .ap-consent__sub, .app .ap-consent__note, .app .ap-lease__asked, .app .ap-acct__email { font: var(--ap-t-meta); color: var(--text-2); }
+.app .ap-dcard :is(.ap-consent__actions, .ap-card__foot) { margin: 0 -16px; padding: 16px; }
+.app .ap-consent__line { min-height: 48px; padding: 8px 16px; }
+.app .ap-consent__perms { padding: 12px 0 8px; }
+
+/* a flow row names both sites, so in a narrow card its label squeezed to a few letters per line beside the source and the decision: below 360 px the source moves under the label (as C28 does for the task rows), the decision keeps its column */
+
+/* the fold under the consent rows ("More options"): a quiet row, no button box */
+.app .ap-dcard .ap-permcard__foldbtn { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 16px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: var(--text-2); font: var(--ap-t-meta); }
+.app .ap-dcard .ap-permcard__foldbtn:hover { color: var(--text-1); }
+/* the small lines the old sheets set at 12.5 px: the small size, inside every card */
+.app :is(.ap-approval, .ap-dcard, .ap-endcard) :is(.ap-approval__says, .ap-caution, .ap-approval__hint, .ap-check, .ap-banner, .ap-approval__group-list, .ap-needs__row) { font: var(--ap-t-meta); }
+
+/* ── 7. the error: the plate with what happened as its title, why in the small size, one primary and one quiet way out ── */
+.app .ap-endcard { gap: 8px; padding: 16px; }
+.app .ap-endcard .ap-error__head { font: var(--ap-t-title); letter-spacing: -.012em; color: var(--text-1); gap: 8px; }
+.app .ap-endcard .ap-error__title { font-weight: inherit; }
+.app .ap-endcard .ap-error__head .ap-icon { flex: none; color: var(--text-2); }
+
+
+.app .ap-ask > .ap-endcard { padding: 16px; background: none; box-shadow: none; }
+
+/* ── 8. the saved-file card: the plate, the format as a tone tile, the name over its facts ── */
+.app .ap-file { padding: 12px 16px; background: var(--ap-plate); box-shadow: var(--ap-plate-shadow); }
+
+
+
+
+/* ── 9. the rules-change card's table: the rule's name is a quiet label over its Before and After; no rule between rows ── */
+.app .rc-what { font: var(--ap-t-meta); color: var(--text-2); }
+.app .rc-before { font: var(--ap-t-ui); }
+.app .rc-after { font: var(--ap-t-ui); font-weight: 560; }
+.app :is(.rc-head__before, .rc-head__after) { font: var(--ap-t-label); letter-spacing: var(--ap-label-track); text-transform: uppercase; color: var(--text-2); }
+.app .rl-change { gap: 12px; padding: 16px 16px 0; }
+.app .rl-change .ap-card__foot { margin: 0 -16px; padding: 16px; }
+.app .ap-card__title { font: var(--ap-t-title); letter-spacing: -.012em; }
+
+/* ── 8. a card taller than its box scrolls under its answers row: with the row's line gone, what scrolls under it fades into the plate (a falloff, as the
+   reading sheet's top edge) instead of being cut by a hard edge. Over the plate itself the falloff is the plate's own colour, so a card that fits shows nothing. ── */
+.app :is(.ap-dcard :is(.ap-consent__actions, .ap-card__foot), .ap-ask > .ap-approval > .op-review-actions)::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--raised)); }
+
+/* ── 9. DSN-FIX1: one surface per control. The browser's dark secondary button is glass (buttons.css: --btn-glass-backdrop blur(12px) saturate(1.5)).
+   Inside the agent's surfaces the button already sits on an opaque, frosted card or dock, so that second backdrop sampled the layer behind the card and painted
+   a lighter, differently clipped plate inside the button (the founder's "Hand back" on the sign-in card, dark theme). The panel sets the browser's own token,
+   as buttons.css asks ("to tune one context, set tokens on it"): the fill, rim, hover and focus stay the browser's; only the second backdrop goes. ── */
+.app .ap-app { --btn-glass-backdrop: none; }

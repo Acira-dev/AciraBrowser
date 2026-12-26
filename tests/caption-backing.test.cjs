@@ -1,7 +1,7 @@
 'use strict';
 // 13.7: the rounded box behind Windows' own caption buttons (desktop/caption-backing.cjs, wired in main.cjs's setCaption).
 //
-// Decision (11 Nov 2026): Windows' own minimise / maximise / close stay as they are (native icons, native square hover, red Close, Snap Layouts); only the background behind
+// Founder's decision (11 Nov 2026): Windows' own minimise / maximise / close stay as they are (native icons, native square hover, red Close, Snap Layouts); only the background behind
 // them changes. It hugs the window's top-right corner (square against the top and right edges, rounded only on its inside bottom-left corner, 12 px), a few px bigger than the buttons
 // (6 px to the left and below) so a square hover never pokes past the rounded edge, flat and see-through (the caption tone at 88 %, following the theme and the site's colour), the
 // same in Seamless, Hide the toolbar and the Sidebar + address notch. 13.6 drew it as the overlay's own colour, which Windows paints as a rectangle.
@@ -42,6 +42,7 @@ test('the shape: square against the window\'s top and right edges, rounded only 
   assert.equal(withAlpha('rgba(1,2,3,.5)', 1), null, 'only hex tones');
 });
 
+// OLD RULE this test pinned (13.9 to 14.8): the notch's box was backingBounds(1200, 34), the box of the 34 DIP notch row. Now: of the slim row (24).
 test('the Sidebar + address notch: the box and the buttons come and go in the same tick, the overlay stays clear, and nothing waits on a timer', () => {
   const ctx = realMainCaption();
   const { api, state, clock } = ctx;
@@ -54,7 +55,7 @@ test('the Sidebar + address notch: the box and the buttons come and go in the sa
   assert.ok(frame(ctx).box, 'the box is up');
   assert.equal(clock.timers.length, timers, 'and no timer was set: it is the same tick');
   const view = state.views[0];
-  assert.deepEqual({ radius: view.radius, color: view.color, bounds: view.bounds }, { radius: RADIUS, color: '#e0eef0f2', bounds: backingBounds(1200, 34) });
+  assert.deepEqual({ radius: view.radius, color: view.color, bounds: view.bounds }, { radius: RADIUS, color: '#e0eef0f2', bounds: backingBounds(1200, 24) });
   // order inside the tick: the buttons are made ready and the overlay drawn first, then the box
   const shownAt = state.backingCalls.find(c => c.call === 'backing(shown)').at, overlayAt = state.calls.indexOf('overlay(visible)');
   assert.ok(overlayAt >= 0 && shownAt > overlayAt, `the overlay (call ${overlayAt}) first, then the box (after ${shownAt} calls)`);
@@ -71,11 +72,12 @@ test('the Sidebar + address notch: the box and the buttons come and go in the sa
   for (const s of state.states) { const box = seen(s); assert.ok(!(s.backing && !s.overlay), 'never a box with no overlay'); assert.ok(box === null || box.buttons === 3); }
 });
 
+// OLD RULE this test pinned (13.9 to 14.8): buttons floating alone over the page had the box of the layout's own caption height, backingBounds(1200, 36). Now: alone they are the slim row, whatever the toolbar's height.
 test('a caption that floats over the page (Seamless, Hide the toolbar, the corner watch with no toolbar coming) has the same box', () => {
   const ctx = realMainCaption({ layout: { captionNotch: false, captionFloat: true, captionHidden: false, captionHeight: 36 } });
   ctx.api.setCaption();
   together(ctx, 'floating caption');
-  assert.deepEqual(frame(ctx).box && { color: frame(ctx).box.color, bounds: frame(ctx).box.bounds, radius: frame(ctx).box.radius }, { color: '#e0eef0f2', bounds: backingBounds(1200, 36), radius: RADIUS });
+  assert.deepEqual(frame(ctx).box && { color: frame(ctx).box.color, bounds: frame(ctx).box.bounds, radius: frame(ctx).box.radius }, { color: '#e0eef0f2', bounds: backingBounds(1200, 24), radius: RADIUS }, '14.9: alone over the page they are the slim row, whatever the toolbar\'s height');
   const hidden = realMainCaption({ layout: { captionNotch: false, captionFloat: true, captionHidden: true, captionHeight: 36 } });
   hidden.api.setCaption();
   together(hidden, 'Seamless at rest');
@@ -83,7 +85,7 @@ test('a caption that floats over the page (Seamless, Hide the toolbar, the corne
   assert.equal(hidden.state.views.length, 0);
 });
 
-// F6 (the team's note of 17 Nov: "window controls get a rounded border only in Seamless"): there is ONE plate. Seamless and Hide the toolbar publish captionFloat, the Sidebar + address notch publishes captionNotch;
+// F6 (the founder's note of 17 Nov: "window controls get a rounded border only in Seamless"): there is ONE plate. Seamless and Hide the toolbar publish captionFloat, the Sidebar + address notch publishes captionNotch;
 // for the same tone and the same height main draws the very same view in all three (radius, colour, bounds), light and dark, and the same plate stays through a resize. If this fails a mode has its own plate again.
 test('F6: Seamless, Hide the toolbar and the Sidebar + address notch draw the very same plate', () => {
   for (const [appearance, captionColor] of [['light', '#eef0f2'], ['dark', '#27282b']]) {
@@ -212,16 +214,24 @@ test('the hand-over: when the interface\'s toolbar takes the caption over, the b
 // F6 (19 Nov): the plate behind the caption buttons is the same height in every mode that shows it. Measured on the Windows stand-in (data-platform win32), layout.captionHeight is 34 in the Sidebar + address notch and
 // 36 in Seamless and Hide the toolbar: plates of 40 and 42 DIP, 60 and 63 px at 150 %. The interface now sends captionPlateHeight (the toolbar row's 36, the row that takes the caption over); main draws the plate at
 // max(buttons, plate), so the notch's 34 px buttons stand on the same 42 DIP plate as Seamless.
-test('F6: the plate is drawn at the toolbar row height in every mode, never at the mode\'s own button height', () => {
+// 14.9: the plate is still ONE plate in every mode (F6), and it is the slim one: buttons that stand alone over the page are 24 DIP tall at every interface size, their plate 30. Only when the top bar is already on its
+// way do they come at the bar's row height, in the plate that is as tall as that row (42 DIP at 100 %), so nothing changes size when the bar lands under them.
+// OLD RULE this test pinned (13.10, F6, to 14.8): "the plate is drawn at the toolbar row height in every mode, never at the mode's own button height": plate = max(height, captionPlateHeight), 42 DIP at 100 % and 63 px at 150 %.
+test('F6: the plate is the same in every mode: the slim row\'s when the buttons stand alone, the toolbar row\'s when the bar is on its way, never the mode\'s own button height', () => {
   const fs = require('node:fs'), path = require('node:path'), root = path.join(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8');
-  assert.match(main, /plate=Math\.max\(height,Math\.round\(layout\.captionPlateHeight\|\|0\)\)/);
+  assert.match(main, /plate=captionSlim\?height:Math\.max\(height,Math\.round\(layout\.captionPlateHeight\|\|0\)\)/);
+  assert.match(main, /const alone=floating&&!hidden;if\(!alone\)captionSlim=false;else if\(captionKey===''\|\|wasHidden\)captionSlim=!captionToolbarComing;/, 'decided when they show, kept until they hide');
   assert.match(fs.readFileSync(path.join(root, 'desktop/interface-scale.cjs'), 'utf8'), /captionPlateHeight:layout\.captionPlateHeight\*factor/, 'scaled with the interface like the buttons');
   assert.match(fs.readFileSync(path.join(root, 'desktop/validation.cjs'), 'utf8'), /captionPlateHeight/);
   assert.match(fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8'), /captionPlateHeight: designTokens\.geometry\.toolbar/);
-  const { backingBounds } = require('../desktop/caption-backing.cjs');
-  const plate = height => backingBounds(1200, Math.max(height, 36)).height - 12;
-  for (const buttons of [32, 34, 36]) assert.equal(plate(buttons), 42, `buttons ${buttons}: the same 42 DIP plate (63 px at 150 %)`);
+  const tall = ctx => { const view = ctx.state.views[0]; return view.bounds.y + view.bounds.height; };
+  for (const scale of [1, 1.25, 1.5]) for (const [mode, layout] of [['notch', { captionNotch: true, captionHeight: 24 * scale }], ['Seamless / Hide the toolbar', { captionNotch: false, captionFloat: true, captionHidden: false, captionHeight: 36 * scale }]]) {
+    const ctx = realMainCaption({ layout: { ...layout, captionPlateHeight: 36 * scale } });
+    if (layout.captionNotch) { ctx.api.setCaption(); ctx.api.notchShown(true); } else ctx.api.setCaption();
+    assert.equal(ctx.state.drawn.height, 24, `${mode} at ${scale}: the row`);
+    assert.equal(tall(ctx), 30, `${mode} at ${scale}: the same 30 DIP plate`);
+  }
 });
 
 // D91 (19 Nov): the New Tab page's top-right controls (the profile button at the end of the workspace heading, the art controls) stay clear of the caption buttons' rectangle wherever the caption stands over the page.

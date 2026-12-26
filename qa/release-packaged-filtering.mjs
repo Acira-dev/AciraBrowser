@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import {completeLocalSetup} from './release-local-setup.mjs';
 import {_electron} from 'playwright';import fs from 'node:fs/promises';import path from 'node:path';import https from 'node:https';import assert from 'node:assert/strict';import {execFile} from 'node:child_process';import {promisify} from 'node:util';import {poll} from './native-helpers.mjs';import {initializeReleaseProfile} from './release-initialize-profile.mjs';
 const folder=path.resolve(process.argv[2]||''),data=path.resolve('.qa-profiles','release-packaged-filter-'+Date.now()),out=path.resolve('qa/artifacts','release-packaged-filter-'+Date.now()+'.json');await fs.mkdir(data,{recursive:true});

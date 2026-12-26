@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the machine facts that stop "load ahead": battery saver, low memory, a metered connection. Each answer is kept for ENV_TTL_MS, and
+// Beta 14 U: the machine facts that stop "load ahead": battery saver, low memory, a metered connection. Each answer is kept for ENV_TTL_MS, and
 // every probe that cannot tell (no such tool, a timeout, an odd answer) says "fine": loading ahead is the optional extra, but a guess that stops
 // it for no reason would be a bug nobody could find. Platform support, honestly:
 //   battery saver: macOS Low Power Mode (pmset), Linux power-saver profile (powerprofilesctl)

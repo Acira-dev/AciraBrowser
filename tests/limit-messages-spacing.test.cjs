@@ -12,6 +12,9 @@ test('refusals name their limits with a space before the number', () => {
   assert.throws(() => normalizeDomains(Array.from({ length: 101 }, (_, i) => `d${i}.example`)), /up to 100 source domains/);
   const importer = fs.readFileSync('desktop/imports.cjs', 'utf8');
   assert.match(importer, /more than 50000 bookmark entries/);
-  assert.match(importer, /exceeds the 16MB import limit/);
+  // 14.10: the import's own refusals are catalog messages now (tests/main-words-translated.test.cjs)
+  assert.ok(importer.includes("tm('imports.htmlTooLarge')") && importer.includes("tm('imports.aciraTooLarge')"));
+  const en = JSON.parse(fs.readFileSync('src/i18n/en.json', 'utf8'));
+  assert.match(en['imports.htmlTooLarge'], /exceeds the 16 MB import limit/); assert.match(en['imports.aciraTooLarge'], /exceeds the 32 MB import limit/);
   assert.doesNotMatch(importer, /(?:than|the|to)\d{2,}/);
 });

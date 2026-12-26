@@ -1,0 +1,13 @@
+/* TIPS1: the first-use tip. The panel's own floating material (.ap-frost paints it: opaque, frosted, the browser's tokens); no new colour, no new type. Placed by its control's wrapper (position: relative). */
+.app .ap-livemeta__tools, .app .ap-subs { position: relative; }
+/* the Take over row is drawn on hover or focus only; while its tip is open the row is drawn too (a tip about a control nobody can see is no tip) */
+.app .ap-livemeta__tools:has(> .ap-tipcard) { opacity: 1; }
+.ap-tipcard { position: absolute; z-index: 40; display: flex; align-items: center; gap: 12px; width: max-content; white-space: normal; text-align: start; max-width: min(300px, calc(100vw - 32px)); padding: 8px 8px 8px 12px; border-radius: 8px; color: var(--text-1); font: var(--ap-t-meta, 400 12px/16px var(--font-ui)); animation: ap-pop-in calc(140ms * var(--motion-scale, 1)) var(--ease-strong, cubic-bezier(.2, 0, 0, 1)) both; }
+.ap-tipcard > p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.ap-tipcard[data-placement="top"] { bottom: calc(100% + 8px); }
+.ap-tipcard[data-placement="bottom"] { top: calc(100% + 8px); }
+.ap-tipcard[data-align="start"] { left: 0; }
+.ap-tipcard[data-align="end"] { right: 0; }
+.ap-tipcard__ok { flex: none; font: var(--ap-t-label, 500 12px/16px var(--font-ui)); color: var(--text-1); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .ap-tipcard { animation: none; } }
+.app[data-reduced-motion="true"] .ap-tipcard { animation: none; }

@@ -1,4 +1,4 @@
-// Beta 14: the close-up of the person's own seal and member card, on the Welcome's glass (reported 16 Nov 21:19: the seal preview opened in a dark boxed dialog over the Settings page and felt laggy; "it should
+// Beta 14: the close-up of the person's own seal and member card, on the Welcome's glass (founder, 16 Nov 21:19: the seal preview opened in a dark boxed dialog over the Settings page and felt laggy; "it should
 // look like the first preview he saw", the Welcome's card step). It is the SAME popup kind as the Welcome (`welcome`), so everything the Welcome has comes with it and nothing is copied or invented: the whole
 // window frosts behind it (desktop/welcome-frost.cjs: the same still, the same sigma 48 blur, the same tint, the same 620 ms ramp on the same curves, started by the page's own `opened` and answered by `frost`),
 // the popup's frame, glass, rim and shadow are gone (the Welcome's own rules, welcome.css, keyed on `.b14w6`), and the content sits straight on the glass, centred, its label under it. The way in is the
@@ -19,6 +19,7 @@ import { copyCardImage, saveCardPicture, saveCardVideo, type ShareResult } from 
 import type { CardHandle } from '../memberCard/renderer/index';
 import { Btn, R, useSurfaceSetup } from './Welcome';
 import './viewer.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 
 /** The Welcome's own clock: the frost's ramp (welcome-frost.cjs TIMING.rampMs) and the entrance/exit steps it plays against. */
 const FROST_MS = 620, OUT_MS = 300, OUT_STEP = 20;
@@ -49,7 +50,7 @@ export function Viewer({ what, close, speed, reduced, seal, card }: ViewerProps)
   useSurfaceSetup(root);
   // while the viewer is mounted the page's root carries data-welcome (the popup page's own scrollbars and clip rules in welcome.css key on it)
   useLayoutEffect(() => { document.documentElement.setAttribute('data-welcome', ''); return () => document.documentElement.removeAttribute('data-welcome'); }, []);
-  const off = !!reduced || speed === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const off = !!reduced || speed === 'off' || systemReducedMotion();
   const pace = speed === 'fast' ? 0.5 : 1;
   const ms = (x: number) => off ? 0 : Math.round(x * pace);
   const [dark] = useState(() => document.querySelector('.app')?.getAttribute('data-theme') === 'dark');

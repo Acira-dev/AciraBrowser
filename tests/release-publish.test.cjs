@@ -27,11 +27,13 @@ test('the order of writes: held uploads, then the rehearsal documents, then the 
   assert.equal(P.stateName({bridge:'0.1.0-beta.11',next:'0.1.0-beta.12'}),'0.1.0-beta.11__0.1.0-beta.12.json');
 });
 
+// U5 (RULED 10 Dec 2026 by the founder): what the program of a customer build reads back as (packaging/fuses.cjs customerFuseProblems)
+const CUSTOMER_FUSES={runAsNode:false,enableCookieEncryption:true,enableNodeOptionsEnvironmentVariable:false,enableNodeCliInspectArguments:false,enableEmbeddedAsarIntegrityValidation:true,onlyLoadAppFromAsar:true};
 const file=(bytes,name)=>({sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex'),sha512:require('node:crypto').createHash('sha512').update(bytes).digest('base64'),size:bytes.length,name});
 function handoffFixture(extra={},platform='windows'){
   const exe=Buffer.from('setup bytes'),map=Buffer.from('blockmap bytes'),a=file(exe,'AciraBrowserSetup.exe'),b=file(map,'AciraBrowserSetup.exe.blockmap');
   const files=new Map([[a.name,a],[b.name,b],['HANDOFF.json',{sha256:'x',sha512:'y',size:1}]]);
-  const handoff={schema:1,platform,version:'0.1.0-beta.11',commit:'a'.repeat(40),files:[a,b].map(({name,size,sha256,sha512})=>({name,size,sha256,sha512})),updateConfig:{file:'resources/app-update.yml',url:HOST},signing:{authenticode:'valid',subject:'CN=Acira, Inc.',evs:true},...extra};
+  const handoff={schema:1,platform,...(platform==='windows'?{shippable:true,electronFuses:CUSTOMER_FUSES}:{}),version:'0.1.0-beta.11',commit:'a'.repeat(40),files:[a,b].map(({name,size,sha256,sha512})=>({name,size,sha256,sha512})),updateConfig:{file:'resources/app-update.yml',url:HOST},signing:{authenticode:'valid',subject:'CN=Acira, Inc.',evs:true},...extra};
   return {handoff,files};
 }
 test('a handoff: the files are the ones the machine recorded, the commit is whole, and the update address inside is one of ours', () => {

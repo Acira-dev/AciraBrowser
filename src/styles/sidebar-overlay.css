@@ -17,7 +17,7 @@
 /* Capture the finish with the sidebar's controls as one moving layer. Its full-height gradient
    has the same origin as the shared window frame, so the joined header keeps its existing look. */
 :root[data-sidebar-overlay] .app.style-acira>.acira-sidebar.is-peek { isolation:isolate; }
-/* earlier work (reported 18 Nov: "why is the top a different colour and there's a lining separating the sidebar"): the copy lies UNDER the sidebar's lights (z -2; the site glow's wash and the Ambient light are at -1), as the frame's own veil
+/* an earlier pass (founder, 18 Nov: "why is the top a different colour and there's a lining separating the sidebar"): the copy lies UNDER the sidebar's lights (z -2; the site glow's wash and the Ambient light are at -1), as the frame's own veil
    does under a docked sidebar. At -1 it was the last thing painted at that level, OVER them: the floating sidebar's body lost its light (16 levels at its page-side edge) on a hard line where the copy begins, the foot of the top band. */
 :root[data-sidebar-overlay] .app.style-acira>.acira-sidebar.is-peek::after {
  content:'';position:absolute;inset:0;z-index:-2;pointer-events:none;
@@ -103,7 +103,7 @@
    paintPageHoles in two pieces that reach back to the page's resting left edge. At rest each holder clips its piece where the left
    corners' curves end (the low piece also above the card's middle, where the top piece's right edge ends). The ring itself is off
    while the sidebar floats: it lay in the frame's own picture during the slide and so stood still, cut off short of the moving
-   sidebar (reported 30 Oct). */
+   sidebar (founder, 30 Oct). */
 .sidebar-page-rim { display:none; }
 :root[data-sidebar-overlay] .app:has(>.acira-sidebar.is-peek) .sidebar-page-rim { display:block; position:fixed; inset:0; z-index:1; pointer-events:none; clip-path:polygon(var(--sf-rim-line-x,var(--sf-rim-x,0px)) 0,100% 0,100% 100%,var(--sf-rim-x,0px) 100%,var(--sf-rim-x,0px) var(--sf-rim-top,0px),var(--sf-rim-line-x,var(--sf-rim-x,0px)) var(--sf-rim-top,0px)); }
 :root[data-sidebar-overlay] .app:has(>.acira-sidebar.is-peek) .sidebar-page-rim-low { clip-path:polygon(var(--sf-rim-x,0px) var(--sf-rim-mid,0px),100% var(--sf-rim-mid,0px),100% 100%,var(--sf-rim-line-x,var(--sf-rim-x,0px)) 100%,var(--sf-rim-line-x,var(--sf-rim-x,0px)) var(--sf-rim-bottom,0px),var(--sf-rim-x,0px) var(--sf-rim-bottom,0px)); }
@@ -115,7 +115,7 @@
 :root[data-sidebar-overlay] .app .browser-root .browser-body>.page-area { box-shadow:none!important; }
 /* The line's clip is two steps: its row (the one above the card's top, the one below its bottom) starts where the card's left corner curve ends, and everything else (the stroke up the
    sidebar's edge and round the corner) from the sidebar's edge. Both ride the sidebar's edge on the same clip, so the motion is what it was; only the straight line no longer runs over
-   the corner's curve and a pixel into the sidebar (reported 5 Nov: "the line runs past the curve"). --sf-rim-line-x is the end of the curve, 2px short so the line overlaps the stroke's last bit. */
+   the corner's curve and a pixel into the sidebar (founder, 5 Nov: "the line runs past the curve"). --sf-rim-line-x is the end of the curve, 2px short so the line overlaps the stroke's last bit. */
 /* While the sidebar slides, each piece is captured whole (a capture leaves out its holder's clip) and shown through a clip that
    travels with the sidebar's edge, on the same whole-pixel steps as the sidebar, while the line itself stays put: its left end
    stays on the corner, so the line stretches out with a leaving sidebar and shortens before an arriving one. Its right and bottom
@@ -131,7 +131,7 @@
 :root[data-mode-switch=edge]::view-transition-new(acira-page-rim-low):only-child { animation:edge-rim-hold var(--edge-ms) var(--edge-ease-px,var(--edge-ease)) both,desktop-page-band var(--edge-ms) var(--edge-ease) both,edge-rim-draw-low var(--edge-ms) cubic-bezier(.4,0,.2,1) both; left:round(calc(var(--desktop-band-right-to,0px) - var(--desktop-band-right)),var(--px,.5px)); top:round(calc(var(--desktop-band-bottom-to,0px) - var(--desktop-band-bottom)),var(--px,.5px)); }
 :root[data-mode-switch=edge]::view-transition-old(acira-page-rim):only-child { animation:edge-rim-hold var(--edge-ms) var(--edge-ease-px,var(--edge-ease)) both,desktop-page-band var(--edge-ms) var(--edge-ease) both,edge-rim-fade var(--edge-ms) linear both; left:round(calc(var(--desktop-band-right-from,0px) - var(--desktop-band-right)),var(--px,.5px)); }
 :root[data-mode-switch=edge]::view-transition-old(acira-page-rim-low):only-child { animation:edge-rim-hold var(--edge-ms) var(--edge-ease-px,var(--edge-ease)) both,desktop-page-band var(--edge-ms) var(--edge-ease) both,edge-rim-fade var(--edge-ms) linear both; left:round(calc(var(--desktop-band-right-from,0px) - var(--desktop-band-right)),var(--px,.5px)); top:round(calc(var(--desktop-band-bottom-from,0px) - var(--desktop-band-bottom)),var(--px,.5px)); }
-/* Beta 14 (reported 16 Nov: "the line on the top bar, that line below, the black one, is a bit glitchy in Seamless"): when the top bar arrives or leaves while the sidebar stays (data-edge-top
+/* Beta 14 (founder, 16 Nov: "the line on the top bar, that line below, the black one, is a bit glitchy in Seamless"): when the top bar arrives or leaves while the sidebar stays (data-edge-top
    in / out), the card's frame line along its top moves between the window's top and the bar's foot. Its old and new pictures cross-faded where they stood, so the new line stood alone across
    the page ahead of the dropping bar for about a third of the slide (and the old one stayed under the lifting bar). It now rides the card's moving top edge with the corner pieces (above):
    the picture taken with the bar standing is the only one drawn, lifted by the distance the edge travels. */
@@ -179,7 +179,7 @@
  mask:linear-gradient(#000 0 0) 0 var(--sf-frame-top,0px) / 100% calc(100% - var(--sf-frame-top,0px) - var(--sf-frame-bottom,0px)) no-repeat;
 }
 /* Seamless's toolbar and sidebar float over the page itself (a website, or a page the interface draws), so no window glass can
-   show beneath them: the frame's veil alone read transparent over the page (reported 30 Oct). They wear the frame's finish as
+   show beneath them: the frame's veil alone read transparent over the page (founder, 30 Oct). They wear the frame's finish as
    Normal does where the glass cannot show (frame.css, transparency off): its colour, lifted at the top, opaque. */
 :root:root[data-edge-float] .app.style-acira :is(.acira-sidebar.is-peek,.browser-shell[data-seamless=shown]) {
  background:linear-gradient(180deg,color-mix(in srgb,rgb(var(--sidebar-rgb,var(--chrome-rgb))) 96%,#fff),rgb(var(--sidebar-rgb,var(--chrome-rgb))) 120px),rgb(var(--sidebar-rgb,var(--chrome-rgb)))!important;
@@ -196,6 +196,15 @@
 /* 14.1: the fill is the THEME's own colour (the finish, a coloured theme, the site tint: --sidebar-rgb / --chrome-rgb, what the translucent frame is tinted with today), over a wash that is a neutral tone of the window's material with 5 % of the page (chromeEdge.ts GLASS_TINT): in the dark look the frame veil's own vertical gradient (.82 at the top to .73 at the foot, today's frame is 26 at the top and 31 at the foot), .76 in the light look; the bar takes the top's. Not the Mini float's fixed fill. */
 .app.style-acira>.acira-sidebar.is-peek>.sb-live-glass { position:absolute; left:-64px; top:-64px; width:calc(100% + 128px); height:calc(100% + 128px); filter:blur(var(--frost-blur,32px)) saturate(1); z-index:-2; pointer-events:none; }
 :root:root[data-sidebar-overlay=native] .app.style-acira>.acira-sidebar.is-peek[data-live-glass]::after { background:var(--live-fill)!important; mask:none!important; -webkit-mask:none!important; }
+/* 14.9 (founder, 10 Dec 01:20, a picture of Seamless with the sidebar out: "there's no blending from the top and the bottom of these", circling the panel's top right and bottom right): over the live page the
+   panel's glass and fill ran the window's whole height, so its two ends stood in the frame's top and bottom bands as a block of another tone beside the band (the window's material under the frame's veil). They
+   now cover only the span between the bands, as the sidebar's copy of the finish always did over the window's material (above): the bands run on unbroken across the panel's ends, and the panel's body starts and
+   ends level with the page card. The top band only while no top bar stands (with one, the bar is the top and the page lies under the panel up to the window's edge); in full screen there are no bands (both 0). */
+:root:root[data-sidebar-overlay=native][data-m-seamless] .app.style-acira>.acira-sidebar.is-peek[data-live-glass]::after { --sf-end-top:0px; mask:linear-gradient(#000 0 0) 0 var(--sf-end-top) / 100% calc(100% - var(--sf-end-top) - var(--sf-frame-bottom,0px)) no-repeat!important; -webkit-mask:linear-gradient(#000 0 0) 0 var(--sf-end-top) / 100% calc(100% - var(--sf-end-top) - var(--sf-frame-bottom,0px)) no-repeat!important; }
+:root:root[data-sidebar-overlay=native][data-m-seamless=hidden] .app.style-acira>.acira-sidebar.is-peek[data-live-glass]::after { --sf-end-top:var(--sf-frame-top,0px); }
+/* The glass itself bleeds 64px past every side of the panel (below), so its span starts 64px further down its own box. */
+:root:root[data-sidebar-overlay=native][data-m-seamless] .app.style-acira>.acira-sidebar.is-peek[data-live-glass]>.sb-live-glass { --sf-end-top:0px; mask:linear-gradient(#000 0 0) 0 calc(64px + var(--sf-end-top)) / 100% calc(100% - 128px - var(--sf-end-top) - var(--sf-frame-bottom,0px)) no-repeat; -webkit-mask:linear-gradient(#000 0 0) 0 calc(64px + var(--sf-end-top)) / 100% calc(100% - 128px - var(--sf-end-top) - var(--sf-frame-bottom,0px)) no-repeat; }
+:root:root[data-sidebar-overlay=native][data-m-seamless=hidden] .app.style-acira>.acira-sidebar.is-peek[data-live-glass]>.sb-live-glass { --sf-end-top:var(--sf-frame-top,0px); }
 :root[data-desktop-material=ready]:is([data-sidebar-overlay=dom],[data-edge-float=dom]) .app .page-area { background-image:none!important;background-color:transparent!important; }
 :root[data-desktop-material=ready][data-mode-switch=edge][data-edge-snapshot]:is([data-sidebar-overlay=dom],[data-edge-float=dom]) .app :is(.page-area,.browser-body,.browser-root) { overflow:visible; }
 /* 13.10 (laptop, 15 Nov: "in a window that is not the active one the sidebar is all there in the first frame and only its rows slide in afterwards"; the same since 13.9 with Windows transparency effects
@@ -279,11 +288,23 @@
 
 /* Beta 14.1: the Seamless top bar over the LIVE page wears the same glass as the sidebar (chromeEdge.ts placeGlass): a blurred wash of the strip of the page under it (the canvas inside .bar-live-glass, bleeding 64px past every side so the blur never fades
    at an edge, clipped to the bar), under the Mini float's own fill. Without a glass the bar keeps the opaque finish of the rule above. */
-:root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass] { background:transparent!important; isolation:isolate; --live-fill:rgb(var(--sidebar-rgb,var(--chrome-rgb)) / .76); }
+:root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass] { isolation:isolate; --live-fill:rgb(var(--sidebar-rgb,var(--chrome-rgb)) / .76); }
+:root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass]:not([data-glass-in]) { background:transparent!important; }
 :root:root[data-sidebar-overlay=native] .app.style-acira[data-chrome=dark] .browser-shell[data-seamless=shown][data-live-glass] { --live-fill:rgb(var(--sidebar-rgb,var(--chrome-rgb)) / .82); }
 .app.style-acira .browser-shell[data-seamless=shown][data-live-glass] > .bar-live-glass { position:absolute; inset:0; overflow:hidden; z-index:-2; pointer-events:none; }
 .app.style-acira .browser-shell[data-seamless=shown][data-live-glass] > .bar-live-glass > .bar-live-glass-canvas { position:absolute; left:-64px; top:-64px; width:calc(100% + 128px); height:calc(100% + 128px); filter:blur(var(--frost-blur,32px)) saturate(1); }
 :root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass]::after { content:''; position:absolute; inset:0; z-index:-2; background:var(--live-fill); pointer-events:none; }   /* above the glass (same level, later in the tree), under the Ambient light (.st-amb-top, -1) */
+/* Trial 38 (chromeEdge.ts glassIn): a glass that comes AFTER the bar came out flat (its strip later than the reveal's wait on a heavy page, or put in when the sidebar comes out next) comes in over the
+   flat fill instead of replacing it in one frame: the bar keeps its opaque finish under it (the rule above waits for `data-glass-in` to go) and the glass rises from 0 to 1 over it in 160 ms. Its fill rides
+   INSIDE the glass for that showing (the bar's own ::after stands down), so the two rise as ONE layer: risen apart, the bright strip showed through the half-risen fill and the middle of the fade was 13 levels
+   brighter than both ends in Dark (trial 38 film). Nothing is taken down while the bar is out (`data-glass-in` goes with the bar, under the hide's own picture): taking the fade down after it ended left ONE
+   frame of the strip without its fill (Dark 27 -> 77 -> 27). The glass is opaque once risen, so the finish under it changes nothing. The bar's words and icons lie above all of it and are never touched.
+   The tone pieces at the bar's foot ease to the glass's tone on the same clock. Reduce motion and None: no fade (the attribute is not set). */
+.app.style-acira .browser-shell[data-seamless=shown][data-live-glass][data-glass-in] > .bar-live-glass { animation:bar-glass-in 160ms linear both; }
+:root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass][data-glass-in]::after { background:none; }
+:root:root[data-sidebar-overlay=native] .app.style-acira .browser-shell[data-seamless=shown][data-live-glass][data-glass-in] > .bar-live-glass::after { content:''; position:absolute; inset:0; background:var(--live-fill); }
+@keyframes bar-glass-in { from { opacity:0; } }
+.bar-live-tone[data-glass-in]::before, .bar-live-tone[data-glass-in]::after { transition:background-color 160ms linear; }
 
 /* Beta 14.1 (live float): the site glow's top band (a wash 210px tall across the window's top, styles/site-glow.css) is painted by the interface and is covered by the native page at rest ("the native page view is drawn
    above the interface, so the washes only ever show beside the page"). The live float raises the interface OVER the page, and the band then lay on the page's header as a faint tint (alpha up to 76 of 255 over the top 300px of
@@ -313,7 +334,7 @@
 /* A custom toolbar colour (Settings, Appearance) is what the bar is tinted with: the glass fill is that colour at the strength its veil has. */
 :root:root[data-sidebar-overlay=native] .app.style-acira[data-toolbar-color] .browser-shell[data-seamless=shown][data-live-glass] { --live-fill:rgb(var(--toolbar-rgb) / max(var(--toolbar-veil,.76), .6)); }
 
-/* Beta 14.1 (live float, the team's circle at the sidebar's foot, 21 Nov): the two pieces beside the sidebar that give the page's corners their curve (`.sidebar-page-corners`) are the frame's veil in the corner's shape, and the veil is translucent:
+/* Beta 14.1 (live float, founder's circle at the sidebar's foot, 21 Nov): the two pieces beside the sidebar that give the page's corners their curve (`.sidebar-page-corners`) are the frame's veil in the corner's shape, and the veil is translucent:
    over the LIVE page, whose own pixels fill the square corner they cut, it made a grey wedge on a white page and a dark notch on a dark one (the page's pixels showing through at 54-66 %). Over the live page they are opaque, in the tone the glass beside
    them has at that height (its fill over the one neutral tone: the frame's veil gradient, .82 at the top and .73 at the foot in the dark look, .76 in the light). Without a glass (the opaque finish) they are the finish's colour. The Ambient light (::before) lies over them as before.
    (`data-live-glass` is put on the pieces by chromeEdge.ts placeGlass with the sidebar's; no :has() here, the costly-selector rule.) */
@@ -322,7 +343,7 @@
 :root[data-desktop-material=ready][data-sidebar-overlay=native] .app.style-acira[data-chrome=dark] .sidebar-page-corners[data-live-glass] { background:color-mix(in srgb, rgb(var(--sidebar-rgb,var(--chrome-rgb))) 82%, rgb(71 72 71)) !important; }
 :root[data-desktop-material=ready][data-sidebar-overlay=native] .app.style-acira[data-chrome=dark] .sidebar-page-corners.sidebar-page-corners-low[data-live-glass] { background:color-mix(in srgb, rgb(var(--sidebar-rgb,var(--chrome-rgb))) 73%, rgb(71 72 71)) !important; }
 
-/* Beta 14.1 (live float, the top bar's feet): the card the team knows begins under the bar with two ROUND top corners (the picture float's card is laid out from the bar's foot). Over the live page, which runs on under the bar with square corners, the two corners are
+/* Beta 14.1 (live float, the top bar's feet): the card the founder knows begins under the bar with two ROUND top corners (the picture float's card is laid out from the bar's foot). Over the live page, which runs on under the bar with square corners, the two corners are
    two small wedges of the bar's own tone that hang from its foot (chromeEdge.ts placeFeet puts the element in the bar and sets where the page's edges are: --foot-l / --foot-r from the bar's sides), so the bar's own slide carries them. The wedge's shape is the corner pieces'
    (paintPageHoles: the corner outside an 8px arc). Opaque, in the glass's tone at the bar (its fill over the one neutral: dark .82, light .76, a custom toolbar colour at its veil's strength), the finish's colour when the bar has no glass (`.bar-live-tone` carries the glass's attribute). */
 /* The shell clips what is not in its box (frost-preview.css `overflow: clip`, with navigation-progress.css's clip margin at its border box): in the live float the wedges below its foot are outside it. The float lets them show (the way the sidebar-mode morph and the

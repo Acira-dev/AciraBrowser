@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // A removed profile's extension runtime lets go of the app-wide events it followed, a window that goes from no website tab to one is observed
 // once, and a page attached again is not observed twice. Real Electron (tests/fixtures/extension-runtime-leaks/run.cjs).
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');
@@ -43,7 +44,7 @@ test('a page detached and attached again keeps its listener count and still come
 
 test('profile removal disposes the runtime, and the engine is adapted before any package listens',()=>{
  const main=fs.readFileSync(path.join(__dirname,'..','desktop','main.cjs'),'utf8');
- const at=main.indexOf('createProfileLifecycle({onRemoved:profile=>{'),hook=main.slice(at,main.indexOf(',controllers,',at));
+ const at=main.indexOf('createProfileLifecycle({agentData:removedProfiles(),onRemoved:profile=>{'),hook=main.slice(at,main.indexOf(',controllers,',at));
  assert.ok(at>0&&hook.includes("disposeProfileRuntime(require('electron').session.fromPartition(profile.partition))"),hook);
  const manager=fs.readFileSync(path.join(__dirname,'..','desktop','browser-services','extension-manager.cjs'),'utf8');
  const adapt=manager.indexOf('observeOnce(runtime)'),packages=manager.indexOf("require('./extension-apis.cjs').installExtensionApis(runtime");

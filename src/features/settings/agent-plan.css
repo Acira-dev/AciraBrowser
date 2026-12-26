@@ -1,0 +1,12 @@
+/* PLANS (24 Dec 2026): the plan card on Account and on Your AI. Soft glass, flat: a translucent step over the page, no rim, no drop shadow, no gradient. */
+.sx-plan { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0 14px; margin: 12px 0 0; padding: 14px 16px; border-radius: 16px; background: rgb(var(--ink) / .05); }
+.sx-plan__sign { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: rgb(var(--ink) / .07); color: var(--text-1); }
+.sx-plan__words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sx-plan__title { font-weight: 600; font-size: 15px; line-height: 20px; color: var(--text-1); }
+.sx-plan__line { font-size: 13px; line-height: 18px; color: var(--text-2); }
+.sx-plan__key { flex: none; }
+.sx-plan__meter { grid-column: 2 / -1; display: block; height: 4px; margin-top: 10px; border-radius: 2px; background: rgb(var(--ink) / .1); overflow: hidden; }
+.sx-plan__fill { display: block; height: 100%; border-radius: 2px; background: rgb(var(--ink) / .82); transition: width .4s cubic-bezier(.2, 0, 0, 1); }
+.sx-plan__meter[data-tone='caution'] > .sx-plan__fill { background: var(--acira-caution-ink, rgb(201 133 30)); }
+.sx-plan__meter[data-tone='warning'] > .sx-plan__fill, .sx-plan__meter[data-tone='limit'] > .sx-plan__fill { background: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .sx-plan__fill { transition: none; } }

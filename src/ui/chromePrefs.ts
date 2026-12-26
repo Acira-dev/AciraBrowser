@@ -30,7 +30,7 @@ export function rememberHideToolbarTip(profileId: string): void {
   try { localStorage.setItem(`${HIDE_TIP}:${profileId}`, '1'); } catch { /* the line may show again; harmless */ }
 }
 
-/** Beta 14: with "Show the hidden sidebar when the mouse touches" set to Never, one small line says which shortcut brings the sidebar back, once per profile (nobody loses their sidebar). */
+/** Beta 14 T: with "Show the hidden sidebar when the mouse touches" set to Never, one small line says which shortcut brings the sidebar back, once per profile (nobody loses their sidebar). */
 const REVEAL_TIP = 'acira-sidebar-reveal-never-tip';
 export function revealNeverTipSeen(profileId: string): boolean {
   try { return localStorage.getItem(`${REVEAL_TIP}:${profileId}`) === '1'; } catch { return true; }
@@ -39,3 +39,12 @@ export function rememberRevealNeverTip(profileId: string): void {
   try { localStorage.setItem(`${REVEAL_TIP}:${profileId}`, '1'); } catch { /* the line may show again; harmless */ }
 }
 
+
+/** Linux (14.9): the strip with the window buttons hides at rest; the one plain line that says where it went is shown once per profile, like Hide the toolbar's. */
+const STRIP_TIP = 'acira-window-strip-tip';
+export function stripTipSeen(profileId: string): boolean {
+  try { return localStorage.getItem(`${STRIP_TIP}:${profileId}`) === '1'; } catch { return true; }
+}
+export function rememberStripTip(profileId: string): void {
+  try { localStorage.setItem(`${STRIP_TIP}:${profileId}`, '1'); } catch { /* the line may show again; harmless */ }
+}

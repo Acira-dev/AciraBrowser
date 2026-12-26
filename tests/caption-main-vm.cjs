@@ -6,7 +6,7 @@
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
 const { updateCaption } = require('../desktop/platform.cjs');
 
-const NOTCH_HEIGHT = 34;
+const NOTCH_HEIGHT = 24;   // 14.9: the slim row (it was 34)
 const alpha = color => {
   const rgba = /^rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)$/.exec(color);
   if (rgba) return Number(rgba[1]);
@@ -96,7 +96,7 @@ function realMainCaption({ source, layout: layoutInit, flags, legacy = false, ed
     assert.ok(line, 'the source still has the edge item');
     const runtime = require('../desktop/runtime.cjs');
     Object.assign(sandbox, { state: edge.state, pointerHeld: { held: false }, edgeIntent: { busy: false, engaged: false, hover: false, cursor: 'default', carrying: false }, sidebarHandle: { dragging: () => false, geometry: () => null, update() {} }, pageFullscreen: { any: () => false }, wakeInterface: () => {}, emitBrowser: event => emitted.push(event), popupHold: popupHold || { merge: base => base },
-      effectiveView: runtime.effectiveView, hideToolbarOn: runtime.hideToolbarOn, seamlessEdgesOf: runtime.seamlessEdgesOf, sidebarPeekOf: runtime.sidebarPeekOf, miniRailOn: runtime.miniRailOn, workspaceIsOpen: runtime.workspaceIsOpen,
+      effectiveView: runtime.effectiveView, hideToolbarOn: runtime.hideToolbarOn, linuxStripOn: runtime.linuxStripOn, webApp: null, seamlessEdgesOf: runtime.seamlessEdgesOf, sidebarPeekOf: runtime.sidebarPeekOf, miniRailOn: runtime.miniRailOn, workspaceIsOpen: runtime.workspaceIsOpen,
       // 13.7: main's pointer source (desktop/pointer-point.cjs), as a Windows window has it: the screen answer, never the events path (that is Wayland's)
       pointerSource: require('../desktop/pointer-point.cjs').createPointerSource({ platform: 'win32', env: {} }),
       // 13.10: and the pointer witness (the window's own views say the pointer is on it: an unfocused window under the pointer reveals its edges)

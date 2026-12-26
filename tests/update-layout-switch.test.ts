@@ -154,6 +154,6 @@ test('the last resort main offers after repeated failures is one quiet link line
 
 test('Restart to update stays pressable while the update is ready, whatever error main also reports (an install whose quit never came)', () => {
   assert.deepEqual(rowAction(status({ status: 'ready', error: 'Acira did not restart to install the update.' })), { action: 'update.install', disabled: false });
-  assert.match(read('src/features/updates/UpdatePopover.tsx'), /disabled=\{busy \|\| !update\} onClick=\{install\}/, 'the panel\'s Install now only waits for its own press (8 s), not for an error');
+  assert.match(read('src/features/updates/UpdatePopover.tsx'), /disabled=\{busy \|\| !update\} onClick=\{available \? download : install\}/, 'the panel\'s Install now only waits for its own press (8 s), not for an error');
   assert.match(read('src/components/BrowserMenu.tsx'), /function UpdateRow[^]*if\(!version\)return null;[^]*restartToUpdate/);
 });

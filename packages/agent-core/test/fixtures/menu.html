@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Menu page</title></head>
+<body style="font:14px sans-serif;margin:16px">
+<h1>Menu page</h1>
+<button id="menu" aria-haspopup="menu" aria-expanded="false" onclick="document.getElementById('items').hidden=false;this.setAttribute('aria-expanded','true')">Account menu</button>
+<ul id="items" role="menu" hidden style="list-style:none;padding:4px;border:1px solid #888">
+  <li role="menuitem" tabindex="0" onclick="document.title='opened Profile'" style="cursor:pointer">Profile</li>
+  <li role="menuitem" tabindex="0" onclick="document.title='opened Settings'" style="cursor:pointer">Settings</li>
+  <li role="menuitem" tabindex="0" onclick="document.title='opened Sign out'" style="cursor:pointer">Sign out</li>
+</ul>
+</body>
+</html>

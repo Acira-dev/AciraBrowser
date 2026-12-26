@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the "technical details" a report may carry when the person ticks the box. Each is a fixed word or a bucket (feedback-report.cjs checks
+// Beta 14 E1: the "technical details" a report may carry when the person ticks the box. Each is a fixed word or a bucket (feedback-report.cjs checks
 // every value again against its own rule), never a path, a name, an address or a page. `inputs` come from main; this file only turns them into words.
 const bucketMemory = (bytes) => {
   const gb = Number(bytes) / 1024 ** 3;

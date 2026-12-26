@@ -1,7 +1,7 @@
 'use strict';
-// 13.8 (Windows laptop): a SECOND press of an AI assistant extension's toolbar button did not close its side panel. In Chromium it does not either: the extension never calls setPanelBehavior, its toolbar click is
+// 13.8 (Windows laptop): a SECOND press of Claude's toolbar button did not close its side panel. In Chromium it does not either: Claude never calls setPanelBehavior, its toolbar click is
 // action.onClicked -> sidePanel.setOptions({tabId, path, enabled: true}) + sidePanel.open({tabId}), and open() on a panel that is already showing does nothing (SidePanelCoordinator::Show: "If the side panel is
-// already showing, cancel all loads and do nothing"). The extension closes its panel with Ctrl/Cmd+E: the worker finds the panel with runtime.getContexts, messages it, and the page calls window.close().
+// already showing, cancel all loads and do nothing"). Claude closes its panel with Ctrl/Cmd+E: the worker finds the panel with runtime.getContexts, messages it, and the page calls window.close().
 // What Acira did instead: the click closed the panel and opened a NEW one (the page reloaded, onClosed + onOpened every press), and the shortcut could not reach the panel it meant to close.
 // Cause: setOptions asked the open panel which TAB it belongs to (`now.tabId`), but the host never says (current() has no tabId), so the options were read without a tab: an extension that only has
 // per-tab options (no manifest side_panel, no global path) looked like "no panel available" and setOptions CLOSED the panel it was about to be used for. No Electron: the host is a fake shaped like the real one.
@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const {createSidePanel} = require('../desktop/browser-services/extension-apis.cjs');
 
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
-const ev = (id = ID) => ({extension: {id, name: 'AI assistant', manifest: {manifest_version: 3, permissions: ['sidePanel']}}});
+const ev = (id = ID) => ({extension: {id, name: 'Claude', manifest: {manifest_version: 3, permissions: ['sidePanel']}}});
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const url = (path, id = ID) => `chrome-extension://${id}/${path}`;
 
@@ -31,17 +31,17 @@ function fakeHost() {
   };
 }
 
-test('The AI assistant extension\'s shape (per-tab options only, no manifest path): the next setOptions for the open panel\'s tab leaves it open; a second press is a no-op: no close, no new panel, no new onOpened', async () => {
+test('Claude\'s shape (per-tab options only, no manifest path): the next setOptions for the open panel\'s tab leaves it open; a second press is a no-op: no close, no new panel, no new onOpened', async () => {
   const host = fakeHost(), events = [];
-  const panel = createSidePanel({getExtension: () => ({name: 'AI assistant', manifest: {}}), host, emit: (...args) => events.push(args)});
+  const panel = createSidePanel({getExtension: () => ({name: 'Claude', manifest: {}}), host, emit: (...args) => events.push(args)});
   const e = ev(), tabOptions = {tabId: 5, path: 'sidepanel.html?tabId=5', enabled: true};
-  // the toolbar click, as the extension's worker runs it
+  // the toolbar click, as Claude's worker runs it
   panel.setOptions(e, tabOptions);
   assert.equal(await panel.open(e, {tabId: 5}), undefined);
   assert.equal(host.calls.opened, 1);
   assert.deepEqual(events.map(item => item[1]), ['sidePanel.onOpened']);
   for (let press = 2; press <= 4; press++) {
-    panel.setOptions(e, tabOptions);                                        // the extension sets the options again on every click
+    panel.setOptions(e, tabOptions);                                        // Claude sets the options again on every click
     await settle();
     assert.ok(host.peek(), `press ${press}: setOptions did not close the open panel`);
     assert.equal(await panel.open(e, {tabId: 5}), undefined);
@@ -54,10 +54,10 @@ test('The AI assistant extension\'s shape (per-tab options only, no manifest pat
 
 test('and the shortcut can close it: the worker\'s getContexts finds the panel, setOptions leaves it alone, the page then closes itself (the panel host hears it as a close)', async () => {
   const host = fakeHost(), events = [];
-  const panel = createSidePanel({getExtension: () => ({name: 'AI assistant', manifest: {}}), host, emit: (...args) => events.push(args)});
+  const panel = createSidePanel({getExtension: () => ({name: 'Claude', manifest: {}}), host, emit: (...args) => events.push(args)});
   const e = ev(), tabOptions = {tabId: 5, path: 'sidepanel.html?tabId=5', enabled: true};
   panel.setOptions(e, tabOptions); await panel.open(e, {tabId: 5});
-  // Ctrl/Cmd+E, in the extension's order: getContexts (the panel is there), setOptions, open (no-op), then the message reaches the SAME panel
+  // Ctrl/Cmd+E, in Claude's order: getContexts (the panel is there), setOptions, open (no-op), then the message reaches the SAME panel
   const before = host.peek();
   panel.setOptions(e, tabOptions); await panel.open(e, {tabId: 5}); await settle();
   assert.equal(host.peek(), before, 'the panel the worker found is still the one that gets the message');

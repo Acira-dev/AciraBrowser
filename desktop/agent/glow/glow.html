@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>Acira glow</title>
+<!-- The agent's working glow (desktop/agent/glow-window.cjs): drawn by the browser in its own click-through window above the page, never
+     inside the page, so it is never in the agent's screenshots, the recording or approval frames. Tokens: tokens.css, generated from the
+     browser's own styles by scripts/build-agent-glow.mjs. Script: glow.js, built from src/agentGlow/glowPage.ts. -->
+<link rel="stylesheet" href="tokens.css">
+<style>
+@font-face{font-family:'Acira Inter';src:url('inter-acira.woff2') format('woff2');font-weight:100 900;font-display:block}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+body{cursor:default;user-select:none;-webkit-user-select:none;font:450 13px/18px 'Acira Inter','Inter',system-ui,sans-serif;font-feature-settings:'cv11','ss03';-webkit-font-smoothing:antialiased}
+body[data-guard]{cursor:not-allowed;background:rgb(0 0 0 / .004)} /* 1/255: the guard's window must be hit everywhere (a layered window lets clicks through fully clear pixels) */
+/* R101 PERF: the light (the two bands and their lit edges) is drawn by the small strip windows of light.html. This page-sized window holds the cursor, the input guard, the pill and the toast, and repaints only when one of them changes. */
+/* The page's one thin line (the new design, 21 Dec 2026): a 2 px line round the page in the run's first light, static, drawn with the cursor in this window. It replaces the two bands of light: nothing moves, and nothing is repainted. */
+#line{position:fixed;inset:0;box-sizing:border-box;border:2px solid var(--line,rgb(120 140 255));border-radius:8px;opacity:0;pointer-events:none;transition:opacity 400ms cubic-bezier(.4,0,.2,1)}
+#line[data-on]{opacity:.9}
+#line[data-needs]{border-color:var(--ed-blue)}
+/* the pointer's label: what it is doing, in plain words, beside its tip in the run's own colour */
+#cursor-label{position:absolute;left:30px;top:26px;max-width:220px;padding:3px 10px 4px;border-radius:10px;background:var(--cursor-fill,var(--ed-blue));color:#fff;font:560 13px/18px 'Acira Inter','Inter',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgb(0 0 0/.28);box-shadow:0 0 0 1px rgb(255 255 255/.7)}
+#cursor-label[data-dark]{color:#10131a;text-shadow:none} /* on a light colour */
+#cursor-label:empty{display:none}
+[dir=rtl] #cursor-label{left:auto;right:auto}
+@media (prefers-reduced-motion:reduce){#line{transition:none}}
+/* the agent cursor (round 101, I5, spec 105 §2.17; R101 POINTER): cua-driver's cursor (the pointer Hermes shows when it drives a screen; MIT, see THIRD_PARTY_NOTICES.md) drawn as the arrow's own bezier outline, uprighted exactly as its theme
+   source does (build_default_theme.py: the dart turned 20 degrees about its hotspot so the left edge stands vertical), NOT redrawn from memory: the same 128-unit canvas shown at 42 px (0.328 px per unit), so the same proportions
+   (63 x 80 units, about 0.8 wide for 1 tall: a full-bodied dart with rounded corners and a shallow notch, no tail, no badge). The drawing is translated so the rounded APEX of the arrow (the point of the outline nearest its sharp
+   corner) is the origin: clicks land where the tip points. Filled with the run's first light (the window's accent), a 1.64 px white rim and a soft haze of eight strokes, NO drop shadow. #cursor is the pointer's tip (glowPage.ts moves
+   it along a near-straight path, on whole device pixels); #cursor-rot stays upright (POINTER-PATH, 10 Dec: no lean); #cursor-float is the slow idle float that eases to nothing before every action. */
+#cursor{position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;transition:opacity 200ms cubic-bezier(.2,0,0,1)}
+#cursor[data-on]{opacity:1}
+#cursor-rot,#cursor-float{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+#cursor-float{transition:transform 160ms cubic-bezier(.4,0,1,1),scale 200ms cubic-bezier(.2,0,0,1)} /* scale: the press dip (CLICKMARK) */
+#cursor[data-float] #cursor-float{animation:cursor-float 4s ease-in-out infinite}
+@keyframes cursor-float{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(1.65px,-1.95px) rotate(1.25deg)}50%{transform:translate(0,-3.9px) rotate(0)}75%{transform:translate(-1.65px,-1.95px) rotate(-1.25deg)}}
+#cursor svg{position:absolute;left:-9.84px;top:-8.2px;width:36.08px;height:41px;overflow:visible} /* 0.328 px per unit (the viewBox starts 30 units left of and 25 above the apex, which is #cursor's origin) */
+#cursor .haze{fill:none;stroke:var(--cursor-fill,var(--ed-blue));stroke-linejoin:round;stroke-linecap:round}
+#cursor .dart{fill:var(--cursor-fill,var(--ed-blue));stroke:var(--cursor-rim,white);stroke-width:5;stroke-linejoin:round}
+/* CLICKMARK (founder, 10 Dec: "you rarely see what exactly he's clicking on"): what the agent acts on, in the pointer's own colour (--mark, the run's first light) and in this window only
+   (never in a capture). #mark-box is the element's box (core's own measure, page CSS px x zoom) 3 px larger all round: a 2 px ring with a white hairline outside it so it reads on any page;
+   a field being typed into also gets a faint tint. #mark-press is the press, opening from the pointer's tip and fading. glowPage.ts places them; opacity and transform only. */
+#marks{position:fixed;inset:0;pointer-events:none;--mark:rgb(120 140 255)}
+#mark-box{position:absolute;left:0;top:0;border-radius:6px;opacity:0;box-shadow:inset 0 0 0 2px var(--mark),0 0 0 1px rgb(255 255 255/.72),0 0 14px 2px color-mix(in srgb,var(--mark) 22%,transparent);
+  transition:opacity 220ms cubic-bezier(.4,0,1,1)}
+#mark-box[data-on]{opacity:1;transition:opacity 140ms cubic-bezier(.2,0,0,1)}
+#mark-box[data-kind=type]{background:color-mix(in srgb,var(--mark) 7%,transparent)}
+#mark-press{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;opacity:0;background:color-mix(in srgb,var(--mark) 30%,transparent);box-shadow:inset 0 0 0 2px var(--mark),0 0 0 1px rgb(255 255 255/.75),0 0 0 2px rgb(0 0 0/.1)}
+#mark-press[data-on]{animation:mark-press 520ms cubic-bezier(.2,0,0,1) both}
+@keyframes mark-press{0%{opacity:1;scale:.3}40%{opacity:1}100%{opacity:0;scale:1}} /* it opens at once and stays whole for the first 40 %, then fades: a press the eye catches */
+#cursor[data-press] #cursor-float{scale:.86;transition:transform 160ms cubic-bezier(.4,0,1,1),scale 70ms cubic-bezier(.4,0,1,1)}
+/* Reduce Motion: a still mark. The ring and the press ring appear, hold and go; nothing fades, grows or dips. */
+#marks[data-still] #mark-box,#marks[data-still] #mark-box[data-on]{transition:none}
+#marks[data-still] #mark-press[data-on]{animation:none;opacity:.9;scale:1}
+/* the input guard's toast: the browser's toast card (styles/transient.css .t-toast: 44 px, radius 8, its solid surface, rim and shadow) */
+#toast{position:fixed;left:50%;bottom:84px;height:44px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;border-radius:8px;
+  background:var(--tf-solid);box-shadow:var(--menu-rim),var(--t-shadow);color:var(--glow-text-1);white-space:nowrap;
+  opacity:0;transform:translate(-50%,6px) scale(.96);pointer-events:none;cursor:default;
+  transition:opacity 160ms cubic-bezier(.4,0,1,1),transform 160ms cubic-bezier(.4,0,1,1)}
+#toast[data-on]{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;transition:opacity 240ms cubic-bezier(.2,0,0,1),transform 240ms cubic-bezier(.2,.9,.3,1.12)}
+#toast .lead{flex:none;display:block;width:16px;height:16px} /* the browser's own lights (DotMatrix, mountMatrix), bare 16 */
+/* UX1 B: the pill already carries Take over and Stop; while it is up the guard's one-line notice does not draw (two bars on top of each other, founder 11 Dec). It shows when there is no pill (Behaviour: the bar is off). */
+#pill[data-on]~#toast{display:none}
+#toast-action{height:28px;margin-left:4px;padding:0 8px;border:0;border-radius:4px;font:500 13px/18px inherit;font-family:inherit;color:var(--glow-text-1);background:transparent;cursor:pointer;transition:background-color 120ms cubic-bezier(.2,0,0,1)}
+#toast-action:hover{background:var(--menu-hover)}
+#toast-action:active{transform:scale(.97)}
+/* "Controlled by Acira" (96 §4.7): the browser's toast card, drawn here above the page (never in the agent's captures, the recording or
+   approval crops). Only its rectangle takes the mouse (main flips the window's click-through). Card 44 px, radius 8, padding 0 8 0 12,
+   the toast's surface, inner light, menu rim and shadow; actions 28 px radius 4 (8 - 4 concentric), hover --menu-hover, pressed .97;
+   the divider fades at both ends; Stop is ink, never red. */
+/* The new design (21 Dec 2026): the agent's box, small: its glass (denser, because a window of its own cannot blur the page under it), corner, edge light and shadow, and the agent's keys (features/agent-ui/parts.css), Stop the main one. */
+/* SOFT GLASS (LATEST.md, 22 Dec 2026): the pill floats over the page in a window of its own, so no blur reaches the page: the soft tint lies on a floor (no slab, no shadow, no rim); the floor and the second ink are set so its words keep 4.5:1 over a white and over a black page (measured) */
+#pill{--g:linear-gradient(rgb(20 21 27/.09),rgb(20 21 27/.09)),rgb(255 255 255/.8);--rim:0 0 0 0 transparent;--drop:0 8px 24px -8px rgb(20 26 50/.18);--k1:rgb(22 23 27);--k2:rgb(60 62 70);--soft:rgb(20 24 40/.06);--main:rgb(27 28 33);--main-edge:rgb(125 128 137);--on-main:rgb(255 255 255);
+  position:fixed;left:50%;bottom:24px;height:56px;box-sizing:border-box;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 32px);padding:0 9px 0 16px;border-radius:20px;isolation:isolate;
+  background:var(--g);box-shadow:var(--rim),var(--drop);color:var(--k1);font-size:14.5px;line-height:20px;letter-spacing:-.011em;white-space:nowrap;cursor:default;
+  opacity:0;transform:translate(-50%,10px);pointer-events:none;transition:opacity 160ms cubic-bezier(.4,0,1,1),transform 160ms cubic-bezier(.4,0,1,1)}
+:root[data-theme=dark] #pill{--g:linear-gradient(rgb(255 255 255/.1),rgb(255 255 255/.1)),rgb(18 19 24/.78);--rim:0 0 0 0 transparent;--drop:0 8px 24px -8px rgb(0 0 0/.32);--k1:rgb(243 244 246);--k2:rgb(222 224 230);--soft:rgb(255 255 255/.08);--main:rgb(245 245 247);--main-edge:rgb(169 171 179);--on-main:rgb(20 21 25)}
+#pill[data-on]{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity 220ms cubic-bezier(.2,0,0,1),transform 460ms cubic-bezier(.32,.72,0,1)}
+/* the sign: the agent's own, in the words' ink; a question is in the accent (--ed-blue: tokens.css, or the person's own accent set on the pill) */
+#pill .dm{flex:none;display:block;width:20px;height:20px}
+#pill-label{min-width:0;overflow:hidden;padding:0 10px 0 8px;font-weight:560}
+#pill[data-needs]{box-shadow:0 0 0 2px var(--ed-blue),var(--drop)} /* "Waiting for you": the accent ring */
+#pill[data-needs] #pill-label{color:var(--ed-blue)}
+/* the account is named once, as text, only when it is not the home profile; no disc */
+#pill-acct{max-width:140px;overflow:hidden;text-overflow:ellipsis;margin:0 8px 0 -6px;color:var(--k2)}
+#pill .sep{display:none}
+#pill button{flex:none;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--k2);font:520 14.5px/20px 'Acira Inter','Inter',system-ui,sans-serif;letter-spacing:-.011em;cursor:pointer;transition:background-color .12s,color .12s,transform 90ms cubic-bezier(.22,1,.36,1),box-shadow 90ms cubic-bezier(.22,1,.36,1)}
+#pill button:hover{background:var(--soft);color:var(--k1)}
+#pill button.ink{height:32px;margin:0 0 0 6px;padding:0 14px;background:var(--main);color:var(--on-main);font-weight:600;box-shadow:none} /* flat (the co-founder's notes, 22 Dec): no edge, nothing moves; pressed = a stronger fill */
+#pill button.ink:active{background:color-mix(in srgb,var(--main),var(--k1) 14%)}
+#pill button:active{background:var(--soft)}
+#pill button.ink b{width:10px;height:10px;border-radius:3px;background:currentColor}
+#pill button:focus-visible{outline:2px solid var(--ed-blue);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){#toast,#cursor,#pill{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="line" aria-hidden="true"></div>
+<div id="marks" aria-hidden="true"><div id="mark-box"></div><div id="mark-press"></div></div>
+<div id="cursor" aria-hidden="true"><div id="cursor-rot"><div id="cursor-float"><svg viewBox="-30 -25 110 125"><g id="cursor-haze"></g><path class="dart" d="M9.6 1.2C3.7 -3.1 -3.7 -0.4 -5.5 7.5L-5.3 68.2C-5.2 76.7 0.5 78.8 6.6 73.6L21.9 57.9C25.2 54.8 29 53 33.5 52.5L48.1 50.4C56 49 57.1 43 51.6 37.8L9.6 1.2Z"/></svg><span id="cursor-label"></span></div></div></div>
+<div id="pill" role="toolbar" aria-label="Acira"><canvas id="pill-dm" class="dm" width="32" height="32" aria-hidden="true"></canvas><span id="pill-label"></span><span id="pill-acct" hidden></span><span class="sep" aria-hidden="true"></span><button id="pill-take" type="button">Take over</button><button id="pill-chat" type="button">Go to chat</button><button id="pill-stop" type="button" class="ink"><b aria-hidden="true"></b><span>Stop</span></button></div>
+<div id="toast" role="status" aria-live="polite"><canvas id="toast-dm" class="lead" width="32" height="32" aria-hidden="true"></canvas><span id="toast-text"></span><button id="toast-action" type="button"></button></div>
+<script src="glow.js"></script>
+</body>
+</html>

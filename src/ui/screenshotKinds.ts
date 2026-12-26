@@ -1,6 +1,6 @@
 import type { BrowserCommand, Rectangle, ScreenshotKind } from '../runtime/types';
 
-/** Beta 14: the three kinds of page screenshot, and their order in the menu: the kind used last comes first, and it is what Enter picks.
+/** Beta 14 R: the three kinds of page screenshot, and their order in the menu: the kind used last comes first, and it is what Enter picks.
  *  (desktop/page-capture-core.cjs keeps the same list for main; tests/page-capture-core.test.cjs and tests/screenshot-menu.test.ts hold the two together.) */
 export const screenshotKinds: readonly ScreenshotKind[] = ['area', 'visible', 'full'];
 export const orderedScreenshotKinds = (last: unknown): ScreenshotKind[] => (screenshotKinds.includes(last as ScreenshotKind) ? [last as ScreenshotKind, ...screenshotKinds.filter(kind => kind !== last)] : [...screenshotKinds]);

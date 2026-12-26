@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the page the aura's layer shows (a transparent WebContentsView, like page-scrim.cjs's). It is painted with CSS only: radial gradients with the
+// Beta 14 E5: the page the aura's layer shows (a transparent WebContentsView, like page-scrim.cjs's). It is painted with CSS only: radial gradients with the
 // softness painted in (stops that fall to nothing well inside the box, so no edge can ever be seen or clipped), no blur filter, nothing animated but the
 // layer's opacity and scale (which the compositor draws) and the ring's stroke. One colour plus a near-white core, never a rainbow. Flat.
 //

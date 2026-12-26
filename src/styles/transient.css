@@ -34,14 +34,19 @@
   --t-ease-exit: var(--motion-ease-exit);
   --t-surface: var(--overlay, #fff);
   --t-error: #b3382f;
+  --t-ask-soft: rgb(0 0 0 / .07);
+  --t-ask-hover: rgb(0 0 0 / .11);
   /* A toast sits 20px above the page's bottom edge, so its shadow must finish falling off within ~20px below it, and above
      and beside it too (R3-66: a toast's shadow and rim are never cut by its host, the native overlay or the window). The
      layered scale of --menu-e2 reaches 32px (light) and 56px (dark) below; this one reaches 16px and 20px, none above. */
-  --t-shadow: 0 1px 1px rgb(0 0 0 / 0.03), 0 2px 6px -1px rgb(0 0 0 / 0.06), 0 8px 14px -6px rgb(0 0 0 / 0.08);
+  /* 22 Dec 2026 (the design notes): the soft glass floats without a drop (the toast, the pill, the rating card) */
+  --t-shadow: 0 0 #0000;
 }
 .app[data-theme='dark'] {
   --t-error: #f0786f;
-  --t-shadow: 0 1px 2px rgb(0 0 0 / 0.24), 0 4px 10px -2px rgb(0 0 0 / 0.32), 0 10px 18px -8px rgb(0 0 0 / 0.36);
+  --t-ask-soft: rgb(255 255 255 / .11);
+  --t-ask-hover: rgb(255 255 255 / .16);
+  --t-shadow: 0 0 #0000;
 }
 
 /* ── The slot: bottom-centre of the content area; the pill sits above the stack. ──
@@ -109,13 +114,25 @@
 :root:root:root .t-stack:not([data-expanded]) .t-slot:not([data-front]) .t-toast > * {
   opacity: 0;
 }
+/* B08 (new-design bug hunt, 23 Dec): on the flat soft glass, with no rim and no drop, an older card peeking at 95 % width and the front card read as ONE stepped shape (a
+   narrower block on a wider one, "ears" at the top corners); a full-width lip touching the front card then read as a tab on it (the team, 23 Dec). Collapsed, an older card
+   keeps the front card's full width and its own rounded top, and shows as a second card: only its top 7 of the 10 px peek, a 3 px gap above the card in front of it, the same
+   tint, a touch fainter (.92, .84: any fainter and over a white page it read as a lighter band). Spread (pointer or focus on it), every card is whole as before. */
+:root:root:root .t-stack .t-slot .t-place {
+  transition-property: transform, opacity, clip-path;
+}
+:root:root:root .t-stack:not([data-expanded]) .t-slot:not([data-front]) .t-place {
+  transform: translateY(var(--lift, 0px));
+  opacity: calc(1 - var(--i, 0) * .08);
+  clip-path: inset(0 0 calc(100% - 7px) 0);
+}
 
 /* ── Card: 16px icon column (the × on hover), text on the x = 36 edge, one action (+ key cap). ── */
 :root:root:root .t-toast {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: center;   /* Beta 14: icon, text and action are ONE group with equal room either side */
+  justify-content: center;   /* Beta 14 AK: icon, text and action are ONE group with equal room either side */
   gap: 8px;
   height: 100%;
   padding: 0 12px;
@@ -132,32 +149,34 @@
   place-items: center;
   width: 16px;
   height: 16px;
-  /* Beta 14: a plain line icon in the text colour (white on dark, dark on light), no coloured chip: the icon's shape and the words say success or error. */
+  /* Beta 14 AK: a plain line icon in the text colour (white on dark, dark on light), no coloured chip: the icon's shape and the words say success or error. */
   color: var(--text-1, var(--text-primary));
 }
-/* ── Beta 14: the toast's surface is the reference design's frosted glass (the reference sample, rig/tglass.js): the picture of what is under the toast, blurred once, lies under
+/* ── Beta 14 AK: the toast's surface is the co-founder's frosted glass (docs/launch/beta14-samples/dialogs, rig/tglass.js): the picture of what is under the toast, blurred once, lies under
    a tint, an inner light and a hairline rim. Only the surface changes: shape, size, place, stack, motion and content are today's. The picture is one image on the pop-up surface (--tf-img,
    built once per snapshot, ui/toastFrost.ts), shifted per card (--tf-x/--tf-y) so it stays fixed to the window while a card moves. Without it (the page's own slot, a snapshot that has not
    arrived, glass at 0 or 100, reduced transparency) the card is his solid colour: never see-through. Every selector ends in a class. ── */
+/* 22 Dec 2026 (the design notes): the tint is the soft glass's floor (dark dims what is behind, light brightens it, at .62; toastFrost.ts FROST), with no inner light, no rim
+   and no drop, so the words stay at 4.5:1 or more over any page. */
 .app {
-  --tf-tint: 16 18 28;
-  --tf-a: .32;
+  --tf-tint: 18 19 24;
+  --tf-a: .62;
   --tf-base: 22 23 27;
   --tf-solid: #1c1d22;
-  --tf-rim: rgb(255 255 255 / .12);
-  --tf-rim-top: rgb(255 255 255 / .26);
-  --tf-rim-bottom: rgb(0 0 0 / .18);
-  --tf-inner: linear-gradient(180deg, rgb(255 255 255 / .08), rgb(255 255 255 / 0) 70%);
+  --tf-rim: transparent;
+  --tf-rim-top: transparent;
+  --tf-rim-bottom: transparent;
+  --tf-inner: linear-gradient(transparent, transparent);
 }
 .app[data-theme='light'] {
-  --tf-tint: 250 250 252;
-  --tf-a: .36;
+  --tf-tint: 255 255 255;
+  --tf-a: .62;
   --tf-base: 240 240 243;
   --tf-solid: #f7f7f9;
-  --tf-rim: rgb(0 0 0 / .07);
-  --tf-rim-top: rgb(255 255 255 / .95);
-  --tf-rim-bottom: rgb(0 0 0 / .04);
-  --tf-inner: linear-gradient(180deg, rgb(255 255 255 / .5), rgb(255 255 255 / 0) 70%);
+  --tf-rim: transparent;
+  --tf-rim-top: transparent;
+  --tf-rim-bottom: transparent;
+  --tf-inner: linear-gradient(transparent, transparent);
 }
 :root:root:root .t-toast {
   position: relative;
@@ -251,7 +270,7 @@
   pointer-events: none;
 }
 :root:root:root .t-text {
-  flex: 0 1 auto;   /* Beta 14: the text takes its own width (a two-line message is narrowed to its longest line by ToastCard), so the group can centre */
+  flex: 0 1 auto;   /* Beta 14 AK: the text takes its own width (a two-line message is narrowed to its longest line by ToastCard), so the group can centre */
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -267,7 +286,14 @@
   -webkit-line-clamp: 2;
   white-space: normal;
 }
-/* Beta 14 (screenshot): a toast with a picture. Two lines high (60px): the picture in the leading spot, the title and a quieter detail line beside it, one or two text actions at the end.
+/* M02 (23 Dec): a third line before a message is cut (Toast.tsx TOAST_THREE_LINES) */
+:root:root:root .t-toast[data-lines='3'] .t-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  white-space: normal;
+}
+/* Beta 14 R (screenshot): a toast with a picture. Two lines high (60px): the picture in the leading spot, the title and a quieter detail line beside it, one or two text actions at the end.
    Classes only, so no rule here is tried on an element that is not part of one of these toasts. */
 :root:root:root .t-thumb {
   flex: 0 0 44px;
@@ -309,6 +335,68 @@
   font: 400 12px/16px var(--font-ui);
   color: var(--text-2, var(--text-secondary));
 }
+/* A task's open question (the agent's redesign, 21 Dec 2026: the drawn notification): 72px, corner 20; the question sign on a soft 44px plate (the × comes in its place), the task's name and what it needs, one soft key. */
+:root:root:root .t-ask {
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 0 14px;
+  border-radius: 20px;
+}
+:root:root:root .t-ask-lead {
+  position: relative;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--t-ask-soft);
+}
+:root:root:root .t-ask-sign {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  transition: opacity 120ms;
+}
+:root:root:root .t-ask-x {
+  position: absolute;
+  inset: 11px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-2, var(--text-secondary));
+  opacity: 0;
+  transition: opacity 120ms, background-color 120ms;
+}
+:root:root:root .t-ask:is(:hover, :has(:focus-visible)) .t-ask-sign { opacity: 0; }
+:root:root:root .t-ask:is(:hover, :has(:focus-visible)) .t-ask-x { opacity: 1; }
+/* A notice that only peeks behind the front toast shows no × and answers no pointer: its × and key stay out of reach until the stack spreads. */
+:root:root:root .t-ask--behind :is(.t-ask-x, .t-ask-key) { pointer-events: none; }
+:root:root:root .t-ask--behind .t-ask-x { opacity: 0; }
+:root:root:root .t-ask-x:hover { background: var(--t-ask-hover); color: var(--text-1, var(--text-primary)); }
+:root:root:root .t-ask-x:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: 1px; }
+:root:root:root .t-ask-title {
+  font: 600 15px/20px var(--font-ui);
+}
+:root:root:root .t-ask-detail {
+  -webkit-line-clamp: 1;
+  font: 400 14px/20px var(--font-ui);
+  color: var(--text-1, var(--text-primary));
+}
+/* the agent's notice key: its own class, brought by the notice (App.tsx); no rule here names a part of the browser's frozen toast */
+:root:root:root:root .t-ask-key {
+  height: 36px;
+  margin: 0;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--t-ask-soft);
+  font: 500 14px/20px var(--font-ui);
+}
 :root:root:root .t-actions {
   flex: none;
   display: flex;
@@ -316,7 +404,7 @@
   margin-left: auto;
 }
 :root:root:root .t-toast .t-actions .toast-action {
-  margin: 0 0 0 4px;   /* Beta 14: his sample's rule reaches these too (:root[data-tgc] .t-toast .toast-action{margin:0 0 0 4px!important}): each action carries the 4px */
+  margin: 0 0 0 4px;   /* Beta 14 AK: his sample's rule reaches these too (:root[data-tgc] .t-toast .toast-action{margin:0 0 0 4px!important}): each action carries the 4px */
 }
 /* The one text action (ToastAction) and its key cap. */
 :root:root:root .t-toast .toast-action {
@@ -325,7 +413,7 @@
   align-items: center;
   gap: 8px;
   height: 28px;
-  margin: 0 0 0 4px;   /* Beta 14: 4px after the text (it was pushed to the far edge) */
+  margin: 0 0 0 4px;   /* Beta 14 AK: 4px after the text (it was pushed to the far edge) */
   padding: 0 8px;
   border: 0;
   border-radius: 4px;
@@ -367,7 +455,7 @@
   color: var(--text-1, var(--text-primary));
 }
 :root:root:root :is(.t-toast .toast-action, .t-dismiss, .t-close):focus-visible {
-  /* Beta 14: the dialogs' ring (the reference design's sample): thin and quiet, 2px outside, the accent at 72% */
+  /* Beta 14 AK: the dialogs' ring (co-founder's sample): thin and quiet, 2px outside, the accent at 72% */
   outline: 1.5px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 72%, transparent);
   outline-offset: 2px;
 }
@@ -620,3 +708,6 @@
 }
 
 :root:root:root .t-tip[data-wrap] .t-tip-label{white-space:normal;overflow:visible;text-overflow:clip}
+:root:root:root:root .t-ask-key:hover {
+  background: var(--t-ask-hover);
+}

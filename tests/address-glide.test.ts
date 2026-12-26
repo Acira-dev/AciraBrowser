@@ -105,7 +105,7 @@ test('the ring is the active border (Beta 14, F1/F2): it appears and leaves in t
 
 test('a field that shows the full address shows it from its start, so its text lines up with the shown text (a narrow field would scroll to the end of a long address)', () => {
   const field = read('../src/components/AddressField.tsx');
-  assert.match(field, /const fromStart = \(input: HTMLInputElement \| null \| undefined\) => \{ if \(glide && input\) input\.scrollLeft = 0; \};/);
+  assert.match(field, /const fromStart = \(input: HTMLInputElement \| HTMLTextAreaElement \| null \| undefined\) => \{ if \(glide && input\) input\.scrollLeft = 0; \};/);
   assert.match(field, /event\.target\.select\(\);fromStart\(event\.target\)/, 'focus');
   assert.match(field, /event\.currentTarget\.select\(\);fromStart\(event\.currentTarget\)/, 'click');
   assert.match(field, /const finishBlur = \(event: FocusEvent<HTMLInputElement>\) => \{ fromStart\(inputRef\.current\)/, 'and when it lets go (a parked blur finishes after the event is gone: the ref, not currentTarget)');

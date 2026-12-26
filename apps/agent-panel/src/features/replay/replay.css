@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Replay (round 101, spec 105 §2.18, J1-J5; mock board 12). ONE fixed grid that fills its host and never scrolls: the picture box (236px in the side panel, min(56vh, 480px) on the chat page,
+   the recorded page letter-boxed inside it whatever its shape, so the box never changes size between steps or views), the transport in one 44px row (play, scrubber with the markers, time, speed,
+   full size), then "What happened", which scrolls on its own and keeps the current row in view by scrolling THE LIST only. Replay is inert. Tokens only; every number is on the 4px grid. */
+.rp { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.rp-body { flex: 1; min-height: 0; overflow: hidden; padding: 12px var(--ap-gutter) 12px; display: flex; flex-direction: column; gap: 8px; }
+.rp-body > .rp-player { flex: 1 1 auto; min-height: 0; }
+.rp-note { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rp-status { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; padding: 24px 0; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.rp-player { --rp-h: 236px; container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; outline: none; }
+
+/* tabs of the run */
+.rp-tabs { flex: none; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rp-tab { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font: 500 12px/16px var(--font-ui); box-shadow: inset 0 0 0 1px var(--ip-line); }
+.rp-tab:hover { color: var(--text-1); }
+.rp-tab[aria-selected="true"] { background: var(--ip-well); color: var(--text-1); box-shadow: inset 0 0 0 1px var(--ip-line-2); }
+.rp-follow { margin-left: auto; font-size: 12px; }
+
+/* the picture box: a fixed height, the recorded page centred in it at scale = min(w / W, h / H) (J1) */
+.rp-viewport { position: relative; flex: none; box-sizing: border-box; height: min(var(--rp-h), calc((100cqw - 16px) / var(--rp-box-wh, 1.6) + 16px)); padding: 8px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: rgb(var(--ink) / .045); box-shadow: inset 0 0 0 1px var(--ip-line); }
+.rp-shot { position: relative; width: min(100%, calc((min(var(--rp-h), calc((100cqw - 16px) / var(--rp-box-wh, 1.6) + 16px)) - 16px) * var(--rp-wh, 1.6))); aspect-ratio: var(--rp-wh, 1.6); max-height: 100%; line-height: 0; }
+.rp-shotbtn { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 4px; background: none; line-height: 0; cursor: zoom-in; }
+.rp-shotbtn:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 2px; }
+.rp-frame { display: block; width: 100%; height: 100%; border-radius: 4px; object-fit: fill; }
+.rp-shot::after { content: ''; position: absolute; inset: 0; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ip-line-2); pointer-events: none; }
+/* the step's target: the approval highlight (2px accent ring + soft halo, no fill) */
+.rp-box { position: absolute; border: 2px solid var(--ed-blue); border-radius: 4px; background: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--ed-blue) 28%, transparent); pointer-events: none; }
+/* REPLAY1: the recorded place the agent acted at, drawn over the recorded picture (never part of it): an arrow at the point, a ring that pulses once where it acted, and the target's outline (.rp-box) while that picture is in view */
+.rp-pointer { position: absolute; width: 0; height: 0; z-index: 2; pointer-events: none; filter: drop-shadow(0 1px 2px rgb(var(--ink) / .35)); }
+.rp-pointer svg { position: absolute; left: -4px; top: -2px; display: block; fill: var(--ed-blue); stroke: var(--ap-ground, var(--surface)); stroke-width: 1.5px; stroke-linejoin: round; transition: opacity 160ms cubic-bezier(.2, 0, 0, 1); }
+.rp-pointer[data-phase="rest"] svg { opacity: .72; }
+.rp-pointer[data-phase="press"]::after { content: ''; position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--ed-blue); animation: rp-ping calc(700ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) 1 both; }
+@keyframes rp-ping { from { transform: scale(.4); opacity: .95; } to { transform: scale(1.5); opacity: 0; } }
+.app[data-reduced-motion="true"] .rp-pointer[data-phase="press"]::after { animation: none; opacity: .6; transform: none; }
+/* REPLAY1: what the agent is doing now, in one line under the picture; the note under it says when the picture is the last one (a step that looked at nothing new) */
+.rp-now { flex: none; display: flex; flex-direction: column; margin: 0; min-height: 20px; min-width: 0; font: 560 13px/20px var(--font-ui); color: var(--text-1); }
+.rp-now__words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-now__note { font: 400 12px/16px var(--font-ui); color: var(--text-3); }
+.rp-tab__host { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-frame-kind { display: inline-flex; align-items: center; height: auto; padding: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+/* empty, not recorded, protected: the one empty-state pattern (icon 20, title, one line, one quiet button), centred as a unit in the box (G-9) */
+.rp-empty, .rp-locked { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; align-self: stretch; justify-self: stretch; padding: 16px 24px; text-align: center; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); text-wrap: pretty; }
+.rp-empty > svg, .rp-locked > svg { color: var(--sx-quiet, rgb(var(--ink) / .58)); margin-bottom: 4px; }
+.rp-empty > p:first-of-type, .rp-locked > p:first-of-type { margin: 0; font: 500 13px/18px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .64)); }
+.rp-empty > p, .rp-locked > p { margin: 0; }
+.rp-empty > p.ap-muted { font: 400 12px/16px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .58)); }
+.rp-locked p b { font-weight: 500; }
+.rp-locked > p.ap-muted { color: var(--danger); }
+.rp-empty .acira-button, .rp-locked .acira-button { margin-top: 12px; }
+/* the locked picture box is the Sensitive tile (ui/SensitiveTile.tsx), which carries its own surface and padding */
+.rp-locked { padding: 0; align-items: stretch; justify-content: stretch; }
+.rp-locked > .ap-sens--full { flex: 1 1 auto; }
+.rp-empty .ap-link-btn { margin-top: 8px; }
+.rp-locked .rp-frame-kind { margin-top: 8px; }
+.rp-unlocked { flex: none; display: flex; align-items: center; gap: 4px; margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.rp-export { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 0 8px; }
+.rp-export p { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.rp-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rp-banner { flex: none; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin: 0; padding: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.rp-moved { flex: none; margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rp-moved .ap-link-btn { font: 500 12px/16px var(--font-ui); }
+.rp-banner__dot { width: 4px; height: 4px; border-radius: 50%; background: var(--text-3); flex: none; }
+
+/* ── the transport: ONE row, `28 · scrubber · time · speed · full size`, 44px (J4) ── */
+.rp-transport { flex: none; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto 28px; align-items: center; column-gap: 8px; height: 44px; }
+.rp-play, .rp-full { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; }
+.rp-play { border-radius: 50%; background: var(--text-1); color: var(--surface); transition: opacity 120ms cubic-bezier(.2, 0, 0, 1), transform 80ms cubic-bezier(.2, 0, 0, 1); }
+.rp-play:hover:not(:disabled) { opacity: .85; }
+.rp-play:disabled { background: var(--ip-well); color: var(--text-disabled); }
+.rp-full { border-radius: 6px; background: transparent; color: var(--ip-fg-2); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.rp-full:hover:not(:disabled) { background: var(--menu-hover, rgb(var(--ink) / .05)); color: var(--text-1); }
+.rp-full:disabled { color: var(--text-disabled); }
+.rp-clock { white-space: nowrap; font: 400 12px/16px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .64)); font-variant-numeric: tabular-nums; }
+.rp-time, .rp-time-r { display: inline; min-width: 0; transition: color 120ms var(--ease-ui, ease); }
+.rp-transport[data-scrub] .rp-time { color: var(--text-1); }
+/* the speed: ONE drop-down (R101 W-REC): the value and the 12px chevron on a 28px target, a fixed width so "1x" and "0.25x" never move the clock or the scrubber */
+.rp-speed { display: inline-grid; }
+.rp-speed__btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 60px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: rgb(var(--ink) / .64); font: 400 12px/16px var(--font-ui); font-variant-numeric: tabular-nums; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.rp-speed__btn:hover:not(:disabled), .rp-speed__btn[aria-expanded="true"] { background: var(--menu-hover, rgb(var(--ink) / .05)); color: var(--text-1); }
+.rp-speed__btn:disabled { color: var(--text-disabled); }
+.rp-speed__pop { min-width: 168px; }
+.rp-speed__pop .ap-menu-sep { height: 1px; margin: 4px 0; background: var(--divider) center / 100% 1px no-repeat; }
+.app[data-reduced-motion="true"] .rp-speed__btn { transition: none; }
+/* the scrubber: a 20px hit area, a 4px rail, the ink fill, a 12px knob in a 2px ring of the ground, markers 2x6 standing on the rail; a click anywhere or a marker jumps */
+.rp-scrub { position: relative; display: flex; align-items: center; height: 20px; --rp-pos: 0; overflow: visible; }
+.rp-transport[data-marked] { margin-top: 22px; }
+.rp-rail { position: relative; flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: rgb(var(--ink) / .12); transition: transform 115ms var(--ease-ui, ease); }
+.rp-fill { position: absolute; inset: 0; border-radius: inherit; background: var(--text-1); transform: translateX(calc((var(--rp-pos) - 1) * (100% - 12px) - 6px)); }
+.rp-knob { position: absolute; left: 0; right: 12px; top: 50%; height: 0; transform: translateX(calc(var(--rp-pos) * 100%)); pointer-events: none; }
+.rp-knob::before { content: ''; position: absolute; left: 0; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-1); box-shadow: 0 0 0 2px var(--ap-ground, var(--surface)); transform: scale(.84); transition: transform 115ms var(--ease-ui, ease); }
+.rp-transport[data-playing]:not([data-scrub]) :is(.rp-fill, .rp-knob) { transition: transform 120ms linear; }
+.rp-transport:hover .rp-knob::before { transform: none; }
+.rp-transport[data-scrub] .rp-rail { transform: scaleY(1.5); }
+.rp-transport[data-scrub] .rp-knob::before { transform: scale(1.15); }
+.rp-range { position: absolute; inset: 0; z-index: 1; -webkit-appearance: none; appearance: none; width: 100%; height: 20px; margin: 0; background: transparent; opacity: 0; cursor: default; }
+.rp-range:disabled + .rp-marks, .rp-scrub:has(.rp-range:disabled) .rp-rail { opacity: .45; }
+.rp-scrub:has(.rp-range:focus-visible) { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 0; border-radius: 4px; }
+.rp-marks { position: absolute; left: 6px; right: 6px; top: 0; bottom: 0; z-index: 2; pointer-events: none; }
+/* R101 REPM: a marked moment sits just above the rail as its icon (the list row's own), 20x20 to press; two close ones merge into one with a count */
+.rp-markicon { position: absolute; top: -23px; width: 20px; height: 20px; margin-left: -10px; padding: 0; border: 0; border-radius: 4px; background: transparent; display: grid; place-items: center; color: var(--text-2); pointer-events: auto; cursor: pointer; }
+.rp-markicon:hover, .rp-markicon:focus-visible { background: var(--menu-hover, rgb(var(--ink) / .05)); color: var(--text-1); }
+.rp-markicon[data-tone="blue"], .rp-markicon[data-tone="amber"] { color: var(--ed-accentInk, var(--accent)); }
+.rp-markicon[data-tone="coral"] { color: var(--danger); }
+.rp-markicon svg { width: 14px; height: 14px; }
+.rp-markicon[data-mark-kind="shield-ok"] { opacity: .55; }
+.rp-markicon__n { position: absolute; right: -2px; bottom: -3px; min-width: 13px; padding: 0 2px; border-radius: 7px; background: var(--ap-ground, var(--surface)); color: var(--text-2); font: 500 11px/12px var(--font-ui); text-align: center; box-shadow: 0 0 0 1px var(--divider); }
+.rp-mark { position: absolute; top: 0; width: 8px; height: 8px; margin-left: -4px; padding: 0; border: 0; background: none; pointer-events: auto; }
+.rp-mark::before { content: ''; position: absolute; left: 3px; top: 1px; width: 2px; height: 6px; border-radius: 1px; background: rgb(var(--ink) / .4); }
+.rp-mark:hover::before { background: var(--text-1); }
+.rp-mark[data-mark="ask"]::before { background: var(--ed-accentInk, var(--accent)); }
+.rp-mark[data-mark="block"]::before { background: var(--danger); }
+.rp-mark[data-mark="done"]::before { background: var(--success); }
+.rp-mark[data-mark="takeover"]::before { background: var(--text-1); }
+.app[data-reduced-motion="true"] :is(.rp-fill, .rp-knob, .rp-knob::before, .rp-rail, .rp-play, .rp-full) { transition: none; }
+
+/* ── What happened: its own head and its own scroll (J2, J3) ── */
+.rp-side { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.rp-listhead { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; }
+.rp-listtitle { margin: 0; font: 560 13px/20px var(--font-ui); color: var(--text-1); }
+.rp-count { font: 400 12px/16px var(--font-ui); color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the list bleeds 8px each side so a row's fill reaches past the text edge; 24px of room and a 24px fade at the foot so the last row never starts under the fade */
+.rp-steps { position: relative; flex: 1 1 0; min-height: 0; list-style: none; margin: 0 -8px; padding: 0 0 24px; overflow-y: auto; overscroll-behavior: contain; }
+.rp-steps > li { display: block; }
+/* a row: time 36 · verb icon 16 · ONE sentence, 30px, on the menu grid; played 64% ink, the current one full ink on the hover fill, upcoming 58% */
+.rp-row { position: relative; display: grid; grid-template-columns: 36px 16px minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; width: 100%; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; font: 400 13px/20px var(--font-ui); color: rgb(var(--ink) / .58); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.rp-row[data-state="past"] { color: rgb(var(--ink) / .64); }
+.rp-row:hover { background: var(--menu-hover, rgb(var(--ink) / .05)); color: var(--text-1); }
+.rp-row[aria-current="step"] { background: var(--menu-hover, rgb(var(--ink) / .05)); color: var(--text-1); }
+/* REPLAY1: a run of safety checks that all cleared is one quiet line: smaller, lighter, never the thing to watch */
+.rp-row[data-quiet] { height: 24px; font-size: 12px; color: var(--text-3); }
+.rp-row[data-quiet] .rp-row-icon { opacity: .6; }
+.rp-row:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+.rp-row-time { font: 400 12px/16px var(--font-ui); color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; } /* DSNB4 3: the step numbers (times) right-aligned in their column, tabular figures */
+.rp-row-icon { display: grid; place-items: center; width: 16px; height: 16px; color: inherit; }
+.rp-row-icon svg { width: 16px; height: 16px; }
+.rp-row[data-tone="blue"] .rp-row-icon, .rp-row[data-tone="amber"] .rp-row-icon { color: var(--ed-accentInk, var(--accent)); }
+.rp-row[data-tone="coral"] .rp-row-icon { color: var(--danger); }
+.rp-row-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; -webkit-mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); }
+.rp-row[data-undone] .rp-row-text { color: var(--ip-fg-3); }
+/* DSNB4 3: the status is a small chip (the browser's own well tint, r4); red only for an error or a block (tone danger), never for an ordinary state */
+.rp-row-note { height: 18px; padding: 0 6px; border-radius: 4px; background: var(--ip-well, rgb(var(--ink) / .06)); font: 400 12px/18px var(--font-ui); color: var(--text-2); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rp-row-note[data-tone="amber"] { color: var(--acira-caution-ink); }
+.rp-row-note[data-tone="danger"] { color: var(--danger); }
+/* spec 105 2.21: a step row links to its entry in Activity. A quiet 24 px icon at the row's end, shown on hover and focus (never over the row's own words: the row gives it the room), the browser's own icon-button tint. */
+.rp-item { position: relative; }
+.rp-item > .rp-row { padding-right: 36px; }
+.rp-row-link { position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 24px; height: 24px; margin-top: -12px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text-3); opacity: 0; pointer-events: none; transition: opacity 100ms cubic-bezier(.2, 0, 0, 1), background-color 100ms cubic-bezier(.2, 0, 0, 1), color 100ms cubic-bezier(.2, 0, 0, 1); }
+.rp-item:hover > .rp-row-link, .rp-item:focus-within > .rp-row-link { opacity: 1; pointer-events: auto; }
+.rp-row-link:hover { background: rgb(var(--ink) / .07); color: var(--text-1); }
+.rp-row-link:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+.rp-row-chev { color: var(--ip-fg-3); transition: transform calc(160ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+.rp-row[aria-expanded="true"] .rp-row-chev { transform: rotate(90deg); }
+.rp-subrows { list-style: none; margin: 0; padding: 0; }
+.rp-subrows .rp-row { grid-template-columns: 36px minmax(0, 1fr); padding-left: 32px; height: 28px; font-size: 12.5px; }
+/* the account, only where it changes: named as 12/16 words, never an avatar on a row (96 §10) */
+.rp-who { display: inline-flex; }
+.rp-who[data-repeat] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rp-who .ap-badge { height: auto; padding: 0; gap: 0; background: none; box-shadow: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.rp-who .ap-badge__dot { display: none; }
+.rp-who:not([data-repeat]) .ap-badge__name { display: inline; white-space: nowrap; }
+.rp-tab .ap-badge { height: auto; padding: 0; background: none; box-shadow: none; }
+
+/* one header: Back, the chat's title, More (Save evidence) - over the panel header like Settings */
+.app .ap-sheet.ap-replay-sheet { position: fixed; inset: 0; z-index: 25; }
+.app .rp-head { position: relative; gap: 4px; padding: 0 8px; box-shadow: none; background: var(--divider) center bottom / 100% 1px no-repeat; }
+.rp-title { flex: 1; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 560 13px/20px var(--font-ui); color: var(--text-1); -webkit-mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); }
+.rp-more { position: absolute; right: 8px; top: calc(100% + 4px); z-index: 6; width: 200px; }
+.rp-more:not([data-open]) { display: none; }
+.rp-framecap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.rp-meta .ap-principal { height: auto; padding: 0; background: none; box-shadow: none; font: inherit; color: inherit; }
+.rp-meta .ap-principal:not(:empty)::after { content: ' ·'; }
+/* the one meta line at the end: when, where, and a quiet 28px Delete that asks first */
+.rp-meta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-height: 28px; margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.rp-meta .ap-link-btn { font: inherit; }
+.rp-meta__quiet, .rp-meta__danger { height: 28px; padding: 0 8px; border-radius: 6px; }
+.rp-meta__quiet { color: var(--ip-fg-2); }
+.rp-meta__quiet:hover { color: var(--text-1); background: var(--menu-hover, rgb(var(--ink) / .05)); }
+.rp-meta__danger, .rp-meta__fail { color: var(--danger); }
+
+/* the full-size picture, in the pane */
+.rp-zoom { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 52px 24px 24px; overflow: auto; background: var(--surface); }
+.rp-zoom__close { position: fixed; top: 8px; right: 12px; z-index: 41; }
+.rp-zoom__img { display: block; width: 100%; max-width: 1600px; height: auto; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ip-line-2); }
+
+/* ── On the chat page (96 §4.8): a page on the New Tab ground, not a sheet over a rail; the same grid, a taller picture box, one centred column ── */
+.ap-app[data-surface="page"] .ap-sheet.ap-replay-sheet { background: var(--ap-ground, var(--surface)); }
+.ap-app[data-surface="page"][data-replay] > :is(.ap-header, .ap-banner, .ap-global, .ap-needs),
+.ap-app[data-surface="page"][data-replay] .ap-main > :not(.ap-sheet) { visibility: hidden; }
+html[data-chats-column="open"] .ap-app[data-surface="page"] .ap-sheet.ap-replay-sheet { left: 260px; }
+.ap-app[data-surface="page"] .rp-head { height: 56px; padding: 8px var(--ap-side, 24px) 0; gap: 8px; box-shadow: none; background: none; }
+.ap-app[data-surface="page"] .rp-title { font: 560 14px/20px var(--font-ui); letter-spacing: -.01em; }
+.ap-app[data-surface="page"] .rp-more { right: var(--ap-side, 24px); }
+.ap-app[data-surface="page"] .rp-body { padding: 8px var(--ap-side, 24px) 24px; gap: 8px; }
+.ap-app[data-surface="page"] .rp-body > .rp-banner { margin-inline: auto; width: min(100%, 720px); }
+.ap-app[data-surface="page"] .rp-player { --rp-h: min(56vh, 480px); width: min(100%, 720px); margin: 0 auto; }
+.ap-app[data-surface="page"] .rp-row { height: 32px; }
+
+/* Settings > Privacy & recording */
+.pv-stats { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.pv-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+/* build 36: the one field, for several lines (fields.css 8): corner 12, the 7 % step of its own ink instead of a solid grey, 9 % under the pointer, the thin focus line */
+.app.style-acira .ap-settings .browser-settings.settings-acira .pv-sites { box-sizing: border-box; width: 100%; min-height: 64px; padding: 8px 10px; border: 1px solid transparent; border-radius: 12px; background: color-mix(in srgb, currentColor 7%, transparent); color: var(--text-1); font: 400 13px/18px var(--font-ui); resize: none; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .pv-sites:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+.app.style-acira .ap-settings .browser-settings.settings-acira .pv-sites:focus-visible { border-color: transparent; outline: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+.pv-note { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+
+
+/* The sites box's example lines are a hint, not typed text (build 36: at the 78 % every field's hint has). (UX pass FC pulled every quiet key after the stats line 12 px left, for a bare key
+   under text; the keys wear a plate now, and the second one lay 4 px over the first: design audit A3-09, 25 Dec.) */
+.app.style-acira .ap-settings .browser-settings.settings-acira .pv-sites::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+
+/* the one-time "Keep a record" question (the box's own pattern): a plate over the message box until the box asks it itself; in a very low panel its line stays for screen readers only */
+/* A2-25 (design audit, 25 Dec): a card like the others: its question is the house's card title (.au-ask__title, 14/19 600; it was a bare h3 in the browser's own 17.55/22 bold) over lines of 13/18 (they were 15/22) */
+.ap-recchoice { box-sizing: border-box; padding: 14px 16px 10px; border-radius: 24px; background: var(--au-box, var(--surface)); box-shadow: var(--au-rim), var(--au-drop); color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.ap-recchoice > .au-keys { padding-top: 12px; }
+/* REVIEW: "More options" is a link in a sentence: the house link look (underline at 36 % of the ink, full on hover), as in the thread's end line and the record notice */
+.app .ap-recchoice .au-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); }
+.app .ap-recchoice .au-link:hover { text-decoration-color: currentColor; }
+@media (max-height: 640px) { .ap-recchoice > .ap-recchoice__note { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* over glass it is the same glass as the box under it, a little denser instead of a blur of its own */
+.au[data-glass] .ap-recchoice { background: var(--au-box); }

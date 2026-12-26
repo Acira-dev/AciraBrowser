@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the message a report sends, and nothing else. The pop-up shows preview()'s payload and send() rebuilds the same one from the same inputs,
+// Beta 14 E1: the message a report sends, and nothing else. The pop-up shows preview()'s payload and send() rebuilds the same one from the same inputs,
 // so what is shown is what is sent (the same rule as the older site report, desktop/browser-services/site-reports.cjs, which keeps its own job:
 // reports about a WEBSITE for the threat and allow lists). This one is for reports and ideas about Acira itself, sent to Acira's feedback server
 // with the profile's contributor proof, only when the person presses Send, never from a Tor window.

@@ -33,7 +33,7 @@ const layoutPace = motionSpeed => Number(motionSpeed) > 1 ? FAST_PACE : 1;
  * has now; `entry.radiusGoal` is where a running move is taking it. */
 function applyRadius(entry, radius) {
   entry.wantedRadius = Math.max(0, Math.round(radius));
-  const next = entry.dock?.holed ? 0 : entry.wantedRadius;   // Beta 14: a page standing in the device toolbox's hole is a device's screen: square, and given its corners back (wantedRadius) when the toolbox goes
+  const next = entry.dock?.holed ? 0 : entry.wantedRadius;   // Beta 14 V: a page standing in the device toolbox's hole is a device's screen: square, and given its corners back (wantedRadius) when the toolbox goes
   if (entry.radius !== next) { entry.view.setBorderRadius(next); entry.radius = next; }
 }
 
@@ -41,7 +41,7 @@ function applyRadius(entry, radius) {
  * so the 6 px frame strip around an inset card is never covered and the landing has nothing to snap), and the page lays out at the larger of its two sizes through the viewport
  * override (`enableDeviceEmulation({viewSize})`: the view shows that layout clipped to the view, never scaled). One layout at the start of a widening, one at the landing of a
  * narrowing, none in between. `entry.layoutHold` is the size in force; it is released `RELEASE_QUIET` ms after the glide lands (the view's last size has reached the page by then), or at once when any other placement takes over. */
-const canHoldLayout = entry => { const wc = entry.view?.webContents; if (entry.dock?.noHold) return false; /* Beta 14: DevTools' device mode owns the page's viewport override while it is on */ return !!wc && typeof wc.enableDeviceEmulation === 'function' && typeof wc.disableDeviceEmulation === 'function'; };
+const canHoldLayout = entry => { const wc = entry.view?.webContents; if (entry.dock?.noHold) return false; /* Beta 14 V: DevTools' device mode owns the page's viewport override while it is on */ return !!wc && typeof wc.enableDeviceEmulation === 'function' && typeof wc.disableDeviceEmulation === 'function'; };
 function holdLayout(entry, size) {
   const wc = entry.view.webContents, held = entry.layoutHold;
   if (!wc || wc.isDestroyed?.() || (held && held.width === size.width && held.height === size.height)) return;
@@ -125,6 +125,11 @@ const STEP_LAG_FRAMES = 2, LAND_LAG_FRAMES = 1;
  * the strip for one frame (6 px at the first moving frame, 1 take of 2). Without an answer (no such clock, a page that draws no frames) the steps are the ones they were. A view that gives room (a dock, an expand) cannot show the strip and keeps its steps untouched: STEP_LAG_FRAMES and LAND_LAG_FRAMES
  * were measured on them. ACIRA_PAGE_REFRESH_LOCK=0 (tests and rigs only) turns the lock off. */
 const REFRESH_AIM = .42, REFRESH_SAMPLES = 5, REFRESH_FIRST_WAIT = 2;
+/** Every placement of a page view is told to the views that follow it: `entry.onBounds` (the DevTools dock, devtools-dock.cjs) and 'placed' (entry, bounds) on `pagePlacements` (K24 build 36: the agent's side chat,
+ * which moves beside the page on the page's own frames in a layout switch, desktop/agent/panel.cjs followPage). This file is one for the whole program, so every window listens for itself, through its own
+ * window-listeners.cjs, which takes its part off when it closes: with room for one listener only, the newest window took the follow away from all the others, and closing it left them without. */
+const pagePlacements = new (require('node:events').EventEmitter)();
+function placed(entry, bounds) { entry.onBounds?.(bounds); try { pagePlacements.emit('placed', entry, bounds); } catch { /* a follower's fault is not the page's */ } }
 /** Three more rules of a growing view's steps, each from a strip that was still there with the steps on the refresh (real window, 20 Nov):
  * - TO THE INSTANT (`clock.at`): a timer of whole milliseconds fired 1 to 3.5 ms after its instant, and a step that stood in the last part of its refresh reached the page after the page's frame for the next refresh had begun: one
  *   frame of strip in the middle of a glide (8 px at +50 ms, 2 takes of 4).
@@ -161,7 +166,7 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
     // chrome leaving keeps the slide.
     const now = entry.view.getBounds(), jump = Object.fromEntries(['x', 'y'].filter(key => target[key] > now[key]).map(key => [key, target[key]]));
     run.target = target; run.start = {...run.start, width: target.width, height: target.height, ...jump};
-    if (now.width !== target.width || now.height !== target.height || Object.keys(jump).length) { entry.view.setBounds({...now, ...jump, width: target.width, height: target.height}); entry.onBounds?.({...now, ...jump, width: target.width, height: target.height}); }
+    if (now.width !== target.width || now.height !== target.height || Object.keys(jump).length) { entry.view.setBounds({...now, ...jump, width: target.width, height: target.height}); placed(entry, {...now, ...jump, width: target.width, height: target.height}); }
     if (Number.isFinite(radius)) entry.radiusGoal = Math.round(radius);
     return;
   }
@@ -179,7 +184,7 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
   const resizing = start.width !== target.width || start.height !== target.height, slide = motion === 'slide';
   const holdWanted = !!smooth && slide && resizing && Math.abs(start.x + start.width - target.x - target.width) <= FAR_EDGE && Math.abs(start.y + start.height - target.y - target.height) <= FAR_EDGE && (Math.abs(start.x - target.x) >= SIDEWAYS || Math.abs(start.y - target.y) >= DROP);
   // The docked sidebar's own slide (sideways only, no spring of its own) of a page that is cheap to lay out (main says so: `entry.sidewaysLive`, desktop/page-weight.cjs): the page is resized on every frame
-  // with the card, so its layout follows the chrome and nothing is cut at the far edge or jumps at the landing (reported 17 Nov 00:20: Reddit's Log In cut for the glide, the header re-laid at its end). A page that
+  // with the card, so its layout follows the chrome and nothing is cut at the far edge or jumps at the landing (founder, 17 Nov 00:20: Reddit's Log In cut for the glide, the header re-laid at its end). A page that
   // falls behind during it (D136: on its own frame clock, LATE_REFRESHES and BEHIND_STEPS) falls back to the held layout (`degraded`, below); a heavy page never starts live.
   // D134 (22 Nov 2026): so is a switch the person made (`switching`), though its top edge moves as well or it runs on a spring of its own. Held, the page was laid out at its FINAL size at once (holdLayout,
   // below) and the view grew over it: Full -> Seamless beside a sidebar on the left showed the page's right end cut (234 pt at 240, the Log In pill wholly gone from +25 to +106 ms, the cut closing at
@@ -210,7 +215,7 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
   // (Not with a picture of the old layout over the page: that layer, off unless ACIRA_DISSOLVE=1, keeps the old size.)
   const rising = docked && !dissolve && Math.abs(start.y - target.y) < DROP;
   let keepHeld = false;
-  if (!animated || (resizing && !slide)) { entry.view.setBounds(target); entry.onBounds?.(target); releaseLayout(entry, clock); if (hasRadius) { applyRadius(entry, radius); entry.radiusGoal = undefined; } return; }
+  if (!animated || (resizing && !slide)) { entry.view.setBounds(target); placed(entry, target); releaseLayout(entry, clock); if (hasRadius) { applyRadius(entry, radius); entry.radiusGoal = undefined; } return; }
   if (exact) {
     // The page keeps the layout it has (or this view's size) and takes the larger of that and the target: a widening lays out once here, at its final size; a narrowing keeps its old one until it lands.
     const lay = entry.layoutHold || {width: start.width, height: start.height};
@@ -338,7 +343,7 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
         nearAt ??= elapsed;
         if (cover && !ready && elapsed - nearAt < LAND_WAIT) {
           const hold = {x: left, y: top, width: Math.max(from.width, to.width), height: rising ? Math.max(1, bottom - top) : Math.max(from.height, to.height)};
-          if (Object.keys(hold).some(key => hold[key] !== last[key])) { entry.view.setBounds(hold); entry.onBounds?.(hold); last = hold; }
+          if (Object.keys(hold).some(key => hold[key] !== last[key])) { entry.view.setBounds(hold); placed(entry, hold); last = hold; }
           entry.boundsTimer = clock.later(frame, cadence);
           return;
         }
@@ -363,7 +368,7 @@ function placePageBounds(entry, target, animated, clock = {now: () => performanc
       else if (rest) { rest = false; stay(); }
       else if ((pageFrames <= framesAtResize || lastAge > PAGE_LATE * cadence) && skips < STEP_SKIPS) { skips++; stay(); }
     }
-    if (Object.keys(bounds).some(key => bounds[key] !== last[key])) { if (cover && !watching && (bounds.width !== last.width || bounds.height !== last.height)) watchLayout(); if (growing && !locked) steppedFree = true; if (growing && (bounds.width !== last.width || bounds.height !== last.height)) { woke = true; grownAt.push(clock.now()); skips = 0; framesAtResize = pageFrames; resizedAt = clock.now(); } if (judgeLate && !noClock && !degraded && (bounds.width !== last.width || bounds.height !== last.height)) { unanswered = answered ? 0 : unanswered + 1; answered = false; } entry.view.setBounds(bounds); entry.onBounds?.(bounds); last = bounds; }
+    if (Object.keys(bounds).some(key => bounds[key] !== last[key])) { if (cover && !watching && (bounds.width !== last.width || bounds.height !== last.height)) watchLayout(); if (growing && !locked) steppedFree = true; if (growing && (bounds.width !== last.width || bounds.height !== last.height)) { woke = true; grownAt.push(clock.now()); skips = 0; framesAtResize = pageFrames; resizedAt = clock.now(); } if (judgeLate && !noClock && !degraded && (bounds.width !== last.width || bounds.height !== last.height)) { unanswered = answered ? 0 : unanswered + 1; answered = false; } entry.view.setBounds(bounds); placed(entry, bounds); last = bounds; }
     if ((exact || degraded || keepHeld) && progress >= 1 && !holding) releaseLayoutAfter(entry, clock);
     if (hasRadius) { const goal = entry.radiusGoal ?? Math.round(radius); applyRadius(entry, progress >= 1 ? goal : fromRadius + (goal - fromRadius) * Math.min(1, Math.max(0, eased))); if (progress >= 1 && !holding) entry.radiusGoal = undefined; }
     if (progress < 1 || holding) {
@@ -422,7 +427,7 @@ function placeLive(entry, target, hold, clock, radius) {
     entry.releaseTimer = clock.later(() => { entry.releaseTimer = null; entry.liveHold = false; releaseLayout(entry, clock); }, LIVE_QUIET);
   } else { entry.liveHold = false; releaseLayout(entry, clock); }
   entry.view.setBounds(target);
-  entry.onBounds?.(target);
+  placed(entry, target);
   if (Number.isFinite(radius)) { applyRadius(entry, radius); entry.radiusGoal = undefined; }
 }
 /** The interface's movement has ended (a layout without the hold reached this page): its layout is let go once the last rectangle has reached the page. */
@@ -448,4 +453,5 @@ function pageFrameAge(webContents) {
     return Promise.resolve(webContents.executeJavaScriptInIsolatedWorld(FRAME_AGE_WORLD, [{code: FRAME_AGE}], false));
   } catch { return null; }
 }
-module.exports = {SPRING, pageFrameAge, stepAtInstant, REFRESH_AIM, placePageBounds, placeLive, endLive, applyRadius, springAt, springSettle, layoutPace, holdLayout, releaseLayout, releaseLayoutAfter, canHoldLayout, FAST_PACE, LIVE_QUIET, RELEASE_QUIET};
+/* R101 UI-10: `slideEase` is the docked slide's own curve (spring above), read by the agent's side panel so its pane moves on the page's glide (desktop/agent/panel.cjs). */
+module.exports = {pagePlacements, slideEase: spring, SPRING, pageFrameAge, stepAtInstant, REFRESH_AIM, placePageBounds, placeLive, endLive, applyRadius, springAt, springSettle, layoutPace, holdLayout, releaseLayout, releaseLayoutAfter, canHoldLayout, FAST_PACE, LIVE_QUIET, RELEASE_QUIET};

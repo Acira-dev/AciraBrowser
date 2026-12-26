@@ -23,7 +23,7 @@ export function carrySidebarRow(row:HTMLElement,root:HTMLElement,grab:Point,acti
   const inRoots=(selector:string)=>roots.flatMap(node=>[...node.querySelectorAll<HTMLElement>(selector)]);
   const rows=inRoots('.sb-tab:not(.sb-flip-ghost)').filter(node=>node.getBoundingClientRect().height>0);
   // What makes room, each as one piece: a tab row, a split card (its panes go with it), a group's header, New tab. Only the rows
-  // moved before, so a split card stood still while the rows and Bookmarks slid past it (reported 30 Oct: "Split view" under "Bookmarks").
+  // moved before, so a split card stood still while the rows and Bookmarks slid past it (founder, 30 Oct: "Split view" under "Bookmarks").
   const pieces=inRoots('.sb-tab,.sb-split-group,.sb-group>.sb-group-header,.sb-new-tab').filter(node=>node!==row&&!node.closest('.sb-flip-ghosts')&&!node.classList.contains('sb-flip-ghost')&&!(node.classList.contains('sb-tab')&&node.parentElement?.closest('.sb-split-group'))&&node.getBoundingClientRect().height>0);
   // Whatever else the scroll region holds below the first block (the line between the blocks, Bookmarks, History...) moves with the room too.
   const firstBottom=Math.min(...roots.map(node=>node.getBoundingClientRect().bottom));
@@ -37,7 +37,7 @@ export function carrySidebarRow(row:HTMLElement,root:HTMLElement,grab:Point,acti
   const preview=document.createElement('div'),gap=document.createElement('div'),icon=document.createElement('span'),title=document.createElement('span');
   preview.className='tab-drag-preview sidebar-tab-drag-preview';preview.setAttribute('aria-hidden','true');preview.inert=true;
   gap.className='sidebar-tab-drag-gap';gap.setAttribute('aria-hidden','true');gap.inert=true;
-  // Over the saved pages the tab's own place stays open as an empty slot (reported 31 Oct): the copy that goes home recreates the
+  // Over the saved pages the tab's own place stays open as an empty slot (founder, 31 Oct): the copy that goes home recreates the
   // tab there, instead of being laid over a row that is still showing.
   const homeSlot=document.createElement('div');homeSlot.className='sidebar-tab-drag-gap sidebar-tab-home-slot';homeSlot.setAttribute('aria-hidden','true');homeSlot.inert=true;
   icon.className='sidebar-drag-icon';icon.append((row.querySelector('.sb-tab-icon')??row).cloneNode(true));
@@ -197,7 +197,7 @@ export function carrySidebarRow(row:HTMLElement,root:HTMLElement,grab:Point,acti
   };
   place();
   /* Noël: the selected tab's preview carries its snow (a picture riding on the plate; the row's own waits while the preview is out) */if(!options.stay&&row.getAttribute('aria-current')==='true')noelCarry(preview,{drag:true});
-  /** The split (reported 31 Oct) for a saved page and, the same way, for a favorite (6 Nov): `tile` is the favorite's tile, where the second half ends as the
+  /** The split (founder, 31 Oct) for a saved page and, the same way, for a favorite (6 Nov): `tile` is the favorite's tile, where the second half ends as the
    *  icon-only tile instead of a row. `tile.stay`: no drag, the tab's row stays where it is and only a copy of it goes (the tab menu, Cmd+Shift+D, the "+" form). */
   const split=(destination:()=>HTMLElement|null,onSettled:()=>void,tile?:{slot?:()=>DOMRect|null;stay?:boolean})=>{
       if(ended)return;ended=true;stop?.();liquid.dispose();forkFrame=undefined;forkTargets=undefined;
@@ -309,7 +309,7 @@ export function carrySidebarRow(row:HTMLElement,root:HTMLElement,grab:Point,acti
     slot:()=>{const top=layoutOpen?layoutSlot:bounds(row).top;return top===null?null:{top,height:pitch};},
     /** The saved page this drop goes before (null: after the last one). */
     bookmarkBefore:()=>before,
-    /** A bookmark is a copy, and the copy is made as liquid (reported 31 Oct: "split down the middle", "each part turns into just the icon",
+    /** A bookmark is a copy, and the copy is made as liquid (founder, 31 Oct: "split down the middle", "each part turns into just the icon",
      *  "each icon, asynchronously, goes back to its place and expands"). The carried row splits down its middle as split view's glass does
      *  (liquidFork: the browser's gooey union of two rounded shapes, the neck stretching and letting go; the springs are the carried
      *  chip's own row -> chip morph, `tab.split`). Each half gives up its text and is the tab's icon on a small glass chip; one floats up
@@ -335,7 +335,7 @@ export function carrySidebarRow(row:HTMLElement,root:HTMLElement,grab:Point,acti
       liquid.end(Boolean(destination));
       const clean=()=>{preview.remove();delete row.dataset.sidebarDragSource;};
       // A drop in the list: the rows keep the room they made until the new order is laid out, then the layout has it (no snap back
-      // to the old order while the change travels, reported 30 Oct: "a delay when dropping").
+      // to the old order while the change travels, founder, 30 Oct: "a delay when dropping").
       if(committed&&!destination&&!handOver&&gap.style.opacity==='1'){
         const slot=gap.getBoundingClientRect(),was=layoutKey();
         settleInto(slot,()=>layoutKey()!==was,settleRoom,()=>row.isConnected?row.getBoundingClientRect():null,()=>{delete row.dataset.sidebarDragSource;},restoreRoom);

@@ -1,4 +1,5 @@
 'use strict';
+require('../../../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Real Electron: Website appearance ("Always dark", or Light / Dark that differ from Acira's own appearance: every one of them holds a debugger session) on a page that keeps
 // starting and ending Web Workers, and on a page with a cross-site frame (13.4).
 // In 13.3 the module attached the page's debugger to every worker (Target.setAutoAttach) and detached each one again (Target.detachFromTarget); that made Electron's MAIN

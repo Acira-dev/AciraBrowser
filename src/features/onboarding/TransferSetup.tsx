@@ -14,7 +14,7 @@ export function SetupReceive({ onBack, onApplied }: { onBack: () => void; onAppl
   return <ReceiveFlow variant="setup" status={status} refresh={refresh} close={onBack} onApplied={onApplied} />;
 }
 
-/** The usual import toast with Undo ("Imported 6 Spaces and 412 bookmarks from Alex"), offered over the arriving browser, as after any import in setup. */
+/** The usual import toast with Undo ("Imported 6 Spaces and 412 bookmarks from the co-founder"), offered over the arriving browser, as after any import in setup. */
 export function transferUndoToast(result: AppliedResult | null | undefined): BrowserAction | null {
   if (!result) return null;
   const { applied, preview } = result;

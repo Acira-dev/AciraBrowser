@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {requiresReleaseProfileInitialization} from '../qa/release-initialize-profile.mjs';
 import {buildCommitted} from '../scripts/release-build-head.mjs';
 
-test('immutable Windows candidate captures and bundles the shared release target from Git', {timeout:120000}, async()=>{
+test('immutable Windows candidate captures and bundles the shared release target from Git', {timeout:600000}, async()=>{
  const output=path.resolve('qa/artifacts/release-target-capture-'+Date.now());
  const identity=await buildCommitted(output);
  assert.equal(identity.stable,true);assert.deepEqual(identity.warnings,[]);

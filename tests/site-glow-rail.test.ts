@@ -17,7 +17,7 @@ class FakeEl {
   shown: string | null = null;   /* what the layer is drawn at right now (the computed opacity); null = settled at its inline opacity */
   style = new FakeStyle(); className = ''; attrs = new Map<string, string>(); children: FakeEl[] = []; isConnected = true; offsetWidth = 0;
   setAttribute(k: string, v: string) { this.attrs.set(k, v); } getAttribute(k: string) { return this.attrs.get(k) ?? null; } removeAttribute(k: string) { this.attrs.delete(k); } hasAttribute(k: string) { return this.attrs.has(k); }
-  prepend(el: FakeEl) { this.children.unshift(el); } /* the engine prepends layer 0, then layer 1: `frameLayers()` below puts them back in creation order (three: Beta 14/site tint) */
+  prepend(el: FakeEl) { this.children.unshift(el); } /* the engine prepends layer 0, then layer 1: `frameLayers()` below puts them back in creation order (three: Beta 14 G6/site tint) */
   dataset: Record<string, string> = {};
 }
 const app = new FakeEl(), root = new FakeEl();

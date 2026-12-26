@@ -147,7 +147,35 @@ const contentRange=value=>{const match=/^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i.exec(S
  *  changed one is fetched with its own Range request; a server that will not send a segment exactly rejects with ERR_UPDATE_RANGE (the bytes stay,
  *  and the caller goes on with the whole file). onProgress gets {transferred, total, bytesPerSecond} in bytes fetched over the network,
  *  bytesPerSecond averaged over the last five seconds. */
-async function download({url,mirrors=[],first=0,firstByte=FIRST_BYTE,onSource=()=>{},sha512,size,dir,plan:given=null,oldFile=null,headers={},fetch,signal,onProgress=()=>{},now=Date.now,stall=STALL}){
+/** The headers that are the pass holder's identity (Acira-Key, Acira-Ts, Acira-Sig, Acira-Cert): member number, tier, public key. */
+const isIdentity=name=>/^acira-/i.test(name);
+const carriesIdentity=headers=>Boolean(headers&&typeof headers==='object'&&Object.keys(headers).some(isIdentity));
+const withoutIdentity=headers=>{const kept={};for(const [name,value] of Object.entries(headers||{}))if(!isIdentity(name))kept[name]=value;return kept;};
+const REDIRECT_STATUS=[301,302,303,307,308],LOOPBACK=/^(?:127\.\d+\.\d+\.\d+|localhost|\[::1\])$/;
+/** The first hop of an identity request made with fetch (the bench's fetch is Node's and answers a 3xx with redirect:'manual'; Electron's does NOT: it rejects, see update-first-hop.cjs, which the app uses instead). */
+const hopByFetch=fetch=>async(url,init)=>{
+ const first=await fetch(url,{...init,redirect:'manual'});
+ if(REDIRECT_STATUS.includes(first.status)){try{first.body?.cancel?.();}catch{/* the answer is not wanted */}return {redirect:{status:first.status,location:String(first.headers?.get?.('location')||'')}};}
+ if(first.type==='opaqueredirect')throw new DownloadError('The Insider server sent a redirect that this build cannot read.','ERR_UPDATE_REDIRECT');
+ return {response:first};
+};
+/** fetch(url, init) following redirects with the pass holder's identity kept at home. A request that carries it makes its FIRST hop through `firstHop` (update-first-hop.cjs: Electron's
+ *  ClientRequest, which can read a redirect; a fetch cannot) and only that hop: custom headers survive a cross-origin redirect in fetch, and the Insider function answers a file request with a
+ *  302 to a ten-minute storage link (supabase-insider/INSIDER_FILES.md), so the redirect must be followed but the identity must not go along. `firstHop(url, init)` answers {response}
+ *  (no redirect: the answer as it is) or {redirect:{status, location}}: that one Location is fetched with none of the Acira-* headers (the rest stay: Range, If-Range, Accept, the abort
+ *  signal) and from there on the usual redirects apply (GitHub-style CDN hops). The next address must be https (a loopback address answering a loopback address is the rigs' own); a
+ *  redirect that cannot be read, or points anywhere else, fails: nothing is sent on. Without `firstHop` the hop is made with fetch (the bench). Every other request follows redirects as before. */
+async function fetchFollowing(fetch,url,init={},firstHop=null){
+ if(!carriesIdentity(init.headers))return fetch(url,{...init,redirect:'follow'});
+ const hop=await (firstHop||hopByFetch(fetch))(url,init);
+ if(hop.response)return hop.response;
+ let next;const where=String(hop.redirect?.location||'').trim();
+ try{if(!where)throw new Error('no address');next=new URL(where,String(url));}catch{throw new DownloadError('The Insider server sent a redirect that cannot be read.','ERR_UPDATE_REDIRECT');}
+ const from=new URL(String(url)),loopRig=LOOPBACK.test(from.hostname)&&LOOPBACK.test(next.hostname)&&from.protocol==='http:';
+ if(next.protocol!=='https:'&&!(loopRig&&next.protocol==='http:'))throw new DownloadError('The Insider server sent a redirect to an address that is not https; it was not followed.','ERR_UPDATE_REDIRECT');
+ return fetch(next.href,{...init,headers:withoutIdentity(init.headers),redirect:'follow'});
+}
+async function download({url,mirrors=[],first=0,firstByte=FIRST_BYTE,onSource=()=>{},sha512,size,dir,plan:given=null,oldFile=null,headers={},fetch,firstHop=null,signal,onProgress=()=>{},now=Date.now,stall=STALL}){
  if(!ownDir(dir))throw new Error('The update download folder is not valid.');
  if(typeof sha512!=='string'||!sha512||!Number.isSafeInteger(size)||size<=0)throw new Error('The update feed does not describe this file.');
  const whole=!given,plan=whole?wholePlan(size):validPlan(given,size,oldFile?sizeOf(oldFile):0);
@@ -204,7 +232,8 @@ async function download({url,mirrors=[],first=0,firstByte=FIRST_BYTE,onSource=()
    try{
     const asked=!whole||have>0,ifRange=meta.etag&&meta.src===src&&!/^W\//.test(meta.etag)?{'if-range':meta.etag}:{}; // (another address has its own etag: no If-Range, the hash decides)
     arm(tryNext?firstByte:stall);
-    response=await fetch(src,{headers:{...(typeof headers==='function'?headers(src):headers),...(asked?{range:`bytes=${have}-${whole?'':seg.end-1}`,...ifRange}:{})},signal:controller.signal,redirect:'follow'});
+    const own=typeof headers==='function'?headers(src):headers;
+    response=await fetchFollowing(fetch,src,{headers:{...own,...(asked?{range:`bytes=${have}-${whole?'':seg.end-1}`,...ifRange}:{})},signal:controller.signal},firstHop);
     const range=response.status===206?contentRange(response.headers.get('content-range')):null;
     // a web page where the file should be (a captive portal's sign-in, an error page served with 200): refused before a byte is kept
     if(response.ok&&/^\s*(?:text\/html|application\/xhtml)/i.test(String(response.headers.get('content-type')||'')))throw new DownloadError('A web page came back instead of the update (a sign-in page on this network?).','ERR_UPDATE_PORTAL');
@@ -345,7 +374,7 @@ async function sweepStale({pendingDir,retry={tries:1},busy=null,files={}}){
  }catch{/* no folder, nothing to do */}
  return gone;
 }
-/** 14.0: an update that is INSTALLED is no longer needed in electron-updater's cache. Nothing cleaned it: pending/ kept the whole file (a Mac's update zip is about 255 MB, a Linux AppImage
+/** 14.0 (an earlier pass): an update that is INSTALLED is no longer needed in electron-updater's cache. Nothing cleaned it: pending/ kept the whole file (a Mac's update zip is about 255 MB, a Linux AppImage
  *  about 262 MB) until the next update replaced it, and on a Mac electron-updater also copied every update to <cache>/update.zip, its base for a differential download (another 255 MB, and
  *  Acira's Mac feed has never had a blockmap: 0 of the 17 blockmaps on the public releases are a Mac zip's, so that copy was never used).
  *  Removes pending/ only when update-info.json names a file whose version is the one now RUNNING or older (a newer update that waits there is kept, and so is anything this cannot read), and, on a Mac, update.zip.
@@ -372,4 +401,4 @@ function handedOver({pendingDir,sha512,size}){
  return Boolean(info&&info.sha512===sha512&&typeof info.fileName==='string'&&path.basename(info.fileName)===info.fileName&&sizeOf(path.join(pendingDir,info.fileName))===size);
 }
 
-module.exports={tidyInstalled,sweepStale,download,mirrorsOf,networkFailure,shortOfSpace,handOver,handedOver,received,progressOf,discard,hashFile,ownDir,readBlockMap,blockMapSize,diffPlan,downloaded,saveMaps,loadMaps,DIR_NAME,PART,META,MAP_MAX,STALL,FIRST_BYTE,MAX_MIRRORS};
+module.exports={tidyInstalled,sweepStale,fetchFollowing,carriesIdentity,withoutIdentity,download,mirrorsOf,networkFailure,shortOfSpace,handOver,handedOver,received,progressOf,discard,hashFile,ownDir,readBlockMap,blockMapSize,diffPlan,downloaded,saveMaps,loadMaps,DIR_NAME,PART,META,MAP_MAX,STALL,FIRST_BYTE,MAX_MIRRORS};

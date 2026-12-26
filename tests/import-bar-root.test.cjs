@@ -1,4 +1,4 @@
-// 13.8: a bookmarks bar imported from Edge ("Favorites bar") or from Chrome in another language ("Barre de favoris") arrived
+// 13.8 final-4: a bookmarks bar imported from Edge ("Favorites bar") or from Chrome in another language ("Barre de favoris") arrived
 // as an ordinary top-level folder, never Acira's bookmarks bar: Chromium stores the bar under its translated name and the importer
 // used that name. The bar root is now taken by its KEY (roots.bookmark_bar), a bookmarks file's toolbar by PERSONAL_TOOLBAR_FOLDER,
 // and a bar an earlier import brought in under another name becomes the bar when the window loads (src/runtime/bookmarkBarRoots.ts).

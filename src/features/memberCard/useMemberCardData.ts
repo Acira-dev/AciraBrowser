@@ -4,9 +4,9 @@ import type {BrowserSnapshot} from '../../runtime/types';
 import {cardName,cardRank,cardSince,formatCardNumber,type MemberCardData,type MemberRank} from './cardData';
 import {certificateTier} from '../feedback/sealNumbers';
 
-/** The member's own number and the month the rank was granted ('2026-11'), for every rank (the real member number and the real join month).
- * Sources, in this order: the signed certificate for an Insider or a Founding Contributor (Beta 14, earlier work: `view.insider.member`, also `feedbackService().insider.member(profileId)`),
- * then the member record the rank system keeps for every rank (`view.member`, supplied by earlier work). This adapter is the one place that knows those names. */
+/** The member's own number and the month the rank was granted ('2026-11'), for every rank (HANDOVER: the real member number and the real join month).
+ * Sources, in this order: the signed certificate for an Insider or a Founding Contributor (Beta 14 AH, an earlier pass: `view.insider.member`, also `feedbackService().insider.member(profileId)`),
+ * then the member record the rank system keeps for every rank (`view.member`, supplied by an earlier pass). This adapter is the one place that knows those names. */
 export interface MemberRecord{number:number|null;since:string|null}
 const asRecord=(value:unknown):MemberRecord|null=>{
  const raw=value as {number?:unknown;since?:unknown}|null|undefined;

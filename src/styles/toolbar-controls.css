@@ -153,6 +153,11 @@
 .app .address-field[data-display]>input::selection{background:transparent;color:transparent}
 .app .address-display::highlight(acira-address-drag),.app .address-display ::highlight(acira-address-drag){background-color:Highlight;color:HighlightText}
 .app .address-insecure{margin-right:8px;font-size:12px;color:var(--status-error,#c93b3b)}
+/* 96 §4.1 the page named in its own words at rest: `github.com / Pull requests`, `Acira / <chat title>` (the Acira mark is the field's leading glyph, App.tsx). The host keeps its strength; the title is
+   the quiet ink, isolated (bdi), and is the part that fades out first (a 24px mask, 96 §10). */
+.app .address-display .address-sep{white-space:pre}
+.app .address-display .address-title{unicode-bidi:isolate}
+.app .address-display[data-identity]{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}
 .app .nt-search .address-display{display:none}
 /* §5.1 thin chrome: 28px icon buttons (16px glyphs) in the 36px toolbar. */
 .app.style-acira .browser-shell .acira-persistent-toolbar :is(.toolbar-actions,.navigation-controls,.expanded-navigation)>:is(.icon-button,.profile-button){width:28px;min-width:28px;height:28px;flex:0 0 28px}
@@ -228,10 +233,10 @@
    side, so its identity never disappears. Compact tabs show the x only on the active one, so only there is there a swap. */
 @container (min-width:105px){
 .app .tab-strip-container .browser-tab[data-privacy]:not(.selected):not([data-icon-only=true])>.tab-privacy-mark:not(.tab-privacy-icon){margin-right:-16px;transform:translateX(calc((var(--tab-control,20px) - 16px) / 2));transition:opacity 90ms cubic-bezier(.2,0,0,1)}
-.app .tab-strip-container .browser-tab[data-privacy]:not(.selected):is(:hover,:focus-within)>.tab-privacy-mark:not(.tab-privacy-icon){opacity:0}
+.app .tab-strip-container .browser-tab[data-privacy]:not(.selected):is(:hover,:focus-visible,:has(:focus-visible))>.tab-privacy-mark:not(.tab-privacy-icon){opacity:0}
 }
 .app .acira-compact-tab.selected[data-privacy][data-labels=true] .acira-compact-tab-inner>.tab-privacy-mark{margin-right:-16px;transform:translateX(calc((20px - 16px) / 2));transition:opacity 90ms cubic-bezier(.2,0,0,1)}
-.app .acira-compact-tab.selected[data-privacy]:is(:hover,:focus-within) .acira-compact-tab-inner>.tab-privacy-mark{opacity:0}
+.app .acira-compact-tab.selected[data-privacy]:is(:hover,:focus-visible,:has(:focus-visible)) .acira-compact-tab-inner>.tab-privacy-mark{opacity:0}
 /* Icon-only tabs (pinned, crowded, or the compact strip without titles) have no room for the trailing mark, so it
    becomes a 12px badge on the favicon's lower right corner, filled with the tab's colour. --card-mark-on keeps the light frame's
    glyph for the deep marks a light card on a dark frame wears (tab-ink.css). */
@@ -366,7 +371,7 @@
    keeps the correct resting fill; focus still has its normal editing treatment. */
 .app.style-acira .browser-shell[data-seamless] .address-bar:not(:focus-within):hover { background:var(--address-fill); }
 
-/* Beta 14: the side panel sites' icons at the right end of the top-tabs toolbar (components/sidebar/SidePanelIcons.tsx, `toolbar`). One group of the actions' own buttons (28 px, 4 px apart: ui/toolbarFit.ts `siteGroupWidth`);
+/* Beta 14 AF: the side panel sites' icons at the right end of the top-tabs toolbar (components/sidebar/SidePanelIcons.tsx, `toolbar`). One group of the actions' own buttons (28 px, 4 px apart: ui/toolbarFit.ts `siteGroupWidth`);
    the toolbar fit takes icons off the end (`data-fit-hidden`, the "+" first) and the » menu lists the ones that left. The site's own icon, never tinted; pressed while its panel is open; the unread dot and the sound mark as in the sidebar's row. */
 .app .acira-shell .toolbar-actions>.toolbar-sites{display:flex;align-items:center;gap:4px;flex:none}
 .app .acira-shell .toolbar-sites>.toolbar-site{position:relative;width:28px;min-width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;padding:0}

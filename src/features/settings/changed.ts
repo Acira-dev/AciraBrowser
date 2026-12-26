@@ -14,7 +14,7 @@ export function newTabChanged(prefs: Pick<NewTabPreferences, 'modules' | 'daily'
 }
 
 /** The settings Settings › Appearance › Reset appearance looks at and puts back. */
-export type AppearanceLook = Partial<Pick<Settings, 'colorPreset' | 'accentColor' | 'browserTint' | 'interfaceScale' | 'systemTheme' | 'reducedMotion' | 'animationSpeed' | 'reducedTransparency' | 'siteColor' | 'activeBorder' | 'ambientMode' | 'noelOn' | 'noelSnow' | 'noelHat' | 'noelKeepSnowing' | 'glassOpacity' | 'surfaceColor' | 'sidebarColor' | 'toolbarColor' | 'tabColor'>>;
+export type AppearanceLook = Partial<Pick<Settings, 'colorPreset' | 'accentColor' | 'browserTint' | 'interfaceScale' | 'systemTheme' | 'reducedMotion' | 'animationSpeed' | 'reducedTransparency' | 'siteColor' | 'activeBorder' | 'ambientMode' | 'noelOn' | 'noelSnow' | 'noelHat' | 'noelKeepSnowing' | 'glassOpacity' | 'surfaceColor' | 'sidebarColor' | 'toolbarColor' | 'tabColor' | 'windowGlass'>>;
 
 const DEFAULT_GLASS_OPACITY = 64;
 
@@ -32,13 +32,15 @@ export function appearanceLookChanged(s: AppearanceLook): boolean {
     || (s.activeBorder ?? 'divider-fade') !== 'divider-fade'
     || Boolean(s.ambientMode)
     || noelChanged(s)
+    || (s.windowGlass ?? 'acrylic') !== 'acrylic'
     || (typeof s.glassOpacity === 'number' && (s.glassOpacity !== DEFAULT_GLASS_OPACITY || Boolean(s.surfaceColor) || Boolean(s.sidebarColor) || Boolean(s.toolbarColor) || Boolean(s.tabColor)));
 }
 
 /** Noël (the opt-in Christmas theme, Settings › Appearance › Noël): switched on, or snow or hat changed from the defaults. */
 const noelChanged = (s: AppearanceLook) => { const n = noelPrefs(s); return n.on || n.snow !== NOEL_DEFAULTS.snow || n.hat !== NOEL_DEFAULTS.hat || n.keep !== NOEL_DEFAULTS.keep; };
 
-/** What the Reset button writes: the default finish, interface size, Match my system theme off, Animation speed Premium, motion and transparency on, Site color Soft, Active border Divider fade, Ambient mode off, Noël off (snow in the sidebar, hat on), and the custom window colors cleared. */
+/** What the Reset button writes: the default finish, interface size, Match my system theme off, Animation speed Premium, motion and transparency on, Site color Soft, Active border Divider fade, Ambient mode off, Noël off (snow in the sidebar, hat on), the custom window colors cleared, and
+ * Windows glass back to Acrylic (14.12; written only when it is Mica or Mica Alt, so a Mac or Linux profile never gains the Windows-only key). */
 export function appearanceResetPatch(s: AppearanceLook): Partial<Settings> {
   return {
     ...palettePreference(defaultAppearancePalette),
@@ -54,6 +56,7 @@ export function appearanceResetPatch(s: AppearanceLook): Partial<Settings> {
     noelSnow: NOEL_DEFAULTS.snow,
     noelHat: NOEL_DEFAULTS.hat,
     noelKeepSnowing: NOEL_DEFAULTS.keep,
+    ...(s.windowGlass && s.windowGlass !== 'acrylic' ? { windowGlass: 'acrylic' as const } : {}),
     ...(typeof s.glassOpacity === 'number'
       ? { glassOpacity: DEFAULT_GLASS_OPACITY, surfaceColor: undefined, sidebarColor: undefined, toolbarColor: undefined, tabColor: undefined }
       : {}),
@@ -76,13 +79,13 @@ export const SIDEBAR_RESET = {
 export interface SidebarLayoutNow {
   /** Beta 14.7: the install started with the tabs in a sidebar (Settings.tabsDefault); that is then what Reset puts back. */
   tabsDefault?: 'sidebar';
-  /** Beta 14: the Shelf is folded to its rail. */
+  /** Beta 14 K: the Shelf is folded to its rail. */
   rail?: boolean;
   width: number;
   side: SidebarSide;
-  /** Beta 14: what reveals a hidden sidebar (the whole edge by default). */
+  /** Beta 14 T: what reveals a hidden sidebar (the whole edge by default). */
   reveal?: SidebarReveal;
-  /** Beta 14: what a closed sidebar is (Mini by default). */
+  /** Beta 14 AJ: what a closed sidebar is (Mini by default). */
   closed?: SidebarClosed;
   appsHidden: boolean;
   appsPlace: 'top' | 'bottom';

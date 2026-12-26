@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Connectors (90-target-design.md §11): rows - name 13/500 + state words 12/16 fg-3 ("Needs sign-in" accent
+   ink, failures danger text) - with the switch and quiet actions on the right; forms open in place; the app catalogue is
+   rows too. No boxes, no tiles, no status colour fills. Tokens only. */
+.ap-conn { display: flex; flex-direction: column; gap: 6px; }
+.ap-conn__lead, .ap-conn__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-conn__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+.ap-conn__list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.ap-conn__list:empty { margin: 0; }
+.ap-conn__item { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; }
+.ap-conn__item:first-child { background: none; }
+.ap-conn__head { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.ap-conn__who { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; align-content: center; min-width: 0; flex: 1 1 160px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-conn__who > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-conn__who .ap-muted { color: inherit; }
+.ap-conn__item[data-state="error"] .ap-conn__who .ap-muted { color: var(--danger); }
+.ap-conn__head > .ap-row { gap: 2px; }
+.ap-conn__head .acira-button.ap-btn--sm { height: 24px; padding: 0 8px; font-size: 12px; }
+.app .ap-settings__page .ap-conn__head .ap-check { min-height: 24px; padding: 0 0 0 4px; }
+.ap-conn__tools { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--ip-fg-2); font: 400 12px/16px var(--font-ui); }
+.ap-conn__tools:hover { color: var(--text-1); }
+/* two classes, or the panel's list reset (ui/styles.css) takes the room beside the line, as in schedules.css (25 Dec) */
+.ap-app .ap-conn__toollist { position: relative; list-style: none; margin: 0 0 0 7.5px; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 4px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-conn__toollist::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-conn__toollist li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.ap-conn__toollist li[data-off] code { color: var(--text-disabled); text-decoration: line-through; }
+.ap-conn__desc { flex-basis: 100%; color: var(--ip-fg-3); min-width: 0; overflow-wrap: anywhere; } /* a server can send a description with no spaces (R101 MARKET: it must wrap, never push the page sideways) */
+.ap-conn__who, .ap-conn__tilebody, .ap-conn__can li, .ap-conn__form p { overflow-wrap: anywhere; }
+.ap-conn__cmd { margin: 0; padding: 8px 10px; border-radius: 4px; background: var(--input-fill); font: 400 12px/18px var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.ap-conn__form { display: flex; flex-direction: column; gap: 10px; }
+.ap-conn__form textarea { width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill); font: 400 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-conn__form input { width: 100%; }
+.ap-conn__h { margin: 24px 0 2px; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+/* the app catalogue: rows, glyph letter in the icon column */
+.ap-conn__grid { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-conn__tile { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; }
+/* the row is the button that opens the details: its press and its plate (settings/settings.css) cover the whole row, with the Connect key above them */
+.ap-conn__open { display: grid; flex: 1 1 0; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; min-width: 0; min-height: 48px; padding: 6px 0; border: 0; background: none; color: inherit; text-align: start; }
+.ap-conn__open > * { position: relative; }
+.ap-conn__notyet { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); white-space: nowrap; }
+.ap-conn__tile > .acira-button { position: relative; flex: none; }
+.ap-conn__tile:first-child { background: none; }
+.ap-conn__tile[data-added] .ap-conn__tilebody > strong { color: var(--text-2); }
+.ap-conn__tilebody { display: flex; flex-direction: column; gap: 0; min-width: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-conn__tilebody > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-conn__letter { display: grid; place-items: center; width: 16px; height: 16px; color: var(--ip-fg-2); }
+/* build 36: what an app does may take two lines before it is cut (one line cut most of them in a narrow window) */
+.ap-conn__tilebody > .ap-conn__small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.ap-conn__tile .acira-button-quiet { color: var(--ip-fg-2); }
+.ap-conn__tile .acira-button-quiet:hover:not(:disabled) { color: var(--text-1); }
+/* a connector that changed its tools: one caution paragraph, no box */
+.ap-conn__drift { display: flex; flex-direction: column; gap: 6px; padding: 4px 0; font: 400 12.5px/18px var(--font-ui); color: var(--acira-caution-ink); }
+.ap-conn__drift strong { font-weight: 500; }
+.ap-conn__drift ul { margin: 0; padding-left: 18px; }
+.ap-conn__drift .acira-button { align-self: flex-start; }
+.ap-conn__askanyway { margin-left: auto; }
+.ap-conn__onoff { margin: 0; }
+/* ready-made: search, the plain-words sheet, the Reads / Changes things groups in a connected app's tool list */
+.ap-conn__search { width: 100%; margin: 2px 0 4px; color: var(--text-1); } /* its look is the one field's (settings/settings.css) */
+.ap-conn__gh { margin: 8px 0 0; font: 500 12px/16px var(--font-ui); color: var(--text-1); }
+.ap-conn__can { margin: 0; padding-left: 18px; font: 400 12px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-conn__toollist li.ap-conn__group { margin-top: 4px; font: 500 12px/16px var(--font-ui); color: var(--text-1); }
+.ap-conn__toollist li.ap-conn__group:first-child { margin-top: 0; }
+.ap-conn__label { color: var(--text-1); }
+.ap-conn__label + code { color: var(--ip-fg-3); }
+/* Browse all (R101 MARKET): text badges (no fills), filter chips, the paste box. Nothing animates. */
+.ap-conn__badge { margin-inline-start: 8px; font: 500 11px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-conn__badge[data-tier="checked"] { color: var(--text-1); }
+.ap-conn__badge[data-tier="verified"] { color: var(--ip-fg-2); }
+.ap-conn__badge[data-tier="gateway"] { color: var(--acira-caution-ink); }
+/* the app logo (ConnectorLogo): in a row it sits in the first column; in a sheet header it leads the title */
+.ap-conn__who > .ap-logo { grid-column: 1; grid-row: 1 / span 3; align-self: center; }
+.ap-conn__who > :not(.ap-logo) { grid-column: 2; }
+.app .ap-conn__sheethead.ap-card__head { display: flex; justify-content: flex-start; align-items: center; gap: 10px; }
+.ap-conn__sheethead h3 { margin: 0; min-width: 0; }
+/* the app's name beside its logo, on its middle: a group heading's space above and its closed gap (settings/settings.css, R101 UI-2) are not for a name in a card's head (design audit A4-03) */
+#root.app .ap-settings__page .ap-conn__sheethead { gap: 10px; }
+#root.app .ap-settings__page .ap-conn__sheethead > h3 { margin: 0; }
+.ap-conn__chips { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0; }
+.ap-conn__chip { height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--ip-fg-3); font: 400 12px/16px var(--font-ui); }
+.ap-conn__chip:hover { color: var(--text-1); }
+.ap-conn__chip[aria-pressed="true"] { color: var(--text-1); background: var(--input-fill); }
+.ap-conn__own { font: 400 12px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-conn__own > summary { cursor: pointer; padding: 4px 0; }
+.ap-conn__paste { width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill); font: 400 12px/18px var(--font-mono); color: var(--text-1); resize: vertical; }
+/* R101 CONN-SPLIT: the apps with no direct connection: one quiet group at the bottom, closed until opened (same type as the ready-made heading) */

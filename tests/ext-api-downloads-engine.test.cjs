@@ -38,7 +38,7 @@ class Item extends EventEmitter {
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-function setup({dialogAnswer, preferences} = {}) {
+function setup({dialogAnswer, preferences, askWhere = false} = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-dl-engine-'));
   const folder = path.join(dir, 'Downloads');
   fs.mkdirSync(folder);
@@ -51,7 +51,7 @@ function setup({dialogAnswer, preferences} = {}) {
   const service = createDownloads({
     getOwner: contents => (contents === wc ? pageOwner : null),
     dialog: {showSaveDialog: async (window, options) => { dialogs.push(options); return dialogAnswer ? dialogAnswer(options) : {canceled: true}; }, showMessageBox: async () => ({response: 0})},
-    app: {getPath: () => folder}, shell: {}, preferences: preferences || {get: () => ({askWhere: true, folder}), destination: name => path.join(folder, name)},
+    app: {getPath: () => folder}, shell: {}, preferences: preferences || {get: () => ({askWhere, folder}), destination: name => path.join(folder, name)},
     journalPath: path.join(dir, 'journal.json')
   });
   service.attach(session);
@@ -74,7 +74,7 @@ test('an extension download: session.downloadURL with the headers, matched to it
     await f.willDownload(item);
     const id = await started;
     assert.match(id, /^download-/);
-    assert.equal(item.saved, path.join(f.folder, 'a.txt'), 'straight into the folder, even with "ask where to save" on');
+    assert.equal(item.saved, path.join(f.folder, 'a.txt'), 'straight into the folder ("Ask where to save" off; on, it asks: download-ask-where.test.cjs)');
     assert.equal(f.dialogs.length, 0);
     assert.equal(f.records.length, 1);
     const record = f.records[0];
@@ -279,7 +279,7 @@ test('app host: records of the profile (never private), start through the manage
   } finally { f.cleanup(); }
 });
 
-// ------------------------------------------------------------------------------------------------ onDeterminingFilename (13.5)
+// ------------------------------------------------------------------------------------------------ onDeterminingFilename (13.5, review D item 5)
 // The extensions that listen are asked for a name before the file gets one. The transfer waits (parked, paused) and lands where they said,
 // inside the Downloads folder; "ask where to save" still asks; private downloads are never offered; a download that is being held paused while
 // its destination is chosen is not "paused" to an extension.
@@ -356,7 +356,7 @@ test('a suggestion cannot leave the Downloads folder, and "uniquify" and "overwr
 });
 
 test('"ask where to save" still asks, with the extension\'s name as the default; cancelling cancels', async () => {
-  const f = setup({dialogAnswer: options => ({canceled: false, filePath: options.defaultPath})});
+  const f = setup({askWhere: true, dialogAnswer: options => ({canceled: false, filePath: options.defaultPath})});
   const asked = determiner('profile-a', {filename: 'sorted/by-extension.txt'});
   try {
     const item = new Item('https://example.com/ask.txt', {name: 'ask.txt'});
@@ -367,7 +367,7 @@ test('"ask where to save" still asks, with the extension\'s name as the default;
     item.finish('x');
     assert.equal(await waitFor(() => f.records[0].status === 'Ready'), true);
   } finally { asked.off(); f.cleanup(); }
-  const g = setup({dialogAnswer: () => ({canceled: true})});
+  const g = setup({askWhere: true, dialogAnswer: () => ({canceled: true})});
   const again = determiner('profile-a', {filename: 'never.txt'});
   try {
     const item = new Item('https://example.com/no.txt', {name: 'no.txt'});
@@ -418,7 +418,7 @@ test('private and Tor downloads are never offered to an extension, and a downloa
 });
 
 test('a download held while its destination is chosen is reported to extensions as running, not paused', async () => {
-  const f = setup({dialogAnswer: () => new Promise(() => {})});   // the Save dialog is open and unanswered
+  const f = setup({askWhere: true, dialogAnswer: () => new Promise(() => {})});   // the Save dialog is open and unanswered
   try {
     const item = new Item('https://example.com/held.txt', {name: 'held.txt'});
     await f.willDownload(item, f.wc);
@@ -449,7 +449,7 @@ test('cancelling while the extensions are still answering ends the download clea
 test('cancelling while the destination is still being chosen cancels, even when the small file has already arrived (the Save dialog, or the extensions asked for a name)', async () => {
   for (const via of ['save dialog', 'extension suggestion']) {
     let release;
-    const f = via === 'save dialog' ? setup({dialogAnswer: options => new Promise(resolve => { release = () => resolve({canceled: false, filePath: options.defaultPath}); })}) : direct();
+    const f = via === 'save dialog' ? setup({askWhere: true, dialogAnswer: options => new Promise(resolve => { release = () => resolve({canceled: false, filePath: options.defaultPath}); })}) : direct();
     const asked = via === 'save dialog' ? null : determiner('profile-a', () => new Promise(resolve => { release = () => resolve({filename: 'late/name.txt'}); }));
     try {
       const item = new Item('https://example.com/small.txt', {name: 'small.txt'});

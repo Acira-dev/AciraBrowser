@@ -1,0 +1,97 @@
+{
+  "note": "Versions and hashes of the packages between a page / a model / a server and the agent. Written by `node scripts/check-lock.mjs --update`; a change to this file is the review of a lockfile change.",
+  "packages": {
+    "node_modules/@ai-sdk/amazon-bedrock": {
+      "version": "5.0.142",
+      "integrity": "sha512-eOwZ14N8XmamP6hZPirRen+xS1F5563MIPBz8RiQiV/bbcxZvEepQKPe85QeKDm+NwiBVrCXEFS6dtB08vjjJQ=="
+    },
+    "node_modules/@ai-sdk/anthropic": {
+      "version": "4.0.105",
+      "integrity": "sha512-i6kmv6y+FGTBxOPtLRrb5I+92WcFFGubhd33CD0JeaSyFOnLJ8my4a9olkAgyR9fACHMzxFBmoEHd0uO4i72bA=="
+    },
+    "node_modules/@ai-sdk/azure": {
+      "version": "4.0.126",
+      "integrity": "sha512-/oz8M5iI7JYodcGEsSL5DZpq/H9voER4HMqstdu2xJMaLyOZ5mLJL+VXuNckK96IQ6tl/FCDnm9HyjjEjdyg2A=="
+    },
+    "node_modules/@ai-sdk/baseten": {
+      "version": "2.1.71",
+      "integrity": "sha512-VQp3vyA74ESIsbuu4m8hHjxf+LWYILy1CT6o9gd8xlxzFQRvEPYC7MopczPGmE6Aox6zoV0zyI/A9OlvhF7vwg=="
+    },
+    "node_modules/@ai-sdk/cerebras": {
+      "version": "3.0.93",
+      "integrity": "sha512-0UWYVn0mivgDXh0HAYqUM+p/v+Em7jiFUoppD9apSfNTG1LuBYidVhZ80j2qRecG47vhp2r8eoLcFq4mqiwHDg=="
+    },
+    "node_modules/@ai-sdk/deepseek": {
+      "version": "3.0.87",
+      "integrity": "sha512-byIeauKjVE/G6FbMd5LnWk/NKr7RnD3rTL81OSrXBv4Fykijyn63JNeB8y+exxjYHPlWJedkR4FLLel5AYpFgw=="
+    },
+    "node_modules/@ai-sdk/fireworks": {
+      "version": "3.0.96",
+      "integrity": "sha512-AS7H1Esx8lR7yI39PS4oKmKwOrsSIuIyh97y0K1MsZwdqhCJ2wLhE2gjVXIy59A719y0wKImR7VwVGJajR+alw=="
+    },
+    "node_modules/@ai-sdk/gateway": {
+      "version": "4.0.146",
+      "integrity": "sha512-rJ5NQSyjnpo6HSBEYc9Ff6k1EROUuB7KeAfHYVbVDsk68ynY0Eb8JeWflZKXlT6NhYgqyCiBDxE5blXWACXMKQ=="
+    },
+    "node_modules/@ai-sdk/google": {
+      "version": "4.0.121",
+      "integrity": "sha512-K4aC8ZTe/dXegkaE2TxD1Ln2BaNFV4iTI57BykEcoS2KjBihaC3mu+UcmNZyY5yaoBJlLVGcxPhItF32TU6fLg=="
+    },
+    "node_modules/@ai-sdk/google-vertex": {
+      "version": "5.0.141",
+      "integrity": "sha512-28JdNni1rlufonYlQGQ4smoSKwWfd92+RtEJ+REHV6wJwjzehwnrOzfv8br9E7OsWeLWp/hjJPcpX8lzf7uJWg=="
+    },
+    "node_modules/@ai-sdk/groq": {
+      "version": "4.0.84",
+      "integrity": "sha512-Ek4WxegJbIf3hV5a++WlIiwRgczhS1WM5nDQSZSJGPXyI7XfvWaX1andlbIqJxZPIYKDcA/cwcNZjKs6WC6Tvg=="
+    },
+    "node_modules/@ai-sdk/mistral": {
+      "version": "4.0.87",
+      "integrity": "sha512-urCiujtNJnoVyhRvn9tZXkCT4Dbe6t/Kjl5S275OHHErHxrKm3uJEs4iAJG2JjNbU06rLGbpAN5B79zqROYitQ=="
+    },
+    "node_modules/@ai-sdk/openai": {
+      "version": "4.0.118",
+      "integrity": "sha512-pBsFeB+IudrX96P0ic9AO/1NPnfB6IyoS2B2pnhBJ/Ovt4bsvAmBOPeUxwEfYbQyfetJdVFep9sfYX42uVX3SQ=="
+    },
+    "node_modules/@ai-sdk/openai-compatible": {
+      "version": "3.0.92",
+      "integrity": "sha512-2gV7HHV4qpx+8GotOZMmGqY270ExkftwFG5+DM6nChLmRaP6WP9JKj4e9WjLhih/GsPL9dSGnZHzwCsofHwiAQ=="
+    },
+    "node_modules/@ai-sdk/provider": {
+      "version": "4.0.38",
+      "integrity": "sha512-GElz70UUCuDFFyD6m6aQJFgRY0HEABQzB5otzgkrisYaF5mnss7o0upAmbBTSD6KWiM9h7lZm1ls2c7xzHR8CA=="
+    },
+    "node_modules/@ai-sdk/provider-utils": {
+      "version": "5.0.81",
+      "integrity": "sha512-pfvvdQ3d1WxdBuug/mnGEP6E48cPokwD8dMBnsFeeAUp0/rb/H2aj0f3mwOiY62gu/Cu5GO44e+SE5nDHyBWMA=="
+    },
+    "node_modules/@ai-sdk/togetherai": {
+      "version": "3.0.94",
+      "integrity": "sha512-SUUsvAhzwa9aNTohq54UErss+23Giw+78iFYQ/W/7OQ+pT1TL+nAncaualppw8rVN67xsNtNfMsnqlN9Isej4w=="
+    },
+    "node_modules/@ai-sdk/xai": {
+      "version": "5.0.46",
+      "integrity": "sha512-5VKUxcEt1aByfktW5W/pg98xpKwgizyZgR0auorWbkiAO2sfUo17TVuvCnEbX1ln9bjEnxYsbu8wJoM+WdWwcA=="
+    },
+    "node_modules/@modelcontextprotocol/sdk": {
+      "version": "1.32.2",
+      "integrity": "sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw=="
+    },
+    "node_modules/ai": {
+      "version": "7.0.173",
+      "integrity": "sha512-dLea37zT1h7cjkUsBprU4Rq35HJqhtHHaq1jTAXjHQoyfpeswpgCrhjZJWdWc10gjEAxmz114py7iLGQ3xIMxw=="
+    },
+    "node_modules/tldts": {
+      "version": "7.5.4",
+      "integrity": "sha512-Rn2ABgjHZrA+jzqom5zhxA0hLohzYrIgfCPyhpTUxqsUrcsBYuab49LseR9waB9Jr8/MxdodvMHA91oRiGLO3Q=="
+    },
+    "node_modules/tldts-core": {
+      "version": "7.5.4",
+      "integrity": "sha512-9+4zWtKEDZ3V3FoZ1B97rv+5z5oqp7yeXGVze3CxgQ+CJro9do9DCPD00wxstYZDXDMXsurkBerFfiB6GYtPbA=="
+    },
+    "node_modules/zod": {
+      "version": "4.6.7",
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
+    }
+  }
+}

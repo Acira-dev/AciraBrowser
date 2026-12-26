@@ -4,10 +4,10 @@ import { windowViewDetail } from './windowViewText';
 import { t } from '../i18n';
 /** Command bar contents (bible §5.4, F39). Pure: the component supplies the registry, tabs in recently-used order,
  * history, Acira pages and the recent command ids. */
-export interface PaletteCommand { id: string; label: string; category: string; shortcut?: string; /** A workspace row: the workspace's own name, so a query equal to it ranks the row first (13.5, hunt-e 11). */ name?: string; /** English words that also find the command without being part of its name ("move", "transfer"); never shown. */ keywords?: readonly string[] }
+export interface PaletteCommand { id: string; label: string; category: string; shortcut?: string; /** A workspace row: the workspace's own name, so a query equal to it ranks the row first (13.5, review 11). */ name?: string; /** English words that also find the command without being part of its name ("move", "transfer"); never shown. */ keywords?: readonly string[] }
 export interface PaletteTab { id: string; title: string; url: string; favicon?: string }
 export interface PaletteLink { url: string; title: string }
-interface Base { key: string; title: string; indices: number[]; meta: string; score: number; /** 13.5 (hunt-e 11): a command that closes or ends things without a question, and the query does not clearly name it. It is listed after the rest and Enter never runs it by default. */ guard?: true; /** R3-65: one plain sentence under a command that is easy to confuse with another (Focus mode vs Compact toolbar). */ hint?: string }
+interface Base { key: string; title: string; indices: number[]; meta: string; score: number; /** 13.5 (review 11): a command that closes or ends things without a question, and the query does not clearly name it. It is listed after the rest and Enter never runs it by default. */ guard?: true; /** R3-65: one plain sentence under a command that is easy to confuse with another (Focus mode vs Compact toolbar). */ hint?: string }
 export type PaletteItem =
   | Base & { kind: 'command'; command: PaletteCommand }
   | Base & { kind: 'tab'; tab: PaletteTab }
@@ -32,7 +32,7 @@ const looksLikeAddress = (query: string) => !/\s/.test(query) && (/^[a-z][a-z0-9
 const VERBS: Record<string, () => string> = { history: () => t('paletteresults.openHistory'), rewind: () => t('paletteresults.openRewind'), routines: () => t('paletteresults.openTabSets'), 'bookmarks-manager': () => t('paletteresults.openBookmarks'), downloads: () => t('paletteresults.openDownloads'), settings: () => t('paletteresults.openSettings') };
 const PAGE_COMMAND: Record<string, string> = { 'acira://history': 'history', 'acira://rewind': 'rewind', 'acira://routines': 'routines', 'acira://bookmarks': 'bookmarks-manager', 'acira://downloads': 'downloads', 'acira://settings': 'settings' };
 const labelOf = (entry: PaletteCommand) => VERBS[entry.id]?.() || entry.label;
-// 13.5 (hunt-e 11): typing a workspace's name and pressing Enter ran "Close other tabs" (both are whole-word matches). These close or end things
+// 13.5 (review 11): typing a workspace's name and pressing Enter ran "Close other tabs" (both are whole-word matches). These close or end things
 // without asking, so they are never first unless the query names them: the start of the label that reaches into its second word ("close other",
 // "clear b"), or the whole label when it is one word, and no other command starts that way.
 export const DESTRUCTIVE_COMMANDS = new Set(['close-other-tabs', 'close-tabs-right', 'close-window', 'quit', 'clear-data']);

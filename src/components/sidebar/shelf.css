@@ -1,7 +1,7 @@
-/* ===== Beta 14: Top + sidebar, the Shelf (its 52 px rail size and the rail's styles are gone in 14.7: the narrow state is Mini) ===== */
+/* ===== Beta 14 K (an earlier pass): Top + sidebar, the Shelf (its 52 px rail size and the rail's styles are gone in 14.7: the narrow state is Mini) ===== */
 /* Mac: the traffic lights stand over the docked shelf, so the tab strip beside it no longer keeps their corner (it does while the shelf is closed or on the right; a peeking shelf takes the column too, like every sidebar-on-the-frame rule). */
 :root:root:root[data-platform=darwin]:not([data-sidebar-side=right]) .app.style-acira:has(>.ed-rail.is-expanded) .acira-tab-row{padding-left:0}
-/* Beta 14, r3 (reported 13 Nov: the top is one flat tone like In a sidebar, no recess band). With the tabs on top the strip row is recessed a step back (--tab-strip-recess,
+/* Beta 14 K, r3 (founder, 13 Nov: the top is one flat tone like In a sidebar, no recess band). With the tabs on top the strip row is recessed a step back (--tab-strip-recess,
    toolbar-controls.css) so the active tab lifts off it. While the Shelf is open (`is-shelf`, set on the docked column and the docked rail, never on a peeking card) the strip is not
    recessed: the token is clear, so the strip, the column and the toolbar row are the same surface and the seam between them has no tone step, the way In a sidebar has it. The closed
    Shelf is Along the top as today, recessed; opening it flattens the strip in the same layout step as the toolbar row (sidebar.css, `.ed-rail.is-expanded`). Everything that reads the

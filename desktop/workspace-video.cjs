@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14.4 (reported 24 Nov 00:15: "live wallpapers ... people can actually put videos in there as a background"): the person's OWN video behind
+// Beta 14.4 (founder 24 Nov 00:15: "live wallpapers ... people can actually put videos in there as a background"): the person's OWN video behind
 // the New Tab. One video per profile, kept beside the own images (desktop/workspace-artwork.cjs: the same per-profile folder), copied under a random
 // id; the path to the original is never kept. The interface checks that this engine can play it (it decodes the first frame, src/ui/videoProbe.ts),
 // saves that frame as the still the New Tab shows at once, and only then is the video committed. Served with byte ranges (a video element seeks).
@@ -94,7 +94,7 @@ function createProfileVideo({ directory, nativeImage, onChange = () => {} }) {
       if (stat.size > MAX_VIDEO_BYTES) throw Error('Choose a video up to 200 MB.');
       if (!stat.size) throw Error('This video is empty.');
       const { head, tail } = readEnds(source, stat.size), kind = sniffVideo(head, tail);
-      if (!kind) throw Error("This video can't be played. Try an MP4 (H.264) or WebM file.");
+      if (!kind) throw Error("This video can’t be played. Try an MP4 (H.264) or WebM file.");
       if (pending) this.discard(pending.id);
       const id = randomUUID(), entry = { id, ext: kind.container === 'webm' ? 'webm' : kind.container === 'mov' ? 'mov' : 'mp4', mime: kind.mime, codec: kind.codec, bytes: stat.size, name: path.basename(String(source).replaceAll('\\', '/')).replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 100) || 'Video' };
       fs.copyFileSync(source, fileOf(entry), fs.constants.COPYFILE_EXCL);
@@ -108,7 +108,7 @@ function createProfileVideo({ directory, nativeImage, onChange = () => {} }) {
       if (!sizeAllowed(width, height)) { this.discard(id); throw Error('Choose a video up to 3840 x 2160.'); }
       const bytes = Buffer.isBuffer(still) ? still : Buffer.from(String(still || ''), 'base64');
       const image = bytes.length && bytes.length <= MAX_STILL_BYTES ? nativeImage.createFromBuffer(bytes) : null;
-      if (!image || image.isEmpty()) { this.discard(id); throw Error("This video can't be played. Try an MP4 (H.264) or WebM file."); }
+      if (!image || image.isEmpty()) { this.discard(id); throw Error("This video can’t be played. Try an MP4 (H.264) or WebM file."); }
       const size = image.getSize(), output = (size.width > STILL_WIDTH ? image.resize({ width: STILL_WIDTH, quality: 'best' }) : image).toJPEG(86);
       const entry = { ...pending, width, height, duration: Number.isFinite(duration) && duration > 0 ? Math.min(duration, 86400) : 0, powerEfficient: powerEfficient === true, stillBytes: output.length };
       fs.writeFileSync(stillOf(entry), output);

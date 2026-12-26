@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB10 (the team, after DSNB9): the five rough edges of the running slab.
+     5. the word of the recording dot: said for the first seconds of a run, then it fades to the dot (its words stay as the tooltip and for the screen reader). A person who asked for less motion gets no fade: the word
+        stays until the next state of the run (the panel decides that, the sheet only draws what data-word says).
+   One fading line, no gradients, no new colour, our font and small sizes. All motion is for people who have not asked for less. */
+
+/* ── 2. ONE helper list: a helper is a row of the step list (its task, its state and time, its own Stop), its steps under it at the same icon edge; no stepping back of the steps (they are no timeline now) ── */
+.app.app .ap-chat .ap-recent[data-helpers] > .ap-step:nth-last-child(n+1 of .ap-step) { opacity: 1; }
+.app.app .ap-chat .ap-log__list > .ap-helper:not(:first-child) { margin-top: 4px; }
+.app.app .ap-chat .ap-helper .ap-sub__open { min-height: 24px; margin: 0 -6px; padding: 0 6px; }
+.app.app .ap-chat .ap-log__list .ap-helper > .ap-step__icon:not(:empty) { top: 5px; }
+.app.app .ap-chat .ap-helper .ap-sub__label { white-space: normal; overflow-wrap: anywhere; }
+.app.app .ap-chat .ap-helper .ap-sub__time { margin-left: 0; }
+
+/* ── 4. the step count row: the count at the left, the rules of the task as the quiet second word at the right end (it wraps under the count when the panel is too narrow for both) ── */
+/* quiet in every state: the thread's "waiting" and "hover" rules for a disclosure row (dsn2 / dsnb9) must not make the second word brighter than the count */
+/* opened (the card itself, read-only) it is a full row under the count */
+
+/* ── 5. the recording word: drawn while data-word is on / fade; the dot alone otherwise ── */
+/* the head's right side (the word, the dot, the time) is never squeezed: the words of the head shorten (ellipsis) before the time is cut */

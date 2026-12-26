@@ -46,3 +46,8 @@
 .app .menu-form-rows :is(.menu-row,.menu-heading)[data-depth="2"]{padding-inline-start:40px}
 .app .menu-form-rows :is(.menu-row,.menu-heading)[data-depth="3"]{padding-inline-start:56px}
 .app .menu-form-rows .menu-rows-sep{width:100%;height:1px;margin:4px 0;border:0;background:var(--divider)}
+/* A child form with captured glass stands on the menu's own solid base, not on nothing (seen in the trial-39 pictures, Dark and Light: where the group's Edit form lay over the toolbar the
+   address printed faintly through its top; the captured pixels are the page's, the toolbar is in no capture). The audit's rule: a plate over words it cannot blur is solid. */
+.app .native-popup-stage .menu-form-flyout[data-form-material=captured]{background:color-mix(in srgb,rgb(var(--native-material-tint-rgb)) calc(var(--popup-material-opacity,var(--material-opacity,.9)) * 100%),rgb(128 128 128))}
+:root[data-agent-look=soft] .app[data-theme='dark']:not(.opaque-glass) .native-popup-stage .menu-form-flyout[data-form-material=captured]{background:var(--overlay,rgb(50 51 51))}
+@media (forced-colors:active){.app .native-popup-stage .menu-form-flyout[data-form-material=captured]{background:Canvas}}

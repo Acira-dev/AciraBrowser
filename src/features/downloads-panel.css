@@ -31,3 +31,7 @@
 @media (prefers-reduced-motion: reduce) { .dl-panel-act, .dl-panel-item:not([data-live]) > .dl-panel-acts { transition: none; } }
 .app[data-reduced-motion='true'] :is(.dl-panel-act, .dl-panel-acts) { transition: none; }
 @media (forced-colors: active) { .dl-panel-act { color: ButtonText; } }
+
+/* A finished file's own system icon (features/downloadIcons.ts) is drawn at 24px, standing out of the 16px icon column into the row's start padding only, so the name keeps its place (in line with "See all downloads") and the page's breathing room before it. */
+.dl-panel-main .dl-file[data-own] { width: 16px; height: 16px; overflow: visible; }
+.dl-panel-main .dl-file > .file-own-icon { display: block; width: 24px; height: 24px; margin-block: -4px; margin-inline: -8px 0; object-fit: contain; flex: none; border-radius: 3px; filter: drop-shadow(0 0.5px 1px rgb(0 0 0 / 0.22)); } /* as Finder sets a document icon off its ground: a white page stays a page on a light one */

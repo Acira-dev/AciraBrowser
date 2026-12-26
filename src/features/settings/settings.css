@@ -37,7 +37,8 @@
 /* R4-39: in a narrow pane (a 900px window at 150% interface scale, or a half-screen window with the sidebar open) the nav folds to an icon rail
    instead of keeping 220px and pushing the page past the edge. The labels stay in the accessibility tree. The legacy rail rules in
    frost-preview.css / browser-settings.css lose to this scope's 220px, which is why the column used to stay wide with its labels hidden. */
-@container settings (max-width: 620px) {
+/* Design audit A3-41 (c), 25 Dec: the fold begins under 760 px of Settings (a window of about 1000 px with the browser's sidebar open); at 900 px Settings is 660 wide and kept both lists, the page got 344 px. */
+@container settings (max-width: 760px) {
   .bs-sidebar { width: 52px; flex-basis: 52px; padding-inline: 8px; }
   .bs-sidebar :is(.bs-brand > span:last-child, nav > button > span:not(.bs-nav-icon, .brand-logo), .bs-back > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .bs-brand { padding: 0; justify-content: center; }
@@ -158,9 +159,16 @@ summary:focus-visible,
 .st-about p { margin: 0 0 6px; font-size: 13px; line-height: 20px; }
 
 @container (max-width: 560px) {
-  .st-row:not(.st-profile, .st-form, [data-stacked]) { flex-wrap: wrap; row-gap: 8px; } /* a column row that wraps lays its aspect-ratio cards out too short and they run into the next row */
+  /* a control as wide as its words (a segmented choice, a field, a slider) still goes under its label here; a select, a switch or a value stays at the right (A3-41, below) */
+  .st-row:not(.st-profile, .st-form, [data-stacked]):has(> .st-control :is(.acira-seg, input:not([type='checkbox'], [type='radio']), textarea, .st-range)) { flex-wrap: wrap; row-gap: 8px; }
   .st-control { max-width: 100%; }
   .bs-page, .st-toolbar { padding-left: 20px; padding-right: 20px; }
+}
+/* a row puts its control under its label only in a card narrower than 320 px; down to that the label breaks first and the control stays at the right (design audit A3-41, 25 Dec: at 900 px the
+   344 px column wrapped every row, selects fell under their label at the left while the values of rows that open a page stood at the right). A column row that wraps lays its aspect-ratio
+   cards out too short and they run into the next row. */
+@container (max-width: 320px) {
+  .st-row:not(.st-profile, .st-form, [data-stacked]) { flex-wrap: wrap; row-gap: 8px; }
 }
 
 /* ── controls ────────────────────────────────────────────── */
@@ -197,21 +205,24 @@ summary:focus-visible,
 .st-range input { -webkit-appearance: none; appearance: none; width: 140px; height: 20px; background: transparent; border: 0; padding: 0; cursor: pointer; }
 .st-range input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--primary) var(--fill, 50%), var(--st-edge) var(--fill, 50%)); }
 .st-range input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--st-bg); border: 2px solid var(--primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); }
+.st-range input.st-range-input:disabled { opacity: .4; cursor: default; }
 
-/* Native checkboxes/switches inside embedded privacy panels share the same look. */
-input[type='checkbox'] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 14px; height: 14px; margin: 0; border: 0; border-radius: 3px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-emphasis, var(--st-edge-strong)); cursor: default; transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 120ms cubic-bezier(0.2, 0, 0, 1); }
-input[type='checkbox']:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--st-text); }
-input[type='checkbox']:checked { background: var(--toggle-on, var(--accent)); box-shadow: none; }
-input[type='checkbox']:checked::after { content: ''; position: absolute; left: 3.5px; top: 1.5px; width: 3.5px; height: 7px; border: solid var(--toggle-thumb, #fff); border-width: 0 1.5px 1.5px 0; transform: rotate(40deg); }
-input[type='checkbox'][role='switch'] { width: 28px; height: 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--st-edge-strong); }
+/* Native checkboxes/switches inside embedded privacy panels share the same look. An empty box has its edge alone, so the edge is the pages' quiet ink, as the drawn box's (look.css .sx-check__box): at least 3:1 in every look. */
+input[type='checkbox'] { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 18px; height: 18px; margin: 0; border: 0; border-radius: 5px; background: transparent; --box-edge: 1.5px; box-shadow: inset 0 0 0 var(--box-edge) var(--page-quiet, var(--st-muted)); cursor: default; transition: background-color 120ms cubic-bezier(0.2, 0, 0, 1), box-shadow 120ms cubic-bezier(0.2, 0, 0, 1); }
+input[type='checkbox']:hover:not(:disabled) { box-shadow: inset 0 0 0 var(--box-edge) var(--st-text); }
+input[type='checkbox']:checked { background: rgb(var(--sxf, 255 255 255) / .14); box-shadow: inset 0 0 0 1.5px rgb(var(--sxf, 255 255 255) / .45); }   /* 23 Dec, review S02: a quiet mark, never the accent (blue has five jobs, a tick box is none of them) */
+input[type='checkbox']:checked::after { content: ''; position: absolute; left: 5.75px; top: 2.5px; width: 5px; height: 9px; border: solid var(--au-1, currentColor); border-width: 0 2px 2px 0; transform: rotate(40deg); }   /* 22 Dec: the drawn check (look.css .sx-check__box), on every page */
+input[type='checkbox'][role='switch'] { --box-edge: 1px; width: 28px; height: 16px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--st-edge-strong); }
 input[type='checkbox'][role='switch']::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--ed-icon, var(--st-muted)); transform: none; transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1); }
 input[type='checkbox'][role='switch']:checked { background: var(--toggle-on, var(--accent)); box-shadow: none; }
 input[type='checkbox'][role='switch']:checked::after { transform: translateX(12px); background: var(--toggle-thumb, #fff); border: 0; }
 input[type='checkbox']:disabled { opacity: 0.5; cursor: default; }
 details > summary { cursor: default; font-size: 13px; color: var(--st-muted); padding: 4px 0; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
-details > summary::before { content: '›'; display: inline-block; width: 14px; transition: transform 0.14s; }
-details[open] > summary::before { transform: rotate(90deg); }
+/* Join C, 25 Dec: a plain disclosure's arrow is the house chevron (the error page's and the clean-up folds': a 5 px corner of 1.5 px strokes), on the middle of its words
+   (it was a turned text glyph, about 4 px above them and out past the line); its left edge on the summary's start, closed and open; mirrored right to left (rtl.css) */
+details > summary::before { content: ''; display: inline-block; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; vertical-align: middle; margin-inline: -3.25px 12.75px; transform: scaleX(var(--st-arrow-flip, 1)) rotate(-45deg); transition: transform 0.14s; }
+details[open] > summary::before { transform: translate(calc(4.6px * var(--st-arrow-flip, 1)), -1.5px) rotate(45deg); }   /* turned down, the corner's strokes lie in the box's lower half: up to the words' middle (measured), on by its half width */
 details > summary:hover { color: var(--st-text); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -332,7 +343,7 @@ textarea, .st-textarea { width: 100%; min-height: 72px; padding: 6px 10px; resiz
 .acira-import-panel .aip-files, .acira-import-panel .aip-previous { padding-top: 0; border-top: 0; }
 .acira-import-panel .aip-file-row { position: relative; padding: 12px 0; border-bottom: 0; }
 .acira-import-panel .aip-file-row + .aip-file-row::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--st-line); }
-.acira-import-panel .aip-file-row h3 { font-size: 14px; font-weight: 400; }
+.acira-import-panel .aip-file-row h3 { font-size: var(--aip-row-size, 14px); font-weight: var(--aip-row-weight, 400); }
 .acira-import-panel .aip-warnings, .acira-import-panel .aip-notice { border: 0; border-radius: 6px; background: var(--st-field); font-size: 12px; }
 .acira-import-panel .aip-previous li { border-bottom: 0; position: relative; }
 .acira-import-panel .aip-previous li + li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--st-line); }
@@ -355,6 +366,9 @@ textarea, .st-textarea { width: 100%; min-height: 72px; padding: 6px 10px; resiz
 
 /* ── premium pass: page title + lede, search shortcut cue ── */
 .app.style-acira .browser-settings.settings-acira .bs-page > h1 { margin: 12px 0 4px; font: 560 24px/28px var(--font-ui, inherit); letter-spacing: -0.02em; }
+/* build 36: the agent's pages (their own view, apps/agent-panel) have the title and the line under it of every browser page (look/look.css: 28/32, 14/20), also where a page draws its own head */
+.app.style-acira .browser-settings.settings-acira .ap-page-title.ap-page-title { margin: 0; font: 640 28px/32px var(--font-ui); letter-spacing: -.03em; }
+.app.style-acira .browser-settings.settings-acira .ap-page-lede.ap-page-lede { max-width: 56ch; margin-top: 6px; font: 400 14px/20px var(--font-ui); letter-spacing: -.01em; color: var(--st-muted); }
 .app.style-acira .browser-settings.settings-acira .st-lede { margin: 0 0 28px; max-width: 56ch; font-size: 13px; line-height: 20px; color: var(--st-muted); text-wrap: pretty; }
 .app.style-acira .browser-settings.settings-acira .st-kbd { flex: none; margin-right: 4px; padding: 0 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--st-edge); font: 400 11px/18px var(--font-ui, inherit); color: var(--st-muted); }
 
@@ -377,7 +391,7 @@ textarea, .st-textarea { width: 100%; min-height: 72px; padding: 6px 10px; resiz
 .app.style-acira .browser-settings.settings-acira .aip-chosen { display: inline-flex; align-items: center; gap: 10px; font: inherit; }
 
 /* Inputs change border color on focus: no outer ring (bible 3.10). */
-/* (Beta 14: the ring is the Active border's, styles/active-border.css 4b: an outline over the field's own edge, in the chosen look.) */
+/* (Beta 14 F1: the ring is the Active border's, styles/active-border.css 4b: an outline over the field's own edge, in the chosen look.) */
 /* Text areas read like the other fields: a soft fill that grows with its text, an edge only on hover and focus (no resize grip). */
 .app.style-acira .browser-settings.settings-acira :is(textarea, .st-textarea) { min-height: 64px; max-height: 240px; padding: 8px 12px; resize: none; field-sizing: content; border-radius: 8px; background: var(--st-field); border: 1px solid transparent; box-shadow: none; line-height: 18px; transition: border-color 0.12s; }
 .app.style-acira .browser-settings.settings-acira :is(textarea, .st-textarea):hover:not(:disabled) { border-color: var(--st-edge); }

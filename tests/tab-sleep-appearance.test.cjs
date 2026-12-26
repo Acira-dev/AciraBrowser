@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.5 (lower memory use): a tab that holds Website appearance's debugger session (Always dark, and Light / Dark whenever they differ from Acira's own look) never fell asleep:
 // desktop/main.cjs protectedReason answered 'inspecting' for any attached debugger, and since 13.3 Acira's own appearance session keeps the debugger attached to every such tab.
 // 'inspecting' now means somebody else (DevTools, a debugger that is not Acira's appearance lease). This file: the wiring in main.cjs, and the real modules in a real Electron
@@ -9,7 +10,7 @@ test('main.cjs: "inspecting" is DevTools or a debugger that is not Acira\'s own 
   const main = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
   const start = main.indexOf('async protectedReason('), end = main.indexOf('async sleep(id)', start);
   assert.ok(start > 0 && end > start); const body = main.slice(start, end);
-  assert.ok(body.includes("if(wc.isDevToolsOpened()||devtoolsDock.protects(tab.id)||pageDebugger.inUseByOthers(wc))return 'inspecting';"));   // Beta 14: DevTools docked in the tab is hosted in a view of ours, where isDevToolsOpened() is false
+  assert.ok(body.includes("if(wc.isDevToolsOpened()||devtoolsDock.protects(tab.id)||pageDebugger.inUseByOthers(wc))return 'inspecting';"));   // Beta 14 V: DevTools docked in the tab is hosted in a view of ours, where isDevToolsOpened() is false
   assert.ok(!/debugger\.isAttached\(\)/.test(body), 'a debugger that is merely attached no longer keeps a tab awake');
   // nothing else in the order of protections moved
   const order = ["return 'gone'", "return 'private'", "return 'pinned'", "return 'capturing'", "return 'busy'", "return 'internal'", "return 'audio'", "return 'recently-audible'", "return 'background-activity'", "return 'inspecting'", "return 'notifications'", "return 'download'", "return 'never-sleep'", "return 'inspection-failed'"];

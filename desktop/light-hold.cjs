@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14.7 (battery): THE SIDEBAR'S EDGE LIGHT HOLDS STILL WHILE THE PAGE UNDER IT MOVES. While a page of this window scrolls, is typed in or
+// Beta 14.7 (battery, the founder's choice): THE SIDEBAR'S EDGE LIGHT HOLDS STILL WHILE THE PAGE UNDER IT MOVES. While a page of this window scrolls, is typed in or
 // shows a playing video, the light stays exactly where it is (the same pause it rests with, src/ui/edgeBreath.ts: it stays lit, nothing is drawn and no frame is asked
 // for), and goes on from the same step when the page is still again. Main says it to the interface as `{type:'light-hold', held}` only when it changes.
 // Held until: SCROLL_RELEASE_MS after the last scroll event; TYPE_RELEASE_MS after the last key (so the light does not stop and start between words); while a video

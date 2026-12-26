@@ -24,7 +24,7 @@ export type SectionLayout={order:SectionId[];hidden:SectionId[];edges?:SectionEd
 export const footerIconShown=(layout:Pick<SectionLayout,'footerHidden'>,id:FooterIconId)=>!layout.footerHidden?.includes(id);
 export const toggleFooterIcon=(layout:SectionLayout,id:FooterIconId):SectionLayout=>{const now=layout.footerHidden??[],next=footerIconsOf(now.includes(id)?now.filter(item=>item!==id):[...now,id]),{footerHidden:_,...rest}=layout;return next.length?{...rest,footerHidden:next}:rest;};
 
-/** Beta 14, the Shelf (Top + sidebar): a sidebar with no tab list. It has its own hidden list (every library section starts shown: the shelf is nothing but them, so a shelf that opened with
+/** Beta 14 K, the Shelf (Top + sidebar): a sidebar with no tab list. It has its own hidden list (every library section starts shown: the shelf is nothing but them, so a shelf that opened with
  * Bookmarks alone would look empty), the order is shared with the other layouts, and Tabs and Pinned tabs are not sections of it. Hiding one in the shelf hides nothing in the other layouts. */
 const SHELF_ONLY:SectionId[]=['tabs','pinned'];
 /** The order a shelf starts in (the brief's: Bookmarks, Reading list, History, Downloads) until a person moves a section. */
@@ -47,7 +47,7 @@ function sectionLayoutOf(prefs:Pick<RailPrefs,'sections'>,shelf:boolean):Section
   const hidden=[...new Set((saved?.shelfHidden??[]).filter((id):id is SectionId=>ALL.includes(id as SectionId)&&!SHELF_ONLY.includes(id as SectionId)))];
   return {order:saved?.order?.length?order.filter(id=>!SHELF_ONLY.includes(id)):[...SHELF_DEFAULT_ORDER],hidden,...(edges?{edges}:{})};
  }
- // Where the tabs live in the sidebar, the Tabs section is their list: hiding it left no tab list anywhere on screen (found 12 Nov, Beta 14 the plan). It is never hidden there, whatever an older profile saved.
+ // Where the tabs live in the sidebar, the Tabs section is their list: hiding it left no tab list anywhere on screen (found 12 Nov, Beta 14 brief K). It is never hidden there, whatever an older profile saved.
  const hidden=saved?[...new Set(saved.hidden.filter((id):id is SectionId=>ALL.includes(id as SectionId)&&!sectionLocked(id as SectionId)))]:[...STARTS_HIDDEN];
  return {order,hidden,...(edges?{edges}:{})};
 }
@@ -102,7 +102,7 @@ export const openSidebarCustomize=()=>window.dispatchEvent(new Event(CUSTOMIZE_S
 /** What a sidebar right-click menu asks of the sidebar: hide this section, or open Customize sidebar. The menus live in the popup
  * renderer and the sidebar in the window's own, so the request travels through storage (as the Edit favorite target does), keyed
  * by the window: only that window's sidebar acts on it, with its own stores (a private window keeps its choices in memory). */
-export type SidebarRequest={kind:'customize'}|{kind:'hide';section:SectionId}|{kind:'edit-favorite';appId:string};
+export type SidebarRequest={kind:'customize'}|{kind:'hide';section:SectionId}|{kind:'edit-favorite';appId:string}|/** R101 W8: Rename in a chat row's menu: the row itself becomes the name field (the sidebar's Chats section) */{kind:'rename-chat';chatId:string};
 const REQUEST_KEY='acira-sidebar-request:',REQUEST_EVENT='acira-sidebar-request';
 const REQUEST_FRESH_MS=5000;
 export function requestSidebar(windowId:string|undefined,request:SidebarRequest){
@@ -118,6 +118,7 @@ export function parseSidebarRequest(raw:string|null,now=Date.now()):SidebarReque
   if(typeof at!=='number'||now-at>REQUEST_FRESH_MS||at>now+1000)return null;
   if(kind==='customize')return {kind};
   if(kind==='edit-favorite'&&typeof (value as Record<string,unknown>).appId==='string'&&/^[\w.-]{1,80}$/.test((value as Record<string,string>).appId))return {kind,appId:(value as Record<string,string>).appId};
+  if(kind==='rename-chat'&&typeof (value as Record<string,unknown>).chatId==='string'&&/^[\w-]{1,120}$/.test((value as Record<string,string>).chatId))return {kind,chatId:(value as Record<string,string>).chatId};
   if(kind==='hide'&&typeof section==='string'&&ALL.includes(section as SectionId))return {kind,section:section as SectionId};
  }catch{/* not a request */}
  return null;

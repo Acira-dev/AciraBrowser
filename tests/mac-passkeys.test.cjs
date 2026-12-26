@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 const {test}=require('node:test'),assert=require('node:assert/strict'),{EventEmitter}=require('node:events');
 const {createMacPasskeys,nativeBridge}=require('../desktop/browser-services/mac-passkeys.cjs');
 const {input,request,result}=require('./fixtures/passkey/records.cjs');

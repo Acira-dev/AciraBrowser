@@ -396,7 +396,7 @@ function CleanupForm({ client, profileId }: ProfileCleanupSettingsProps) {
               </div>
             </div>
             <details className="profile-cleanup__fold" open={draft.enabled || detailOpen} onToggle={(event) => setDetailOpen(event.currentTarget.open)}>
-            <summary>
+            <summary className="profile-cleanup__summary">
               <span>{t("cleanup.whatToClear")}</span>
               <span className="profile-cleanup__fold-summary">{draft.categories.length ? t("cleanup.kinds", { count: draft.categories.length }) : t("cleanup.nothingChosen")}</span>
             </summary>
@@ -405,7 +405,7 @@ function CleanupForm({ client, profileId }: ProfileCleanupSettingsProps) {
               data-setting="cleanup-categories"
               aria-describedby={needsCategory ? `${id}-categories-error` : undefined}
             >
-              <legend>{t("cleanup.dataToClear")} {tag("categories")}</legend>
+              <legend className="profile-cleanup__legend">{t("cleanup.dataToClear")} {tag("categories")}</legend>
               {cleanupCategories.map((category) => (
                 <div key={category} className="st-row profile-cleanup__category">
                   <div className="st-copy">

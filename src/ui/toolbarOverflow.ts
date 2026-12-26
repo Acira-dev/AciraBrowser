@@ -26,7 +26,7 @@ function fitRow(toolbar: HTMLElement) {
   // Sidebar + address: the row is the block in the sidebar, which is not fitted (address-in-sidebar.css: every button has its place there, and what is marked is SHOWN). A mark left from the bar must not
   // travel into it: with the interface at 150 % the bar had hidden Home and the tab overview for want of room, and the block then showed both, Home under the sidebar button at Narrow and the tab overview
   // where the window's buttons are (D82; after a switch and with Reduce motion alike). The block carries no marks.
-  if (toolbar.closest('.browser-root.addr-side')) { for (const node of toolbar.querySelectorAll(`[${FIT}]`)) node.removeAttribute(FIT); delete toolbar.dataset.fitKey; return; }
+  if (toolbar.closest('.browser-root.addr-side')) { for (const node of toolbar.querySelectorAll(`[${FIT}], [data-agent-compact]`)) { node.removeAttribute(FIT); node.removeAttribute('data-agent-compact'); } delete toolbar.dataset.fitKey; return; }
   const actions = toolbar.querySelector<HTMLElement>(':scope > .toolbar-actions');
   const leading = toolbar.querySelector<HTMLElement>(':scope > .acira-leading-controls');
   if (!actions || !leading || !toolbar.getClientRects().length) return;
@@ -58,7 +58,14 @@ function fitRow(toolbar: HTMLElement) {
     // The pinned extension buttons leave first, and for the field's comfort: they never take it below `addressComfort` (ui/toolbarFit.ts).
     items.push({ id, width, ...(pinned ? { room: fitMetrics.addressComfort } : {}), ...(sites ? { room: fitMetrics.addressComfort, slots: { count: node.querySelectorAll(':scope > [data-slot]').length, plus: !!node.querySelector(':scope > .toolbar-site-add') } } : {}) }); present.set(id, node);
   }
+  // Round 101 (N1): the labelled Agent button. Its word is the first thing to go when the row is tight (ui/toolbarFit.ts `agent`); the width WITH the word comes from the label's text, not from the button, which may be half way through its 120/160 ms change.
+  const agentButton = children.find(node => node.matches('.icon-button:has(.acira-agent-badge:not([data-hidden=true]))') && shown(node)) ?? null;
+  const agentLabel = agentButton?.querySelector<HTMLElement>('.acira-agent-label') ?? null;
+  // R101 final (founder rule: the word folds FIRST): below 1000 px the browser's own rule hides every toolbar action but the last by CSS (frost-preview.css), so the row is already narrow whatever the fit's arithmetic says: an action that is in the row but not shown there means the word has gone too.
+  const narrowRuleHid = !!agentButton && window.matchMedia('(max-width: 1000px)').matches && candidates.some(node => node.hasAttribute('data-toolbar-item') && !shown(node));
+  const agent = agentButton && agentLabel ? { full: fitMetrics.agentFixed + Math.ceil(agentLabel.scrollWidth), collapsed: fitMetrics.control, ...(narrowRuleHid ? { tight: true } : {}) } : undefined;
   for (const node of children) {
+    if (node === agentButton && agent) continue;
     if (candidates.includes(node) || node.classList.contains('toolbar-menu-control') || !shown(node) || node.matches('.toolbar-overflow,.toolbar-overflow-profile')) continue;
     const width = node.getBoundingClientRect().width;
     if (width) fixed.push(width);
@@ -68,11 +75,12 @@ function fitRow(toolbar: HTMLElement) {
   const leadingWidth = grid
     ? kids.reduce((sum, node) => sum + (node.classList.contains('acira-compact-tabs') ? fitMetrics.stripFolded : node.getBoundingClientRect().width), 0) + Math.max(0, kids.length - 1) * navGap
     : leading.getBoundingClientRect().width;
-  // Beta 14: with the one chip of Focus (tabs on top) the tab-list button is the only way to the other tabs, so a tight row folds the chip to its icon and shrinks the address field but never drops the button.
+  // Beta 14 AA: with the one chip of Focus (tabs on top) the tab-list button is the only way to the other tabs, so a tight row folds the chip to its icon and shrinks the address field but never drops the button.
   const single = !!leading.querySelector('.acira-compact-tabs[data-single]');
   const overviewShown = overview && shown(overview) && overview.getBoundingClientRect().width > 0;
   const homeShown = home && shown(home) && home.getBoundingClientRect().width > 0;
-  const result = fitToolbar({ inner, caption, gap, leading: leadingWidth, tabViewer: overviewShown && !single ? overview!.getBoundingClientRect().width + navGap : 0, home: homeShown ? home!.getBoundingClientRect().width + 4 : 0, items, fixed });
+  const result = fitToolbar({ inner, caption, gap, leading: leadingWidth, tabViewer: overviewShown && !single ? overview!.getBoundingClientRect().width + navGap : 0, home: homeShown ? home!.getBoundingClientRect().width + 4 : 0, items, fixed, ...(agent ? { agent } : {}) });
+  if (agentButton) { if (result.labelCollapsed) agentButton.setAttribute('data-agent-compact', ''); else agentButton.removeAttribute('data-agent-compact'); }
   for (const id of result.hidden) present.get(id)?.setAttribute(FIT, '');
   // AF: the icons beyond the ones that stay (the "+" first, then the last site) leave one at a time; with none left the whole group is hidden above.
   if (result.sites && result.sites.visible > 0 && result.sites.visible < result.sites.count) for (const button of present.get('sites')?.querySelectorAll<HTMLElement>(':scope > [data-slot]') ?? []) if (Number(button.dataset.slot) >= result.sites.visible) button.setAttribute(FIT, '');

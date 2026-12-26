@@ -1,0 +1,31 @@
+/* MODEL-MENU: the model menu's own layout on the browser's menu parts (panels.css: .acira-menu-row, .acira-menu-label, .acira-menu-sep; the switch is PanelParts.css .shields-switch; the scroller is
+   ScrollRegion). Nothing here repaints a browser part: it places them. Host surfaces: the New Tab box's `.nt-cb-menu` and the side panel's `.ap-pop--model`. */
+.mm { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.mm:focus { outline: none; }
+.mm-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; animation: mm-in 140ms cubic-bezier(.2, 0, 0, 1) both; }
+@keyframes mm-in { from { opacity: 0; transform: translateX(6px); } }
+[data-reduced-motion='true'] .mm-view, .mm-view[data-still] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mm-view { animation: none; } }
+.mm-label { margin: 0; padding: 8px 8px 4px; }
+.mm-label:first-child { padding-top: 8px; }
+/* the list of models: up to seven 30px rows, then it scrolls inside the menu (the browser's overlay thumb and edge fade) */
+.mm-list { display: flex; flex: 0 1 auto; min-width: 0; min-height: 0; max-height: 212px; }
+.mm-list .popup-scroll { overflow-y: auto; min-width: 0; }
+.mm .acira-menu-title { color: var(--text-1); }
+.mm .mm-mark { flex: none; color: var(--menu-t2, var(--text-2)); }
+.mm .mm-row:hover .mm-mark { color: var(--text-1); }
+.mm .mm-row:disabled { color: var(--text-1); cursor: default; }
+.mm .mm-row:disabled:hover { background: transparent; }
+.mm .mm-text { display: block; min-width: 0; }
+.mm .mm-text > :is(.acira-menu-title, .acira-menu-sub) { display: block; }
+/* THINKING-ROW: "Thinking" is one row whose trailing slot is the level in use (the menu's own value ink) and the disclosure chevron, as "Choose another AI" has. The levels are the menu's second level:
+   identity rows (title + a one-line hint) on the text edge, the trailing slot holding a quiet "Default" and the accent check. Up to seven levels show whole; more scroll like the model list. */
+.mm .mm-value { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.mm .mm-trail { display: inline-flex; align-items: center; gap: 8px; }
+.mm-list.mm-levels { max-height: 316px; }
+.mm .mm-bars { flex: none; }
+.mm .mm-row:hover .mm-bars, .mm .mm-level[aria-checked='true'] .mm-bars { color: var(--text-1); }
+.mm-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 0 4px; padding: 0 8px; border-radius: 4px; background: var(--input-fill, var(--ip-well, rgb(var(--ink, 17 17 19) / .06))); color: var(--menu-t3, var(--text-3)); }
+.mm-search .mm-search-input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.mm-search .mm-search-input::placeholder { color: var(--menu-t3, var(--text-3)); }
+.mm-empty { margin: 0; padding: 8px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); }

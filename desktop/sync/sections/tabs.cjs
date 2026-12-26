@@ -34,7 +34,7 @@ function createTabsSection(deps) {
       const first = open[0] && open[0].id;
       for (const tab of state.tabs || []) {
         if (rows.length >= MAX_TABS) break;
-        if (!tab || tab.browserProfileId !== profileId || tab.privacy || tab.blank === true || seen.has(tab.id)) continue;
+        if (!tab || tab.browserProfileId !== profileId || tab.privacy || tab.personOnly || tab.blank === true || seen.has(tab.id)) continue; // Payments (security review re-check 2): a payment or sign-in tab never goes to another computer
         const url = webUrl(tab.url);
         if (!url) continue;
         const space = tab.workspaceId || first;

@@ -1,13 +1,15 @@
-import { Fragment, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight, Search, X } from '../../components/AppIcons';
 import { useListMotion } from '../../ui/sharedMotion';
 import { revealWithin } from '../../ui/scrollReveal';
 import { breadcrumb, settingsRegistry, type SettingsContext, type SettingsEntry } from './registry';
 import { searchSettingsDetailed, type SettingsHit } from './search';
 
-import { t, translateText } from '../../i18n';
+import { t } from '../../i18n';
+import { sectionName } from './passwordsName';
+import { useAgentEnabled } from './agentSwitch';
 /** Where a result lives (section, then group), in the interface language: the registry keeps the English names. */
-const trail = (entry: SettingsEntry) => breadcrumb(entry).map(translateText);
+const trail = (entry: SettingsEntry, agentOn: boolean) => breadcrumb(entry).map(part => sectionName(part, agentOn));
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function highlight(text: string, query: string): ReactNode {
@@ -27,12 +29,16 @@ export interface SettingsSearchProps {
   context: SettingsContext;
   /** Called when a person picks a result. Must only navigate; never change the setting. */
   onSelect: (entry: SettingsEntry) => void;
+  /** The list of results is on screen, or gone again: an agent page (a view of its own, above this page) stands aside only for that time. The typed word stays after a pick (D178), so it says nothing about the list. */
+  onList?: (shown: boolean) => void;
 }
 
-export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSearchProps) {
+export function SettingsSearch({ query, onQuery, context, onSelect, onList }: SettingsSearchProps) {
+  const agentOn = useAgentEnabled();
   const uid = useId(), resultsRef = useRef<HTMLUListElement>(null); useListMotion(resultsRef, query);
   const input = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   /** D178: the word stays after a pick, so coming back to the box selects it (pasting or typing replaces it, the arrows keep it);
@@ -45,6 +51,7 @@ export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSe
   const status = !trimmed ? '' : hits.length ? `${corrected ? `${t("settingssearch.showingFor", { query: corrected })}. ` : ''}${t('settingssearch.foundStatus', { count: hits.length })}` : t('settingssearch.noneFoundStatus', { query: trimmed });
 
   useEffect(() => setActive(0), [trimmed]);
+  useLayoutEffect(() => onList?.(showList), [showList]); // eslint-disable-line react-hooks/exhaustive-deps
   // `/` and Ctrl+F (handled by Settings) move focus here.
   useEffect(() => {
     const focus = () => {
@@ -60,9 +67,12 @@ export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSe
     if (item && resultsRef.current) revealWithin(resultsRef.current, item);
   }, [active, showList]);
 
+  /** Open over its key (narrow Settings, look.css): without the cursor it is the key again. In a wide Settings the box is always there and keeps the cursor. */
+  const backToKey = () => { if (field.current && root.current && field.current.offsetWidth > root.current.offsetWidth) input.current?.blur(); };
   const choose = (hit: SettingsHit | undefined) => {
     if (!hit) return;
     setOpen(false);
+    backToKey();
     onSelect(hit.entry);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -87,7 +97,7 @@ export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSe
         event.preventDefault();
         event.stopPropagation();
         onQuery('');
-      }
+      } else backToKey();
     } else if (event.key === 'Home' && showList && hits.length) {
       if (event.currentTarget.selectionStart === 0 && event.currentTarget.selectionEnd === 0) setActive(0);
     }
@@ -101,7 +111,17 @@ export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSe
         if (!root.current?.contains(event.relatedTarget as Node)) setOpen(false);
       }}
     >
-      <div className="st-search-field" data-focused-within>
+      <div
+        className="st-search-field"
+        data-focused-within
+        ref={field}
+        onMouseDown={(event) => {
+          // The magnifier is part of the box. In a narrow Settings it is all there is to press: look.css makes the search a key, and the cursor in the box is what opens it.
+          if (event.button !== 0 || (event.target as Element).closest('input, button')) return;
+          event.preventDefault();
+          input.current?.focus();
+        }}
+      >
         <Search size={17} />
         <input className="ab-input"
           ref={input}
@@ -161,8 +181,8 @@ export function SettingsSearch({ query, onQuery, context, onSelect }: SettingsSe
             [corrected ? <li key="corrected" className="st-result-note" role="presentation">{t("settingssearch.showingFor", { query: corrected })}</li> : null, ...hits.map((hit, index) => (
               <li key={hit.entry.id} id={`${uid}-r${index}`} role="option" aria-selected={index === active} data-active={index === active} onPointerEnter={() => setActive(index)} onClick={() => choose(hit)}>
                 <span className="st-result-title">{highlight(hit.entry.title, marked)}</span>
-                <span className="st-result-trail" aria-label={t("settingssearch.inJoin", { join: trail(hit.entry).join(', ') })}>
-                  {trail(hit.entry).map((part, partIndex) => (
+                <span className="st-result-trail" aria-label={t("settingssearch.inJoin", { join: trail(hit.entry, agentOn).join(', ') })}>
+                  {trail(hit.entry, agentOn).map((part, partIndex) => (
                     <Fragment key={part}>
                       {partIndex > 0 && <ChevronRight size={11} />}
                       {part}

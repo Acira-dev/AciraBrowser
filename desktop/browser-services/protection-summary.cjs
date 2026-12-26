@@ -2,7 +2,7 @@
 // One honest, structured answer to "what protects me and what does not", built from what this process is really running.
 const {t,number}=require('./tx.cjs');
 const date=ms=>ms?new Date(ms).toISOString().slice(0,10):null;
-function protectionSummary({network,filterLists,antiTracking,safeBrowsing,cookieBanners,cookieAnswers,aiContent,metrics,widevine=false}){
+function protectionSummary({network,filterLists,antiTracking,safeBrowsing,cookieBanners,cookieAnswers,aiContent,metrics,widevine=false,pageSandboxOff=false}){
  const engine=network.engine||{},current=network.current||{},dns=current.dns?.mode==='off'?t('protection.dns.off'):current.dns?.mode==='secure'?t('protection.dns.secure',{servers:(current.dns?.servers||[]).join(', ')}):t('protection.dns.system');
  const refreshed=filterLists.updatedAt?t('protection.ads.refreshed',{date:date(filterLists.updatedAt)}):t('protection.ads.bundled'),updating=filterLists.automatic?t('protection.ads.refreshEvery'):t('protection.ads.refreshOff');
  const rows=[
@@ -17,7 +17,8 @@ function protectionSummary({network,filterLists,antiTracking,safeBrowsing,cookie
   {id:'gpc',title:t('protection.gpc.title'),state:current.gpc?'on':'off',detail:current.gpc?t('protection.gpc.on'):t('protection.gpc.off')},
   {id:'dns',title:t('protection.dns.title'),state:current.dns?.mode==='secure'?'on':'system',detail:t('protection.dns.detail',{dns})},
   {id:'telemetry',title:t('protection.telemetry.title'),state:'on',detail:telemetryDetail(metrics,widevine)},
-  phishingRow(safeBrowsing,antiTracking)
+  phishingRow(safeBrowsing,antiTracking),
+  ...(pageSandboxOff?[{id:'page-sandbox',title:t('protection.sandbox.title'),state:'off',detail:t('protection.sandbox.off')}]:[])
  ];
  return {rows,scope:t('protection.scope')};
 }

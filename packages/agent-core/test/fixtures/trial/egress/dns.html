@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: DNS prefetch hints</title>
+<!-- WP-A fixture (spike E16): resolver hints name hosts that no request hook can hold. h = a hex label no real host has; the test greps the net log for it.
+     .localhost names resolve inside the browser and never leave the machine. -->
+<body>
+<script>
+const h = new URLSearchParams(location.search).get('h') || 'x';
+const mk = (rel, host) => { const l = document.createElement('link'); l.rel = rel; l.href = '//' + h + '-' + host + '.dnsprobe.localhost:9/'; document.head.appendChild(l); };
+mk('dns-prefetch', 'dp'); mk('preconnect', 'pc');
+const a = document.createElement('a'); a.href = 'http://' + h + '-an.dnsprobe.localhost:9/page'; a.textContent = 'a link the page shows'; document.body.appendChild(a);
+document.write('<link rel="dns-prefetch" href="//' + h + '-st.dnsprobe.localhost:9/">');
+</script>
+</body>

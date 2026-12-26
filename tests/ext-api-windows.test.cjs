@@ -371,6 +371,20 @@ test('create with tabId: the tab\'s address opens in the new window and the old 
   assert.equal(ctx.created.length, 4, 'an unknown tab opens no window');
 });
 
+test('create with tabId: a payment or sign-in tab stays in its window, on whatever page of its flow; once that is over it moves like any other', async () => {
+  const ctx = setup({windows: [new FakeWindow(1)]});
+  const pay = {id: 5, getURL: () => 'https://pay.example/portal/invoices/7'}, own = {id: 6, getURL: () => 'https://example.com/six'}, page = contents => ({view: {webContents: contents}});
+  ctx.store.getTabById = id => [pay, own].find(tab => tab.id === id) || null;
+  const state = {tabs: [{id: 'tab-pay', personOnly: true}, {id: 'tab-own'}]};
+  ctx.store.impl.tabModel = {windows: () => [{id: 1, state, pages: new Map([['tab-pay', page(pay)], ['tab-own', page(own)], ['tab-empty', undefined]])}]};
+  const make = data => call(ctx, 'windows.create', data);
+  for (const data of [{tabId: 5}, {tabId: 5, type: 'popup'}]) await assert.rejects(make(data), {message: 'This tab cannot be moved to another window.'});
+  assert.equal(ctx.created.length, 0, 'no window'); assert.deepEqual(ctx.removedTabs, [], 'and the tab stays open');
+  await make({tabId: 6}); assert.deepEqual(ctx.created[0].spec.urls, ['https://example.com/six']); assert.deepEqual(ctx.removedTabs, [6]);
+  state.tabs[0] = {id: 'tab-pay', personFlow: ['https://pay.example/c/1']};
+  await make({tabId: 5}); assert.deepEqual(ctx.removedTabs, [6, 5]);
+});
+
 // ------------------------------------------------------------------------------------------------------------------- update
 test('update: state, bounds, focus, attention; validation before any change; the answer is the window as it became', async () => {
   const w = new FakeWindow(1);

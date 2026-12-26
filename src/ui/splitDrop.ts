@@ -51,7 +51,7 @@ export function setSplitDropContext(next: DropContext) { context = next; }
 export const splitDropLayout = (): { layout: SplitLayout; tabIds: readonly string[] } | null => context.layout && context.visible.length > 1 ? { layout: context.layout, tabIds: context.visible } : null;
 /** Asks the page to take stills of these panes and step the native views aside (the picker and the pane-ribbon drag both need the website sharp while the UI draws above it). */
 export function requestSplitStills(ids: readonly string[]) { context.onEnterPage?.(ids); }
-/** D191 (reported 24 Nov: the page went flat grey under the picker): a tab lifted in the sidebar takes the stills of the panes at once, while the pages are still live, instead of when the pointer first reaches the page
+/** D191 (founder, 24 Nov: the page went flat grey under the picker): a tab lifted in the sidebar takes the stills of the panes at once, while the pages are still live, instead of when the pointer first reaches the page
  *  (the picker's dwell is 90 ms; a capture that started then was not in when the page stepped aside). `started` is the tab the stills were taken for: the first move over the page then takes none again. */
 let primed = '';
 export function primeSplitStills(tabId: string) { if (primed === tabId) return; primed = tabId; context.onEnterPage?.(context.visible.length ? context.visible : [context.activeId], tabId); }

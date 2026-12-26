@@ -1,5 +1,5 @@
 import {useEffect,useId,useRef,useState,type CSSProperties} from 'react';
-import {runtime} from '../runtime/client';import {useT} from '../i18n';import {settingsTargetAction} from '../ui/settingsView';import type {CertificateStatus,TabSession} from '../runtime/types';import type {ThreatStatus} from '../runtime/nativeNetwork';
+import {runtime} from '../runtime/client';import {currentLocale,useT} from '../i18n';import {settingsTargetAction} from '../ui/settingsView';import type {CertificateStatus,TabSession} from '../runtime/types';import type {ThreatStatus} from '../runtime/nativeNetwork';
 import {describeDestination,formatFingerprint,navigationFailure,SECURE_CONNECTION_CODES,type FailureKind} from '../ui/navigationFailure';
 import {canOfferContinue,continueAnyway,exceptionMinutes} from '../ui/certificateOverride';
 import {CrossMark} from './CheckMark';
@@ -17,7 +17,7 @@ const delay=(ms:number)=>({'--ne-d':`${ms}ms`}) as CSSProperties;
 export function NavigationError({tab,onEditAddress,onReport,reducedMotion=false}:{tab:TabSession;onNavigate?:(url:string)=>void;onEditAddress?:()=>void;onReport?:()=>void;reducedMotion?:boolean}){
  const t=useT();
  const destination=describeDestination(tab.url),crashed=/^The page stopped responding/.test(tab.error||''),failure=crashed?{...navigationFailure('',destination),code:'RENDERER_GONE',title:t('error.crashTitle'),message:t('error.crashMessage'),kind:'other' as FailureKind,detail:undefined,steps:[],retryable:true}:navigationFailure(tab.error||'',destination),id=useId(),certificateError=failure.kind==='certificate';
- const [certificate,setCertificate]=useState<CertificateStatus>(),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[,tick]=useState(0),primary=useRef<HTMLButtonElement>(null),reloaded=useRef(false),[copied,setCopied]=useState(false),[trying,setTrying]=useState(false),[armed,setArmed]=useState(false),seenAt=useRef(new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})).current;
+ const [certificate,setCertificate]=useState<CertificateStatus>(),[busy,setBusy]=useState(false),[problem,setProblem]=useState(''),[,tick]=useState(0),primary=useRef<HTMLButtonElement>(null),reloaded=useRef(false),[copied,setCopied]=useState(false),[trying,setTrying]=useState(false),[armed,setArmed]=useState(false),seenAt=useRef(new Date().toLocaleTimeString(currentLocale(), {hour:'numeric',minute:'2-digit',second:'2-digit'})).current;
  const backAvailable=tab.canGoBack||tab.historyIndex>0;
  const [threat,setThreat]=useState<ThreatStatus|null>(null),blockedByClient=/BLOCKED_BY_CLIENT/.test(failure.code);
  // Native knows whether the block came from the phishing and malware lists; this page only reads it.

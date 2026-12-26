@@ -1,0 +1,21 @@
+/* Choosing a theme: the motion (morph.ts). The transfer reveal's rule (receive.css) lifts every name and stops the root's own animations while data-transfer-reveal and
+   data-mode-switch are set; data-theme-morph says which way this one goes. The front is a mask whose radius and feather are registered lengths, so they animate. */
+@property --tm-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --tm-f { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* forward: the new look grows from the button over the old one, which stays still */
+:root[data-theme-morph=in][data-transfer-reveal][data-mode-switch]::view-transition-new(root) {
+  clip-path: none;
+  -webkit-mask-image: radial-gradient(circle at var(--tm-x) var(--tm-y), #000 calc(var(--tm-r) - var(--tm-f)), transparent var(--tm-r));
+  mask-image: radial-gradient(circle at var(--tm-x) var(--tm-y), #000 calc(var(--tm-r) - var(--tm-f)), transparent var(--tm-r));
+}
+/* back: the old look on top closes into the button; the new one waits under it, whole */
+:root[data-theme-morph=out][data-transfer-reveal][data-mode-switch]::view-transition-new(root) { clip-path: none; z-index: 1; }
+:root[data-theme-morph=out][data-transfer-reveal][data-mode-switch]::view-transition-old(root) {
+  z-index: 2; --tm-r: 300vmax;
+  -webkit-mask-image: radial-gradient(circle at var(--tm-x) var(--tm-y), #000 calc(var(--tm-r) - var(--tm-f)), transparent var(--tm-r));
+  mask-image: radial-gradient(circle at var(--tm-x) var(--tm-y), #000 calc(var(--tm-r) - var(--tm-f)), transparent var(--tm-r));
+}
+/* the circle carries the whole look: the theme's frame light and its grain are at full strength in the new snapshot (their own fade is skipped only while the reveal
+   puts them on; every other way they come on keeps it) (art lead, M5) */
+:root[data-theme-morph] .app.style-acira > .tpl-frame-light,
+:root[data-theme-morph] .app.style-acira > .tpl-frame-light::before { transition: none !important; }

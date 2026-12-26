@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Beta 14: "Search for this image" in the page right-click menu (images, linked images, a paused video's frame, an image's own tab).
+ * Beta 14 X: "Search for this image" in the page right-click menu (images, linked images, a paused video's frame, an image's own tab).
  *
  * The person chooses the service (Settings, Search, "Search images with", or the first-use chooser); until they have, NOTHING is sent anywhere. Then, by one of two ways, picked
  * automatically (`chooseWay`):

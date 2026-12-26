@@ -36,7 +36,7 @@ html:has(.native-layer),html:has(.native-layer) body,html:has(.native-layer) #ro
 .app.style-acira .browser-tab .tab-selection,.app.style-acira .tab-strip-selection { background:var(--ed-selected); border:0; box-shadow:none; border-radius:var(--tab-radius,8px); }
 .app.style-acira .browser-tab .tab-close { width:18px; height:20px; flex-basis:18px; color:var(--ed-muted); border-radius:4px; }
 .app.style-acira .browser-tab:not(.selected) .tab-close { opacity:0; }
-.app.style-acira .browser-tab:hover .tab-close,.app.style-acira .browser-tab:focus-within .tab-close { opacity:1; }
+.app.style-acira .browser-tab:hover .tab-close,.app.style-acira .browser-tab:is(:focus-visible,:has(:focus-visible)) .tab-close { opacity:1; }
 .app.style-acira .titlebar-drag { flex:0 0 48px; min-width:48px; -webkit-app-region:drag; }
 .app.style-acira .caption-reservation { display:block; }
 html[data-native=false] .app .caption-reservation { display:none; }
@@ -1349,8 +1349,10 @@ html[data-native=true][data-platform=win32] .app.style-acira:not(.native-layer){
   html[data-native=true][data-platform=win32] .app.style-acira .browser-shell.acira-shell:is([data-layout=compact],[data-layout=focus]) .toolbar-actions>.icon-button{width:26px;min-width:26px;height:26px;flex-basis:26px}
 }
 
-/* Enforce the existing app preference after all component-specific motion rules. */
+/* Enforce the existing app preference after all component-specific motion rules: nothing moves. An animation is made to take no time (no delay, run
+   once) instead of being taken away: taken away and given back it is a NEW animation, and every one on screen replayed from its first frame when the
+   setting was switched off (the New Tab's picture and search field vanished for a frame). Transitions never replay; they stay off. */
 .app.style-acira[data-reduced-motion=true],
 .app.style-acira[data-reduced-motion=true] *,
 .app.style-acira[data-reduced-motion=true] *::before,
-.app.style-acira[data-reduced-motion=true] *::after{transition:none!important;animation:none!important}
+.app.style-acira[data-reduced-motion=true] *::after{transition:none!important;animation-duration:0s!important;animation-delay:0s!important;animation-iteration-count:1!important}

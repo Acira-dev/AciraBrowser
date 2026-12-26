@@ -34,7 +34,7 @@ export async function buildInstaller(folder,{verifyExistingConfig}={}){
  await new Promise((resolve,reject)=>{const child=spawn(process.execPath,[path.join(root,'scripts/fetch-tor.mjs'),'--require-signature'],{stdio:'inherit'});child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(new Error('Tor engine fetch/verification failed (scripts/fetch-tor.mjs --require-signature)')));});
  const builderFile=require.resolve('electron-builder/package.json'),builder=JSON.parse(await fs.readFile(builderFile,'utf8'));if(builder.version!=='26.15.3')throw new Error('Installer builder must match exact qualified26.15.3pin');
  const project=JSON.parse(await fs.readFile(path.join(root,'package.json'),'utf8'));if(project.version!==provenance.version||project.build)throw new Error('Current root version/build overrides require a new reviewed installer configuration');
- const output=path.join(root,'release/installers',provenance.sourceDigest.slice(0,8)+(widevine?'-widevine':''));
+ const output=path.join(root,'release/installers',provenance.sourceDigest.slice(0,8)+(widevine?'-widevine':'-NOT-SHIPPABLE')); // U5: an installer built from the open-fuse folder says so in its folder name
  const {applyReleaseTarget}=require('../packaging/release-target.cjs'),config=applyReleaseTarget(JSON.parse(await fs.readFile(path.join(root,'packaging/electron-builder.json'),'utf8')));config.electronVersion=provenance.electron;config.directories.output=output;applySigning(config,process.env);
  let configFile;
  if(verifyExistingConfig){

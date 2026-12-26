@@ -1,3 +1,4 @@
+import './hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import fs from 'node:fs/promises';import path from 'node:path';import http from 'node:http';import assert from 'node:assert/strict';import {createRequire} from 'node:module';import {createHash} from 'node:crypto';import {_electron} from 'playwright';import {qualifiedElectron} from './release-runtime.mjs';import {initializeReleaseProfile} from './release-initialize-profile.mjs';
 const candidate=path.resolve(process.argv[2]||''),identity=JSON.parse(await fs.readFile(path.join(candidate,'build-identity.json'),'utf8'));assert.equal(identity.stable,true);import {nativePage,poll} from './native-helpers.mjs';
 const require=createRequire(import.meta.url),{BrowserDatabase}=require(path.join(candidate,'desktop/database.cjs')),{createInitialState}=require(path.join(candidate,'desktop/runtime.cjs'));

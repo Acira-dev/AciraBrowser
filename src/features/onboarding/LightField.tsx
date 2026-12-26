@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { QUIET_FLOOR, QUIET_MAX, QUIET_REACH, QUIET_TOP, trackQuiet, type Quiet } from "./prismQuiet";
 import { SCENE_PALETTE, css255, packetTint, poolFalloff, smoothstep } from "./scenePalette";
 
 /** The 2D fallback for the first run's luminous layer, used only without WebGL2 (a window drawn in software: Chromium 139 and later no longer falls back
@@ -156,6 +157,37 @@ export function paintLightField(context: Paint2D, frame: FieldFrame) {
   }
 }
 
+/** The grey a relative luminance has, as the shader reckons it. */
+const greyOf = (luminance: number) => Math.round(255 * luminance ** (1 / 2.2));
+
+/** Where words stand on the light itself: the canvas is held under (dark) or over (light) one grey there, in the same wide soft pools the shader keeps. */
+function paintQuiet(context: CanvasRenderingContext2D, dark: boolean, scale: number, quiet: Pick<Quiet, "boxes" | "on">) {
+  const grey = greyOf(dark ? QUIET_TOP : QUIET_FLOOR),
+    ink = (alpha: number) => `rgba(${grey},${grey},${grey},${alpha})`,
+    reach = QUIET_REACH * scale;
+  context.save();
+  context.globalCompositeOperation = dark ? "darken" : "lighten";
+  for (let i = 0; i < QUIET_MAX; i++) {
+    if (quiet.on[i] < 0.01) continue;
+    const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) => quiet.boxes[i * 4 + k] * scale);
+    context.globalAlpha = quiet.on[i];
+    // The box, its four sides fading outwards and its four round corners.
+    const part = (gradient: CanvasGradient | null, x: number, y: number, w: number, h: number) => {
+      if (gradient) for (const [at, alpha] of [[0, 1], [0.25, 0.84], [0.5, 0.5], [0.75, 0.16], [1, 0]]) gradient.addColorStop(at, ink(alpha));
+      context.fillStyle = gradient ?? ink(1);
+      context.fillRect(x, y, w, h);
+    };
+    part(null, x0, y0, x1 - x0, y1 - y0);
+    part(context.createLinearGradient(x0, 0, x0 - reach, 0), x0 - reach, y0, reach, y1 - y0);
+    part(context.createLinearGradient(x1, 0, x1 + reach, 0), x1, y0, reach, y1 - y0);
+    part(context.createLinearGradient(0, y0, 0, y0 - reach), x0, y0 - reach, x1 - x0, reach);
+    part(context.createLinearGradient(0, y1, 0, y1 + reach), x0, y1, x1 - x0, reach);
+    for (const [cx, cy, left, up] of [[x0, y0, 1, 1], [x1, y0, 0, 1], [x0, y1, 1, 0], [x1, y1, 0, 0]])
+      part(context.createRadialGradient(cx, cy, 0, cx, cy, reach), cx - left * reach, cy - up * reach, reach, reach);
+  }
+  context.restore();
+}
+
 export function LightField({
   tone,
   strength = 1,
@@ -188,7 +220,11 @@ export function LightField({
       frame = 0,
       last = 0,
       level = power.current,
-      clear = clearTarget.current;
+      clear = clearTarget.current,
+      begun = false;
+    const quiet = trackQuiet(node, reducedMotion, () => {
+      if (reducedMotion && begun) draw(0);
+    });
     const resize = () => {
       const rect = node.getBoundingClientRect();
       width = Math.max(1, Math.round(rect.width * 0.5));
@@ -199,7 +235,10 @@ export function LightField({
     const draw = (t: number) => {
       level += (power.current - level) * 0.06;
       clear += (clearTarget.current - clear) * 0.06;
+      begun = true;
+      quiet.step(1 / 30);
       paintLightField(context, { dark, width, height, t, level, clear, list });
+      paintQuiet(context, dark, 0.5, quiet);
     };
     const loop = (now: number) => {
       frame = requestAnimationFrame(loop);
@@ -223,6 +262,7 @@ export function LightField({
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      quiet.stop();
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [tone, reducedMotion, seed]);

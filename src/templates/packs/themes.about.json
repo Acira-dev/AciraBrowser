@@ -1,0 +1,419 @@
+[
+ {
+  "name": "neon-coast",
+  "title": "Neon Coast",
+  "line": "The last ten minutes of a beach day.",
+  "sentences": [
+   "Warm light on the water, palms against the sky.",
+   "Your tabs catch the glow."
+  ],
+  "changes": {
+   "image": "A sunset over the sea",
+   "light": "Coral light from the side, low in the sidebar",
+   "rows": "The active tab and Favorites in smooth glass"
+  },
+  "material": "smooth glass",
+  "inspiredBy": {
+   "real": "GTA VI, Vice City",
+   "genre": "a neon coast at sunset"
+  },
+  "colours": [
+   "#270869",
+   "#6b1f63",
+   "#7d213c",
+   "#f556c6",
+   "#ff9070",
+   "#9d6dff"
+  ],
+  "mark": null,
+  "order": 1,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.721
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Smooth glass",
+  "focus": [
+   0.3,
+   0.72
+  ],
+  "lineDay": "The first quiet hour of a beach day.",
+  "sentencesDay": [
+   "Morning light on the water, palms against the sky.",
+   "Your tabs catch the glow."
+  ]
+ },
+ {
+  "name": "rain-neon",
+  "title": "Rain Neon",
+  "line": "A street after midnight, still raining.",
+  "sentences": [
+   "Lamps on wet tarmac and nobody around.",
+   "The tab you're on looks rained on."
+  ],
+  "changes": {
+   "image": "A rainy street at night with orange lamps",
+   "light": "Orange lamp light from the side",
+   "rows": "The active tab and Favorites in wet glass, with drops"
+  },
+  "material": "wet glass",
+  "inspiredBy": {
+   "real": "Blade Runner 2049",
+   "genre": "rain and neon in a night city"
+  },
+  "colours": [
+   "#3a2433",
+   "#5b333f",
+   "#433a5d",
+   "#689ef5",
+   "#ff9348",
+   "#ffc9f7"
+  ],
+  "mark": null,
+  "order": 2,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.7
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Wet glass",
+  "focus": [
+   0.2,
+   0.65
+  ],
+  "lineDay": "An afternoon street, still raining.",
+  "sentencesDay": [
+   "Wet tarmac, a few lamps still on, nobody around.",
+   "The tab you're on looks rained on."
+  ]
+ },
+ {
+  "name": "gilded-wilds",
+  "title": "Gilded Wilds",
+  "line": "Light breaking through onto one ridge.",
+  "sentences": [
+   "Gray land under a heavy sky, one ridge catching gold.",
+   "Hammered metal where your tab is."
+  ],
+  "changes": {
+   "image": "Dark hills with the sun under the clouds",
+   "light": "Gold light, low in the sidebar",
+   "rows": "The active tab and Favorites in worn gilded metal"
+  },
+  "material": "worn gilded metal",
+  "inspiredBy": {
+   "real": "Elden Ring",
+   "genre": "gold light over a gray broken land"
+  },
+  "colours": [
+   "#585a5c",
+   "#5c5652",
+   "#4d4c4b",
+   "#f5ac3e",
+   "#ffe4a8",
+   "#d1d6db"
+  ],
+  "mark": null,
+  "order": 4,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.79
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Worn gilded metal",
+  "focus": [
+   0.62,
+   0.86
+  ],
+  "sentencesNight": [
+   "Dark land under a heavy sky, one ridge catching the moon.",
+   "Hammered metal where your tab is."
+  ]
+ },
+ {
+  "name": "quiet-overgrowth",
+  "title": "Quiet Overgrowth",
+  "line": "A city the plants took back.",
+  "sentences": [
+   "Moss on stone, light through the gaps.",
+   "Quiet, green, a little damp."
+  ],
+  "changes": {
+   "image": "Moss and wet stone under a shaft of light",
+   "light": "Pale green light, low in the sidebar",
+   "rows": "The active tab and Favorites in smooth glass"
+  },
+  "material": "smooth glass",
+  "inspiredBy": {
+   "real": "The Last of Us",
+   "genre": "a quiet city taken back by plants"
+  },
+  "colours": [
+   "#2e5c3f",
+   "#506b56",
+   "#436639",
+   "#c6db7a",
+   "#ebf2c0",
+   "#aadbb4"
+  ],
+  "mark": null,
+  "order": 5,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.759
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Smooth glass",
+  "focus": [
+   0.18,
+   0.55
+  ],
+  "sentencesNight": [
+   "Moss on stone, light through the gaps.",
+   "Quiet and cool, a little damp."
+  ]
+ },
+ {
+  "name": "signal-teal",
+  "title": "Signal Teal",
+  "line": "A night shore with the water glowing.",
+  "sentences": [
+   "Black rocks, and waves lit from inside.",
+   "Dark metal tabs with a teal edge."
+  ],
+  "changes": {
+   "image": "A night shore with glowing teal waves",
+   "light": "A faint teal light along the sidebar",
+   "rows": "The active tab and Favorites in dark brushed metal"
+  },
+  "material": "dark brushed metal",
+  "inspiredBy": {
+   "real": "Returnal",
+   "genre": "a dark alien shore at night"
+  },
+  "colours": [
+   "#021614",
+   "#022820",
+   "#034e3e",
+   "#0ef5c9",
+   "#1fffdc",
+   "#6cffed"
+  ],
+  "mark": null,
+  "order": 6,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.871
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Dark brushed metal",
+  "focus": [
+   0.4,
+   0.85
+  ],
+  "lineDay": "An overcast shore, a faint glow.",
+  "sentencesDay": [
+   "Black rocks, and the surf still faintly lit.",
+   "Dark metal tabs with a teal edge."
+  ]
+ },
+ {
+  "name": "windfield",
+  "title": "Windfield",
+  "line": "Long grass, late sun, a lot of wind.",
+  "sentences": [
+   "Everything leans the same way.",
+   "Soft and matte, easy on the eyes."
+  ],
+  "changes": {
+   "image": "Tall grass in the wind under a low sun",
+   "light": "Warm sunlight, high in the sidebar",
+   "rows": "The active tab and Favorites in mottled matte"
+  },
+  "material": "mottled matte",
+  "inspiredBy": {
+   "real": "Ghost of Tsushima",
+   "genre": "wind over an autumn meadow"
+  },
+  "colours": [
+   "#445a5c",
+   "#556b6b",
+   "#3b4c4c",
+   "#f5705e",
+   "#ffc278",
+   "#9bd6db"
+  ],
+  "mark": null,
+  "order": 7,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.3
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Mottled matte",
+  "focus": [
+   0.62,
+   0.32
+  ],
+  "lineNight": "Long grass, a high moon, a lot of wind."
+ },
+ {
+  "name": "halftone-loop",
+  "title": "Halftone Loop",
+  "line": "A torn page of newsprint, up close.",
+  "sentences": [
+   "Ink dots and a torn edge in low light.",
+   "Tabs like printed card."
+  ],
+  "changes": {
+   "image": "A printed picture made of color dots",
+   "light": "Pink and yellow light, low in the sidebar",
+   "rows": "The active tab and Favorites in coated card"
+  },
+  "material": "coated card",
+  "inspiredBy": {
+   "real": "Spider-Verse",
+   "genre": "a comic printed in dots"
+  },
+  "colours": [
+   "#502d5c",
+   "#593266",
+   "#292a57",
+   "#f53178",
+   "#ffbfad",
+   "#47b1e0"
+  ],
+  "mark": null,
+  "order": 8,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.871
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Coated card",
+  "focus": [
+   0.34,
+   0.72
+  ],
+  "sentencesDay": [
+   "Ink dots and a torn edge in daylight.",
+   "Tabs like printed card."
+  ]
+ },
+ {
+  "name": "megalight",
+  "title": "Megalight",
+  "line": "City lights through a wet window.",
+  "sentences": [
+   "Lights blurred into color, rain on the glass.",
+   "Black glass with a yellow edge."
+  ],
+  "changes": {
+   "image": "City lights through rain on a window",
+   "light": "Teal light high and yellow light low in the sidebar",
+   "rows": "The active tab and Favorites in black glass"
+  },
+  "material": "black glass",
+  "inspiredBy": {
+   "real": "Cyberpunk 2077",
+   "genre": "a neon city in the rain"
+  },
+  "colours": [
+   "#040403",
+   "#131107",
+   "#1d6c6e",
+   "#40feff",
+   "#ffe738",
+   "#482129"
+  ],
+  "mark": null,
+  "order": 10,
+  "points": {
+   "image": [
+    0.7,
+    0.2
+   ],
+   "light": [
+    0.209,
+    0.3
+   ],
+   "rows": [
+    0.2,
+    0.2
+   ]
+  },
+  "quiet": "Black glass",
+  "focus": [
+   0.5,
+   0.6
+  ],
+  "lineDay": "Daylight through a wet window.",
+  "sentencesDay": [
+   "Buildings gone soft, rain on the glass.",
+   "Black glass with a yellow edge."
+  ]
+ }
+]

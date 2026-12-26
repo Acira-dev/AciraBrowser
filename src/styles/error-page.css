@@ -40,7 +40,7 @@
 .navigation-error .ne-details summary{display:flex;align-items:center;justify-content:center;gap:10px;list-style:none;cursor:default;min-height:36px;border-radius:4px;color:var(--text-2,var(--text-secondary));font-size:13px}
 .navigation-error .ne-details summary:hover{color:var(--text-1,var(--text-primary))}
 .navigation-error .ne-details summary::-webkit-details-marker{display:none}
-.navigation-error .ne-details summary::before{content:'';width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s cubic-bezier(.2,0,0,1)}
+.navigation-error .ne-details summary::before{content:'';margin:0;width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s cubic-bezier(.2,0,0,1)}
 .navigation-error .ne-details[open] summary::before{transform:rotate(45deg)}
 .navigation-error .ne-detail{margin:4px 0 12px;max-width:60ch;color:var(--text-2,var(--text-secondary));text-wrap:pretty}
 .navigation-error .ne-try{margin:12px 0 4px;color:var(--text-1,var(--text-primary));font-weight:500}

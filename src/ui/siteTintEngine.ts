@@ -11,6 +11,7 @@
  */
 import { mix } from './colorMath';
 import { fitMuted, glideColor, siteTintColors, siteTintEnabled, siteTintStates, siteTintVariables, tripleOf, type SiteTintBase, type SiteTintColors, type SiteTintRequest } from './siteTint';
+import { systemReducedMotion } from './sharedMotion';
 
 const GLIDE_MS = 380;
 let glideMs = GLIDE_MS; // dev rigs slow it down to photograph the glide
@@ -65,7 +66,7 @@ function clearVars() {
   for (const attr of ['data-site-tint', 'data-site-tint-shape', 'data-site-tint-scope', 'data-site-tint-mode']) el.removeAttribute(attr);
 }
 
-function reducedMotion() { return root().dataset.reducedMotion === 'true' || app()?.dataset.reducedMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches; }
+function reducedMotion() { return root().dataset.reducedMotion === 'true' || app()?.dataset.reducedMotion === 'true' || systemReducedMotion(); }
 
 /** Paint the request (null = Acira's own colours). Glides from whatever is painted now; a new call mid-glide retargets. */
 export function setSiteTint(request: SiteTintRequest | null, options: { instant?: boolean } = {}) {

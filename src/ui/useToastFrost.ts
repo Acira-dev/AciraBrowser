@@ -1,4 +1,4 @@
-/* Beta 14: gives the toast host's cards their frosted glass (see toastFrost.ts). Used by the pop-up surface of kind `toast`, which already holds the snapshot's frozen frames.
+/* Beta 14 AK: gives the toast host's cards their frosted glass (see toastFrost.ts). Used by the pop-up surface of kind `toast`, which already holds the snapshot's frozen frames.
  * It writes only custom properties and one attribute on the surface (`data-frost`: pending, glass or solid); the cards' look is transient.css. Nothing runs at rest. */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { buildFrost, createFollower, frostAlpha, frostIsSolid, type Frost } from './toastFrost';
@@ -12,7 +12,11 @@ export function useToastFrost({ root, enabled, videos, status, dark, glass }: { 
     const solid = frostIsSolid(glass);
     const frames = videos.map(item => ({ canvas: item.frame as CanvasImageSource | undefined, bounds: item.source.bounds }));
     const ready = status === 'live' && !solid && frames.length > 0 && frames.every(frame => frame.canvas);
-    const old = frost.current; frost.current = null;
+    const old = frost.current;
+    // 14.12 (M03): while a new snapshot is still coming (a tab change under a toast on screen), the card keeps the glass it has, never a solid flash; the new picture replaces it when it lands
+    // (its picture holds still under the card meanwhile: the host may move to the new page's place, which would slide the old picture away and show the bare base)
+    if (old && !solid && status === 'pending') { node.dataset.frostHeld = ''; return; }
+    frost.current = null; delete node.dataset.frostHeld;
     if (ready) {
       // the window: the biggest view the frames were cut from (the interface's)
       const views = videos.map(item => item.source.sourceBounds).filter((box): box is NonNullable<typeof box> => !!box), win = views.length ? views.reduce((a, b) => (b.width * b.height > a.width * a.height ? b : a)) : null;
@@ -34,7 +38,7 @@ export function useToastFrost({ root, enabled, videos, status, dark, glass }: { 
   useLayoutEffect(() => {
     const node = root.current; if (!node || !enabled) return;
     const run = createFollower(() => {
-      const made = frost.current; if (!made) return null;
+      const made = frost.current; if (!made || node.dataset.frostHeld !== undefined) return null;
       const box = node.getBoundingClientRect(), x = parseFloat(node.style.getPropertyValue('--popup-x')), y = parseFloat(node.style.getPropertyValue('--popup-y'));
       if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
       return { cards: Array.from(node.querySelectorAll<HTMLElement>('.t-toast')), surface: { x: box.x, y: box.y }, popup: { x, y }, frost: { x: made.x, y: made.y } };

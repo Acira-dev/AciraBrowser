@@ -34,7 +34,7 @@ test('the packagers write no notarization result into a sealed file, and the rec
  assert.match(installer,/notarized:payloadNotarized/,'payload.json says whether the archived browser was already notarized');
 });
 
-test('the Mac disk image is lzma (ULMO): the installer is a second Electron and zlib left 42.5 MB of the download on the table (14.0)',()=>{
+test('the Mac disk image is lzma (ULMO): the installer is a second Electron and zlib left 42.5 MB of the download on the table (14.0, b140-perf)',()=>{
  const widevine=read('scripts/package-mac-widevine.mjs');
  const create=widevine.match(/hdiutil',\['create'[^\]]*\]/)?.[0];assert(create,'the packager still builds its disk image with hdiutil create');
  assert.match(create,/'-format','ULMO'/);assert.doesNotMatch(create,/UDZO/);

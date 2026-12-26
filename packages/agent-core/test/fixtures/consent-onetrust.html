@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>OneTrust-style consent</title>
+<style>#onetrust-banner-sdk{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #333;padding:16px;z-index:99999}button{margin:4px;padding:8px 14px}</style></head>
+<body><h1>Daily News</h1><p>The article body that the banner covers.</p>
+<button id="after-banner-link" onclick="window.__clickedPage=(window.__clickedPage||0)+1">Subscribe to the newsletter</button>
+<div id="onetrust-consent-sdk"><div id="onetrust-banner-sdk" role="dialog" aria-label="Cookie banner">
+  <p>We use cookies to improve your experience and to show you personalised ads. You can accept all cookies or reject the non-essential ones.</p>
+  <button id="onetrust-pc-btn-handler">Cookies Settings</button>
+  <button id="onetrust-reject-all-handler" onclick="window.__consent='rejected';document.getElementById('onetrust-banner-sdk').style.display='none'">Reject All</button>
+  <button id="onetrust-accept-btn-handler" onclick="window.__consent='accepted';document.getElementById('onetrust-banner-sdk').style.display='none'">Accept All Cookies</button>
+</div></div>
+<script>window.__consent=null</script></body></html>

@@ -8,7 +8,7 @@ import { makeTab } from '../runtime/core';
  * is which site is open in this window and, per live site, whether it plays sound and shows an unread dot (desktop/side-panel-sites.cjs sends `side-panel-state`).
  * Nothing is drawn until a site is pinned: no icon, no rail, no button.
  */
-export interface SiteMark { live: boolean; audible: boolean; unread: number; dot: boolean; /** The now-playing card's row for the site (Beta 14): what its page plays, when the sound began (main's stamp, the card's "main" is the latest), and whether it is muted. */ media?: 'playing' | 'paused' | null; mediaAt?: number; muted?: boolean }
+export interface SiteMark { live: boolean; audible: boolean; unread: number; dot: boolean; /** The now-playing card's row for the site (Beta 14 AF): what its page plays, when the sound began (main's stamp, the card's "main" is the latest), and whether it is muted. */ media?: 'playing' | 'paused' | null; mediaAt?: number; muted?: boolean }
 /** `sites` is sent only to a private window, whose command bar opens the profile's sites by name (it shows no icons). */
 export interface SidePanelState { open: string | null; docked: boolean; marks: Record<string, SiteMark>; sites?: { id: string; title: string }[] }
 export const EMPTY_SIDE_PANEL: SidePanelState = { open: null, docked: false, marks: {} };
@@ -82,7 +82,7 @@ let warmedAt = 0;
 export function warmSidePanel(): void { const now = Date.now(); if (now - warmedAt < 20000) return; warmedAt = now; void sidePanelRequest({ type: 'sidepanel.warm' }); }
 
 /**
- * Beta 14: the now-playing card lists a side panel site's sound like a tab's. The card takes tabs, so a site with something playing or paused is given to it as a tab-shaped row: the site's id, its name, address and icon,
+ * Beta 14 AF: the now-playing card lists a side panel site's sound like a tab's. The card takes tabs, so a site with something playing or paused is given to it as a tab-shaped row: the site's id, its name, address and icon,
  * and what main says about its sound (`media`, `mediaAt`, `muted`). The row is never in the window's tab list, so every tab action on it is answered here instead (`isSiteRow`, `siteRowDispatch`): "Go to tab" opens the panel,
  * the volume slider's mute mutes the page.
  */

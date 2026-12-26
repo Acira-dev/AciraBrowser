@@ -83,3 +83,13 @@ test('right to left, the setup\'s forward arrows point left, and their hover nud
   assert.match(read('src/features/onboarding/Onboarding.tsx'), /<svg className="fr-arrow"/);
   assert.match(read('src/features/onboarding/Welcome.tsx'), /<button className="fr-primary fr-go"[^>]*>\s*\{t\("setup\.welcome\.start"\)\}\s*<ArrowRight size=\{14\} \/>/);
 });
+
+// Beta 15 has an agent and accounts, both optional: the first screen said "No AI, no ads, no tracking, no account." (true for the public 14.8).
+test('the first screen makes no promise the browser breaks: AI and an account are there when the person wants them, in every language', () => {
+  const ai: Record<string, string> = { de: 'KI', fr: 'IA', es: 'IA', it: 'IA', 'pt-BR': 'IA', ru: 'ИИ', tr: 'Yapay zekâ', ar: 'الذكاء الاصطناعي' };
+  for (const file of ['ar', 'de', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'ko', 'pt-BR', 'ru', 'tr', 'zh-CN']) {
+    const sentences = (JSON.parse(read(`src/i18n/${file}.json`))['setup.welcome.lede'] as string).split(/(?<=[.。।])\s*/).filter(Boolean);
+    assert.equal(sentences.length, 2, `${file}: two sentences, each kept on one line`);
+    assert.ok(!sentences[0].includes(ai[file] ?? 'AI') && sentences[1].includes(ai[file] ?? 'AI'), `${file}: AI stands in the sentence of what is optional, not in the list of what is not there`);
+  }
+});

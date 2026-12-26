@@ -1,4 +1,4 @@
-/* Beta 14: the Insider pop-up. PLAIN PLACEHOLDERS on purpose (the welcome's and the Insider steps' look is still being designed): the design system's own pieces only, nothing invented. */
+/* Beta 14 AH: the Insider pop-up. PLAIN PLACEHOLDERS on purpose (the welcome's and the Insider steps' look is still being designed): the design system's own pieces only, nothing invented. */
 .app .ins { position: relative; box-sizing: border-box; padding: 24px; min-width: 0; }   /* C1: the same 24 on all four sides (30 to the glass edge with the pop-up's 4 and the body's 2); C6: on the 4 px grid */
 .app .ins-close { position: absolute; inset-block-start: 12px; inset-inline-end: 12px; }
 .app .ins-body { transition: opacity 130ms linear; }
@@ -39,7 +39,7 @@
 .app .ins-quiet { color: var(--menu-t3); }
 .app .ins-wait-seal { min-height: 236px; }
 .app .ins-card { gap: 8px; }
-/* Beta 14 rule 4 + AK: the activation sheet is a card of the glass dialog family (src/features/dialogs/dialogs.css); these are its own few lines. The profile's name under the question stays on
+/* Beta 14 AH rule 4 + AK: the activation sheet is a card of the glass dialog family (src/features/dialogs/dialogs.css); these are its own few lines. The profile's name under the question stays on
    one line; the answer's calm line is flat until it has words (a live region, so it stays in the page); the activated card stands centred, its Done at the end as every dialog's is. */
 .dlg .ins-sheet-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg .ins-sheet-line { margin-top: 8px; }

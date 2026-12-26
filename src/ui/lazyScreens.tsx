@@ -24,12 +24,21 @@ const settings = screen(() => import('../features/BrowserSettings').then((module
 const history = screen(() => import('../features/BrowserHistory').then((module) => module.BrowserHistory));
 const rewind = screen(() => import('../features/rewind/RewindPage').then((module) => module.RewindPage));
 const routines = screen(() => import('../features/routines/RoutinesPage').then((module) => module.RoutinesPage));
+/* Themes (acira://themes): never preloaded; its chunk and its pictures come only when the page opens, so with the shop closed the app carries none of it */
+const themes = screen(() => import('../features/themes/ThemesPage').then((module) => module.default));
+
+/* 14.9: the Insider onboarding (features/insider/InsiderOnboarding.tsx): never preloaded; its chunk comes only when a profile owes it */
+const insiderOnboarding = screen(() => import('../features/insider/InsiderOnboarding').then((module) => module.InsiderOnboarding));
 
 export const Onboarding = onboarding.Screen;
+export const InsiderOnboarding = insiderOnboarding.Screen;
 export const BrowserSettings = settings.Screen;
 export const BrowserHistory = history.Screen;
 export const RewindPage = rewind.Screen;
 export const RoutinesPage = routines.Screen;
+export const ThemesPage = themes.Screen;
+/* The theme's reveal for Settings' Theme row (features/themes/morph.ts): its own small chunk, fetched only when a tile is pressed, never by the idle preload */
+export const loadThemeReveal = () => import('../features/themes/morph');
 
 /** After the window has shown and the browser is idle, load the pages people open often and paint what would otherwise stall their first
  *  open (the Settings miniatures cost ~150ms of GPU time the first time they are drawn). */

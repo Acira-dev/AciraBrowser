@@ -25,7 +25,7 @@ function cleanVisit(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.id !== 'string' || !ANY_ID.test(raw.id)) return null;
   const url = typeof raw.url === 'string' ? payloads.webUrl(raw.url) : null, at = timeOf(raw.time);
   if (!url || onion(url) || !Number.isFinite(at)) return null;
-  return { id: raw.id, url, title: typeof raw.title === 'string' ? raw.title.slice(0, 2048) : '', time: new Date(at).toISOString() };
+  return { id: raw.id, url, title: typeof raw.title === 'string' ? raw.title.slice(0, 2048) : '', time: new Date(at).toISOString(), ...(raw.personOnly === true ? { personOnly: true } : {}) }; // PAY9: the agent on the other computer may not search it either
 }
 const newestFirst = (a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -110,7 +110,7 @@ function createHistorySections(deps) {
       const add = [...incoming.values()].filter(({ clean }) => timeOf(clean.time) > oldest).sort((a, b) => newestFirst(a.clean, b.clean)).slice(0, KEEP);
       if (add.length) {
         change(deps, (next) => {
-          next.browsingHistory.push(...add.map(({ clean, from }) => ({ id: clean.id, browserProfileId: profileId, profileId: '', url: clean.url, title: clean.title || new URL(clean.url).hostname, time: clean.time, syncFrom: from })));
+          next.browsingHistory.push(...add.map(({ clean, from }) => ({ id: clean.id, browserProfileId: profileId, profileId: '', url: clean.url, title: clean.title || new URL(clean.url).hostname, time: clean.time, ...(clean.personOnly ? { personOnly: true } : {}), syncFrom: from })));
           next.browsingHistory.sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
         });
       }

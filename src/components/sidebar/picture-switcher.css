@@ -1,6 +1,6 @@
 /* Beta 14 section AG: the Ctrl+Tab viewer with page pictures (PictureSwitcher.tsx).
  *
- * EXACT SAMPLE PARITY (reported 14 Nov): every rule below is the approved sample's (the reference sample: b14-switcher.css, b14-r3.css, b14-r4.css), value for value,
+ * EXACT SAMPLE PARITY (founder, 14 Nov): every rule below is the approved sample's (docs/launch/beta14-samples/item21/code_r4: b14-switcher.css, b14-r3.css, b14-r4.css), value for value,
  * in the sample's own order, with the rules of the dropped variants (strip, grid, large + row, the floating pill, the hint line) left out. The class names are the sample's too, so a
  * rule here can be laid next to its sample line. The only changes, each named:
  *  1. the arrival and leave animations sit on the surface through its data-r3 / data-r3-leaving attributes (the sample used :has(), which the interface no longer allows);
@@ -131,7 +131,7 @@
 .native-popup-surface[data-r3][data-r3-leaving]{animation:sw-leave 140ms cubic-bezier(1,0,.8,1) both}
 
 /* ---- not in the sample (named in the report) ---- */
-/* The glass is never see-through (brief section AG, found 13 Nov; the team: "why is it transparent and not frosted?"). The sample paints the sections only from the blurred page
+/* The glass is never see-through (brief section AG, found 13 Nov; the founder: "why is it transparent and not frosted?"). The sample paints the sections only from the blurred page
    snapshot (.popup-backdrop-sources) over a TRANSPARENT base, so wherever there is no snapshot the live page shows through a thin tint: at glass opacity 100 (the app takes no snapshot:
    provider "opaque"), while the snapshot is still being decoded (also "opaque"), when it never comes (the "native" fallback, whose own rectangle is not section-shaped), and with the
    system's reduce transparency / more contrast / forced colours (the captured layer is hidden whatever the provider says). The base is therefore ALWAYS a solid in the popup's own

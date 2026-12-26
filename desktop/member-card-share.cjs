@@ -1,7 +1,7 @@
 'use strict';
 // Beta 14 member cards: what the card's three buttons do with the pictures the interface made (Copy image, Save picture, Save video).
 // One request on the feedback channel ('feedback.card-share', main.cjs): {action:'copy'|'picture'|'video', data:Uint8Array, name?:string}. Copy writes the clipboard (a test run's stub, as the screenshot's);
-// Save goes through the download engine (download-engine.cjs saveFile) and ALWAYS opens the system Save dialog (reported 17 Nov): it starts in the downloads folder (or the one chosen in Settings) on a name no file has, the person
+// Save goes through the download engine (download-engine.cjs saveFile) and ALWAYS opens the system Save dialog (founder, 17 Nov): it starts in the downloads folder (or the one chosen in Settings) on a name no file has, the person
 // picks the folder and the name, Cancel saves nothing and says so quietly ('cancelled'); the saved file is listed in Downloads.
 // What is in the bytes is read from the bytes, never taken from the interface's word for it. Parts that need no Electron, so it can be tested alone.
 const path=require('node:path');
@@ -41,7 +41,7 @@ function rgbaToBgra(rgba){
  return out;
 }
 
-/** `report(step, error)` is told what really went wrong with a Copy ('decode' = making the picture, 'clipboard' = putting it on the clipboard): the person only sees "did not work", main.log and the console say why (reported 17 Nov: Copy image always failed). */
+/** `report(step, error)` is told what really went wrong with a Copy ('decode' = making the picture, 'clipboard' = putting it on the clipboard): the person only sees "did not work", main.log and the console say why (founder, 17 Nov: Copy image always failed). */
 function createCardShare({downloads,clipboard,nativeImage,ClipboardItem,report=(step,error)=>{try{console.warn('Member card copy failed at '+step+':',error&&error.message||error);}catch{/* no console */}}}){
  const refuse=reason=>({feedback:{ok:false,reason}});
  /** `ctx.owner`: who the file is listed under (main.cjs interfaceOwner: the window's profile, private and Tor marks, the record and toast roads) or null when no window is there. */

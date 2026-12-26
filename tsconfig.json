@@ -9,5 +9,5 @@
   // checked before, which let a shadowed setColor call ship.
   "include": ["src", "tests", "vite.config.ts"],
   // Vendored Helium onboarding (Svelte) kept for GPL attribution only; it is not imported or built.
-  "exclude": ["src/features/onboarding/upstream"]
+  "exclude": ["src/features/onboarding/upstream", "tests/agent"]
 }

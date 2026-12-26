@@ -39,8 +39,10 @@ test('Windows fitting contains flyouts and preserves already contained overlays'
 /** The formulas main.cjs used inline before desktop/popup-measure.cjs (bare DIP constants), kept here to prove scale 1 is unchanged. */
 function legacy(current: any, height: number, windowHeight: number, lockedTop?: number) {
   const anchor = current.anchor || current.bounds, below = windowHeight - anchor.y - anchor.height - 20, above = anchor.y - 20, point = anchor.width <= 2 && anchor.height <= 2, gap = point ? 2 : 8;
-  const up = below < (point ? height : Math.min(height, 280)) && above > below, centered = current.origin?.x === .5 && current.origin?.y === .5, keepTop = current.kind === 'palette';
-  const h = Math.min(height, centered || keepTop ? windowHeight - 120 : Math.max(100, up ? above : below), windowHeight - 24);
+  // 14.10: a pointer menu that fits on neither side of the pointer but fits the window slides up whole (room = the window less its margins).
+  const slide = point && below < height && above < height && height <= windowHeight - 24;
+  const up = !slide && below < (point ? height : Math.min(height, 280)) && above > below, centered = current.origin?.x === .5 && current.origin?.y === .5, keepTop = current.kind === 'palette';
+  const h = Math.min(height, centered || keepTop ? windowHeight - 120 : slide ? windowHeight - 24 : Math.max(100, up ? above : below), windowHeight - 24);
   const y = keepTop ? Math.max(12, Math.min(windowHeight - h - 12, current.bounds.y)) : centered ? Math.max(60, Math.min(windowHeight - h - 12, lockedTop !== undefined ? lockedTop : (windowHeight - h) / 2)) : Math.max(12, Math.min(up ? anchor.y - h - gap : anchor.y + anchor.height + gap, windowHeight - h - 12));
   return { y, h, up };
 }

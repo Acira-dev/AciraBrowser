@@ -32,7 +32,15 @@ module.exports = {
       return Array.isArray(tabs) ? tabs : [];
     };
     const send = (name, ...args) => { for (const id of api.listening(name)) api.emit(id, name, ...args); };
-    const service = createWindowsService({host, store, tabsOf, send, log: (...args) => api.log(...args)});
+    // The tab a page belongs to, from Acira's own window state (the hook of ext-api/tabs/model.cjs): a payment or sign-in tab stays in its window.
+    const stays = contents => {
+      const model = store && store.impl && store.impl.tabModel;
+      for (const w of (model && typeof model.windows === 'function' && model.windows()) || []) for (const [id, page] of w.pages || []) {
+        if (page && page.view && page.view.webContents === contents) return Boolean((w.state.tabs || []).find(tab => tab.id === id)?.personOnly);
+      }
+      return false;
+    };
+    const service = createWindowsService({host, store, tabsOf, stays, send,log: (...args) => api.log(...args)});
 
     // The renderer passes the arguments as the schema lines them up: an omitted optional one is null.
     api.handle('windows.get', (event, windowId, queryOptions) => service.api.get(event, windowId, queryOptions));

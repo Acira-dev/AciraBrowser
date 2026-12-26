@@ -74,7 +74,7 @@ test('on Windows a long name is cut to fit MAX_PATH with the folder, " (9999)" a
     }
     assert.equal(windowsNameUnits(root, 'darwin'), Infinity);
     assert.equal(windowsNameUnits('C:\\x'.padEnd(300, 'y'), 'win32'), 24, 'a very deep folder still leaves a usable name');
-    assert.equal(windowsNameUnits('C:\\Users\\Khaled\\Downloads', 'win32'), 259 - 'C:\\Users\\Khaled\\Downloads'.length - 1 - 7 - 11);
+    assert.equal(windowsNameUnits('C:\\Users\\you\\Downloads', 'win32'), 259 - 'C:\\Users\\you\\Downloads'.length - 1 - 7 - 11);
     // short names are untouched, deep folder or not
     assert.equal(path.basename(nextFreePath(path.join(root, 'd'.repeat(120)), 'report.pdf', () => false, 'win32')), 'report.pdf');
   } finally { fs.rmSync(root, { recursive: true, force: true }); }

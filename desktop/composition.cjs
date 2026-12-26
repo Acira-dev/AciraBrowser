@@ -25,7 +25,7 @@ function materialEase(progress) {
 // Transparent host margin around a floating popover: the popover shadow (contact edge, 0 8px 24px, 0 24px 64px -12px)
 // must fall off inside it, never against a hard host edge.
 const SHADOW={side:56,top:36,bottom:84};
-/* Beta 14: a dialog or a prompt leaves on its own vapor (src/ui/sheetFormation.ts dialogVapor.ms = 176; tests/dialog-vapor.test.cjs keeps the two equal): the host stays until it has finished, plus a beat. */
+/* Beta 14 AK: a dialog or a prompt leaves on its own vapor (src/ui/sheetFormation.ts dialogVapor.ms = 176; tests/dialog-vapor.test.cjs keeps the two equal): the host stays until it has finished, plus a beat. */
 const DIALOG_VAPOR_MS=176,DIALOG_EXIT_BEAT_MS=80,DIALOG_VAPOR_KINDS=['dialog','prompt','update'];
 const motionSpeed=layout=>Math.max(.1,Math.min(10,Number(layout.motionSpeed)||1));
 /** The finish's floating-surface tone as RRGGBB for native frost, or null to use the neutral light/dark tint. */
@@ -195,7 +195,7 @@ class MaterialHost {
     this.boundedInput=passive;
     const opening=!this.visible,wasClosing=!!this.hideTimer;
     // A passive surface is no panel: a popup taking over from one (Profiles from its chip while a toast is up), or one taking over from a popup,
-    // opens fresh in its own place. It morphed from the toast's box instead, flying in across the window (the team, Beta 14 on 13.10). Popup to popup
+    // opens fresh in its own place. It morphed from the toast's box instead, flying in across the window (founder, Beta 14 on 13.10). Popup to popup
     // still morphs.
     const passiveSwitch=this.floatingPopup===true&&(this.visible||wasClosing)&&wasPassive!==undefined&&wasPassive!==passive;
     // One popup handing over to another keeps the overlay page, and with it the tooltip text that page last gave macOS (below, putAway). The page is
@@ -327,7 +327,7 @@ class MaterialHost {
 
   /** The host is out of sight. Every popup is drawn by the same overlay page, and macOS keeps the tooltip text that page last gave
    * until the page gives another, which it does only on a pointer move or a mouse leave. A popup left with the pointer resting on a
-   * titled button (Beta 14 the team report: "Show _.jpeg in folder" in the downloads popup) kept that text, and the next popup under the
+   * titled button (Beta 14 founder report: "Show _.jpeg in folder" in the downloads popup) kept that text, and the next popup under the
    * pointer (Profiles, from the chip) showed it stuck over itself. Once nothing of the popup is on screen, and whenever another popup
    * takes over (placeFloating), the page is told the pointer has left it: its tooltip is cleared (and its hover state, which the
    * next real move sets again). */
@@ -393,6 +393,27 @@ function markWindowActivation(window, active) {
   const script = `document.documentElement.dataset.windowActive=${active ? '"true"' : '"false"'};${glassScript}`;
   for (const view of allViews(window.contentView)) if (uiContents(view.webContents)) view.webContents.executeJavaScript(script).catch(() => {});
 }
+/** Whether the window is on screen at all: minimised or hidden, its views carry `data-window-shown="false"`; shown, restored or focused, "true" (absent before
+ * the first word: on screen). A page in a window does not always turn hidden when its window does (on the Mac, hide() left the interface page 'visible'
+ * and a theme's Live loop playing behind the hidden window), so what stops for nobody (Live: LiveVideo.tsx useSignals) reads this as well as the page's
+ * own visibility, whichever comes first. One rule on every system: the window's own minimize, hide, restore, show and focus events. */
+const windowOnScreen = window => !window.isDestroyed() && window.isVisible() && !window.isMinimized();
+const lastSaid = new WeakMap();
+function markWindowShown(window, shown) {
+  if (!window || window.isDestroyed?.()) return;
+  lastSaid.set(window, shown);
+  const script = `document.documentElement.dataset.windowShown=${shown ? '"true"' : '"false"'}`;
+  for (const view of allViews(window.contentView)) if (uiContents(view.webContents)) view.webContents.executeJavaScript(script).catch(() => {});
+}
+/** A page just loaded hears what its window's events last said. At a launch the page is ready a moment before its window is shown, and the show that follows is not certain
+ * to be heard of (on the Mac it comes once the system says the window can be seen: never while the display sleeps), so a window nothing was said of yet is not called
+ * hidden: it is left as on screen (no mark) and looked at again, until an event speaks for it. */
+const LOOK_AGAIN_MS = [1000, 3000, 10000];
+function sayWindowShown(window, later = (run, ms) => { setTimeout(run, ms).unref?.(); }) {
+  if (lastSaid.has(window)) { markWindowShown(window, lastSaid.get(window)); return; }
+  if (windowOnScreen(window) || window.isMinimized()) { markWindowShown(window, windowOnScreen(window)); return; }
+  for (const ms of LOOK_AGAIN_MS) later(() => { if (!window.isDestroyed() && !lastSaid.has(window) && (windowOnScreen(window) || ms === LOOK_AGAIN_MS.at(-1))) markWindowShown(window, windowOnScreen(window)); }, ms);
+}
 /** Windows turns transparency effects off for Energy saver (and the user can turn them off); DWM then drops acrylic.
  * Tell Acira's views so the chrome paints an opaque, Mica-like finish tone instead of a veil over the grey fallback. */
 function markSystemTransparency(window) {
@@ -418,10 +439,16 @@ function trackWindowActivation(app) {
     if (!window) { if (attempt < 20) setTimeout(() => attach(contents, attempt + 1), 150); return; }
     if (!trackedWindows.has(window)) {
       trackedWindows.add(window);
-      window.on('focus', () => markWindowActivation(window, true));
+      // focus says on screen only when it is: some window managers (openbox) hand the focus to the window they have just minimised, a few ms after its minimize
+      window.on('focus', () => { markWindowActivation(window, true); markWindowShown(window, windowOnScreen(window)); });
       window.on('blur', () => markWindowActivation(window, false));
+      window.on('minimize', () => markWindowShown(window, false));
+      window.on('hide', () => markWindowShown(window, false));
+      window.on('restore', () => markWindowShown(window, windowOnScreen(window)));
+      window.on('show', () => markWindowShown(window, windowOnScreen(window)));
     }
     markWindowActivation(window, window.isFocused());
+    sayWindowShown(window);
     markSystemTransparency(window);
   };
   app.on('web-contents-created', (_event, contents) => contents.on('dom-ready', () => attach(contents)));
@@ -431,4 +458,4 @@ function trackWindowActivation(app) {
   });
 }
 
-module.exports = {equalBounds, clampBounds, MaterialHost, materialEase, glassScript, markWindowActivation, trackWindowActivation, popupOpacity, placePopupCanvas};
+module.exports = {equalBounds, clampBounds, MaterialHost, materialEase, glassScript, markWindowActivation, markWindowShown, sayWindowShown, trackWindowActivation, popupOpacity, placePopupCanvas};

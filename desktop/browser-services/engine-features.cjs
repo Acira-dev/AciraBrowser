@@ -14,6 +14,15 @@ const THIRD_PARTY_COOKIE_FEATURES=Object.freeze(['ForceThirdPartyCookieBlockingE
 // properties are keyed by the top-level site, so two sites that embed the same third party never share a connection to it. A Tor
 // window needs it for per-site circuits (tor-isolation.cjs), and it removes a cross-site link everywhere else too.
 const NETWORK_PARTITION_FEATURES=Object.freeze(['PartitionConnectionsByNetworkIsolationKey','PartitionSSLSessionsByNetworkIsolationKey','PartitionHttpServerPropertiesByNetworkIsolationKey']);
+// Report uploads are switched off (23 Dec 2026: the network service crashes of 20, 21 and 23 Dec, the hourly ones included, and the 29 Nov one "about a minute after
+// start"). A site can ask the browser to send it reports about its connections (Network Error Logging: the NEL and Report-To headers) and about its pages (the
+// Reporting API). With PartitionConnectionsByNetworkIsolationKey on, Chromium 156's report uploader stops the network service at an internal check (EXC_BREAKPOINT
+// on its IO thread, just before the report's POST) when the report is about a request of the main process, which carries no isolation info: the agent's safety
+// probe, list downloads, site icons, service calls. Plain Electron 45.2.1 with only that switch: one finished request to a local site that asks for reports, 3 of 3
+// starts crashed at the first upload (a cancelled one too, 3 of 3); without the switch, or from a page, the report uploads and nothing crashes. Every request in the
+// air dies with the service: a loading page hangs, a download freezes, session cookies are lost. With both features off the uploader is never used, and sites no
+// longer receive reports about the person's connections; a page's own ReportingObserver still works. tests/report-uploads-off.test.cjs runs it in the engine.
+const REPORT_FEATURES=Object.freeze(['NetworkErrorLogging','Reporting']);
 // Page loading (Beta 14 speed pass): Chromium's spare renderer. Every new tab and every cross-site navigation needs a renderer process for its site;
 // Chrome keeps one started ahead (the "spare") so the navigation never waits for a launch, and starts the next one once it is taken. Electron turns
 // the feature off in its own code (shell/browser/feature_list.cc) because a spare cannot carry a non-sandboxed page's settings; every Acira view is
@@ -25,7 +34,7 @@ const NETWORK_PARTITION_FEATURES=Object.freeze(['PartitionConnectionsByNetworkIs
 const SPEED_FEATURES=Object.freeze(['SpareRendererForSitePerProcess']);
 // Hidden tabs' graphics memory (page-frames.cjs, 13.11 gpu-mem): Acira lets go of the frames of hidden tabs and relies on Chromium's FrameEvictionManager keeping only a few SAVED frames in all
 // (Chromium 152: 5, i.e. the 3 locked ones and 2 unlocked). Chromium 156 switched on `ScalableFrameEviction`, which raises that to 10 (3 locked + 7 unlocked in the same rig,
-// tests/fixtures/hidden-page-frames with HPF_PAGES=20), and the GPU process then holds five more page frames: +67 to +80 MB at 10 and 30 tabs in the packaged-app bench (an earlier build, engine move,
+// tests/fixtures/hidden-page-frames with HPF_PAGES=20), and the GPU process then holds five more page frames: +67 to +80 MB at 10 and 30 tabs in the packaged-app bench (b141 engine move,
 // 21 Nov 2026). Switching the feature off gives the 152 numbers back (locked 3, unlocked 2: the same rig, `--disable-features=ScalableFrameEviction`).
 const RAM_FEATURES=Object.freeze(['ScalableFrameEviction']);
 const name=value=>value.split(/[<:]/)[0];
@@ -39,7 +48,7 @@ function mergeFeatures(app,{enable=[],disable=[]}){
 function configureEngineFeatures({app,thirdPartyCookies='block'}){
  if(!['block','allow'].includes(thirdPartyCookies))throw new Error('Choose block or allow for third-party cookies.');
  const block=thirdPartyCookies==='block';
- mergeFeatures(app,{enable:[...(block?THIRD_PARTY_COOKIE_FEATURES:['ThirdPartyStoragePartitioning']),...NETWORK_PARTITION_FEATURES,...SPEED_FEATURES],disable:[...AD_API_FEATURES,...FEDCM_FEATURES,...RAM_FEATURES,...(block?[]:['ForceThirdPartyCookieBlockingEnabled'])]});
+ mergeFeatures(app,{enable:[...(block?THIRD_PARTY_COOKIE_FEATURES:['ThirdPartyStoragePartitioning']),...NETWORK_PARTITION_FEATURES,...SPEED_FEATURES],disable:[...AD_API_FEATURES,...FEDCM_FEATURES,...RAM_FEATURES,...REPORT_FEATURES,...(block?[]:['ForceThirdPartyCookieBlockingEnabled'])]});
  return {thirdPartyCookies:block?'block':'allow',adApis:'removed',scope:'application',changeRequiresRestart:true};
 }
 /** Read-only runtime truth: what this process was actually started with. */
@@ -48,4 +57,4 @@ function engineFeatureStatus(app){
  const enabled=app.commandLine.getSwitchValue('enable-features').split(',').map(name),disabled=app.commandLine.getSwitchValue('disable-features').split(',').map(name);
  return {thirdPartyCookies:enabled.includes('ForceThirdPartyCookieBlockingEnabled')?'block':'allow',adApis:AD_API_FEATURES.every(feature=>disabled.includes(feature))?'removed':'available'};
 }
-module.exports={configureEngineFeatures,engineFeatureStatus,AD_API_FEATURES,FEDCM_FEATURES,THIRD_PARTY_COOKIE_FEATURES,NETWORK_PARTITION_FEATURES,SPEED_FEATURES,RAM_FEATURES};
+module.exports={configureEngineFeatures,engineFeatureStatus,AD_API_FEATURES,FEDCM_FEATURES,THIRD_PARTY_COOKIE_FEATURES,NETWORK_PARTITION_FEATURES,REPORT_FEATURES,SPEED_FEATURES,RAM_FEATURES};

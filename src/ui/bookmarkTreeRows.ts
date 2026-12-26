@@ -3,10 +3,10 @@ import { isBarFolder } from './bookmarkMenu';
 
 /**
  * The Bookmarks tree as an ordered list of rows, shared by the sidebar's Bookmarks zone and the All Bookmarks pop-up
- * (Beta 14: one tree, never a second one). Pure: it plans the rows, the components in
+ * (Beta 14 AC: one tree, never a second one). Pure: it plans the rows, the components in
  * components/sidebar/BookmarkTree.tsx draw them.
  *
- * Order is the sidebar's (reported 25 Oct): under the root the Bookmarks bar first, then the other folders, then loose
+ * Order is the sidebar's (founder, 25 Oct): under the root the Bookmarks bar first, then the other folders, then loose
  * pages; inside a folder, by position. A folder shows its contents only while it is open.
  */
 export type TreeRow =

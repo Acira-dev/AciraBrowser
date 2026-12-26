@@ -24,7 +24,8 @@ export function scopeGroups(state: Pick<BrowserSnapshot, 'tabs' | 'tabGroups'>, 
 
 /** The pure part: what each folder is, to the allocator. A hand-picked folder carries its palette hue, an automatic one its sites. */
 export function folderInputs(groups: readonly { group: TabGroup; members: readonly TabSession[] }[], colorOf: (tab: TabSession) => IconColor | null | undefined): FolderColorInput[] {
-  return groups.map(({ group, members }) => isAutoGroup(group)
+  // An agent group (UI-8, ui/agentGroupColor.ts) is automatic too, but its colour is already one of the palette's (written to `group.color`), never the raw hue of a site: it stands as a hand-picked one.
+  return groups.map(({ group, members }) => isAutoGroup(group) && !group.agent
     ? { id: group.id, sites: members.map<SiteColor>(tab => ({ site: siteOf(tab.url), color: colorOf(tab) })) }
     : { id: group.id, fixed: PALETTE_HUES[group.color] ?? null });
 }
@@ -36,7 +37,7 @@ export const colorOfTab = (tab: Pick<TabSession, 'url' | 'favicon' | 'siteColor'
 /** The automatic colour of every automatic folder in `groups` (listed in the order they appear): `{h,c}`, or `null` when none of its sites has a colour.
  *  Re-renders as icons finish being read. While one of a folder's icons is still being read the folder keeps what it wore, so it never blinks. */
 export function useGroupAutoColors(groups: readonly { group: TabGroup; members: readonly TabSession[] }[]): Map<string, IconColor | null> {
-  const items = groups.flatMap(({ group, members }) => isAutoGroup(group) ? members.map(tab => ({ key: tab.id, site: '', src: tabIconSource(tab.url, tab.favicon) })) : []);
+  const items = groups.flatMap(({ group, members }) => isAutoGroup(group) && !group.agent ? members.map(tab => ({ key: tab.id, site: '', src: tabIconSource(tab.url, tab.favicon) })) : []);
   useIconColors(items); // subscribes: a finished read renders again
   const kept = useRef(new Map<string, FolderColorInput>());
   const inputs = folderInputs(groups, colorOfTab).map(input => {

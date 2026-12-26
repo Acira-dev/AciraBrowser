@@ -1,6 +1,6 @@
 'use strict';
 // Windows 10 and Windows 11 behaviour (docs/launch/WINDOWS_COMPAT.md). We only own Windows 11 machines, so the Windows 10 paths are proven by
-// simulating build numbers here and in qa/windows-compat-smoke.mjs: acrylic needs Windows 11 22H2 (22621), the Default apps deep link needs 23H2 (22631),
+// simulating build numbers here and in qa/windows-compat-smoke.mjs: acrylic needs Windows 11 22H2 (22621), the Default apps deep link is asked for on every Windows 11 (22000 and later: Microsoft documents it for 21H2 and 22H2 with the 2023-04 update),
 // everything else must degrade to a solid, working window instead of failing.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const version = require('../desktop/windows-version.cjs');
@@ -73,8 +73,8 @@ test('the QA build override works only in a test profile and only with a plausib
   assert.equal(version.currentBuild({ release: release(26100), platform: 'darwin', env: env({ ACIRA_WINDOWS_BUILD: '19045' }) }), null, 'never on another platform');
 });
 
-test('Default apps deep link needs Windows 11 23H2; older builds open the plain Default apps page', async () => {
-  for (const [build, expected] of [[17763, false], [19045, false], [22000, false], [22621, false], [22630, false], [22631, true], [26100, true], [26300, true]]) {
+test('Default apps deep link is used on Windows 11 (22000 and later); Windows 10 opens the plain Default apps page', async () => {
+  for (const [build, expected] of [[17763, false], [19045, false], [21999, false], [22000, true], [22621, true], [22630, true], [22631, true], [26100, true], [26300, true]]) {
     assert.equal(version.supportsDefaultAppsDeepLink(build), expected, String(build));
     let uri;
     const service = createDefaultBrowserService({
@@ -94,13 +94,21 @@ test('every use of the window material is behind the same feature check, and no 
   const files = [];
   (function walk(dir) { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const full = path.join(dir, entry.name); if (entry.isDirectory()) walk(full); else if (entry.name.endsWith('.cjs')) files.push(full); } })(desktop);
   const stray = [], ungated = [];
+  // These only WRITE the system's version down (the agent's problem reports), and the built agent runtime (made by the build, not in git) carries a terminal-colour library that reads it. Each is the one exact
+  // statement: any other read in these files, or this one twice, still fails.
+  const REPORTS = {
+    'agent/cloud-reporter.cjs': "os: clip((() => { try { return os.release(); } catch { return ''; } })(), 40)",
+    'agent/diagnostics.cjs': 'osRelease: (() => { try { return os.release(); } catch { return undefined; } })()',
+    'agent/agent-core.cjs': /const osRelease = \w+\.release\(\)\.split\("\."\);/, // the bundler numbers the os import (os3 on one build, another number on the next)
+  };
   for (const file of files) {
     const name = path.relative(desktop, file), text = fs.readFileSync(file, 'utf8');
     if (name !== 'windows-version.cjs') {
-      if (/os\.release\(\)|\.release\(\)\.split|getSystemVersion\(/.test(text.replace(/\/\/.*$/gm, ''))) stray.push(name);
+      const known = REPORTS[name.split(path.sep).join('/')];
+      if (/os\.release\(\)|\.release\(\)\.split|getSystemVersion\(/.test((known ? text.replace(known, '') : text).replace(/\/\/.*$/gm, ''))) stray.push(name);
       for (const hit of text.matchAll(/backgroundMaterial|setBackgroundMaterial/g)) {
         const before = text.slice(Math.max(0, hit.index - 80), hit.index);
-        if (!/acrylic\s*[?)&]|if\s*\(\s*acrylic\s*\)|(?:if\s*\(\s*|\()material\s*===\s*['"]acrylic['"]/.test(before + 'x')) ungated.push(`${name}@${hit.index}`);
+        if (!/acrylic\s*[?)&]|if\s*\(\s*acrylic\s*\)|(?:if\s*\(\s*|\()material\s*===\s*['"]acrylic['"]|applied\s*===\s*['"]acrylic['"]\)\s*window\./.test(before + 'x')) ungated.push(`${name}@${hit.index}`);
       }
     }
   }

@@ -1,0 +1,15 @@
+/* Beta 15 (K24 follow-up): the card the interface draws where a website stands wears the page's own colour (ui/pageCardColour.tsx: `--page-own` and `data-own-colour`, told by main from
+   desktop/page-backing.cjs: the page's canvas colour, else the white canvas, exactly what the page's view wears). In a glide the card is seen wherever the page's view has not arrived yet:
+   in its sheet colour that was a band of another colour beside the page (charcoal beside a white page in dark, a light strip beside a dark page in Light).
+   Only the fill changes: the card's place, its radius, its cut beside the side chat and the pictures of a layout switch are as they were. With nothing told there is no mark and no rule
+   applies: the sheet colour, as before (tests/page-card-colour.test.cjs). */
+.app.style-acira .browser-body > .page-area > .page-content[data-native][data-own-colour] { background: var(--page-own); }
+/* The pane inside the card, and the placeholder a website's pane holds, have fills of their own over the card's (the sheet and the surface colour): the same colour, or the card's would never be seen. */
+.app.style-acira .browser-body > .page-area > .page-content[data-native][data-own-colour] > .page-pane, .app.style-acira .browser-body > .page-area > .page-content[data-native][data-own-colour] .web-placeholder { background: var(--page-own); }
+/* In a layout morph the card stands aside under the top lip (ambient.css: 8 px clear, then its fill): the same, in the page's colour. */
+:root[data-mode-switch=morph] .app.style-acira .browser-body > .page-area > .page-content[data-native][data-own-colour] { background: linear-gradient(transparent 0 8px, var(--page-own) 8px); }
+/* The page area that holds the card has the sheet's fill of its own, and in the sidebar's slide its picture runs a few px ahead of the card's at the sidebar's edge: an 8 px strip of the
+   sheet beside the page for a frame or two (filmed, Light with a dark page, agent off). It wears the page's colour with its card. Not while a side chat stands in the area: there the
+   area is the band under the see-through chat (agent-side-pane.css), which is the frame's, never the page's. */
+:root:not([data-agent-side]) .app.style-acira .browser-body > .page-area[data-own-colour] { background: var(--page-own); }
+:root[data-mode-switch=morph]:not([data-agent-side]) .app.style-acira .browser-body > .page-area[data-own-colour] { background: linear-gradient(transparent 0 8px, var(--page-own) 8px); }

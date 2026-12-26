@@ -26,7 +26,7 @@
  *  'flushed' (a waiting digit acted just before this key). `typed` is the waiting digit, for the numbers on screen. */
 const HOLD_MS = 140;
 /** A modifier key-down that arrives while the hold already runs, no longer after the last one than this, is the key repeating, whether or not the platform marked it
- *  (Beta 14, the team 12 Nov: "if Ctrl stays held for a long while, the numbers disappear and glitch badly"). The OS repeats a held key every 33 to 500 ms, after a first pause of
+ *  (Beta 14 A8, founder 12 Nov: "if Ctrl stays held for a long while, the numbers disappear and glitch badly"). The OS repeats a held key every 33 to 500 ms, after a first pause of
  *  up to a second. A repeat that came without `isAutoRepeat` was taken for a new press: it ended the numbers 0.4 s into the repeats (hide, then a new wait of HOLD_MS that the next
  *  repeat restarted, 30 times a second), and they never came back until Ctrl was let go and pressed again. Longer than this since the last modifier event, a key-down is a new press
  *  again (a release that was never heard, see LINGER_MS, must not keep the next hold from showing its numbers). */

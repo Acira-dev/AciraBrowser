@@ -20,7 +20,9 @@ const WELCOME_ENDS = Object.freeze(['person', 'carried']);
 /** A profile that has never touched the programme. */
 // `enroll` (automatic enrollment, 16 Nov): when this profile first asked (ms) and whether it must never ask again (it got its number, or enrollment was closed or full).
 // `channel`: the Insider update channel's choice: null = never chosen (ON for an Insider: the founder's promise that Insider updates arrive in the app, 16 Nov), true, false.
-const blank = () => ({ v: VERSION, cert: null, invitesLeft: null, channel: null, revealedFor: null, welcome: { state: null, step: null }, enroll: { firstTry: null, stopped: false } });
+// `onboard` (14.9, founder 8 Dec): the Insider onboarding's state: null = never decided (an Insider whose certificate is older than 14.9 owes it once), 'owed', 'done' (the person ended it). `points`: the Insider-by-points grant
+// stopped asking (it got its certificate, or the server said revoked).
+const blank = () => ({ v: VERSION, cert: null, invitesLeft: null, channel: null, revealedFor: null, welcome: { state: null, step: null }, enroll: { firstTry: null, stopped: false }, onboard: { state: null }, points: { stopped: false } });
 
 function clean(raw) {
   const local = blank();
@@ -35,6 +37,8 @@ function clean(raw) {
   if (local.welcome.state === 'done' && WELCOME_ENDS.includes(raw.welcome?.by)) local.welcome.by = raw.welcome.by;
   if (Number.isSafeInteger(raw.enroll?.firstTry) && raw.enroll.firstTry > 0) local.enroll.firstTry = raw.enroll.firstTry;
   local.enroll.stopped = raw.enroll?.stopped === true;
+  local.onboard.state = ['owed', 'done'].includes(raw.onboard?.state) ? raw.onboard.state : null;
+  local.points.stopped = raw.points?.stopped === true;
   return local;
 }
 

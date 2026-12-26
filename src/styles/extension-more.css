@@ -1,4 +1,4 @@
-/* Beta 14: the list behind the sidebar row's "more" button (components/ExtensionMoreList.tsx), the menu rows of the other menus. */
+/* Beta 14 AD2: the list behind the sidebar row's "more" button (components/ExtensionMoreList.tsx), the menu rows of the other menus. */
 :root:root:root .browser-popup.popup-content-extension-more>.popup-header{display:none}
 .extension-more-list{display:flex;flex-direction:column;gap:2px;box-sizing:border-box;max-height:328px;padding:4px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .extension-more-list:hover{scrollbar-width:thin}

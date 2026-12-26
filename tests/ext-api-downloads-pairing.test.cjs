@@ -50,7 +50,7 @@ function setup() {
   const service = createDownloads({
     getOwner: () => null,
     dialog: {showSaveDialog: async () => ({canceled: true}), showMessageBox: async () => ({response: 0})},
-    app: {getPath: () => folder}, shell: {}, preferences: {get: () => ({askWhere: true, folder}), destination: name => path.join(folder, name)},
+    app: {getPath: () => folder}, shell: {}, preferences: {get: () => ({askWhere: false, folder}), destination: name => path.join(folder, name)},
     journalPath: path.join(dir, 'journal.json')
   });
   service.attach(session);

@@ -229,7 +229,7 @@ test('Seamless: a view switch sends the docked layout at once on the way out and
 });
 
 // Animation speed None (Reduce motion: the harness above runs with matchMedia matching): a reveal and a hide are cuts. No view transition, and no fade either
-// (Off used to fade what appeared in over 80ms; decided 6 Nov: None is no animation at all).
+// (Off used to fade what appeared in over 80ms; the founder, 6 Nov: None is no animation at all).
 test('None: the edge reveals and hides at once, with no view transition and no fade', async () => {
   edge.setEdgeFloatable(true, true); await reset();
   const seen = new Set<string>();

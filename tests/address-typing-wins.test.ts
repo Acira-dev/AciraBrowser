@@ -62,9 +62,11 @@ test('the field: a blur of the view is parked with its selection, past the grace
 
 test('the toolbar: the list closes on a long blur of the view; a new address follows the omnibox rule and is selected in full in use', () => {
   assert.ok(app.includes("onViewBlur={() => { if (openRef.current === 'suggestions') setOverlay(null); }} edited={addressEditTab === tab.id}"), 'only an edit is kept');
-  assert.ok(app.includes("next = addressOnNewUrl({ shown: tab.url === 'acira://new' ? '' : tab.url, current: address, editing: addressEditTab === tab.id && addressFocused, focused: addressFocused && input !== null && document.activeElement === input, listOpen: openRef.current === 'suggestions' })"));
+  assert.ok(app.includes("next = addressOnNewUrl({ shown: tab.url === 'acira://new' ? '' : tab.url, current: address, editing: addressEditTab === tab.id && addressFocused, focused: addressFocused && input !== null && document.activeElement === input, listOpen: openRef.current === 'suggestions', arrivedAtChat })"));
+  // arrivedAtChat is true for the agent's chat page only, so every other address follows the rule alone
+  assert.ok(app.includes("const arrivedAtChat = isChatPageUrl(tab.url) && (chatSeen.current.id !== tab.id || chatSeen.current.url !== tab.url);"));
   assert.ok(app.includes("selectShown.current = next.selectAll ? next.text : null; setAddress(next.text);"));
-  assert.ok(app.includes("const selectShown = useRef<string | null>(null);\n    useLayoutEffect(() => { if (addressCarried.current === tab.id)"), 'in the same task as the render that brought the address: no key between them');
+  assert.match(app, /const selectShown = useRef<string \| null>\(null\), chatSeen = useRef\(\{ id: tab\.id, url: tab\.url \}\);\n(?:    \/\/ [^\n]*\n)?    useLayoutEffect\(\(\) => \{ const arrivedAtChat = [^;\n]*; chatSeen\.current = \{ id: tab\.id, url: tab\.url \}; if \(addressCarried\.current === tab\.id\)/, 'in the same task as the render that brought the address: no key between them');
   assert.ok(app.includes("if (input && document.activeElement === input && input.value === want) { input.select(); input.scrollLeft = 0; } }, [address]);"), 'selected in the same frame as the new text, only if it is still that text');
   assert.ok(!app.includes("if (addressEditTab !== tab.id || !addressFocused)\n        setAddress(tab.url === 'acira://new' ? '' : tab.url);"), 'the old unselected replacement is gone');
 });
@@ -90,6 +92,6 @@ test('each address is resolved once: a ranking repeated over the same history re
 
 test('the window ranks only while the field is in use or its list is open', () => {
   assert.ok(app.includes("const suggestionsWanted = addressFocused || overlay === 'suggestions' || ntpOn;"), '13.10: or the New Tab page\'s search box is the field the list serves');
-  // Beta 14: the search engine's suggestions are added after the person's own ranking, inside the same condition: nothing is ranked or merged while the field is not in use.
+  // Beta 14 W: the search engine's suggestions are added after the person's own ranking, inside the same condition: nothing is ranked or merged while the field is not in use.
   assert.ok(app.includes("const suggestions = suggestionsWanted ? withEngineSuggestions(rankAddressSuggestions(suggestionText, state, 8, { commands: addressCommands }), engineSuggest"));
 });

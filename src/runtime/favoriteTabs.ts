@@ -2,7 +2,7 @@ import type { BrowserSnapshot, Settings, TabSession } from './types';
 import { workspaceTabs } from './workspaces';
 import { favoriteTabsInList, favoriteTabsOnlyInTile, tabListed } from './favoriteTabsRule';
 
-/** A favorite and its tab (reviewer, 2 Nov: "fav tabs aren't a tab … it's basically a bookmark"; reported 6 Nov: "the tab must not disappear
+/** A favorite and its tab (reviewer, 2 Nov: "fav tabs aren't a tab … it's basically a bookmark"; founder, 6 Nov: "the tab must not disappear
  *  when it's added to Favorites"). The favorites themselves are the interface's, per profile (ui/sidebarApps.ts). A favorite is a saved address
  *  with a tile; the tab it is linked to is an ordinary tab in the list, exactly where it was, with its group and its place. The link is the
  *  tab's `favoriteId`, saved with the window, so it comes back after a restart. While that tab is open the tile shows it (a dot, the raised

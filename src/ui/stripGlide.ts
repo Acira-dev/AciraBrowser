@@ -1,4 +1,4 @@
-/** Beta 14, Top + sidebar (reported 14 Nov: "one layer passing over another" while the Shelf slides): the tab strip stays through the sidebar's slide (it is in the old frame and the new one),
+/** Beta 14 K, Top + sidebar (founder, 14 Nov: "one layer passing over another" while the Shelf slides): the tab strip stays through the sidebar's slide (it is in the old frame and the new one),
  * and its box moves with the column's edge. The strip is a named element of the layout view transition (`acira-tab-row`, toolbar-controls.css); with no rule of its own its box took the
  * default 240 ms expo-out while the column slid for 480 ms, so on closing the strip's box ran out over the column still on its way out, and on opening it stood clear of the arriving column.
  * A layout switch where the strip is in both frames and its box moved or changed width carries `data-strip-glide` on the root (ui/sharedMotion.ts), and sidebar.css puts the strip on the

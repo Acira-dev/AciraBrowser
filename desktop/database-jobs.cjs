@@ -1,5 +1,5 @@
 'use strict';
-// 14.7 (reported on Windows, 28 Nov: Not Responding for about 10 s after a boot): the work that reads or writes the WHOLE profile database
+// 14.7 (Windows report, 28 Nov: "on every boot the browser freezes and goes Not Responding for 10 s"): the work that reads or writes the WHOLE profile database
 // ran on the main process's own thread, which is also the thread every window's messages wait on:
 //   - every start, before the first window: PRAGMA quick_check (reads every page of browser.sqlite);
 //   - once a day, 10 s after the start: the daily copy (a FULL checkpoint, then VACUUM INTO: the whole file read and written again).

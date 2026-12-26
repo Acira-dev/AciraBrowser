@@ -3,7 +3,7 @@ import { runtime } from '../runtime/client';
 import type { TabSession } from '../runtime/types';
 import { pollDelay, readInfo, type PlayerInfo } from './nowPlaying';
 
-/** What the now-playing card knows about its tab (Beta 14): asks main (`media` / `info`) while a card is on screen: every
+/** What the now-playing card knows about its tab (Beta 14 N): asks main (`media` / `info`) while a card is on screen: every
  * second for an open, playing card (the position), less often for a compact or paused one (the track's name and artwork), never
  * while the window is hidden, and at once when the tab's sound starts, stops or its title changes. One question at a time; an
  * answer that never comes (a hung page) only leaves the last one on show. Nothing runs when no card is shown. */

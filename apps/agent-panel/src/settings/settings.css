@@ -1,0 +1,269 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings in Acira = the browser's Settings (90-target-design.md §11, 96 §4.9). The browser draws the nav, the page title and the
+   lede; the agent view draws the rows over the rest of the page (this file's last block: "Settings › Acira inside the browser's own
+   Settings"). The body carries `browser-settings settings-acira`, so `@browser/features/settings/settings.css` styles its fields,
+   checkboxes, role=switch inputs, text areas and disclosures exactly as in the browser. This file maps the panel's own row patterns
+   (field rows, switch rows, provider/list rows) onto the browser's 48px rows on THE divider. No cards, no tinted boxes, no colour. */
+.app .ap-settings .ap-section.ap-settings__page { display: flex; flex-direction: column; gap: 0; padding: 0; background: none; }
+.app .ap-settings .ap-settings__page .ap-section { padding: 0; background: none; }
+.app .ap-settings .ap-settings__lede { margin: 2px 0 12px; max-width: 60ch; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+
+/* Text inside a section reads as row descriptions: 12/16 at fg-3; inner headings are group headings 13/19 500, 24px above. */
+.app .ap-settings__page :is(p, .ap-muted):not(.ap-settings__lede) { font-size: 12px; line-height: 16px; color: var(--ip-fg-3); max-width: 62ch; }
+.app .ap-settings__page :is(p, .ap-muted) strong { font-weight: 500; color: var(--text-2); }
+.app .ap-settings__page :is(strong, b) { font-weight: 500; }
+.app .ap-settings__page :is(h3, h4, .ap-sub):not(.ap-settings__page > h3) { margin: 24px 0 2px; font: 500 13px/19px var(--font-ui); letter-spacing: 0; color: var(--text-1); }
+.app .ap-settings__page > div > :is(h3, h4, .ap-sub):first-child { margin-top: 12px; }
+
+/* ── Field rows: a labelled menu/select = title left, control right, 48px (browser .st-row + .st-select-trigger) ── */
+.app .ap-settings__page .ap-field:has(> select) { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 48px; padding: 8px 0; }
+.app .ap-settings__page .ap-field:has(> select) > span { flex: 1 1 140px; font: 400 13px/19px var(--font-ui); color: var(--text-1); }
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(select.ap-input, .ap-field select, select) {
+  width: auto; min-width: 120px; max-width: min(260px, 100%); height: 32px; min-height: 32px; padding: 0 10px; /* the arrow is the list's own part (::picker-icon below), not a picture under a 28px edge: it stood 35 from the edge, 16 everywhere else */
+  border: 1px solid transparent; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); color: var(--text-1); /* build 36: the one field (the browser's fields.css): 32 high, corner 10, the step of its ink, no line */
+  font: 400 13px/18px var(--font-ui); text-overflow: ellipsis;
+}
+.app.style-acira .ap-settings .browser-settings.settings-acira select:hover:not(:disabled) { border-color: transparent; background-color: color-mix(in srgb, currentColor 9%, transparent); }
+/* Menus, not OS drop-downs (90 §11): every <select> on these screens renders as the browser's menu button + panel
+   (Chromium's customizable select, `appearance: base-select`): a 28px trigger with a 12px chevron, the .acira-panel
+   material (menu surface, rim, e2 shadow, radius 8, padding 4), 30px rows radius 4, and the accent check on the chosen
+   row. The element stays a native <select>, so keyboard, screen readers, forms and tests keep its behaviour. */
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select { appearance: base-select; display: inline-flex; align-items: center; background-image: none; }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select::picker-icon { content: ''; width: 12px; height: 12px; margin-left: auto; color: var(--ip-fg-3); background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; transition: transform 140ms var(--ease-ui, ease); }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select:open::picker-icon { transform: rotate(180deg); }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select::picker(select) {
+  appearance: base-select; min-width: anchor-size(width); max-height: min(288px, 100% - 12px); margin: 4px 0 0; padding: 4px; border: 0; border-radius: 8px;
+  color: var(--text-1);
+  /* It grows out of its box and goes back into it, on the menus' own springs (ui/motion/d-menu.ts; their speed, their Off): the plate is there from the first frame and only moves, and it
+     leaves the way it came, visible for the first half. The side is chosen before it opens (ui/pickSide.ts), so it always grows from the edge that touches the box. */
+  position-area: block-end span-inline-end; position-try-order: normal; position-try-fallbacks: flip-inline;
+  opacity: 0; transform: translateY(-4px) scale(.96); transform-origin: 50% 0;
+  --pick-out: var(--d-shrink-ms, calc(115ms * var(--motion-scale, 1)));
+  transition: transform var(--pick-out) var(--d-shrink-ease, cubic-bezier(.4, 0, 1, 1)), opacity calc(var(--pick-out) * .45) linear calc(var(--pick-out) * .55), display var(--pick-out) allow-discrete, overlay var(--pick-out) allow-discrete;
+}
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select:open::picker(select) {
+  --pick-in: var(--d-grow-ms, calc(170ms * var(--motion-scale, 1)));
+  opacity: 1; transform: none; transition: transform var(--pick-in) var(--d-grow-ease, cubic-bezier(.2, .8, .2, 1)), display var(--pick-in) allow-discrete, overlay var(--pick-in) allow-discrete;
+}
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select[data-pick='up']::picker(select) { position-area: block-start span-inline-end; margin: 0 0 4px; transform-origin: 50% 100%; }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select[data-pick='up']:not(:open)::picker(select) { transform: translateY(4px) scale(.96); }
+@starting-style {
+  .app :is(.ap-settings, .ap-firstrun, .ap-welcome) select:open::picker(select) { transform: translateY(-4px) scale(.96); }
+  .app :is(.ap-settings, .ap-firstrun, .ap-welcome) select[data-pick='up']:open::picker(select) { transform: translateY(4px) scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) { .app :is(.ap-settings, .ap-firstrun, .ap-welcome) select::picker(select), .app :is(.ap-settings, .ap-firstrun, .ap-welcome) select:open::picker(select) { transition: none; } }
+.app[data-reduced-motion='true'] :is(.ap-settings, .ap-firstrun, .ap-welcome) select:is(:open, :not(:open))::picker(select) { transition: none; }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select option { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 8px; border-radius: 4px; font: 400 13px/20px var(--font-ui); color: var(--text-1); }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select option:is(:hover, :focus-visible) { background: var(--menu-hover, var(--ip-well)); outline: none; }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select option:disabled { color: var(--text-disabled); }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select option::checkmark { order: 1; margin-left: auto; content: ''; width: 16px; height: 16px; background: var(--accent); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8.5 3 3 6-7' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+.app :is(.ap-settings, .ap-firstrun, .ap-welcome) select optgroup { font: 500 11px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); padding: 8px 8px 2px; }
+
+/* Text fields in a form: label 12/16 500 above, 32px field, fill only (target §11) */
+.app .ap-settings__page .ap-field:not(:has(> select)) > span { font: 500 12px/16px var(--font-ui); color: var(--text-2); }
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(.ap-field input:not([type='checkbox']):not([type='radio']), input.ap-input, .ap-search input) {
+  height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); color: var(--text-1); font: 400 13px/18px var(--font-ui); /* build 36: the one field, not an opaque grey */
+}
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(.ap-field input, input.ap-input):hover:not(:disabled) { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(.ap-field input, input.ap-input, select, textarea):focus-visible { border-color: transparent; outline: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); } /* the one field's thin focus line (build 36) */
+/* The date and time fields and the boxes for longer text are the same field: they kept the old white box with sharp corners, side by side with the plates above (a schedule's Repeat and Time, its Name and Task) */
+.app.style-acira .ap-settings .browser-settings.settings-acira input.ap-field { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-field > textarea:not(.ac-quote) { padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); }
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(input.ap-field, .ap-field > textarea):hover:not(:disabled) { background-color: color-mix(in srgb, currentColor 9%, transparent); border-color: transparent; }
+.app.style-acira .ap-settings .browser-settings.settings-acira input.ap-field:focus-visible { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* A box with a tick (I agree to the Terms) takes its fill and its edge from the browser's Settings (settings.css, --sxf: white on dark, black on light). This page never said which, so on a light page both were white on white and the tick stood alone */
+.app[data-theme='light'] .ap-settings { --sxf: 0 0 0; }
+
+/* ── On/off rows: every single checkbox in a settings page is the browser's switch, on the right of its words ── */
+.app .ap-settings__page .ap-check:has(> input[type='checkbox']) { flex-direction: row-reverse; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding: 8px 0; font: 400 13px/19px var(--font-ui); color: var(--text-1); }
+.app .ap-settings__page .ap-check:has(> input[type='checkbox']) :is(small, .ap-muted, span > span) { display: block; font-size: 12px; line-height: 16px; color: var(--ip-fg-3); }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox'] {
+  flex: none; width: 28px; height: 16px; margin: 0; border-radius: 8px; background: var(--st-field); box-shadow: inset 0 0 0 1px var(--line-emphasis, var(--line-strong));
+}
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox']::after {
+  content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--ed-icon, var(--text-2)); transform: none; transition: transform 140ms cubic-bezier(.45, .05, .55, .95);
+}
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox']:checked { background: var(--toggle-on, var(--accent)); box-shadow: none; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox']:checked::after { transform: translateX(12px); background: var(--toggle-thumb, rgb(255 255 255 / 1)); }
+.app .ap-settings__page .ap-check:has(> input[type='radio']) { align-items: center; min-height: 28px; font-size: 13px; }
+
+/* One settings row the sections write themselves: words left (title 13/19 500 + description), one control right. */
+.ap-set-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 48px; padding: 8px 0; }
+.ap-set-row > :first-child { flex: 1 1 200px; min-width: 0; }
+.ap-set-row > :is(.acira-button, .ap-row, .shields-switch) { flex: none; }
+.ap-set-row__title { display: block; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-set-row__desc { display: block; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+
+/* A switch or menu row's help text, written after it by the section, reads as the row's description: it hugs the row's
+   title (12/16 fg-3) and keeps clear of the control column, as in the browser's .st-copy > p. */
+.app .ap-settings__page :is(.ap-check:has(> input[type='checkbox']), .ap-field:has(> select)) + :is(p, .ap-muted) { margin-top: 0; padding-right: 56px; padding-bottom: 6px; }
+.app .ap-settings__page :is(.ap-check:has(> input[type='checkbox']), .ap-field:has(> select)) + :is(p, .ap-muted) + :is(p, .ap-muted) { margin-top: 0; padding-right: 56px; padding-bottom: 6px; }
+/* the row that is followed by its help text ends where the help text starts (it used to pull the text up INTO the row's box: 9px of overlap, UX pass FC U1-14) */
+.app .ap-settings__page :is(.ap-check:has(> input[type='checkbox']), .ap-field:has(> select)):has(+ :is(p, .ap-muted)) { min-height: 40px; padding-bottom: 0; }
+/* build 36: a switch is 16 high, so its row needs no 40 when its help text follows: the text comes up to its own words */
+.app .ap-settings__page .ap-check:has(> input[type='checkbox']):has(+ :is(p, .ap-muted)) { min-height: 0; }
+/* every row after other content starts on THE divider (the first row of a page or group does not) */
+
+/* ── Rows: separated by space (the panel's premium pass: no hairline between rows) ── */
+
+/* G2: no text badges in settings - a pill ("Beta", "Recommended", "Not installed", "Verified: browser-only") reads as
+   words in its line, fg-3, no fill; only a failure keeps the danger ink */
+.app .ap-settings__page :is(.ap-pill, .ap-tag, .ap-chiplet) { display: inline; height: auto; padding: 0; border-radius: 0; background: none; box-shadow: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.app .ap-settings__page :is(.ap-pill, .ap-tag, .ap-chiplet)::before { content: '· '; }
+.app .ap-settings__page .ap-pill[data-tone="bad"] { color: var(--danger); }
+.app .ap-settings__page .ap-provider__head > strong .ap-pill::before { content: ' · '; }
+
+/* ── "How this works": the one disclosure at the end of a page that holds the longer explanations (G1); it is the browser's fold row with a quieter title (SettingsFold quiet) ── */
+.app .ap-settings__page .ap-how-fold { order: 99; }
+.app .ap-settings__page .ap-how__body { display: flex; flex-direction: column; gap: 8px; padding: 0 0 8px; }
+.app .ap-settings__page .ap-how__body :is(p, .ap-muted) { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+
+/* ── Model providers: one row each (name 13/500 + key/plan words 12 fg-3), the model menu as its row, quiet tools ── */
+.app .ap-settings__page .ap-providers { display: flex; flex-direction: column; gap: 0; }
+.app .ap-settings__page .ap-provider { gap: 0; padding: 10px 0 4px; box-shadow: none; }
+.app .ap-settings__page .ap-provider:first-child { background: none; padding-top: 4px; }
+.app .ap-settings__page .ap-provider__head { flex-direction: column; gap: 0; }
+.app .ap-settings__page .ap-provider__head > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.app .ap-settings__page .ap-provider__head > .ap-muted { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.app .ap-provider__exp { margin-left: 6px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.app .ap-settings__page .ap-provider .ap-field:has(> select) { padding: 4px 0; min-height: 40px; }
+.app .ap-settings__page .ap-provider__row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.app .ap-settings__page .ap-provider__row > .ap-provider__head { flex: 1 1 auto; min-width: 0; }
+.app .ap-settings__page .ap-provider__model .ap-field { min-height: 0; padding: 0; }
+.app .ap-settings__page .ap-provider__model .ap-field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.app .ap-settings__page .ap-provider__model input { width: 160px; }
+.app .ap-settings__page .ap-provider__tools:not([data-open]) { display: none; }
+.app .ap-settings__page .ap-provider__tools { gap: 2px; margin-left: -8px; }
+.app .ap-settings__page .ap-provider__tools .acira-button { height: 24px; padding: 0 8px; font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.app .ap-settings__page .ap-provider__tools .acira-button-danger { color: var(--danger); }
+.app .ap-settings__page .ap-model > .ap-row { margin-top: 8px; }
+/* coding agents: one row each - name + state words left, the one control right, Details below */
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-agent__more > summary { font: 400 12px/16px var(--font-ui); padding: 2px 0; color: var(--ip-fg-2); }
+.app .ap-settings__page .ap-agent__more:not([data-open]) { display: none; }
+.app .ap-settings__page .ap-agent__more { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 6px; }
+.app .ap-settings__page .ap-link-btn.ap-agents-check { align-self: flex-start; margin-top: 4px; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.app .ap-settings__page .ap-agents-check:hover { color: var(--text-1); }
+
+/* ── No cards in settings: any card the sections still draw becomes plain rows on a hairline ── */
+.app .ap-settings__page :is(.ap-card, .ap-option) { padding: 12px 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app .ap-settings__page .ap-card__foot { margin: 4px 0 0; padding: 8px 0 0; box-shadow: none; }
+.app .ap-settings__page .ap-card__head h3 { font: 500 13px/19px var(--font-ui); }
+
+/* Buttons sit right of their words or in one row under a form; 28px secondary by default (law 1: ink at most once). */
+.app .ap-settings__page .ap-row { gap: 8px; }
+.app .ap-settings__page .acira-button.ap-btn--sm { height: 28px; padding: 0 12px; font-size: 13px; }
+
+/* Disclosures: the browser's settings summary (13 muted, › that turns) - the panel's bold summaries are calmer here */
+.app.style-acira .ap-settings .browser-settings.settings-acira details > summary { font-weight: 400; color: var(--ip-fg-2); }
+.app.style-acira .ap-settings .browser-settings.settings-acira details > summary:hover { color: var(--text-1); }
+
+@container (max-width: 360px) {
+  .app .ap-settings__page .ap-field:has(> select) > select { max-width: 100%; }
+}
+
+/* ── Settings › Acira inside the browser's own Settings (96 §4.9, H3). The browser draws the nav, the page title (24/28 560) and its
+   lede; this transparent view sits over the rest of the page column and draws only the rows, measured from the browser's settings
+   (features/settings/settings.css): rows >= 48px with the title 13/18 400 and the description 12/16 in --text-2, groups as a 16/24
+   520 heading 32px below the last row, one control right, every row line THE divider. No cards, no header, no page ground. ── */
+/* (doubled selectors: the side panel's ground rules in ui/styles.css, `html:not([data-surface="page"]) body` and
+   `.ap-app:not([data-surface="page"])`, load later at the same weight) */
+html[data-surface="settings"]:root, html[data-surface="settings"]:root body, html[data-surface="settings"]:root #root { background: transparent; }
+.ap-app.ap-app[data-surface="settings"] { min-width: 0; background: transparent; }
+.ap-settings--embedded { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.app.style-acira .ap-settings--embedded .ap-settings__frame.browser-settings.settings-acira {
+  /* fields sit on the browser's settings page here, so they keep the browser's own fill */
+  --input-fill: inherit; --st-field: var(--input-fill);
+  /* 99 SET-2: this frame is the browser's settings root (flex, full size, clipped) and `.bs-main` its one scroller, exactly as the browser's own pages: the column (`.bs-page`,
+     800 max, 40px inset, so the rows' 12px overhang lands in the padding as on every browser page), the title and lede (settings.css `.bs-page > h1`, `.st-lede`) and the
+     gutter are the browser's rules. The view covers the page area from under the search field to the window's right edge, so the scrollbar is at the window edge. */
+  position: relative; display: flex; flex: 1; min-height: 0; width: 100%; overflow: hidden; background: transparent; color: var(--text-1); font: 400 13px/18px var(--font-ui);
+}
+.app.style-acira .ap-settings--embedded .ap-settings__frame .bs-main {
+  flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; background: transparent;
+  /* the scrollbar is the browser's own (settings.css `.bs-main`: 10px, no arrow buttons, thumb shown while the pointer is over the page): nothing is set here */
+}
+.app .ap-settings--embedded .ap-section.ap-settings__page { padding: 0; }
+.app .ap-settings--embedded .ap-section.ap-settings__page:not([data-lead]) { margin-top: 32px; }
+.app .ap-settings--embedded .ap-settings__grouphead { margin: 0 0 4px; font: var(--ap-t-title); letter-spacing: -.012em; color: var(--text-1); }
+.app .ap-settings--embedded .ap-settings__lede { margin: 0 0 8px; max-width: 56ch; font: 400 13px/20px var(--font-ui); color: var(--text-2); }
+.app .ap-settings--embedded .ap-settings__page :is(p, .ap-muted):not(.ap-settings__lede) { color: var(--text-2); max-width: 470px; }
+.app .ap-settings--embedded :is(.ap-set-row__title) { font: 400 13px/18px var(--font-ui); }
+.app .ap-settings--embedded :is(.ap-set-row__desc) { margin-top: 1px; color: var(--text-2); }
+.app .ap-settings--embedded .ap-settings__page .ap-check:has(> input[type='checkbox']) { font: 400 13px/18px var(--font-ui); }
+.app .ap-settings--embedded .ap-settings__page .ap-check:has(> input[type='checkbox']) :is(small, .ap-muted, span > span) { margin-top: 1px; color: var(--text-2); }
+.app .ap-settings--embedded .ap-settings__page .ap-field:has(> select) > span { font: 400 13px/18px var(--font-ui); }
+/* a section's inner headings are the browser's group heads (16/24 520, 32px above); weighted over the panel's 13/19 rule above */
+.app .ap-settings.ap-settings--embedded .ap-settings__page :is(h3, h4, .ap-sub):not(.ap-settings__page > h3) { margin: 32px 0 4px; font: var(--ap-t-title); letter-spacing: -.012em; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page > div > :is(h3, h4, .ap-sub):first-child:not(.ap-settings__page > h3) { margin-top: 8px; }
+.app .ap-settings--embedded .ap-settings__page .ap-provider__head > strong { font: 400 13px/18px var(--font-ui); }
+.app .ap-settings--embedded .ap-settings__page .ap-provider__head > .ap-muted { color: var(--text-2); }
+/* buttons beside a row: the browser's 28px secondary ("Open", "Manage") */
+.app .ap-settings--embedded .ap-settings__page .acira-button:not(.acira-button-quiet) { height: 28px; padding: 0 12px; font: var(--ap-t-ui); }
+/* Connectors: a row that opens its details has a soft plate over the whole row under the pointer and on the keyboard's focus; Connect beside it is a key */
+.app .ap-settings button.ap-conn__open::before { content: ''; position: absolute; inset: 0 -12px; border-radius: 10px; transition: background-color 120ms var(--ease-ui, ease); }
+.app .ap-settings button.ap-conn__open:is(:hover, :focus-visible)::before { background: rgb(var(--ink) / .05); }
+/* the folds (How this works): the same soft plate, not the solid grey a plain page uses (the page is see-through here) */
+.app.style-acira .ap-settings.ap-settings--embedded .browser-settings.settings-acira .ap-fold-sum:hover { background: rgb(var(--ink) / .05); }
+.app .ap-settings--embedded .ap-settings__page .acira-button.ap-conn__key { height: 32px; padding: 0 14px; font-weight: 600; }
+
+/* ── R101 UI-2 (spec 105 section 2.4, G-2 / G-4): one rhythm and one control width on every Acira page ──
+   S-47 / S-69..S-71: a group heading has 40 above (the browser's 36-43) and 8 below its content, whatever the page puts after it (a lede, a row, a list, a disclosure); no page sets its own. */
+.app .ap-settings.ap-settings--embedded .ap-settings__page :is(h3, h4, .ap-sub):not(.ap-settings__page > h3) { margin: 40px 0 8px; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page :is(h3, h4, .ap-sub):not(.ap-settings__page > h3) + * { margin-top: 0; }
+/* a column that holds group headings spaces its children itself (8 between siblings): the panel's 10px flex gap would add to the heading's own 8 */
+.app .ap-settings.ap-settings--embedded .ap-settings__page :has(> :is(h3, h4, .ap-sub)):not(.ap-settings__page > h3) { gap: 0; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page :has(> :is(h3, h4, .ap-sub)):not(.ap-settings__page > h3) > * + * { margin-top: 8px; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page :has(> :is(h3, h4, .ap-sub)):not(.ap-settings__page > h3) > :is(h3, h4, .ap-sub) { margin-top: 40px; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page :has(> :is(h3, h4, .ap-sub)):not(.ap-settings__page > h3) > :is(h3, h4, .ap-sub) + * { margin-top: 0; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page :has(> :is(h3, h4, .ap-sub)):not(.ap-settings__page > h3) > :is(h3, h4, .ap-sub):first-child { margin-top: 8px; }
+.app .ap-settings.ap-settings--embedded .ap-settings__page .ap-conns + .ap-conns__note { margin-top: 8px; }
+/* N7: while a way is open the component's own header (back arrow + the way's name) stands where the "Add an AI" title was */
+.app .ap-settings.ap-settings--embedded .ap-settings__page .ap-model__connect[data-way] { margin-top: 40px; }
+/* S-23 / K4-16: every drop-down of the Behaviour page is one width, so the left edges line up as one column (the longest option, "Close the one you are leaving", fits). S-48: every decision menu of the Rules page is 72 wide. */
+.app.style-acira .ap-settings .browser-settings.settings-acira :is(.ap-set-row, .ap-field:has(> select)) :is(select.ap-input, select) { width: 248px; min-width: min(248px, 100%); max-width: 100%; } /* never wider than its own row: Import at a 900 window had 248 px in 175, under the key beside it (design audit A4-14) */
+.app .ap-settings .rl-menu__trigger { width: 100%; justify-content: space-between; height: 32px; border-radius: 10px; } /* C21: 100% of the row's decision column (96 px at least, wider for a longer word), not a fixed 72: lock + "Block" + arrow is wider than 72 and ran past the column */
+/* S-49: a checkbox is 16 (the browser's 13 is under the minimum), and the label around it is the hit area of the whole row */
+.app .ap-settings__page .ap-check input[type='checkbox'], .app .ap-settings__page .ap-check input[type='radio'] { width: 16px; height: 16px; }
+.app .ap-settings__page :is(.ap-check, .ap-set-row):has(> input) { cursor: default; }
+/* S-50: a disclosure's text sits on the page's text edge; its chevron hangs in the 16px slot to the left of it (the browser's own "›", moved out of the text line) */
+.app.style-acira .ap-settings .browser-settings.settings-acira details > summary { position: relative; }
+.app.style-acira .ap-settings .browser-settings.settings-acira details > summary::before { position: absolute; left: -16px; width: 16px; text-align: center; }
+
+/* R101 UI-2 (review item 2): the fold rows (Advanced, How this works) are the browser's own `st-fold` markup: text on the page's text edge, chevron on the right content edge. The page's 8px sibling gap does not shrink the browser's 24px above a fold. */
+/* build 36: space, no line above a fold (the browser's nested `.st-fold` border was stronger than the panel's own two rules against it, ui/premium/lists.css) */
+.app .ap-settings.ap-settings--embedded .ap-settings__page .st-fold.st-group { margin-top: 24px; border-top: 0; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-fold--quiet .ap-fold-title { font: var(--ap-t-ui); letter-spacing: 0; color: var(--text-2); }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-fold--quiet .ap-fold-sum { min-height: 40px; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-fold--quiet .ap-fold-sum:hover .ap-fold-title { color: var(--text-1); }
+/* ALIGN 18 (13 Dec): a fold's chevron ends on the same right edge as the toggles and the plan label (the browser's summary pads 12 on the right and its 28px chevron box holds a 16px glyph: 12 + 6 off) */
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-fold-sum { padding-inline-end: 0; }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-fold-sum > .st-fold-chevron { margin-inline-end: 6px; } /* SMOOTH 30 (re-measured 14 Dec: -6 overhung the switches' edge by 12): the glyph's right edge is the switch's */
+
+/* the limits on Recordings & privacy: no system steppers beside the number; they stay number inputs, so the arrow keys still change it */
+.app .ent-limit__input { appearance: textfield; }
+.app .ent-limit__input::-webkit-inner-spin-button, .app .ent-limit__input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* build 36: the fields that still had a look of their own are the one field too: Search apps (Connectors) was a solid grey, 28 high; the account forms' text fields wore the chat cards' quote box, 40 and
+   28 high under each other with corner 16. 32 high, corner 10, the 7 % step of the field's own ink, 9 % under the pointer, the thin focus line, the hint at 78 %. */
+#root.app .ap-settings__page :is(.ap-conn__search, .ap-aform__row > input.ac-quote) { box-sizing: border-box; height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+#root.app .ap-settings__page :is(.ap-conn__search, .ap-aform__row > input.ac-quote):hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+#root.app .ap-settings__page :is(.ap-conn__search, .ap-aform__row > input.ac-quote):focus-visible { border-color: transparent; outline: 0; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+#root.app .ap-settings__page :is(.ap-conn__search, .ap-aform__row > input.ac-quote)::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+
+/* A list in one of these forms wears the quote's class for its plate, and that class is a block (approvals/askCard.css): the list's arrow fell under its word, across the box's lower edge (design audit A4-04).
+   A list keeps its word and its arrow on one line, as every other list on these pages (`appearance: base-select` above). */
+#root.app .ap-settings__page select.ac-quote { display: inline-flex; align-items: center; }
+
+/* build 36, one left edge: the house date field (ui/dateTimeField.css) is a class of the same name, and its 10 px at the sides fell on every form row of these pages, twice on a row inside a row
+   (Passwords & cards had words at 0, 10 and 20 px). A row's words and its field stand on the page's edge; the date and the schedule's own fields (the class on the input itself) keep theirs. */
+.app .ap-settings__page :is(label, div, fieldset).ap-field { padding-inline: 0; }
+
+/* build 36, one title for every page of Settings: the browser's own pages stand on a column of 760 (680 of words) with the title 28/32 at 32 from the top and the line under it 14/20
+   (src/features/settings/look/look.css, .bs-page; the title's own rule for this view is in src/features/settings/settings.css, .ap-page-title); this view had the older 800 column and 24/28, 12 px higher and 14 px to the left, and the three pages that draw their own head (Activity,
+   Step history, Test my rules) stood 12 px higher again. Now nothing moves when a page opens. */
+.app.style-acira .ap-settings--embedded .ap-settings__frame.settings-acira .bs-page { width: min(100%, 760px); padding: 32px 40px 80px; }
+
+/* build 36, an explanation belongs to its own setting: it stands in the row, 2 px under the row's words, the control beside both; the next row keeps 24 px away */
+.app .ap-settings__page :is(.ap-check, .ap-field):has(> span > .ap-rowabout) { padding-block: 12px; }
+html .app .ap-settings__page :is(.ap-check, .ap-field) > span > .ap-rowabout.ap-rowabout { display: block; margin: 2px 0 0; max-width: 470px; font: var(--ap-t-meta); color: var(--text-2); text-wrap: pretty; }

@@ -10,7 +10,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 678
+  "measured": 777
  },
  {
   "kind": "tabs",
@@ -280,7 +280,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 678
+  "measured": 777
  },
  {
   "kind": "tabs",
@@ -374,7 +374,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 678
+  "measured": 777
  },
  {
   "kind": "tabs",
@@ -469,7 +469,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 270
+  "measured": 404
  },
  {
   "kind": "tabs",
@@ -581,7 +581,7 @@
    "workspaces": 3,
    "recent": 0
   },
-  "measured": 330
+  "measured": 464
  },
  {
   "kind": "workspace-edit",
@@ -599,7 +599,7 @@
  },
  {
   "kind": "update",
-  "label": "ready (English; Beta 14: the sample's Update ready prompt, 352 wide)",
+  "label": "ready (English; Beta 14 AK: the sample's Update ready prompt, 352 wide)",
   "state": {
    "tabs": 1,
    "web": true,
@@ -612,7 +612,7 @@
  },
  {
   "kind": "dialog",
-  "label": "Close Acira? (the app's mark, a row of site icons, the checkbox row; Beta 14, measured in the real app)",
+  "label": "Close Acira? (the app's mark, a row of site icons, the checkbox row; Beta 14 AK, measured in the real app)",
   "state": {
    "tabs": 1,
    "web": true,
@@ -648,11 +648,11 @@
    "workspaces": 3,
    "recent": 0
   },
-  "measured": 497
+  "measured": 543
  },
  {
   "kind": "feedback",
-  "label": "bug tab, empty, grouped blocks, the 'what it adds' hint shown, one footer row (measured in the real app, 17 Nov 2026, a QA rig)",
+  "label": "bug tab, empty, grouped blocks, the 'what it adds' hint shown, one footer row (measured in the real app, 17 Nov 2026, qa/b14-spacing/measure.mjs)",
   "state": {
    "tabs": 1,
    "web": true,
@@ -665,7 +665,7 @@
  },
  {
   "kind": "ranks",
-  "label": "the person's own rank highlighted, with the 48 px seals, the title and its two-line sentence and the Early Member chip under the cards (measured in the real app, 17 Nov 2026, a QA rig)",
+  "label": "the person's own rank highlighted, with the 48 px seals, the title and its two-line sentence and the Early Member chip under the cards (measured in the real app, 17 Nov 2026, qa/b14-spacing/measure.mjs)",
   "state": {
    "tabs": 1,
    "web": true,
@@ -678,7 +678,7 @@
  },
  {
   "kind": "easy-files",
-  "label": "a clipboard picture, 5 screenshots and 3 downloads, one file (measured in the real app, 26 Nov 2026, the grid of 14.6: native popup height; a QA rig)",
+  "label": "a clipboard picture, 5 screenshots and 3 downloads, one file (measured in the real app, 26 Nov 2026, the grid of 14.6: native popup height; qa/b146-last-folder/check-thumbs.js)",
   "state": {
    "easyFiles": {
     "pictures": 6,

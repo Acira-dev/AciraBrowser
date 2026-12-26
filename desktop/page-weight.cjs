@@ -1,6 +1,6 @@
 'use strict';
 
-// How heavy a page is to lay out, for the docked sidebar's glide (reported 17 Nov 00:20: a page whose layout is HELD while the sidebar opens shows its header cut at the window's edge for the whole glide and
+// How heavy a page is to lay out, for the docked sidebar's glide (founder, 17 Nov 00:20: a page whose layout is HELD while the sidebar opens shows its header cut at the window's edge for the whole glide and
 // re-lays once at the landing). A page that is cheap to lay out is now resized on every frame of the glide (its layout follows the card: nothing is cut, nothing jumps); a heavy one keeps the held glide
 // (one layout, smooth frames), and a page that turns out heavy during a live glide drops to the held layout at once (page-motion.cjs `degrade`). The measure is the page's element count, refreshed at most
 // every REFRESH_MS from the placements the page already gets; the last one known is used (the first glide of a page nobody has measured yet runs live and degrades if it is strained).

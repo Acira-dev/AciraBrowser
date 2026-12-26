@@ -127,6 +127,8 @@ function createRewind({dir,now=Date.now,limits={},timers={setTimeout,clearTimeou
   if(checkpoint){closedWindows.set(String(windowId),{checkpoint,profileId,at:now()});while(closedWindows.size>10)closedWindows.delete(closedWindows.keys().next().value);}
   return result;
  }
+ /** 14.10: a window whose close is not a Rewind moment (a web app's) lets go of what observe() kept for it; the minute tick no longer captures its last state. */
+ function windowForget(windowId){flush(windowId);windows.delete(windowId);pending.delete(windowId);}
  /** After the window is gone: offer Undo in a surviving ordinary window (same profile first). Quitting never gets here. */
  function windowGone(windowId,controllers){
   const entry=closedWindows.get(String(windowId));if(!entry)return false;
@@ -359,7 +361,7 @@ function createRewind({dir,now=Date.now,limits={},timers={setTimeout,clearTimeou
    default:fail('Unknown Rewind request.');
   }
  }
- return {observe,windowClosed,windowGone,reopenWindow,undo:(token,ctx)=>undo({token},ctx),closedLog,flushClosed:flushLog,routines:routineService,capture,purge,forgetOrigin:(profileId,origin)=>purge(profileId,url=>model.sameOrigin(url,origin)),removeProfile,deleteSince,handle,tick,flush,list,settings:()=>({...settings}),dispose:()=>{process.removeListener('exit',flushLog);flushLog();timers.clearInterval(interval);for(const value of pending.values())timers.clearTimeout(value.timer);pending.clear();}};
+ return {observe,windowClosed,windowForget,windowGone,reopenWindow,undo:(token,ctx)=>undo({token},ctx),closedLog,flushClosed:flushLog,routines:routineService,capture,purge,forgetOrigin:(profileId,origin)=>purge(profileId,url=>model.sameOrigin(url,origin)),removeProfile,deleteSince,handle,tick,flush,list,settings:()=>({...settings}),dispose:()=>{process.removeListener('exit',flushLog);flushLog();timers.clearInterval(interval);for(const value of pending.values())timers.clearTimeout(value.timer);pending.clear();}};
 }
 /** One Rewind per process: every window shares the same checkpoint index, closed-window memory and routines. */
 let shared=null;

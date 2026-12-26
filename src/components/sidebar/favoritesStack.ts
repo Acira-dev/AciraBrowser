@@ -1,4 +1,4 @@
-/** The Favorites stack grows into the panel that holds every Favorite, and folds back (Beta 14, L5; the team has not approved this take yet: it is built toward his
+/** The Favorites stack grows into the panel that holds every Favorite, and folds back (Beta 14, L5; the founder has not approved this take yet: it is built toward his
  *  description and shown to him as a video, see the design notes).
  *
  *  The description: the panel grows out of the stack; THE EXPANSION LEADS and the icons travel inside it, never ahead of its edge. While it grows and shrinks it has no boxy
@@ -203,7 +203,7 @@ export function openMorph({ panel, shade, stack, grid, flyIds, pace, reduced }: 
   // the expansion leads: the stacked icons leave a beat after the front, on the front's own curve, and are cut by it (the scroller and the flight layer carry the front's mask
   // while it moves), so they travel inside the panel and never ahead of its edge
   const tiles = [...panel.querySelectorAll<HTMLElement>('.sb-apps-panel-grid>.sb-app')], flight = OPEN_MS * 0.8 * pace, FOLLOW = 'cubic-bezier(.4,.14,.22,1)';
-  // the panel's view: the rows the scroller shows. A tile scrolled out of it has nothing to arrive into (E4, the team's notes 17 Nov): its haze copy is laid in the panel's own layer, which does not clip, so it
+  // the panel's view: the rows the scroller shows. A tile scrolled out of it has nothing to arrive into (E4, founder's notes 17 Nov): its haze copy is laid in the panel's own layer, which does not clip, so it
   // showed as a blurred dot below (or above) the panel for 560 ms. Those tiles get no arrival and no copy; they are drawn as they are when the person scrolls to them.
   const scroller = panel.querySelector<HTMLElement>(':scope>.sb-apps-panel-scroll'), view = scroller ? rect(scroller) : null;
   for (const tile of tiles) {
@@ -375,7 +375,7 @@ function motionClock(on: HTMLElement, duration: number, hold = false) {
   clock.id = 'favorites-clock'; return clock;
 }
 /** The stack's layers sit on whole device pixels. The plates behind step by fractional CSS px (5.25 / 3.25); at 125% or 150% one CSS px is 1.875 or 2.25 device px, so each
- *  layer's edge could round to a different device pixel and the steps look uneven (reported: "one is higher than the other"). Here every step is snapped to a whole number of
+ *  layer's edge could round to a different device pixel and the steps look uneven (the founder: "one is higher than the other"). Here every step is snapped to a whole number of
  *  device pixels (--ssx / --ssy, read from the stack's own --step-x / --step-y), and the stack itself is moved by the sub-pixel remainder of its box (--sfx / --sfy), so every
  *  plate edge sits on the device grid and every layer is offset from the one in front by the identical number of screen pixels. Re-done on resize, zoom (interface size), display
  *  change and stack changes. */

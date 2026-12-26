@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // "Continue with Google" on pinterest.com did nothing (reported on Windows, beta.10; the same on the Mac). Pinterest's button asks the browser for FedCM
 // (navigator.credentials.get({identity: {mode: 'active'}})). Electron ships that API without the account chooser the browser has to draw for it, so the
 // request was dismissed at once ("NetworkError: Error retrieving a token", issue UiDismissedNoEmbargo), and Google Identity Services, which only checks

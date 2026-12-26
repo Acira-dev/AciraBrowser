@@ -12,7 +12,7 @@
 //  - the new size reaches the browser as ResizeDueToAutoResize -> ExtensionPopup::OnExtensionSizeChanged -> SizeToContents: the popup is resized, again and
 //    again, to what the page measured. Nothing is shown to the user or to the page's scripts at the intermediate sizes: all of it happens inside one layout.
 //
-// What Electron 44 gives (checked 12 Nov 2026 in a bare Electron): no way to switch a WebContentsView or BrowserWindow
+// What Electron 44 gives (checked 12 Nov 2026 in a bare Electron, see the design notes): no way to switch a WebContentsView or BrowserWindow
 // page to auto-resize (no webContents.setSize / enableAutoSize; <webview autosize> is dead: the guest stayed 25 x 25 for five pages). What it does give is
 // `preferred-size-changed` (enablePreferredSizeMode): Blink's WebViewImpl::UpdatePreferredSize reports (LayoutView::ComputeMinimumWidth, the document
 // element's ScrollHeight) after each layout, but only when that pair changes, and measured in the window the page has now. Acira's popup (extension-popup-window.cjs)

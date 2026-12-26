@@ -1,0 +1,47 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB1 (DSN2 spec, 14 Dec 2026; founder: "work on the design a bit more"). Presentation only, loaded after design.css, scoped `.app.app .ap-chat ...` so it wins without `!important` and never touches the browser's own interface.
+   Everything is the browser's and the panel's own vocabulary: ink at 92 / 64 / 50 %, the one rail and its 2 px clearance, the fading line, the enter easing, the rise / fade the conversation already uses, the bare dot matrix.
+   No new colour, font, package or image. Every motion has its reduced-motion twin (the media query and the app's own switch). */
+
+/* ── 1. the progress checklist: round-G tokens, a node for every item ON the rail, the text never moves for a node ──────────────────────── */
+/* the node: 16 x 14 in the icon column, the panel's ground painted 2 px round it so the rail is cut cleanly (the step track's own recipe) */
+/* an item still to come: a 5 px bead on the line, the same bead a step of no known kind gets */
+
+/* ── 2. the one live line: its place is kept from the first frame, it arrives by fading (nothing may jump); the meta line under it is gone when it has nothing to say ── */
+/* a meta line with no fact to say takes no row: Take over and Watch (hover or focus only) then sit at the end of the live line, over a soft edge of the panel's own ground (a flat colour with a blurred shadow, no gradient), instead of leaving an empty 24 px line under it */
+
+/* ── 2b. the steps row while a card waits reads in ink (the clock is stopped; the card is the focus): design.css had put it back to the row grey ── */
+
+/* ── 2c. the Subagents block: a row with no Stop (waiting its turn, ended) keeps the Stop's place, so every row's time ends on one edge ── */
+.app.app .ap-chat .ap-sub:not(:has(.ap-sub__stop)) .ap-sub__row::after { content: ''; flex: none; width: 20px; margin-right: -6px; }
+
+/* ── 2d. a helper's own view is the chat's own ground, opaque: the darker shell colour read as a slab in dark, let the chat show through, and its steps' clearance (the ground painted round each icon) showed as tiles ── */
+.app.app .ap-subview { background: var(--ap-ground, var(--surface)); }
+
+/* ── 3. how a run ended: Acira's own pause is not the person's Stop. Two bars and a lead word in ink 500; the reason, what is kept, then Continue as a quiet button.
+   The person's Stop keeps its square and its one line (thread.css). No accent, no caution colour: the glyph and the weight carry the difference. ── */
+.app.app .ap-chat .ap-endline--paused { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: start; }
+.app.app .ap-chat .ap-pausemark { position: relative; display: block; width: 16px; height: 18px; flex: none; }
+.app.app .ap-chat .ap-pausemark::before, .app.app .ap-chat .ap-pausemark::after { content: ''; position: absolute; top: 4px; width: 3px; height: 10px; border-radius: 1px; background: var(--text-3); }
+.app.app .ap-chat .ap-pausemark::before { left: 3px; }
+.app.app .ap-chat .ap-pausemark::after { left: 10px; }
+.app.app .ap-chat .ap-endline__body { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.app.app .ap-chat .ap-endline__head, .app.app .ap-chat .ap-endline__kept { margin: 0; font: var(--ap-t-ui); text-wrap: pretty; }
+.app.app .ap-chat .ap-endline__head { color: var(--text-2); }
+.app.app .ap-chat .ap-endline__lead { font-weight: 500; color: var(--text-1); }
+.app.app .ap-chat .ap-endline__kept { color: var(--text-3); }
+.app.app .ap-chat .ap-endline__continue { margin-top: 6px; }
+.app.app .ap-chat .ap-endline--paused { animation: ap-d-fade calc(120ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+
+/* ── 4. small things seen in dark frames ────────────────────────────────────────────────────────────────────────────────────────────────── */
+/* "Details" on the receipt line was smaller and heavier than the words before it: it takes the line's own type */
+.app.app .ap-chat .ap-result__line .ap-link-btn { font: inherit; letter-spacing: inherit; }
+/* the record offer's "More options" was the only blue text outside "Needs your OK": a link in the thread is body ink with a faded underline, like every other */
+.app.app :is(.ap-chat, .ap-dock) .ap-record .ap-link-btn { font: inherit; color: var(--text-1); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); }
+.app.app :is(.ap-chat, .ap-dock) .ap-record .ap-link-btn:hover { text-decoration-color: currentColor; }
+
+/* ── reduced motion: arrivals are a plain short fade, the colour ease is instant ───────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .app.app .ap-chat :is(.ap-endline--paused) { animation: ap-d-fade 100ms linear both; }
+}
+.app[data-reduced-motion="true"].app .ap-chat :is(.ap-endline--paused) { animation: ap-d-fade 100ms linear both; }

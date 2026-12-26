@@ -1,0 +1,53 @@
+{
+  "name": "rain-neon",
+  "title": "Rain Neon",
+  "line": "A street after midnight, still raining.",
+  "sentences": [
+    "Lamps on wet tarmac and nobody around.",
+    "The tab you're on looks rained on."
+  ],
+  "changes": {
+    "image": "A rainy street at night with orange lamps",
+    "light": "Orange lamp light from the side",
+    "rows": "The active tab and Favorites in wet glass, with drops"
+  },
+  "material": "wet glass",
+  "inspiredBy": {
+    "real": "Blade Runner 2049",
+    "genre": "rain and neon in a night city"
+  },
+  "colours": [
+    "#3a2433",
+    "#5b333f",
+    "#433a5d",
+    "#689ef5",
+    "#ff9348",
+    "#ffc9f7"
+  ],
+  "mark": null,
+  "order": 2,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.668
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Wet glass",
+  "focus": [
+    0.2,
+    0.65
+  ],
+  "lineDay": "An afternoon street, still raining.",
+  "sentencesDay": [
+    "Wet tarmac, a few lamps still on, nobody around.",
+    "The tab you're on looks rained on."
+  ]
+}

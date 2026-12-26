@@ -83,12 +83,12 @@ export function formationLayerFrames(plan:ReturnType<typeof formationFrames>,gla
 }
 
 /**
- * Easy Files (Beta 14, approved look): the pop-up opens with a blur-and-fade and a 4 px rise, 150 ms x the motion speed setting, and leaves the exact reverse.
+ * Easy Files (Beta 14 AB, approved look): the pop-up opens with a blur-and-fade and a 4 px rise, 150 ms x the motion speed setting, and leaves the exact reverse.
  *  - the plane's opacity follows cubic-bezier(.33, 0, .25, 1) over the first 85% (soft at both ends, so the open AND its reverse start and end gently);
  *  - the 4 px rise follows the house open curve; there is no scale and the plane is not blurred (the content's blur is a separate copy: SheetPopupSurface contentVapor).
  * `at(time)` is the painted frame; the surface plays it forward to open, backward to leave, and from the frame on screen when it turns round.
  */
-/** Beta 14: the reference design's dialog and prompt vapor (the reference sample dlg-lab.html): opacity 0 -> 1, blur 10 -> 0, scale .975 -> 1 (a prompt also rises from 6 px above), 300 ms
+/** Beta 14 AK: the co-founder's dialog and prompt vapor (docs/launch/beta14-samples/dialogs dlg-lab.html): opacity 0 -> 1, blur 10 -> 0, scale .975 -> 1 (a prompt also rises from 6 px above), 300 ms
  * at Premium (176 ms x the speed scale 1.7), cubic-bezier(.2, 0, 0, 1); the exit is the same frames played backwards. desktop/composition.cjs holds its own copy of `ms` (a test keeps them equal). */
 export const dialogVapor={ms:176,blurPx:10,scale:.975,promptRisePx:6,curve:[.2,0,0,1] as [number,number,number,number],
  /** The pop-up kinds that form this way. A prompt hangs from the address field: it rises from 6 px above and condenses about its left edge (24 px in); a centred dialog condenses about its centre.

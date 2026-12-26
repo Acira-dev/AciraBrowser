@@ -1,4 +1,4 @@
-/** Beta 14: the motion between Compact's row of chips and Focus's one chip (tabs on top).
+/** Beta 14 AA3: the motion between Compact's row of chips and Focus's one chip (tabs on top).
  *
  * The two rows are two components (CompactTabs, FocusTab) and the window-view switch is the layout view transition, whose named piece `acira-mini-tabs` shows the new row at once
  * (view-morph.css: "content is never stretched": the chips keep their pixels and the morphing box reveals them), so a plain swap would cut. What the brief asks for is not a cut:

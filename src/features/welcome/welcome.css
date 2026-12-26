@@ -1,8 +1,8 @@
-/* Beta 14: the one-time "Welcome to Beta 14" screen (Welcome.tsx). Ported from the reference design's approved sample (round 12): the same rules in the same order (later rules win, as in the
+/* Beta 14 AL: the one-time "Welcome to Beta 14" screen (Welcome.tsx). Ported from the co-founder's approved sample (round 12): the same rules in the same order (later rules win, as in the
    sample), without the rules of the rounds that were dropped (the other fills of the 14, the code and Discord steps, the dark reading pool, the glow disc, the earlier title sizes).
    Interface px. No panel: the popup's frame, glass, rim and shadow are all gone; the whole window behind is frosted (desktop/welcome-frost.cjs) and the content sits straight on it, centred on
    the window. Sizes are CSS px at k = 1; the step is zoomed by k = 0.7 x the window factor (set in Welcome.tsx), so every size, gap and icon scales together; sizes that must not scale with it
-   are written as calc(N / k). Text inks, shadows and the frost's own values: the welcome sample. */
+   are written as calc(N / k). Text inks, shadows and the frost's own values: HANDOVER section 3, 4 and 5 (docs/launch/beta14-samples/welcome/). */
 
 /* ── the house button (round 5 base, the b1 finish: the sample's pick) ── */
 .wpb:disabled { opacity: .7; }
@@ -20,7 +20,8 @@
 .wpb-primary { background: var(--bg); color: var(--fg); box-shadow: var(--sh); }
 .wpb-primary:is(:hover) { background: var(--bg-h, var(--bg)); box-shadow: var(--sh-h, var(--sh)); transform: translateY(-1px); }
 .wpb-primary:is(:active) { background: var(--bg-p, var(--bg)); box-shadow: var(--sh-p, var(--sh)); }
-.app[data-theme='dark'] [data-btn5] {
+/* the key takes the screen's own light or dark (data-dark: decided when it opens, like the frosted picture under it), never the app's live theme: a theme that turned meanwhile left dark words on a dark key */
+.app [data-btn5][data-dark] {
   --b1: linear-gradient(180deg, #fff 0%, #f3f3f6 46%, #e2e3e8 100%);
   --b1h: linear-gradient(180deg, #fff 0%, #fafafc 46%, #ececf0 100%);
   --b1p: linear-gradient(180deg, #e9e9ed, #dfe0e5);
@@ -28,9 +29,9 @@
   --b1sh: inset 0 1px 0 #fff, inset 0 -1px 0 rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .6), 0 1px 1px rgb(0 0 0 / .3), 0 9px 18px -6px rgb(0 0 0 / .62), 0 20px 36px -16px rgb(0 0 0 / .55);
   --b1sp: inset 0 1px 2px rgb(0 0 0 / .14), 0 0 0 .5px rgb(0 0 0 / .6), 0 1px 1px rgb(0 0 0 / .3), 0 3px 8px -4px rgb(0 0 0 / .5);
 }
-.app[data-theme='dark'] [data-btn5='b1'] .wpb-primary { --bg: var(--b1); --bg-h: var(--b1h); --bg-p: var(--b1p); --fg: #111114; --sh: var(--b1s); --sh-h: var(--b1sh); --sh-p: var(--b1sp); }
+.app [data-btn5='b1'][data-dark] .wpb-primary { --bg: var(--b1); --bg-h: var(--b1h); --bg-p: var(--b1p); --fg: #111114; --sh: var(--b1s); --sh-h: var(--b1sh); --sh-p: var(--b1sp); }
 .wpb-primary .wpb-chip { display: none; }
-.app:not([data-theme='dark']) [data-btn5] {
+.app [data-btn5]:not([data-dark]) {
   --b1: linear-gradient(180deg, #36363d 0%, #1e1e23 50%, #141417 100%);
   --b1h: linear-gradient(180deg, #414149 0%, #26262c 50%, #19191d 100%);
   --b1p: linear-gradient(180deg, #19191d, #121215);
@@ -38,7 +39,7 @@
   --b1sh: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 -1px 0 rgb(0 0 0 / .3), 0 0 0 .5px rgb(0 0 0 / .85), 0 1px 1px rgb(0 0 0 / .16), 0 9px 18px -6px rgb(20 22 40 / .45), 0 20px 36px -16px rgb(20 22 40 / .34);
   --b1sp: inset 0 1px 2px rgb(0 0 0 / .4), 0 0 0 .5px rgb(0 0 0 / .85), 0 2px 6px -3px rgb(20 22 40 / .4);
 }
-.app:not([data-theme='dark']) [data-btn5='b1'] .wpb-primary { --bg: var(--b1); --bg-h: var(--b1h); --bg-p: var(--b1p); --fg: #fff; --sh: var(--b1s); --sh-h: var(--b1sh); --sh-p: var(--b1sp); }
+.app [data-btn5='b1']:not([data-dark]) .wpb-primary { --bg: var(--b1); --bg-h: var(--b1h); --bg-p: var(--b1p); --fg: #fff; --sh: var(--b1s); --sh-h: var(--b1sh); --sh-p: var(--b1sp); }
 
 :root:root .browser-popup.popup-content-welcome:has(.b14w6) { padding: 0 !important; background: transparent !important; box-shadow: none !important; }
 .browser-popup.popup-content-welcome:has(.b14w6) > .popup-header { display: none !important; }
@@ -60,9 +61,11 @@
 .b14w6[data-dark] { --tsh: 0 0 1px rgb(0 0 0 / .24), 0 1px 12px rgb(0 0 0 / .44); }
 .b14w6:not([data-dark]) :is(.r6-title, .r6-sub, .r6-eyebrow, .r6-feat-name, .r6-feat-line, .r6-more, .r6-all, .r6-seal-caption, .r6-note, .r6-zoom-hint) { text-shadow: var(--tsh); }
 .b14w6:not([data-dark]) { --tsh: 0 0 1px rgb(255 255 255 / .34), 0 1px 12px rgb(255 255 255 / .62); }
-:root .b14w6[data-dark] { --t2: rgb(246 246 248 / .97); --t3: rgb(246 246 248 / .88);
+/* 24 Dec, every word readable in every look: the frost over a white page is at its lightest #6d6d70 (dark), over a black page at its darkest #7d7d7d (light). The quiet inks hold 4.5:1 there too, without counting the soft shadow; what is quiet is quiet by size.
+   A key or a hover over the frost goes darker under light words and lighter under dark ones, never the other way (tests/account-words-readable.test.ts). */
+:root .b14w6[data-dark] { --t2: rgb(246 246 248 / .98); --t3: rgb(246 246 248 / .98);
   --tsh: 0 0 1px rgb(0 0 0 / .34), 0 0 3px rgb(0 0 0 / .3), 0 1px 14px rgb(0 0 0 / .5); }
-:root .b14w6:not([data-dark]) { --t2: rgb(14 14 16 / .92); --t3: rgb(14 14 16 / .8);
+:root .b14w6:not([data-dark]) { --ink: #0c0c0e; --t2: rgb(12 12 14 / .98); --t3: rgb(12 12 14 / .98);
   --tsh: 0 0 1px rgb(255 255 255 / .44), 0 0 3px rgb(255 255 255 / .4), 0 1px 14px rgb(255 255 255 / .66); }
 :root .b14w6 :is(.r6-feat-line, .r6-all-line) { font-weight: 450; }
 .r6-step { position: relative; display: grid; place-items: center; width: 100%; }
@@ -204,8 +207,8 @@ span.r6-r { display: inline-block; }
 .b14w6:not([data-dark]) .r6-split .r6-seal-img { filter: drop-shadow(0 18px 26px rgb(30 34 60 / .18)) drop-shadow(0 3px 6px rgb(30 34 60 / .12)); }
 .r6-split .r6-seal-shadow { left: 18%; right: 18%; bottom: -16px; height: 18px; filter: blur(8px); }
 .r6-seal-caption { all: unset; display: inline-flex; align-items: center; gap: 7px; height: 28px; margin-top: 26px; padding: 0 10px; border-radius: 8px; font: 500 13px/18px var(--font-ui); color: var(--t3); cursor: default; transition: color 160ms, background 160ms; }
-button.r6-seal-caption:hover { color: var(--ink); background: rgb(255 255 255 / .07); }
-.b14w6:not([data-dark]) button.r6-seal-caption:hover { background: rgb(0 0 0 / .045); }
+button.r6-seal-caption:hover { color: var(--ink); background: rgb(0 0 0 / .14); }
+.b14w6:not([data-dark]) button.r6-seal-caption:hover { background: rgb(255 255 255 / .3); }
 button.r6-seal-caption:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .r6-seal-wrap[data-zoom]:not([data-zoom='off']) .r6-seal-caption { opacity: 0; }
 .r6-seal:hover .r6-seal-img { transform: scale(1.03); }
@@ -231,8 +234,8 @@ button.r6-seal-caption:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .r6-more-row { margin-top: 32px; }
 .r6-more { all: unset; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; cursor: pointer;
   font: 500 max(15px, calc(12.5px / var(--k, 1)))/20px var(--font-ui); color: var(--t2); transition: color 160ms, background 160ms; }
-.r6-more:hover { color: var(--ink); background: rgb(255 255 255 / .07); }
-.b14w6:not([data-dark]) .r6-more:hover { background: rgb(0 0 0 / .045); }
+.r6-more:hover { color: var(--ink); background: rgb(0 0 0 / .14); }
+.b14w6:not([data-dark]) .r6-more:hover { background: rgb(255 255 255 / .3); }
 .r6-more:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .r6-more-chev { transition: transform calc(320ms * var(--pace)) cubic-bezier(.2, 0, 0, 1); }
 [data-all] .r6-more-chev { transform: rotate(180deg); }
@@ -289,13 +292,13 @@ button.r6-seal-caption:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .b14w6 .wpb-primary:is(:hover) { background: var(--bg-h) !important; }
 .b14w6 .wpb-primary:is(:active) { background: var(--bg-p) !important; }
 .b14w6 .wpb-primary:disabled { opacity: .38; }
-.b14w6 .wpb-secondary { color: var(--ink); background: rgb(255 255 255 / .10) !important; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16) !important; }
-.b14w6 .wpb-secondary:hover { background: rgb(255 255 255 / .15) !important; }
+.b14w6 .wpb-secondary { color: var(--ink); background: rgb(0 0 0 / .16) !important; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .16) !important; }
+.b14w6 .wpb-secondary:hover { background: rgb(0 0 0 / .26) !important; }
 .b14w6:not([data-dark]) .wpb-secondary { background: rgb(255 255 255 / .58) !important; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .1) !important; }
 .b14w6:not([data-dark]) .wpb-secondary:hover { background: rgb(255 255 255 / .8) !important; }
-.b14w6 .wpb-quiet { color: color-mix(in srgb, var(--ink) 66%, transparent); background: transparent; }
-.b14w6 .wpb-quiet:hover { color: var(--ink); background: rgb(255 255 255 / .08); }
-.b14w6:not([data-dark]) .wpb-quiet:hover { background: rgb(0 0 0 / .05); }
+.b14w6 .wpb-quiet { color: var(--t2); background: transparent; }
+.b14w6 .wpb-quiet:hover { color: var(--ink); background: rgb(0 0 0 / .14); }
+.b14w6:not([data-dark]) .wpb-quiet:hover { background: rgb(255 255 255 / .3); }
 .b14w6 .wpb:focus-visible { outline: calc(1.5px / var(--k, 1)) solid color-mix(in srgb, var(--focus) 72%, transparent) !important; outline-offset: calc(2px / var(--k, 1)) !important; }
 .b14w6 .wpb-arrow-ico { width: 1em; height: 1em; }
 .k14 .k-p { opacity: .86; }
@@ -377,7 +380,7 @@ button.r6-seal-caption:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
 .b14w6[data-show][data-leaving='step'] .r6-r { animation: r6-vapor calc(220ms * var(--pace)) cubic-bezier(.4, 0, 1, 1) calc(max(0, 6 - var(--o)) * 12ms * var(--pace)) both; }
 .b14w6[data-show][data-stepped] .r6-r { animation-duration: calc(820ms * var(--pace)); }
 
-/* The card art is not in the build yet (the plan: the final member-card designs replace the sample's placeholder, which never ships): a plain note stands in its place, in the type of the body
+/* The card art is not in the build yet (brief AL: the final member-card designs replace the sample's placeholder, which never ships): a plain note stands in its place, in the type of the body
    text, on the frost like everything else. No box, no picture. */
 .r6-member { position: relative; display: inline-block; }   /* the member card (src/features/memberCard) draws itself at the width Welcome.tsx gives it */
 .r6-member-missing { max-width: 22em; font: 420 max(20px, calc(14px / var(--k, 1)))/1.5 var(--font-ui); letter-spacing: -.008em; color: var(--t2); text-align: center; text-wrap: balance; text-shadow: var(--tsh); }

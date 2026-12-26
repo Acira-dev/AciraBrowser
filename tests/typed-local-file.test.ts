@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { typedLocalFile, typedLocalPath } from '../src/runtime/localPath';
 import { resolveNavigation } from '../src/runtime/navigation';
 
-// 13.5 (hunt-f 11): C:\Users\me\file.pdf typed or pasted into the address bar (Explorer's "Copy as path" adds quotes) was searched on the web, and
+// 13.5 (review 11): C:\Users\me\file.pdf typed or pasted into the address bar (Explorer's "Copy as path" adds quotes) was searched on the web, and
 // \\server\share\x.txt became the plain-http address http://server/share/x.txt. A path that names an existing file now opens like a dropped file, a
 // network share path is refused, and everything else stays with the address bar as before.
 const files = (...list: string[]) => (path: string) => list.includes(path);

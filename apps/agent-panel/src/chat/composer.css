@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* What is the message box's own (Composer.tsx): the pieces it is made of are @browser/features/agent-ui/parts.css. */
+.ap-composer { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.ap-composer :is([hidden], .au-sheet[hidden]) { display: none; }
+.ap-composer__context:not(:has(.au-chip)) { display: none; }
+.ap-composer__context :is(.ap-context, .ap-files, .ap-files > li) { display: contents; }
+.ap-composer__opens { display: flex; min-width: 0; }
+.ap-composer__opens[data-opens="mode"] { flex: 0 1 auto; }
+.ap-composer[data-dropping] .au-field { background: var(--au-soft); border-radius: 8px; }
+.ap-aibtn .ap-brand { width: 16px; height: 16px; }
+.ap-aibtn[data-state="signedout"] { color: var(--acira-caution-ink, inherit); }
+.ap-stop { color: var(--au-1); }
+/* "plan first" on the mode: the list sign stands behind the word, in its line. It is always there and takes room only while it is on, so it comes and goes in place and the word never moves. Its room (--ap-plan) comes out of the
+   row's empty gap and nowhere else: the key asks for what it needs without the sign and grows by it where the row has it to spare. Where it has not, the sign goes: it falls into a second line nobody sees (the wrap); no name is cut for it */
+@property --ap-plan { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.ap-composer__opens[data-opens="mode"] { transition: --ap-plan calc(460ms * var(--au-pace)) cubic-bezier(.32, .72, 0, 1); }
+.ap-composer__opens[data-opens="mode"]:has(.ap-mode__plan[data-on]) { --ap-plan: 22px; flex-grow: 100000; width: calc-size(max-content, size - var(--ap-plan)); max-width: max-content; }
+.ap-composer__opens > .ap-mode { flex: 1 1 auto; }
+.ap-mode > .au-tb__word { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; height: 18px; }
+.ap-mode__word { flex: none; box-sizing: border-box; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-mode__plan { display: inline-flex; flex: none; align-items: center; box-sizing: border-box; width: var(--ap-plan); height: 18px; overflow: hidden; opacity: 0; transition: opacity calc(200ms * var(--au-pace)) ease-out; }
+.ap-mode__plan > .au-i { margin-inline-start: 6px; }
+.ap-mode__plan[data-on] { opacity: 1; transition-delay: calc(120ms * var(--au-pace)); }
+@media (prefers-reduced-motion: reduce) { .ap-composer__opens[data-opens="mode"], .ap-mode__plan { transition: none; } }
+.app[data-reduced-motion="true"] :is(.ap-composer__opens[data-opens="mode"], .ap-mode__plan) { transition: none; }
+
+.ap-mention { margin: 0; list-style: none; }
+.ap-mention__none { padding: 10px 12px; color: var(--au-2); }
+
+.ap-composer__hint { flex: none; padding-inline-end: 6px; color: var(--au-2); font: 400 13px/18px var(--font-ui); white-space: nowrap; }
+/* BUILD 36: in a narrow pane (the side chat) the hint no longer squeezes the row (it cut the AI and mode labels off): while it shows the row wraps and the hint takes a line of its own under the keys, end aligned; the box grows by that line the way it does when the message gets longer (the dock measures it), nothing in the row moves sideways; in the wide full chat it stays where it was, in the row */
+@media (max-width: 700px) {
+  .ap-composer__row:has(> .ap-composer__hint) { flex-wrap: wrap; row-gap: 2px; }
+  .ap-composer__row > .ap-composer__hint { order: 1; flex: 0 0 100%; padding: 0 6px 2px; text-align: end; }
+  .ap-composer__row:has(> .ap-composer__hint) > .ap-composer__opens { flex-shrink: 0; }
+}
+.ap-dock :is(.ap-composer__note, .ap-composer__error, .ap-composer__drop) { margin: 0; padding: 4px 10px; font: 400 12px/16px var(--font-ui); }
+.ap-composer__note { color: var(--au-2); }
+/* a note in the box begins on the edge of the words typed under it: under a card the composer brings its own air (below), so the note takes the same; the page's box and field have 2px more */
+.ap-app[data-surface="page"] .ap-dock .ap-composer__note { padding-inline: 12px; }
+.ap-dock .ap-ask:not([data-notice]) > .ap-composer__note { padding-inline: 16px; }
+.ap-dock .ap-ask[data-notice] > .ap-composer__note { padding-inline: 20px; }
+.ap-app[data-surface="page"] .ap-dock .ap-ask[data-notice] > .ap-composer__note { padding-inline: 24px; }
+/* a box that holds a card has no air of its own (the card brings it): a note that stands first in it, above everything or once the card has gone, takes what the plain box gives it (its 10px over the note's own 4); the page's box keeps its 12px under a card too */
+.ap-app:not([data-surface="page"]) .ap-dock .ap-ask > .ap-composer__note:first-child { padding-top: 14px; }
+.ap-composer__error { color: var(--au-danger); }
+.ap-composer__drop { color: var(--au-2); }
+
+/* the messages that wait while a task works, over the words */
+.ap-queue { display: grid; grid-template-rows: 1fr; }
+.ap-queue__fold { min-height: 0; }
+.ap-queue__list { display: grid; gap: 4px; max-height: min(30vh, 220px); margin: 4px 3px 2px; padding: 0; overflow-y: auto; list-style: none; }
+.ap-queue__row { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 0 2px 0 8px; border-radius: 8px; background: var(--au-soft); font: 400 13px/18px var(--font-ui); }
+[dir="rtl"] .ap-queue__row { padding: 0 8px 0 2px; }
+.ap-queue__ico { flex: none; color: var(--au-3); }
+.ap-queue__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-queue__row[data-sent] .ap-queue__text, .ap-queue__note { color: var(--au-3); }
+.ap-queue__note { padding-inline-end: 9px; }
+.ap-queue__acts { display: inline-flex; align-items: center; }
+.ap-queue__send { margin: 0; padding: 5px 10px; border: 0; border-radius: 10px; background: none; color: var(--au-1); font: 560 13px/18px var(--font-ui); white-space: nowrap; }
+.ap-queue__btn { display: grid; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--au-2); }
+:is(.ap-queue__send, .ap-queue__btn):hover { background: var(--au-soft2); color: var(--au-1); }
+:is(.ap-queue__send, .ap-queue__btn):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* the plan's place in the box holds nothing of its own */
+.ap-planplace { display: contents; }
+
+/* under a decision that still has its older card (the card is the box's content, the reply its last row): one line until something is typed */
+/* REVIEW H14: under a QUESTION the box folds into the card's reply line (only + and the words); under an ERROR card (data-notice) it stays the whole box: the page chip, +, the AI, the mode, Send */
+.ap-ask:not([data-notice]) .ap-composer { padding: 0 6px 4px; }
+.ap-ask:not([data-notice]) .ap-composer__main { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 4px; }
+.ap-ask:not([data-notice]) .ap-composer__main > :is(.ap-queue, .ap-composer__context, .ap-composer__error) { flex: 1 0 100%; }
+.ap-ask:not([data-notice]) .ap-composer__main > .au-field { flex: 1 1 0; width: 0; min-height: 36px; max-height: 134px; padding: 8px 10px 9px; font-size: 13px; }
+.ap-ask:not([data-notice]) .ap-composer[data-collapsed] .au-field { height: 36px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-ask:not([data-notice]) .ap-composer__row { flex: none; padding-bottom: 3px; }
+.ap-ask:not([data-notice]) .ap-composer__opens:not([data-opens="plus"]) { display: none; }
+/* under an error card the box is whole, so it keeps the box's own air too (the card's slot has none): the chip, the words and the plus stand where they always do, and the round corner never cuts into Send */
+.au-box__in.ap-ask[data-notice] .ap-composer { padding: 0 10px 10px; }
+.ap-app[data-surface="page"] .au-box__in.ap-ask[data-notice] .ap-composer { padding: 0 12px 12px; }
+/* nothing typed yet: only the line itself */
+.ap-ask:not([data-notice]) .ap-composer[data-collapsed]:has(.au-field:placeholder-shown) :is(.ap-composer__row, .ap-composer__context) { display: none; }
+/* a narrow panel while a task works: Take over keeps its word, the mode keeps its sign (its name is its title and what a reader hears) */
+@media (max-width: 380px) { .ap-composer__row[data-busy] .ap-mode > :not(svg) { display: none; } .ap-composer__row[data-busy] > .ap-composer__opens[data-opens="mode"] { --ap-plan: 0px; } .ap-composer__row[data-busy] .au-tb { padding: 0 5px; } .ap-composer__row[data-busy] .ap-takeover .au-i { display: none; } }

@@ -1,7 +1,7 @@
 'use strict';
 // The transfer code: five words from the BIP-39 English list (2,048 words, 55 bits). Make one, read what a person typed or pasted, suggest a
 // word for a typo, and hide a code that ended up in a piece of text (a log line). The list is data in words.json; its first four letters are
-// unique per word, so four letters (often three) name a word. Sections 3.1, 4.3 R1 and 7.5 of the design notes.
+// unique per word, so four letters (often three) name a word. Sections 3.1, 4.3 R1 and 7.5 of the design notes
 const crypto = require('node:crypto');
 const WORDS = require('./words.json');
 const { CODE_WORDS } = require('./constants.cjs');

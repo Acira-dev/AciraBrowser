@@ -1,6 +1,6 @@
 /** Beta 14, section M: the drawing of a tab group's folder in the sidebar (GroupFolderGlyph.tsx draws it, folders.css times it; tests/group-folder-glyph.test.ts keeps them in step).
  *
- *  the team's choice (13 Nov, brief section M): CLOSED is a plain, clean outline folder with no line through it; OPEN is the "drop front" folder; no papers.
+ *  The founder's choice (13 Nov, brief section M): CLOSED is a plain, clean outline folder with no line through it; OPEN is the "drop front" folder; no papers.
  *  An OUTLINE in one colour, flat: nothing is filled and nothing is white.
  *
  *  The whole glyph is ONE line. It is one path with the same command list in both states, so CSS moves `d` from the closed drawing to the open one number for

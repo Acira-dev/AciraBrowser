@@ -1,0 +1,361 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The agent's interface (the founder's design of 21 Dec 2026, "Yes, bro, exactly"). ONE sheet for what every surface of it shares: the glass, the inks, the box that turns into whatever is needed, its rows and
+   sheets, the keys (answers, Send and Stop only), the switch, the chips and the AI picker. Classes are used by Parts.tsx, AiPicker.tsx and the message box; nothing else defines them.
+   GLASS (22 Dec 2026, the founder: "why isnt it glassy in the app"). `.au[data-glass]` = nothing asks for less transparency: in EVERY look (Glass, Matte, Glossy, a theme pack, the person's own colours) the box, its cards
+   and the menus of the top line are frosted glass over what is behind them (one live blur; a second one only for a top-line menu or the chat list in full screen), tinted with the look's own colour. Without it (reduced
+   transparency, more contrast) every shape is the same and solid, mixed from the panel's own colour; forced colours draws them in the system's colours.
+   THE GLASS TOKENS, for every `.au` surface (the panel's box, the New Tab box): --au-glass (the surface), --au-glass-filter (the blur), --au-glass-rim (the rim); the solid fallback is --au-box. Set on .au[data-glass],
+   dark and light, mixed from --au-panel where they are declared.
+   No light is added anywhere: the one highlight is the upper edge of the glass, and the edge under the pointer. Nothing moves at rest. */
+
+.au {
+  --au-panel: var(--ap-under, var(--ap-ground-mean, var(--ap-ground, var(--ap-pane, var(--surface)))));
+  /* CLARITY (24 Dec, the founder: the drawing is "way much clearer"): the first two inks are solid colours as drawn, not shares of the ink, which went muddy on a coloured ground */
+  --au-1: var(--sx-ink, rgb(243 244 246)); --au-2: var(--sx-quiet, rgb(192 195 202)); --au-3: var(--sx-quiet, rgb(var(--ink) / .76)); --au-2p: var(--sx-firm, var(--sx-quiet, rgb(192 195 202))); --au-3p: var(--sx-firm, var(--sx-quiet, rgb(var(--ink) / .76))); /* -2p, -3p: the same on a plate that lies on another plate; the third ink about #bcbfc7 on dark, #50535c on light: 4.5:1 (the co-founder's notes, 22 Dec) */
+  --au-soft: rgb(var(--sx-step, 255 255 255) / var(--sx-soft, .08)); --au-soft2: rgb(var(--sx-step, 255 255 255) / var(--sx-soft2, .125)); /* --sx-step: black on the thinnest dark glass, where white words need a plate darker than the ground (ui/paneInk.ts) */
+  --au-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) var(--sx-box, 8%));
+  --au-rim: 0 0 0 0 transparent; /* FLAT (the co-founder's notes, LATEST 22 Dec ~21:00): nothing that rests has an edge, a top line or a shadow */
+  --au-press: rgb(var(--sx-step, 255 255 255) / .08); --au-input: rgb(255 255 255 / .07); --au-line: rgb(255 255 255 / .12); --au-sel: rgb(255 255 255 / .12);
+  --au-float: 0 8px 24px -8px rgb(0 0 0 / .32); /* the one soft shadow: only what floats over other content (a menu) */
+  --au-floor: rgb(18 19 24 / .78); --au-floor-base: rgb(18 19 24 / .78); /* the floor under the soft tint where a picture lies behind (a money question): 4.5:1 for every line */
+  --au-drop: 0 0 0 0 transparent;
+  --au-key: rgb(var(--sx-step, 255 255 255) / var(--sx-key, .133)); --au-key-edge: transparent; --au-key-rim: 0 0 0 0 transparent; /* CLARITY .09 -> .133 as drawn; a quiet key: a translucent step over the ground */
+  --au-del-ink: var(--au-1); --au-del: var(--sx-del, #ff8f85); --au-del-deep: #d93a30; --au-del-fill: color-mix(in srgb, var(--au-del) 32%, transparent); /* the plate's own red, never the word's: --au-danger goes white on thin dark glass (ui/paneInk.ts, which gives the deeper red there as --sx-del), and white words stood on a white plate. Pressed: the deeper red */ /* the destructive key in dark: a red step with white words (red words on dark glass read under 4.5:1) */
+  --au-main: rgb(245 245 247); --au-main-edge: transparent; --au-on-main: rgb(20 21 25);
+  --au-plate: var(--au-soft2); /* the chosen row's plate; fainter in light, where the mode's pill travels to it and a plate of soft2 read as a flash (film, 21 Dec) */
+  --au-bubble: var(--au-soft2); --au-bubble-rim: none;
+  --au-danger: var(--btn-danger-ink, var(--danger));
+  --au-ease: cubic-bezier(.32, .72, 0, 1); /* the one curve of every movement (motion.ts EZ) */
+  --au-spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.044, 1.051 24%, 1.044 27%, 1.009 36%, .999 43%, .999 57%, 1);
+  --au-pace: min(var(--motion-scale, 1), 1); /* the browser's Fast and Off count; its slower Premium does not: the box answers the finger */
+}
+.app[data-theme='light'].au, .app[data-theme='light'] .au {
+  --au-1: var(--sx-ink, rgb(22 23 27)); --au-2: var(--sx-quiet, rgb(75 78 87)); --au-3: var(--sx-quiet, rgb(var(--ink) / .76)); --au-2p: var(--sx-firm, var(--sx-quiet, rgb(75 78 87))); --au-3p: var(--sx-firm, var(--sx-quiet, rgb(var(--ink) / .76)));
+  --au-soft: rgb(20 24 40 / var(--sx-soft, .05)); --au-soft2: rgb(20 24 40 / .075); --au-plate: rgb(20 24 40 / .055);
+  --au-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 78%);
+  --au-rim: 0 0 0 0 transparent;
+  --au-press: rgb(20 24 40 / .08); --au-input: rgb(20 24 40 / .07); --au-line: rgb(20 24 40 / .12); --au-sel: rgb(20 24 40 / .12);
+  --au-float: 0 8px 24px -8px rgb(20 26 50 / .18);
+  --au-floor: rgb(255 255 255 / .8); --au-floor-base: rgb(255 255 255 / .8);
+  --au-drop: 0 0 0 0 transparent;
+  --au-key: rgb(255 255 255 / .86); --au-key-edge: transparent; --au-key-rim: 0 0 0 0 transparent; /* CLARITY: light keys are white plates, as drawn, flat */
+  --au-del-ink: var(--au-1); --au-del-deep: initial; --au-del-fill: color-mix(in srgb, var(--au-danger) 18%, transparent); /* red words read under 4.5:1 on light glass: a red step with the main ink */
+  --au-main: rgb(27 28 33); --au-main-edge: transparent; --au-on-main: rgb(255 255 255);
+  --au-bubble: rgb(255 255 255 / .72); --au-bubble-rim: none;
+}
+/* the glass tokens (see GLASS above): declared again where --au-panel changes, since a token is mixed where it is declared */
+.au:not(.au .au):not([data-glass]) { --au-glass: var(--au-box); --au-glass-filter: none; --au-glass-rim: var(--au-rim); } /* an .au inside an .au (a question card) takes the surface's own tokens; an outermost .au that wears the glass mark itself (the New Tab box, the Settings page) takes the glass tokens below, not these solid ones (this rule outweighed them there: the box came out solid with the old rim) */
+.au[data-glass], .au[data-glass] .ap-app {
+  /* SOFT GLASS (the founder, 22 Dec 2026, approved drawing soft-glass/agent): no grey slab, no drop shadow, no bright rim. The soft tint lets the colour behind through; the blur keeps words readable over
+     pictures. The tint deepens what is behind in dark and lifts it in light (a white lift in dark and a grey step in light read under 4.5:1 over a bright desktop, measured 23 Dec), so every ink keeps 4.5:1. */
+  --au-glass: rgb(0 0 0 / .16);
+  --au-glass-filter: blur(30px) saturate(1.5) brightness(.5);
+  --au-glass-rim: 0 0 0 0 transparent;
+}
+.app[data-theme='light'].au[data-glass], .app[data-theme='light'].au[data-glass] .ap-app, [data-theme='light'] .au[data-glass], .au[data-glass][data-theme='light'] {
+  --au-glass: rgb(255 255 255 / .22);
+  --au-glass-filter: blur(30px) saturate(1.5) brightness(1.32);
+}
+/* on glass the second and third inks are firmer: the colour behind comes through, and the quiet lines keep 4.5:1 over a bright or dark desktop (measured 22 Dec) */
+.app.au[data-glass], .app.au[data-glass] .au { --au-3: var(--sx-quiet, rgb(var(--ink) / .82)); }   /* the second ink is solid already (CLARITY) */
+.app.au[data-glass]:not([data-theme='light']), .app.au[data-glass]:not([data-theme='light']) .au { --au-key: rgb(var(--sx-step, 255 255 255) / var(--sx-key, .12)); } /* CLARITY .09 -> .12; a key on dark glass is a thinner tint, so its words keep 4.5:1 over a bright desktop */
+/* the pane carries its ground's own colour (--ap-ground-mean: a theme's picture, the page's): the box is mixed from it there, not on the root above it */
+.au .ap-app { --au-panel: var(--ap-under, var(--ap-ground-mean, var(--ap-ground, var(--ap-pane, var(--surface))))); --au-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) var(--sx-box, 8%)); --au-floor: color-mix(in srgb, rgb(var(--frame-bottom-rgb, var(--sidebar-rgb, var(--chrome-rgb, 18 19 24)))) 60%, var(--au-floor-base)); } /* the floor takes the look's own colour (lavender, a gradient's last colour, a theme pack) from the frame, never a fixed grey (B12); still 4.5:1 for every line */
+.app[data-theme='light'].au .ap-app { --au-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 78%); }
+/* THE PAGES' QUIET INK (Beta 15, every word readable in every look; it began as CLEAR DARK, 24 Dec: the dark pages show 30 % of the desktop, settings/look/look.css): one ink for every quiet word of a page that stands
+   on a ground (PageGround is a page's first child, so what stands beside `.sx-ground` is a page), and for the full chat and the agent's own pages, which say it on their root (apps/agent-panel tokens.ts data-own-page).
+   `--page-quiet` is worked out for the look that is on (src/ui/pageInk.ts): the greys the pages always had where they read, a firmer one only as far as 4.5:1 needs on this look's ground, a card on it, a row under the
+   pointer or pressed, and a field. The words of one meaning (danger, warning, success, a link) are held the same way. More contrast asked for: the inks as they were. */
+@media (prefers-contrast: no-preference) {
+  .app.au[data-own-page], .sx-ground ~ .bs-sidebar, .sx-ground ~ .bs-main, .sx-ground ~ .nt-page[data-style=framed], .sx-ground ~ .nt-page[data-art=off], .sx-ground ~ .ed-library, .sx-ground ~ .navigation-error { --sx-quiet: var(--page-quiet); }
+  /* firmer than Settings' greys, as they were: the agent's quiet words, the New Tab's, the library pages', and the hint in an empty field anywhere: none gets weaker */
+  .app.au[data-own-page], .sx-ground ~ .nt-page[data-style=framed], .sx-ground ~ .nt-page[data-art=off], .sx-ground ~ .ed-library, .sx-ground ~ .bs-sidebar .ab-input, .sx-ground ~ .bs-main .ab-input, .sx-ground ~ .bs-main .st-input, .sx-ground ~ .bs-main .sx-field__input { --sx-quiet: var(--page-quiet-2); }
+  /* the shared quiet inks of the browser's other parts on such a page (rows, quiet keys, the second line of a row, a field's hint) are this one too */
+  .app.au[data-own-page] .ap-app, .sx-ground ~ .bs-sidebar, .sx-ground ~ .bs-main, .sx-ground ~ .ed-library, .sx-ground ~ .navigation-error { --text-2: var(--sx-quiet); --text-3: var(--sx-quiet); --text-secondary: var(--sx-quiet); --text-placeholder: var(--sx-quiet); --menu-t2: var(--sx-quiet); --menu-t3: var(--sx-quiet); --btn-quiet-ink: var(--sx-quiet); --danger: var(--page-danger); --btn-danger-ink: var(--page-danger); --warning: var(--page-warning); --success: var(--page-success); --link: var(--page-link); }
+}
+@media (prefers-contrast: more) { .au.au { --au-2: var(--au-1); --au-3: var(--au-1); --au-rim: inset 0 0 0 1px rgb(var(--ink) / .6); } }
+
+/* ONE SCALE: the browser's icons and weight; a 24-grid shape drawn at 16 px keeps the toolbar's line of 1.25 */
+.au-i { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.875; stroke-linecap: round; stroke-linejoin: round; }
+.au-i .f { fill: none; }
+.au-i.au-i--ed { fill: currentColor; stroke: none; }
+.au-i .s { fill: currentColor; stroke: none; }
+[dir='rtl'] .au-i[data-flip] { scale: -1 1; }
+.au-sign { flex: none; --ed-accentInk: var(--accent); }
+
+/* ── the box: one object at the bottom that becomes what is needed ── */
+.au-box { position: relative; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 24px; background: var(--au-box); box-shadow: var(--au-rim), var(--au-drop); color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.au[data-glass] .au-box { background: var(--au-glass); -webkit-backdrop-filter: var(--au-glass-filter); backdrop-filter: var(--au-glass-filter); --au-rim: var(--au-glass-rim); box-shadow: var(--au-glass-rim); }
+/* every card the box turns into is the box's own glass: no surface, shadow or rim of its own (a card in the thread keeps the tint, never a slab) */
+.au[data-glass] .au-box :is(.ac, .ap-recchoice) { background: none; box-shadow: none; }
+.au[data-glass] .ac { background: var(--au-soft); box-shadow: var(--au-glass-rim); } /* a card that sits in the thread: the --soft tint (the design notes); --soft2 and the blur are for what floats */
+/* RECORD-CARD (23 Dec): on the Glass material (a theme pack too) no question card is a solid plate. The "Keep a record" question floats over the chat above the box: it is the box's own glass tint (no blur of its own: two live blurs at most), never a
+   dark slab or pure white; a question in the thread is the thread's soft tint above (askCard.css paints it from #root, so it is named from #root here). Matte, Glossy and less transparency keep the solid plate. */
+#root.au[data-glass]:is([data-material='glass'], [data-material='theme']) .ap-recchoice:not(.au-box .ap-recchoice) { background: var(--au-glass); --au-rim: var(--au-glass-rim); box-shadow: var(--au-glass-rim); }
+#root.au[data-glass]:is([data-material='glass'], [data-material='theme']) .ac:not(.au-box .ac, .ap-needs, .ap-global) { background: var(--au-soft); box-shadow: var(--au-glass-rim); }
+.au-box__in { flex: none; box-sizing: border-box; padding: 10px; }
+/* a decision that still has its older card brings its own air */
+.au-box__in.ap-ask { padding: 0; }
+/* the edge of the glass catches the light where the pointer is, only while it is over the box */
+/* FLAT: no light under the pointer and no edge light (the co-founder's notes, 22 Dec) */
+/* what goes, and the light a window opens with (motion.ts) */
+.au-slide__plate[data-solid] { background: color-mix(in srgb, var(--au-solid), rgb(var(--ink)) 8%); }
+.au[data-glass] .au-slide__plate[data-solid] { background: var(--au-plate); } /* soft glass: the travelling pill is the plate it lands as (a solid copy over a see-through box swapped in one frame at landing, film of 22 Dec); it lies under the row's words */
+.au-seed { position: absolute; z-index: 0; pointer-events: none; }
+.au-seed[data-over] { z-index: 1; }
+.au-seed__w { position: absolute; inset: 0; border-radius: 24px; background: var(--au-solid); box-shadow: var(--au-rim); }
+.au[data-glass] .au-seed__w { background: transparent; box-shadow: var(--au-glass-rim); } /* soft glass: the window lies on the box, whose words are cut away under it; clear, it IS the box's glass, so nothing jumps at its start or end */
+.au-box__in { position: relative; z-index: 1; }
+.au-gone { position: absolute; z-index: 0; margin: 0; pointer-events: none; }
+
+/* the words */
+.au-field { display: block; box-sizing: border-box; width: 100%; min-height: 36px; max-height: 200px; margin: 0; padding: 8px 10px 9px; border: 0; border-radius: 0; outline: 0; resize: none; background: none; box-shadow: none; color: var(--au-1); caret-color: var(--accent); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; text-align: start; overflow-wrap: anywhere; overflow-y: auto; }
+.au-field::placeholder { color: var(--au-3); opacity: 1; }
+.au-field:placeholder-shown { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[dir='rtl'] .au-field:placeholder-shown { direction: rtl; } /* an empty field (dir=auto) counts as left to right: its hint starts where the language starts */
+
+/* the row under them */
+.au-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.au-row__gap { flex: 1; min-width: 0; }
+.au-ib { position: relative; display: grid; flex: none; place-items: center; box-sizing: border-box; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 8px; outline: none; background: none; color: var(--au-2); cursor: default; transition: background-color .12s, color .12s; }
+.au-ib:is(:hover, [aria-expanded='true']):not(:disabled) { background: var(--au-soft); color: var(--au-1); }
+.au-tb { display: inline-flex; flex: 0 1 auto; align-items: center; gap: 6px; box-sizing: border-box; min-width: 0; height: 28px; margin: 0; padding: 0 8px 0 6px; border: 0; border-radius: 8px; outline: none; background: none; color: var(--au-2); font: 520 13px/18px var(--font-ui); letter-spacing: -.011em; white-space: nowrap; cursor: default; transition: background-color .12s, color .12s; }
+[dir='rtl'] .au-tb { padding: 0 6px 0 8px; }
+.au-tb__word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.au-tb:is(:hover, [aria-expanded='true']):not(:disabled) { background: var(--au-soft); color: var(--au-1); }
+
+/* the plus of the row turns into a cross while its rows are open */
+.ap-plus__btn > .au-i { transition: transform calc(460ms * var(--au-pace)) cubic-bezier(.32, .72, 0, 1); }
+.ap-plus__btn[aria-expanded='true'] > .au-i { transform: rotate(45deg); }
+
+/* ── one of a few in one row: Allow, Ask, Block ── */
+.au-seg { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); flex: none; box-sizing: border-box; height: 28px; padding: 0 2px; border-radius: 8px; background: var(--au-soft); }
+.au-seg__thumb { position: absolute; top: 2px; bottom: 2px; inset-inline-start: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 6px; background: var(--au-sel); box-shadow: none; transform: translateX(calc(var(--v) * 100%)); transition: transform calc(340ms * var(--au-pace)) var(--au-ease); }
+[dir='rtl'] .au-seg__thumb { transform: translateX(calc(var(--v) * -100%)); }
+.au-seg__one { position: relative; display: grid; place-items: center; min-width: 50px; margin: 0; padding: 0 8px; border: 0; border-radius: 6px; outline: none; background: none; color: var(--au-2); font: 500 12px/16px var(--font-ui); letter-spacing: 0; white-space: nowrap; cursor: default; transition: color .12s; }
+.au-seg__one[aria-checked='true'] { color: var(--au-1); }
+.au-seg__one:not([aria-checked='true']):hover { color: var(--au-1); }
+
+/* ── while a task works: its steps on top of the box, the page it is on, Take over ── */
+.au-bar { display: flex; gap: 5px; padding: 5px 0 8px; transition: opacity 200ms ease-out 200ms; }
+@starting-style { .au-bar { opacity: 0; } }
+.au-bar__part { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background: var(--au-soft2); }
+.au-bar__part::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--au-2); transform: scaleX(0); transform-origin: 0 50%; transition: transform calc(460ms * var(--au-pace)) cubic-bezier(.32, .72, 0, 1), background-color .3s; }
+[dir='rtl'] .au-bar__part::after { transform-origin: 100% 50%; }
+.au-bar__part[data-status='done']::after { transform: none; }
+.au-bar__part:is([data-status='in_progress'], [data-status='needs_review'])::after { background: var(--accent); transform: scaleX(.52); }
+.au-pagechip { margin: 0; border: 0; outline: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); cursor: default; }
+.ap-takeover { position: relative; display: flex; min-width: 0; }
+
+/* ── the plan ── */
+.au-plan { min-width: 0; padding: 10px 10px 0; }
+/* a plan longer than the panel: its own rows scroll, its name, Run and Not now stay */
+.au-plan__view { display: flex; flex-direction: column; min-width: 0; max-height: calc(var(--au-room, 9999px) + 108px); }
+.au-plan__view > :is(.au-ask, .au-head, .au-plan__may, .au-plan__notes, .au-keys) { flex: none; }
+.au-plan__view > .au-sheet { flex: 0 1 auto; grid-auto-rows: max-content; min-height: 92px; max-height: none; padding-bottom: 14px; -webkit-mask-image: linear-gradient(black calc(100% - 14px), transparent); mask-image: linear-gradient(black calc(100% - 14px), transparent); }
+.au-plan__steps { padding: 6px 0 0; }
+/* the plan's rows stand a little closer than a menu's: four steps leave the message above them in view */
+.au-plan .au-plan__steps .au-item { min-height: 32px; padding-block: 4px; }
+.au-plan .au-item__value { flex: 0 1 auto; min-width: 0; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-plan .au-plan__may > .au-item__words { flex: 1 0 auto; }
+@media (max-width: 380px) { .au-plan .au-plan__may { flex-wrap: wrap; row-gap: 0; } .au-plan .au-plan__may > .au-item__words { flex: 1 1 0; } .au-plan .au-plan__may > .au-item__value { order: 1; flex: 1 0 100%; box-sizing: border-box; max-width: 100%; padding-inline-start: 34px; } }
+.au-plan__step:hover > .au-item__more { color: var(--au-1); }
+/* a step still to come: the same mark it has in the list while it works */
+.au-plan__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+p.au-plan__lead.au-plan__lead { padding: 0 12px 6px; }
+.au-plan__add { color: var(--au-2); }
+.au-plan__fact { display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-width: 0; min-height: 28px; margin: 0; padding: 2px 8px; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.au-plan__fact > .au-i, .au-plan__edit > .au-i { color: var(--au-2); }
+.au-plan__words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.au-plan__edit { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 4px 0 8px; border-radius: 8px; background: var(--au-soft2); }
+[dir='rtl'] .au-plan__edit { padding: 0 12px 0 4px; }
+.au-plan__input { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 11px 0; border: 0; outline: 0; resize: none; field-sizing: content; max-height: 160px; background: none; color: var(--au-1); caret-color: var(--accent); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.au-plan__may { margin-top: 6px; background: var(--au-soft); }
+.app .au-plan .au-plan__may:hover { background: var(--au-soft2); }
+.au-plan__notes { display: grid; gap: 4px; padding: 8px 12px 0; }
+.au-plan__notes:empty { display: none; }
+.au-plan__note { margin: 0; color: var(--au-3); font: 400 12px/16px var(--font-ui); text-wrap: pretty; }
+.au-plan__note[data-kind='error'] { color: var(--au-danger); }
+.au-plan__proposed > .au-plan__note { padding: 6px 12px 0; }
+.au-plan__rules { padding-bottom: 6px; }
+.au-plan__extras { overflow: visible; max-height: none; padding: 4px 0; }
+/* its rules: a row each, the choice beside it */
+.au-rules { display: grid; margin: 0; padding: 0; list-style: none; }
+.au-rules + .au-rules { margin-top: 8px; }
+.au-rules__name { padding: 6px 12px 2px; color: var(--au-3); font: 500 12px/16px var(--font-ui); }
+.au-rule { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; align-items: center; min-height: 32px; padding: 2px 4px 2px 8px; }
+[dir='rtl'] .au-rule { padding: 4px 12px 4px 4px; }
+.au-rule__icon { display: grid; place-items: center; width: 16px; color: var(--au-2); }
+.au-rule__words { min-width: 0; overflow-wrap: anywhere; font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.au-rule__where { color: var(--au-2); }
+.au-rule__sub { display: block; color: var(--au-3); font: 400 13px/18px var(--font-ui); }
+.au-rule__still { padding: 0 12px; color: var(--au-2); font: 520 12px/16px var(--font-ui); }
+.au-rule__scope { grid-column: 2 / -1; justify-self: start; margin: 0; padding: 0; border: 0; background: none; color: var(--au-3); font: 400 13px/20px var(--font-ui); text-decoration: underline; text-decoration-color: rgb(var(--ink) / .3); text-underline-offset: 3px; cursor: default; }
+.au-rule__scope:hover { color: var(--au-1); }
+.au-rule__why { grid-column: 2 / -1; margin: 0; padding: 2px 8px 6px 0; color: var(--au-2); font: 400 13px/18px var(--font-ui); }
+.au-rule__check { grid-area: 1 / 1; width: 18px; height: 18px; margin: 0; appearance: none; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--au-3); }
+.au-rule__check:checked { background: var(--au-main); box-shadow: none; }
+.au-rule__tick { display: grid; grid-area: 1 / 1; place-items: center; color: var(--au-on-main); pointer-events: none; }
+@media (max-width: 380px) { .au-rule { grid-template-columns: 20px minmax(0, 1fr); } .au-rule > .au-seg { grid-column: 2; justify-self: start; margin: 2px 0 6px; } .au-rule > .au-rule__still { grid-column: 2; padding: 0; } }
+
+/* ── a menu of the top line, under its own button: the same glass as the box (it is the second of the two live blurs there may be) ── */
+.app .au-top.au-top { position: fixed; z-index: 60; box-sizing: border-box; overflow: hidden; padding: 8px; border: 0; border-radius: 24px; outline: 0; background: var(--au-box); box-shadow: var(--au-rim), var(--au-drop); color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.au[data-glass] :is(.au-top.au-top, .ap-chatcol) { background: var(--au-glass); -webkit-backdrop-filter: var(--au-glass-filter); backdrop-filter: var(--au-glass-filter); --au-rim: var(--au-glass-rim); box-shadow: var(--au-glass-rim); }
+.app .au-top.au-top { box-shadow: var(--au-float); } /* a menu floats over the chat: its one soft shadow, no edge */
+/* the same glass without a live blur: for a menu on a menu, and for a menu beside the rail of chats (never a third blur) */
+.app { --au-solid: var(--au-box); }
+.app.au[data-glass] { --au-glass-solid: color-mix(in srgb, color-mix(in srgb, var(--au-panel), rgb(0 0 0) 26%), rgb(255 255 255) 12.5%); --au-solid: var(--au-glass-solid); } /* the soft glass over the panel, without a live blur: for the travelling pill (solid, it crosses words) and a menu beside the rail */
+.app[data-theme='light'].au[data-glass] { --au-glass-solid: color-mix(in srgb, color-mix(in srgb, var(--au-panel), rgb(255 255 255) 8%), rgb(20 24 40) 7.5%); }
+/* with the rail of chats beside it a menu of the top line is solid: never a third live blur */
+html[data-chats-column='open'] .app.au[data-glass] .au-top.au-top { background: var(--au-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.au-top__sep { height: 9px; }
+
+/* ── keys: only an answer, Send and Stop. An edge of 3; pressed it goes down and the edge is gone ── */
+.au-key { position: relative; display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 36px; margin: 0; padding: 0 16px; border: 0; border-radius: 12px; outline: none; background: var(--au-key); color: var(--au-1); box-shadow: none; font: 600 13px/18px var(--font-ui); letter-spacing: 0; text-align: center; cursor: default; user-select: none; -webkit-user-select: none; transition: background-color .14s cubic-bezier(.22, 1, .36, 1), color .14s cubic-bezier(.22, 1, .36, 1); }   /* CLARITY: keys look finished and stay flat: 36 high, room at the sides, 600 words, one hover timing (no edge, no rim, no gradient) */
+.au-key:hover:not(:disabled) { background: color-mix(in srgb, var(--au-key), var(--au-press)); }
+/* REVIEW (24 Dec): flex 1 / min-width 0 is for a row of keys (.au-keys). A lone key beside a sentence (the limit row's Upgrade or See plans, a key after a line of text) keeps its own
+   width and the sentence wraps instead: it is never crushed to a sliver with its words broken */
+:not(.au-keys) > .au-key:is(:has(~ :not(.au-key)), :not(.au-key) ~ .au-key) { flex: none; max-width: 100%; white-space: nowrap; }
+.au-key[data-kind='main'] { flex: 1.5; background: var(--au-main); color: var(--au-on-main); box-shadow: none; font-weight: 600; }
+.au-key[data-kind='main']:hover:not(:disabled) { background: color-mix(in srgb, var(--au-main), var(--au-on-main) 9%); } /* towards the colour of its words: a step towards the ink was the key's own colour in both themes, so nothing was seen */
+.app .au-key.au-key[data-kind='main']:active:not(:disabled) { background: color-mix(in srgb, var(--au-main), var(--au-on-main) 20%); } /* pressed: the same way, clearly further */
+.au-key[data-kind='delete'] { color: var(--au-del-ink, var(--au-danger)); background: var(--au-del-fill, var(--au-key)); }
+.au-key[data-kind='delete']:hover:not(:disabled) { background: color-mix(in srgb, var(--au-del-fill, var(--au-key)), var(--au-press)); }
+.app .au-key.au-key[data-kind='delete']:is(:active, [aria-busy='true']):not([data-kind='main']):not(:disabled) { background: color-mix(in srgb, var(--au-del-fill, var(--au-key)) 70%, var(--au-del-deep, var(--au-danger))); }
+.app .au-key.au-key:active:not(:disabled) { transition-duration: .06s; } /* the press answers at once, one fill step; nothing moves */
+.app .au-key.au-key:is(:active, [aria-busy='true']):not([data-kind='main']) { background: color-mix(in srgb, var(--au-key), var(--au-press) 100%); } /* pressed: the fill a little stronger; nothing moves */
+.app .au-key.au-key[data-kind='main']:is(:active, [aria-busy='true']) { background: color-mix(in srgb, var(--au-main), rgb(var(--ink)) 14%); }
+.app .au-key.au-key:disabled { transform: none; background: var(--au-soft); color: rgb(var(--ink) / .5); box-shadow: none; }
+.au-keys { display: flex; gap: 10px; padding: 16px 1px 5px; }
+.au-send { flex: none; width: 28px; min-height: 28px; height: 28px; padding: 0; border-radius: 8px; margin-bottom: 2px; }
+.app .au-send.au-send[data-kind] { flex: none; }
+.app .au-send.au-send:disabled { background: var(--au-key); color: var(--au-3); box-shadow: none; }
+.au-send__glyphs { display: grid; place-items: center; }
+.au-send__glyph { display: grid; grid-area: 1 / 1; opacity: 0; transform: scale(.6); transition: opacity .12s, transform calc(220ms * var(--au-pace)) var(--au-ease); }
+.au-send[data-mode='send'] [data-for='send'], .au-send[data-mode='stop'] [data-for='stop'], .au-send[data-mode='talk'] [data-for='talk'] { opacity: 1; transform: none; }
+
+/* ── a sheet: what opens inside the box, over the words or in their place ── */
+.au-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 8px; min-height: 0; max-height: var(--au-room, none); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.au-head { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px 4px 2px; }
+[dir='rtl'] .au-head { padding: 0 2px 4px 8px; }
+.au-head__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/19px var(--font-ui); letter-spacing: -.022em; }
+@media (max-width: 380px) { .au-head__title { white-space: normal; } .au-plan .au-head__note { display: none; } }
+.au-head__note { color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+.au-item { position: relative; display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-width: 0; min-height: 32px; margin: 0; padding: 6px 8px; border: 0; border-radius: 10px; outline: none; background: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: 0; text-align: start; cursor: default; }
+.au-item:is(:hover, [data-cursor]):not(:disabled) { background: var(--au-soft); }
+[data-still] .au-item.au-item:hover { background: none; } /* the sheet came up under a pointer that has not moved: no row of it is meant yet */
+.au-item:active:not(:disabled) { background: var(--au-press); }
+.au-item__icon { flex: none; color: var(--au-2); }
+.au-item__icon { display: grid; place-items: center; width: 20px; height: 20px; }
+.au-item__words { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+.au-item__note { display: block; overflow: hidden; color: var(--au-3); font: 400 12px/16px var(--font-ui); text-overflow: ellipsis; white-space: normal; }
+.au-item__value { display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 0; max-width: 46%; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+.au-item__said { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-item__more { flex: none; color: var(--au-3); }
+.au-item:disabled { color: rgb(var(--ink) / .5); }
+.au-item:disabled :is(.au-item__icon, .au-item__note) { color: inherit; }
+/* one of a few: a plate slides to the one that is chosen */
+.au-slide { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); }
+.au-slide__plate { position: absolute; inset-inline: 0; top: 0; height: var(--h, 60px); border-radius: 8px; background: var(--au-plate); transform: translateY(var(--y, 0)); transition: transform calc(400ms * var(--au-pace)) var(--au-spring), height calc(300ms * var(--au-pace)) var(--au-ease); }
+.au-slide > .au-item { min-height: 60px; }
+.au-slide > .au-item:hover { background: none; }
+.au-slide > .au-item:is([aria-checked='true'], :hover) .au-item__icon { color: var(--au-1); }
+.au-slide .au-item__check { flex: none; opacity: 0; transform: scale(.6); transition: opacity .18s, transform calc(300ms * var(--au-pace)) var(--au-spring); }
+.au-slide [aria-checked='true'] > .au-item__check { opacity: 1; transform: none; }
+
+/* ── the switch ── */
+.au-switch { position: relative; display: inline-block; flex: none; width: 28px; height: 16px; border-radius: 8px; background: var(--au-input); box-shadow: inset 0 0 0 1px var(--au-line); transition: background-color calc(140ms * var(--au-pace)); } /* the browser's switch: 28 x 16, round thumb 12, accent when on, no shadow */
+.au-switch::after { content: ''; position: absolute; inset-inline-start: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--au-2); transition: transform calc(140ms * var(--au-pace)) var(--au-ease); }
+.au-switch[data-on] { background: var(--accent); box-shadow: none; }
+.au-switch[data-on]::after { background: rgb(255 255 255); transform: translateX(12px); }
+[dir='rtl'] .au-switch[data-on]::after { transform: translateX(-12px); }
+
+/* ── chips: a page, a file, picked words ── */
+.au-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 3px 3px 2px 0; min-width: 0; } /* one left edge: the chips stand on the + key's edge */
+.au-chip { display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: 100%; min-width: 0; height: 28px; padding: 0 5px 0 10px; border-radius: 8px; background: var(--au-soft2); color: var(--au-1); font: 520 12px/16px var(--font-ui); letter-spacing: -.011em; }
+[dir='rtl'] .au-chip { padding: 0 10px 0 5px; }
+.au-chip__icon { display: grid; flex: none; color: var(--au-2); }
+.au-chip__words { min-width: 0; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.au-chip__note { flex: none; color: var(--au-3); font-weight: 400; }
+.au-chip__act { flex: none; margin: 0; padding: 0 6px; border: 0; border-radius: 7px; background: none; color: var(--au-2); font: inherit; line-height: 24px; cursor: default; }
+.au-chip__x { display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--au-3); cursor: default; }
+:is(.au-chip__act, .au-chip__x):hover { background: var(--au-soft2); color: var(--au-1); }
+.au-link { margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--au-1); font: inherit; font-weight: 500; cursor: default; } /* a quiet text button in the agent's inks, never a link colour (the premium bar) */
+.au-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── a question, a plan, an error: title, one line, two keys ── */
+.au-ask { padding: 12px 11px 0; }
+.au-ask__title { margin: 0; font: 600 14px/19px var(--font-ui); letter-spacing: -.026em; text-wrap: balance; }
+.au-ask__line { margin: 3px 0 0; color: var(--au-2); text-wrap: pretty; }
+
+/* ── your AI: the one that is picked swells into the middle, the others wait beside it ── */
+.au-ring { position: relative; height: 128px; margin: 2px 0 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent); mask-image: linear-gradient(90deg, transparent, black 5%, black 95%, transparent); }
+.au-ring__ai { position: absolute; left: 50%; top: 10px; display: grid; justify-items: center; gap: 13px; width: 132px; margin: 0 0 0 -66px; padding: 0; border: 0; border-radius: 16px; outline: none; background: none; color: var(--au-2); cursor: default; transform: translateX(calc(var(--d) * 104px)); transition: transform calc(520ms * var(--au-pace)) var(--au-spring), color .3s; }
+/* only the logo is smaller beside the one in use, on the same line; the name under it keeps its 12 px and the second ink (audit A1-17: the whole key was scaled, its name drawn at 6.5 px). The one after next has its name in the tooltip only. */
+.au-ring__mark { width: 56px; height: 56px; scale: calc(1 - min(var(--e), 1) * .46); opacity: calc(1 - min(var(--e), 2) * .3); transition: scale calc(520ms * var(--au-pace)) var(--au-spring), opacity .3s; }
+/* one AI connected: the picker closes up, no empty places for side AIs (Settings › Your AI showed a band between the name and its plan) */
+.au-ring[data-one] { height: auto; padding: 6px 0 10px; -webkit-mask-image: none; mask-image: none; }
+.au-ring[data-one] > .au-ring__ai { position: relative; left: auto; top: auto; margin: 0 auto; transform: none; }
+.au-ring__ai[data-away] { visibility: hidden; }
+.au-ring__name { display: inline-flex; align-items: center; gap: 4px; max-width: 132px; font: 500 12px/16px var(--font-ui); letter-spacing: 0; color: var(--au-2); opacity: calc(2 - var(--e)); transform: translateY(calc(min(var(--e), 1) * -14px)); transition: color .2s, opacity .3s, transform calc(520ms * var(--au-pace)) var(--au-spring); } /* the side AIs say their short name at 12 px (the co-founder's notes, 22 Dec) */
+.au-ring__ai:not([aria-checked='true']) > .au-ring__name { max-width: 76px; }
+.au-ring__ai[aria-checked='true'] > .au-ring__name { font: 600 14px/20px var(--font-ui); color: var(--au-1); }
+.au-ring__word { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* a long name ends in three dots, the arrow after it always stands (audit A1-18) */
+.au-ring__more { flex: none; color: var(--au-2); } /* the name in the middle opens every connected AI */
+/* the full chat has room for the AI after next: its name at 12 px, its logo as clear as the next one's, both gone a step further out (25 Dec). In the side chat, and in a full chat that is as narrow, it stands in the fade at the edge, without a name */
+.ap-app[data-surface='page'] .au-ring { container: au-ring / inline-size; }
+@container au-ring (min-width: 548px) {
+  .ap-app[data-surface='page'] .au-ring__ai { transition: transform calc(520ms * var(--au-pace)) var(--au-spring), color .3s, visibility .3s; }
+  .ap-app[data-surface='page'] .au-ring__mark { opacity: min(1 - min(var(--e), 1) * .3, 3 - var(--e)); }
+  .ap-app[data-surface='page'] .au-ring__name { opacity: calc(3 - var(--e)); }
+}
+/* the whole of it is never taller than the chat (Box.tsx --au-room, the chat's height less 210; --au-more is what this sheet may use of those): the models give way first, down to three rows, then everything under the head scrolls */
+.ap-composer [data-sheet='ai'] { --au-more: calc(170px - var(--au-others, 0px)); }
+.ap-composer [data-sheet='ai'][data-keep] { --au-more: calc(140px - var(--au-others, 0px)); } /* Take over and Stop stand under it */
+.au-ai > .au-ai__view { display: flex; flex-direction: column; min-width: 0; max-height: calc(var(--au-room, 9999px) + var(--au-more, 9999px)); }
+.au-ai__view > :is(.au-head, .au-find) { flex: none; }
+.au-ai__body { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.au-ai__body > :is(.au-ring, .au-ring__caption, .au-three, .au-item, .au-sheet) { flex: none; }
+.au-ai__body > .au-sheet { max-height: none; }
+.au-ai__body > .au-models { display: flex; flex-direction: column; flex: 0 1 auto; gap: 4px; min-height: var(--least, 108px); margin: 6px 0 0; }
+.au-models > .au-find { flex: none; }
+.au-models__list { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } /* a long list scrolls inside the box; the box never grows out of the panel */
+.au-ring__ai[aria-checked='true'] { color: var(--au-1); }
+.au-ring__ai:not([aria-checked='true']):hover > .au-ring__mark { opacity: .95; }
+.au-ring__ai[aria-disabled='true'] > .au-ring__mark { opacity: .3; }
+.au-ring__caption { margin: -6px 12px 0; color: var(--au-2); font: 400 12px/16px var(--font-ui); text-align: center; }
+.au-three { padding: 20px 14px 8px; }
+.au-three__track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 28px; padding: 0 2px; border-radius: 8px; background: var(--au-soft); }
+.au-three__thumb { position: absolute; top: 2px; bottom: 2px; inset-inline-start: 2px; width: calc((100% - 4px) / var(--n)); border-radius: 6px; background: var(--au-sel); box-shadow: none; transform: translateX(calc(var(--v) * 100%)); transition: transform calc(420ms * var(--au-pace)) var(--au-spring); }
+[dir='rtl'] .au-three__thumb { transform: translateX(calc(var(--v) * -100%)); }
+.au-three__pick { position: relative; transition: color .2s; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0; padding: 0; border: 0; border-radius: 6px; outline: none; background: none; color: var(--au-2); cursor: default; }
+.au-three__pick[aria-checked='true'] { color: var(--au-1); } /* flat: the chosen strength is the .12 step with the first ink, never a solid pill (B01c) */
+.au-three__word { min-width: 0; overflow: hidden; padding: 0 8px; font: 560 12px/16px var(--font-ui); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+.au-three__dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.au-three__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding: 13px 3px 0; }
+.au-three__model { font: 600 14px/19px var(--font-ui); letter-spacing: -.02em; }
+.au-three__how { color: var(--au-2); font: 400 12px/16px var(--font-ui); }
+
+/* a long list inside the box: it scrolls, the box does not grow past the pane */
+.au-sheet--list { grid-auto-rows: max-content; max-height: min(340px, var(--au-room, 340px)); } /* a row keeps the height of its words: in a list that scrolls, rows of two lines were squeezed to 32 px and printed over each other (audit A1-06) */
+.au-models__list .au-item__words { white-space: nowrap; } /* a model is one line, its whole name in the tooltip */
+.au-find { box-sizing: border-box; width: 100%; height: 32px; margin: 0 0 6px; padding: 0 10px; border: 0; border-radius: 8px; outline: 0; background: var(--au-soft); color: var(--au-1); caret-color: var(--accent); font: 400 13px/18px var(--font-ui); }
+.au-find::placeholder { color: var(--au-3); }
+
+/* the keyboard: one line in the accent, everywhere the same */
+.au-ib:focus-visible, .au-tb:focus-visible, .au-key:focus-visible, .au-item:focus-visible, .au-chip__x:focus-visible, .au-pagechip:focus-visible, .au-chip__act:focus-visible, .au-link:focus-visible, .au-ring__ai:focus-visible, .au-three__pick:focus-visible, .au-seg__one:focus-visible, .au-rule__scope:focus-visible, .au-rule__check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[data-sheet='ai']:focus { outline: none; }
+.au-ring:not([data-one]) > .au-ring__ai:focus-visible { width: max-content; max-width: 140px; margin: 0; padding: 0 4px; border-radius: 12px; translate: -50%; } /* round the logo and the name alone: the key is 132 px wide on places 104 px apart, and its line ran over a long name beside it */
+.au-sheet .au-item.au-item:focus-visible { outline-offset: -2px; }
+.au-key:focus-visible { outline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) { .ap-plus__btn > .au-i, .au-box, .au-bar, .au-ib, .au-tb, .au-key, .au-send__glyph, .au-slide__plate, .au-item__check, .au-switch, .au-switch::after, .au-ring__ai, .au-ring__mark, .au-ring__name, .au-three__thumb, .au-three__pick, .au-seg__thumb, .au-seg__one, .au-bar__part::after, .au-box::after { transition: none !important; animation: none !important; } }
+.app[data-reduced-motion='true'] .ap-plus__btn > .au-i, .app[data-reduced-motion='true'] .au-box, .app[data-reduced-motion='true'] .au-bar, .app[data-reduced-motion='true'] .au-ib, .app[data-reduced-motion='true'] .au-tb, .app[data-reduced-motion='true'] .au-key, .app[data-reduced-motion='true'] .au-send__glyph, .app[data-reduced-motion='true'] .au-slide__plate, .app[data-reduced-motion='true'] .au-item__check, .app[data-reduced-motion='true'] .au-switch, .app[data-reduced-motion='true'] .au-switch::after, .app[data-reduced-motion='true'] .au-ring__ai, .app[data-reduced-motion='true'] .au-ring__mark, .app[data-reduced-motion='true'] .au-ring__name, .app[data-reduced-motion='true'] .au-three__thumb, .app[data-reduced-motion='true'] .au-three__pick, .app[data-reduced-motion='true'] .au-seg__thumb, .app[data-reduced-motion='true'] .au-seg__one, .app[data-reduced-motion='true'] .au-bar__part::after, .app[data-reduced-motion='true'] .au-box::after { transition: none !important; animation: none !important; }
+@media (forced-colors: active) {
+  .au .au-box, .app .au-top.au-top { border: 1px solid CanvasText; background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .au-key, .au-switch { border: 1px solid ButtonText; }
+  .au-switch[data-on] { background: Highlight; }
+  .au-slide__plate, .au-three__thumb { border: 1px solid Highlight; }
+}
+/* a chip's page picture: the page's own small picture at the chips' 16 px (22 Dec 2026, the drawing) */
+.au-chip__pic { display: block; width: 16px; height: 16px; border-radius: 4px; object-fit: cover; }

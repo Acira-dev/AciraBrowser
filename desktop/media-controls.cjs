@@ -59,7 +59,7 @@ const volumeScript=(level,all)=>withAll(`(()=>{const v=${roundLevel(level)},all=
 const VOLUME_READ=withAll("(()=>{"+SOUND+"let playing=-1,any=-1;for(const el of sel([...document.querySelectorAll('video,audio')])){const v=Number(el.volume);if(!Number.isFinite(v))continue;if(!el.paused&&!el.ended)playing=Math.max(playing,v);any=Math.max(any,v);}return playing>=0?playing:any;})()");
 
 
-// Beta 14, the now-playing card: what is playing (title, artist, artwork, position, live or not, picture in picture), and the
+// Beta 14 N, the now-playing card: what is playing (title, artist, artwork, position, live or not, picture in picture), and the
 // card's controls. All fixed scripts, run in the page's frames like the ones above; the only things put into them are numbers main
 // has checked (a second, a direction). The page's own words come back as data and are cleaned in main (cleanInfo) before the
 // card sees them. Previous / Next and Seek call the handler the page registered for a media key (browser-services/

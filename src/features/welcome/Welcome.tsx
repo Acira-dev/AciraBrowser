@@ -1,4 +1,4 @@
-// Beta 14: the one-time "Welcome to Beta 14" screen. Ported from the reference design's approved sample (round 12): every value, curve, duration and size is the sample's; what is new
+// Beta 14 AL: the one-time "Welcome to Beta 14" screen. Ported from the co-founder's approved sample (round 12): every value, curve, duration and size is the sample's; what is new
 // here is what the sample did not have (the show-once flag, the profile's real mark and card, Share through the real download manager and clipboard, the words in every language)
 // and what is gone is its dead code (the code step, the other fills and variants, the test switches and the console-message hacks).
 //
@@ -18,20 +18,23 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { ArrowRight, Check, ChevronDown, Copy, Download, Film, Maximize2, Share } from 'lucide-react';
 import { t, type MessageId } from '../../i18n';
 import { subscribeWelcome, welcomeCall } from '../../runtime/welcome';
-import { Sketch14 } from './Sketch14';
-import { FEATURES, MORE, STEPS, type Feature, type WelcomePath, type WelcomeStep } from './welcomeContent';
+import { Sketch14, isDrawn } from './Sketch14';
+import { FEATURES, MORE, MORE_OF, STEPS, type Feature, type WelcomePath, type WelcomeStep } from './welcomeContent';
 import { useSealSrc } from '../feedback/Seal';
 import { certificateTier } from '../feedback/sealNumbers';
 import { loadLiveSeal, releaseLiveSeals, type LiveSeal } from './welcomeCoin';
 import { MemberCard } from '../memberCard/MemberCard';
-import { cardFileName, type MemberCardData } from '../memberCard/cardData';
+import { cardFileName, formatCardNumber, type MemberCardData } from '../memberCard/cardData';
 import { copyCardImage, saveCardPicture, saveCardVideo, type ShareResult } from '../memberCard/share';
 import { canRecordMp4 } from '../memberCard/renderer/mp4';
 import { followPointer } from '../../ui/pointerTilt';
 import type { CardHandle } from '../memberCard/renderer/index';
 import './welcome.css';
+import { systemReducedMotion } from '../../ui/sharedMotion';
+import { betaNumber } from '../../ui/releaseVersion';
+import { version as aciraVersion } from '../../../package.json';
 
-/** linear.app hero (measured by the reference design): from {opacity 0, blur 10px, translateY 20%} to rest, 1000 ms, cubic-bezier(.25,.1,.25,1). */
+/** linear.app hero (measured by the co-founder): from {opacity 0, blur 10px, translateY 20%} to rest, 1000 ms, cubic-bezier(.25,.1,.25,1). */
 /** The stagger (ms, before the speed setting): words of a title, then blocks. */
 const T = { lead: 120, word: 70, afterTitle: 130, block: 190, card: 110, button: 170 };
 const OUT_MS = 220, OUT_STEP = 12, FROST_MS = 620, ZOOM_MS = 620;
@@ -51,12 +54,16 @@ export interface WelcomeProps {
   activationPending?: boolean;
   /** The Insider member's number and who let them in (from the signed pass). */
   member: WelcomeMember | null;
+  /** The Beta the Early Member mark was earned on: what its seal and its coin say (null: not known, the first one). */
+  markRelease?: number | null;
   /** 'reveal': an Insider whose pass arrived after the welcome; it starts on the Gift step. */
   mode?: 'welcome' | 'reveal';
   /** The Insider mark was shown (the Gift step on an Insider profile): the reveal is not owed any more. */
   onInsiderShown?: () => void;
   /** D146: the PERSON ended the welcome (its own exit: Done, Escape, a click on the frost). Called once, when the exit starts; never when something else closes the popup. */
   onEnd?: () => void;
+  /** The beta this Acira is (null: none, a stable version); tests pass their own. */
+  beta?: number | null;
 }
 
 /** A reveal item: `t` is its start (ms, before the speed setting), `o` its order for the leave (reverse). */
@@ -74,13 +81,15 @@ export const Btn = ({ children, onClick, kind = 'primary', arrow = false, disabl
 );
 
 /** The drawn "14" of the title, with the plain numeral for screen readers and selection. */
-function Living({ reduced }: { reduced: boolean }) {
-  return <span className="r6-14" data-sketch="" data-t="14"><span className="k14-sr">14</span><Sketch14 reduced={reduced} /></span>;
+function Living({ beta, reduced }: { beta: number | null; reduced: boolean }) {
+  if (beta === null) return null;
+  if (!isDrawn(beta)) return <>{beta}</>;   // a number nobody has drawn yet stands in the title's own letters
+  return <span className="r6-14" data-sketch="" data-t={beta}><span className="k14-sr">{beta}</span><Sketch14 beta={beta} reduced={reduced} /></span>;
 }
 
-/** Words of a title, each its own reveal; the word that holds `{n}` carries the drawn 14 (in that spot, whatever the language puts around it). Returns the elements and the time after
+/** Words of a title, each its own reveal; the word that holds `{n}` carries the drawn number, 14 or 15 (in that spot, whatever the language puts around it). Returns the elements and the time after
  * the last word. */
-function words(text: string, t0: number, o0: number, reduced: boolean) {
+function words(text: string, t0: number, o0: number, reduced: boolean, beta: number | null = null) {
   const parts = text.split(/\s+/).filter(Boolean), out: ReactNode[] = []; let at = t0, o = o0;
   // right-to-left (beyond the sample, which was never shown in Arabic): "Beta 14" at the end of the title is one left-to-right run, so the 14 stands after Beta as it is written
   const rtl = document.documentElement.dir === 'rtl', latin = (w: string) => /^[A-Za-z0-9{}.,·+-]+$/.test(w);
@@ -88,7 +97,7 @@ function words(text: string, t0: number, o0: number, reduced: boolean) {
   const run: ReactNode[] = [];
   parts.forEach((w, i) => {
     const cut = w.indexOf('{n}');
-    const body = cut < 0 ? w : <>{w.slice(0, cut)}<Living reduced={reduced} />{w.slice(cut + 3)}</>;
+    const body = cut < 0 ? w : <>{w.slice(0, cut)}<Living beta={beta} reduced={reduced} />{w.slice(cut + 3)}</>;
     const target = rtl && i >= tail && tail < parts.length ? run : out;
     target.push(<R key={i} as="span" t={at} o={o} cls="r6-word">{body}</R>);
     if (i < parts.length - 1) target.push(' ');
@@ -116,13 +125,13 @@ export function useSurfaceSetup(root: React.RefObject<HTMLDivElement | null>) {
   return surfaceEl;
 }
 
-export function Welcome({ close, speed, reduced, path: pathNow, card, activationPending = false, member, mode = 'welcome', onInsiderShown, onEnd }: WelcomeProps) {
+export function Welcome({ close, speed, reduced, path: pathNow, card, activationPending = false, member, markRelease = null, mode = 'welcome', onInsiderShown, onEnd, beta = betaNumber(aciraVersion) }: WelcomeProps) {
   const endRef = useRef(onEnd); endRef.current = onEnd;
   const root = useRef<HTMLDivElement>(null);
   useSurfaceSetup(root);
   // while the welcome is mounted the page's root carries data-welcome (the popup page's own scrollbars and clip rules in welcome.css key on it)
   useLayoutEffect(() => { document.documentElement.setAttribute('data-welcome', ''); return () => document.documentElement.removeAttribute('data-welcome'); }, []);
-  const off = !!reduced || speed === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const off = !!reduced || speed === 'off' || systemReducedMotion();
   const pace = speed === 'fast' ? 0.5 : 1;
   const [step, setStep] = useState<WelcomeStep>(mode === 'reveal' ? 'gift' : 'welcome');
   const [show, setShow] = useState(false), [leaving, setLeaving] = useState<null | 'step' | 'all'>(null);
@@ -134,7 +143,8 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   const [dark] = useState(() => document.querySelector('.app')?.getAttribute('data-theme') === 'dark');
   // no real number and month, no card: the welcome is the Welcome and the Gift (the Gift step ends it), and the progress line counts two
   const steps = card ? STEPS : STEPS.filter((s) => s !== 'card');
-  const rank = card?.rank ?? (path === 'insider' ? (certificateTier(member?.number) ?? 'founding') : 'early'), memberNumber = card?.number && /^\d+$/.test(card.number) ? Number(card.number) : null;
+  const rank = card?.rank ?? (path === 'insider' ? (certificateTier(member?.number) ?? 'founding') : 'early'), memberNumber = rank === 'early' ? markRelease : card?.number && /^\d+$/.test(card.number) ? Number(card.number) : null;
+  const coinNumber = rank === 'early' ? formatCardNumber(markRelease) : card?.number ?? null;   // what the live coin's rim says: the member's number, or for an Early Member the Beta the mark was earned on
   // the seal's picture at rest (the Gift step and the enlarge's start): the file of the member's number, or above the rendered range the live coin's own picture of it (null until it is ready), never another number's
   const sealSrc = useSealSrc(rank, 224, memberNumber, { delayMs: 1500 });   // after the Welcome's own entrance (the frost, the first step's rise), like the coin's preload
   // a rank the sample has no words for (Contributor, Trusted Contributor, Founding Contributor) is named by the rank list's own words, which every language has; the card's title is the card's own "Your card"
@@ -148,7 +158,7 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   const kOf = () => 0.7 * Math.max(1, Math.min(1.6, Math.min(window.innerWidth / 1340, window.innerHeight / 780)));
   const [k, setK] = useState(kOf);
   useEffect(() => { const f = () => setK(kOf()); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
-  /** Fit (Beta 14, beyond the sample, whose scale never goes under 0.7): when a step's content is taller than the window leaves room for (a small window, a long language, a large interface
+  /** Fit (Beta 14 AL, beyond the sample, whose scale never goes under 0.7): when a step's content is taller than the window leaves room for (a small window, a long language, a large interface
    * scale, the "14 more" list), the whole composition scales down further so the last control is always on screen; never up. At every size the sample was shown at it fits, and nothing changes. */
   const [fit, setFit] = useState(1);
   const stepEl = useRef<HTMLDivElement>(null);
@@ -277,7 +287,7 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   const live = useRef<LiveSeal | null>(null), pose = useRef({ x: 0, y: 0, tx: 0, ty: 0, raf: 0 });
   const BIG = () => Math.round(Math.min(460, (root.current?.clientHeight || 600) * 0.66));
   const dpr = window.devicePixelRatio || 1;
-  useEffect(() => { if (step === 'gift') { const id = window.setTimeout(() => { void loadLiveSeal(Math.round(460 * dpr), rank, card?.number ?? null).then((l) => { live.current = l; }, () => undefined); }, ms(1400)); return () => window.clearTimeout(id); } }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (step === 'gift') { const id = window.setTimeout(() => { void loadLiveSeal(Math.round(460 * dpr), rank, coinNumber).then((l) => { live.current = l; }, () => undefined); }, ms(1400)); return () => window.clearTimeout(id); } }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const place = (big: boolean) => {
     const z = zoomEl.current, s = slot.current, r = root.current; if (!z || !s || !r) return;
     const R0 = r.getBoundingClientRect(), S = s.getBoundingClientRect(), B = BIG();
@@ -294,7 +304,7 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   };
   const enlarge = async () => {
     if (zoom !== 'off' || leaving) return;
-    if (!live.current) { try { live.current = await loadLiveSeal(Math.round(460 * dpr), rank, card?.number ?? null); } catch { return; } }   // a coin lettered for another number is never shown
+    if (!live.current) { try { live.current = await loadLiveSeal(Math.round(460 * dpr), rank, coinNumber); } catch { return; } }   // a coin lettered for another number is never shown
     const z = zoomEl.current; if (!z) return;
     const c = live.current.canvas; if (cv.current && c.parentElement !== cv.current) { c.classList.add('r6-zoom-canvas'); cv.current.appendChild(c); }
     pose.current.tx = pose.current.ty = pose.current.x = pose.current.y = 0;
@@ -387,7 +397,7 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
     </div>
   );
   const welcome = () => {
-    const tw = words(t('b14welcome.title'), L, 0, off);
+    const tw = words(t('b14welcome.title'), L, 0, off, beta), more = beta === MORE_OF;
     const tSub = tw.t + T.afterTitle, tCards = tSub + T.block;
     const tMore = tCards + (FEATURES.length - 1) * T.card * 0.6 + T.button;
     return <div className="r6-col r6-v1" data-all={all || undefined}>
@@ -395,14 +405,14 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
       <R t={tSub} o={tw.o} cls="r6-sub">{t('b14welcome.sub')}</R>
       <div className="r6-feats" ref={featsRef}>
         {featureGrid(FEATURES, tCards, tw.o + 1, 0.6)}
-        <div className="r6-all" aria-hidden={!all || undefined}>
+        {more && <div className="r6-all" aria-hidden={!all || undefined}>
           {MORE.map((f, i) => { const Icon = f.icon; return (
             <div key={f.id} className="r6-all-item" style={{ ['--i' as string]: i } as CSSProperties}>
               <Icon className="r6-all-icon" size={18} strokeWidth={1.6} aria-hidden="true" /><span className="r6-all-name">{featureName(f)}</span><span className="r6-all-line">{featureLine(f)}</span></div>); })}
-        </div>
+        </div>}
       </div>
-      <R t={tMore} o={tw.o + 8} cls="r6-more-row"><button type="button" className="r6-more" aria-expanded={all} onClick={() => setAll((x) => !x)}>{all ? t('b14welcome.moreBack') : t('b14welcome.more', { count: MORE.length })}<ChevronDown className="r6-more-chev" size={14} strokeWidth={2} aria-hidden="true" /></button></R>
-      <R t={tMore + T.button} o={tw.o + 9} cls="r6-actions"><Btn arrow onClick={toGift}>{t('b14welcome.continue')}</Btn></R>
+      {more && <R t={tMore} o={tw.o + 8} cls="r6-more-row"><button type="button" className="r6-more" aria-expanded={all} onClick={() => setAll((x) => !x)}>{all ? t('b14welcome.moreBack') : t('b14welcome.more', { count: MORE.length, n: String(MORE_OF) })}<ChevronDown className="r6-more-chev" size={14} strokeWidth={2} aria-hidden="true" /></button></R>}
+      <R t={more ? tMore + T.button : tMore} o={tw.o + (more ? 9 : 8)} cls="r6-actions"><Btn arrow onClick={toGift}>{t('b14welcome.continue')}</Btn></R>
     </div>;
   };
   /** Every step after the welcome is one two-column grid on the glass. Text on the LEFT (eyebrow, headline, body, the action row on the same left edge), the focal object on the RIGHT,
@@ -427,9 +437,9 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   };
   const cardStep = () => {
     const ins = path === 'insider', num = card?.number ?? (member ? String(member.number).padStart(4, '0') : null);
-    const body = ins ? t('b14welcome.card.body.insider', { number: num ?? '----' }) : t('b14welcome.card.body.early');   // the inviter is in the Insider sheet (insider.reveal.byFounders / byMember): `by` is a code, never a name to print
+    const body = ins ? t('b14welcome.card.body.insider', { number: num ?? '----' }) : t('b14welcome.card.body.early', { n: markRelease ?? beta ?? 14 });   // the Beta the mark was earned on, as on the coin (a new 15 says 15, everybody from 14 keeps 14)   // the inviter is in the Insider sheet (insider.reveal.byFounders / byMember): `by` is a code, never a name to print
     const h = head(named ? rankName : t(ins ? 'b14welcome.card.eyebrow.insider' : 'b14welcome.card.eyebrow.early'), named ? t('memberCard.title') : t(ins ? 'b14welcome.card.title.insider' : 'b14welcome.card.title.early'), body);
-    // the card is the member card (Beta 14: his five cards, drawn by src/features/memberCard); it is as tall as the sample's card was (43.4 % of the window's height before the scale, 340 to 700 px)
+    // the card is the member card (Beta 14 AN: his five cards, drawn by src/features/memberCard); it is as tall as the sample's card was (43.4 % of the window's height before the scale, 340 to 700 px)
     const cardWidth = Math.round(Math.max(340, Math.min(700, 0.434 * window.innerHeight / kk)) * 2 / 3);
     return split(<>{h.el}
       <R t={h.tSub + T.block} o={h.o + 1} cls="r6-actions r6-actions-l r6-pair r6-card-actions">
@@ -455,7 +465,7 @@ export function Welcome({ close, speed, reduced, path: pathNow, card, activation
   const body = step === 'welcome' ? welcome() : step === 'card' ? cardStep() : gift();
   return (
     <div ref={root} className="b14w6" data-step={step} data-dark={dark || undefined} data-btn5="b1" data-show={show || undefined} data-off={off || undefined} data-stepped={stepped || undefined} data-leaving={leaving || undefined} data-zoom={zoom}
-      style={{ ['--pace' as string]: off ? 0 : pace, ['--k' as string]: kk } as CSSProperties} role="dialog" aria-modal="true" aria-label={t('b14welcome.label')}>
+      style={{ ['--pace' as string]: off ? 0 : pace, ['--k' as string]: kk } as CSSProperties} role="dialog" aria-modal="true" aria-label={beta === null ? t('b14welcome.gift.title') : t('b14welcome.label', { n: String(beta) })}>
       <div key={step} ref={stepEl} className="r6-step" style={{ zoom: kk } as CSSProperties}>{body}</div>
       <div className="r6-zoom" ref={zoomEl} data-zoom={zoom} aria-hidden={zoom === 'off' || undefined}>
         <img className="r6-zoom-img" src={sealSrc ?? undefined} alt="" draggable={false} />

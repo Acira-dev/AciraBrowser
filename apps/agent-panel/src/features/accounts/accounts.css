@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Account access (E): profiles, standing access and per-profile rules as settings rows (90 §11); the consent card in the
+   chat keeps the decision-card language. Tokens only. */
+.ap-acct__email { color: var(--ip-fg-3); font: var(--ap-t-meta); }
+.ap-acct-line { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* in a narrow window "Open now" takes a line of its own: no dot in front of it there */
+@container (max-width: 440px) { .app .ap-settings__page .ap-acct-line > .ap-pill::before { content: ''; } }
+.ap-acct-full { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.ap-acct-full .ap-badge__name { display: inline; }
+.ap-acct-full__email { font-weight: 400; color: var(--ip-fg-3); }
+
+.ap-consent { gap: 8px; }
+.ap-consent:focus { outline: none; }
+
+/* the two accounts in words, never a disc: 'Personal → Work' (98 D48) */
+/* no profile disc on the consent or its record: the account is its name */
+:is(.ap-consent, .ap-consent__record) .ap-badge__dot { display: none; }
+:is(.ap-consent, .ap-consent__record) .ap-badge { gap: 0; }
+:is(.ap-consent, .ap-consent__record) .ap-badge__name { display: inline; }
+.ap-consent__who { font: var(--ap-t-meta); display: flex; flex-direction: column; gap: 4px; }
+
+
+
+.ap-consent__sites { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ap-consent__sites input { flex: 1; min-width: 120px; }
+
+.ap-consent__actions { display: flex; justify-content: flex-end; gap: 8px; margin: 4px -16px -16px; padding: 12px 16px; }
+.ap-consent__error { color: var(--danger); font: var(--ap-t-meta); }
+.ap-card.ap-consent__record { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; font: var(--ap-t-meta); color: var(--ip-fg-2); }
+.ap-consent__record[data-status="allowed"] { color: rgb(var(--ink) / max(.75, var(--sx-a, 0))); }
+.ap-consent__record[data-status="denied"] { color: var(--text-1); }
+
+/* standing access: rows on THE divider; state is words */
+.ap-grants__group { display: flex; flex-direction: column; gap: 0; }
+.ap-grants__row { display: flex; flex-direction: column; gap: 4px; min-height: 48px; padding: 8px 0; }
+.ap-grants__row:first-child { background: none; }
+.ap-grants__row[data-state="expired"], .ap-grants__row[data-state="revoked"] { color: var(--text-2); }
+.ap-grants__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: var(--ap-t-ui); font-weight: 500; }
+.ap-grants__meta { font: var(--ap-t-meta); color: var(--ip-fg-3); }
+.ap-grants__chip { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; font: var(--ap-t-meta); color: var(--acira-caution-ink); }
+
+.ap-accounts { display: flex; flex-direction: column; gap: 8px; }
+.ap-prules { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.ap-prules__list { display: flex; flex-direction: column; gap: 0; }
+.ap-prules__row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 36px; font: var(--ap-t-meta); }
+.ap-prules__row:first-child { background: none; }
+.ap-prules__what { flex: 1; min-width: 140px; }
+.ap-prules__add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ap-prules__add .ap-input { width: auto; flex: 1; min-width: 100px; }
+/* add an account / standing access: an in-place form, no box */
+.ap-aform { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; }
+.ap-aform__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.ap-aform__row > .ap-input { width: auto; flex: 1 1 150px; }
+
+.ap-aform__row .ap-field { flex: 1; min-width: 120px; }
+/* 90 §7: kicker, question, one sentence, two rows, the rest folded */
+
+.ap-consent__line { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 -16px; padding: 8px 16px; }
+.ap-consent__line > .ap-check--switch { min-height: 0; }
+
+.ap-consent__label { font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+
+.ap-consent__fold { margin: 0 -16px; }
+.ap-consent__more { padding: 0 16px 8px; display: flex; flex-direction: column; gap: 8px; }
+.ap-consent__more:not([data-open]) { display: none; }
+
+
+/* Audit 99 APQ-10: the person refused this account a moment ago and it is asked again: one plain line in ink */

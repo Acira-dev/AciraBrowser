@@ -5,7 +5,7 @@ import {t} from '../i18n';
  * menu and More tools, hide, reset), stored like the toolbar buttons so the popup renderer and Settings stay in step.
  * "More tools" and "Settings" are fixed at the foot of the main menu: Settings is the recovery route, and More tools is
  * where the person's moved rows live (it hides itself while empty). */
-export type MenuItemId='newTab'|'newPrivateTab'|'newTorTab'|'newWindow'|'newPrivateWindow'|'newTorWindow'|'find'|'zoom'|'split'|'protection'|'aiFree'|'bookmarks'|'history'|'recentlyClosed'|'rewind'|'downloads'|'transfer'|'allTabs'|'commands'|'print'|'savePage'|'screenshot'|'zap'|'copyAddress'|'devtools'|'taskManager'|'clearData'|'focus'|'seamless'|'extensions'|'vpn';
+export type MenuItemId='newTab'|'newPrivateTab'|'newTorTab'|'newWindow'|'newPrivateWindow'|'newTorWindow'|'find'|'zoom'|'split'|'protection'|'aiFree'|'bookmarks'|'history'|'recentlyClosed'|'rewind'|'downloads'|'passwords'|'transfer'|'allTabs'|'commands'|'print'|'savePage'|'screenshot'|'zap'|'copyAddress'|'devtools'|'taskManager'|'clearData'|'focus'|'seamless'|'extensions'|'vpn';
 export type MenuList='main'|'more';
 export interface MenuLayout{main:MenuItemId[];more:MenuItemId[];hidden:MenuItemId[]}
 
@@ -14,13 +14,13 @@ export const menuItemGroups:Record<MenuItemId,string>={
  newTab:'tabs',newPrivateTab:'tabs',newTorTab:'tabs',
  newWindow:'windows',newPrivateWindow:'windows',newTorWindow:'windows',
  find:'page',zoom:'page',split:'page',protection:'page',aiFree:'page',
- bookmarks:'library',history:'library',recentlyClosed:'library',rewind:'library',downloads:'library',transfer:'library',
+ bookmarks:'library',history:'library',recentlyClosed:'library',rewind:'library',downloads:'library',passwords:'library',transfer:'library',
  allTabs:'find',commands:'find',
  print:'tools',savePage:'tools',screenshot:'tools',zap:'tools',copyAddress:'tools',devtools:'tools',taskManager:'tools',clearData:'tools',
  focus:'view',seamless:'view',extensions:'view',vpn:'view',
 };
 export const defaultMenuLayout:MenuLayout=Object.freeze({
- main:['newTab','newPrivateTab','newTorTab','newWindow','newPrivateWindow','newTorWindow','find','zoom','split','protection','aiFree','bookmarks','history','recentlyClosed','rewind','downloads','transfer'],
+ main:['newTab','newPrivateTab','newTorTab','newWindow','newPrivateWindow','newTorWindow','find','zoom','split','protection','aiFree','bookmarks','history','recentlyClosed','rewind','downloads','passwords','transfer'],
  more:['allTabs','commands','print','savePage','screenshot','zap','copyAddress','devtools','taskManager','clearData','focus','seamless','extensions','vpn'],
  hidden:[],
 }) as MenuLayout;
@@ -31,7 +31,7 @@ export const menuItemLabel=(id:MenuItemId):string=>({
  newTab:()=>t('browsermenu.newTab'),newPrivateTab:()=>t('browsermenu.newPrivateTab'),newTorTab:()=>t('browsermenu.newTorTab'),
  newWindow:()=>t('browsermenu.newWindow'),newPrivateWindow:()=>t('browsermenu.newPrivateWindow'),newTorWindow:()=>t('browsermenu.newTorWindow'),
  find:()=>t('browsermenu.findInPage'),zoom:()=>t('app.zoom'),split:()=>t('browsermenu.splitView'),protection:()=>t('protection.title'),aiFree:()=>t('browsermenu.aiFreeMode'),
- bookmarks:()=>t('browsermenu.bookmarks'),history:()=>t('browsermenu.history'),recentlyClosed:()=>t('rewind.recentlyClosed'),rewind:()=>t('browsermenu.rewind'),downloads:()=>t('browsermenu.downloads'),transfer:()=>t('transfer.menu'),
+ bookmarks:()=>t('browsermenu.bookmarks'),history:()=>t('browsermenu.history'),recentlyClosed:()=>t('rewind.recentlyClosed'),rewind:()=>t('browsermenu.rewind'),downloads:()=>t('browsermenu.downloads'),passwords:()=>t('section.passwords'),transfer:()=>t('transfer.menu'),
  allTabs:()=>t('browsermenu.allOpenTabs'),commands:()=>t('browsermenu.searchAndCommands'),print:()=>t('browsermenu.print'),savePage:()=>t('browsermenu.savePageAs'),screenshot:()=>t('shortcutCmd.screenshot'),zap:()=>t('zap.menu'),copyAddress:()=>t('browsermenu.copyPageAddress'),
  devtools:()=>t('browsermenu.developerTools'),taskManager:()=>t('browsermenu.taskManager'),clearData:()=>t('browsermenu.clearBrowsingData'),focus:()=>t('browsermenu.focusMode'),seamless:()=>t('browsermenu.seamless'),extensions:()=>t('browsermenu.extensions'),vpn:()=>t('vpn.control.title'),
 }[id])();
@@ -88,10 +88,10 @@ export function menuSections(ids:readonly MenuItemId[]):MenuItemId[][]{
  * its final size. "More tools" and "Settings" are the main menu's two fixed rows; the default composition is the measured
  * 588px (menu) and 330px (More tools). */
 export const menuRowHeight=30,menuSeparatorHeight=9,menuPaddingHeight=12;
-export function menuHeight(layout:MenuLayout,list:MenuList,rowHeight=menuRowHeight):number{
+export function menuHeight(layout:MenuLayout,list:MenuList,rowHeight=menuRowHeight,separatorHeight=menuSeparatorHeight):number{
  const ids=layout[list],fixed=list==='main'?(layout.more.length?2:1):0,rows=ids.length+fixed,sections=menuSections(ids).length;
  const separators=Math.max(0,sections-1)+(list==='main'&&ids.length?1:0);
- return menuPaddingHeight+rows*rowHeight+separators*menuSeparatorHeight;
+ return menuPaddingHeight+rows*rowHeight+separators*separatorHeight;
 }
 
 const KEY='acira-menu-layout',EVENT='acira-menu-layout',memory=new Map<string,MenuLayout>(),cached=new Map<string,{raw:string;value:MenuLayout}>();

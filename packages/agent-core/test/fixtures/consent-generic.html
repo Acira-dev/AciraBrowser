@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Custom consent bar</title>
+<style>.cookie-notice-bar{position:fixed;left:20px;right:20px;bottom:20px;background:#fff;border:1px solid #444;padding:14px;z-index:9999}button{margin:4px;padding:8px 14px}</style></head>
+<body><h1>Recipes</h1><p>Soup of the day.</p>
+<div class="cookie-notice-bar" role="dialog">
+  <p>This site uses cookies for analytics and marketing. Your privacy matters to us.</p>
+  <button id="b-accept" onclick="window.__consent='accepted';this.parentNode.style.display='none'">Accept all</button>
+  <button id="b-manage" onclick="window.__consent='manage'">Manage</button>
+  <button id="b-nec" onclick="window.__consent='necessary';this.parentNode.style.display='none'">Only necessary cookies</button>
+</div>
+<script>window.__consent=null</script></body></html>

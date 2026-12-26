@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // "Add to Acira" on Chrome Web Store pages: which pages may ask, what the main process answers, and the bar itself drawn by the real preload in Electron.
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');
 const {storeExtensionId,createStoreBar}=require('../desktop/browser-services/extension-store-bar.cjs'),compat=require('../desktop/browser-services/extension-compat.cjs');
@@ -24,7 +25,7 @@ function bar(overrides={}){
 const ask=(extra={})=>({wc,frame,id:ID,privateMode:false,profileId:'profile-personal',...extra});
 
 test('status: available on the store page, reports installed and the tested compatibility',()=>{
- let {bar:b}=bar();assert.deepEqual(b.status(ask()),{available:true,installed:false,enabled:false,compat:null,reason:undefined});
+ let {bar:b}=bar();const {words,...shape}=b.status(ask());assert.deepEqual(shape,{available:true,installed:false,enabled:false,compat:null,reason:undefined});assert.equal(words.add,'Add to Acira','14.10: the bar\'s words come with the answer, in the interface language (English here)');
  ({bar:b}=bar({installed:true,compat:id=>id===ID?{status:'works',note:'Popup and autofill load.'}:null}));
  const answer=b.status(ask());assert.equal(answer.installed,true);assert.equal(answer.compat.status,'works');
 });
@@ -51,7 +52,7 @@ test('install hands the ID and the tab\'s own profile to the existing installer 
  ({bar:b}=bar({result:{upToDate:true,extensions:[{id:ID}]}}));assert.equal((await b.install(ask())).upToDate,true);
 });
 test('a manager that is not ready yet asks the page to retry; an unsupported profile does not',()=>{
- const starting=createStoreBar({manager:{list:()=>{throw new Error('not ready');},command:async()=>({})}}).status(ask());assert.deepEqual(starting,{available:false,retry:true,reason:'Extensions are still starting.'});
+ const starting=createStoreBar({manager:{list:()=>{throw new Error('not ready');},command:async()=>({})}}).status(ask());assert.deepEqual({...starting,words:undefined},{available:false,retry:true,reason:'Extensions are still starting.',words:undefined});
 
  const b=createStoreBar({manager:{list:()=>({supported:false,extensions:[]}),command:async()=>({})}});assert.equal(b.status(ask()).available,false);
  assert.equal(b.status(ask()).retry,undefined,'an unsupported profile is final');

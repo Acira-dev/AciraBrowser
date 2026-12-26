@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: HTTP sign-in (a site's or a proxy's basic authentication) as the interface's frosted dialog, the reference design's "auth" sample: a key tile, "Sign in to <site>",
+// Beta 14 AK: HTTP sign-in (a site's or a proxy's basic authentication) as the interface's frosted dialog, the co-founder's "auth" sample: a key tile, "Sign in to <site>",
 // "The site says <realm>", the notes (an unencrypted connection, a refused password), Username and Password, Cancel and Sign in.
 // The requests stay the native dispatcher's (desktop/website-auth.cjs: owner, lifetime, ticket checks); only the drawing moved. Each request is one question of the
 // site prompt's queue (so it waits behind another popup and comes back, like every other question), and the answer goes back through the dispatcher's own `respond`.
@@ -59,7 +59,7 @@ function createWebsiteAuthCards({ sitePrompt, say, snapshot, respond }) {
       let answered;
       try { answered = await respond({ id, action: 'submit', username, password }); } catch { answered = { ok: false }; }
       // the dispatcher refused the words (a colon in the user name, say) but the request is still waiting: ask again with the reason
-      if (answered && answered.ok === false && live(id)) present(request, answered.code === 'INVALID_REQUEST' ? 'The username cannot contain a colon for this sign-in method.' : 'The response could not be sent. Enter your details again or cancel.');
+      if (answered && answered.ok === false && live(id)) present(request, answered.code === 'INVALID_REQUEST' ? require('./tm.cjs').tm('auth.noColon') : require('./tm.cjs').tm('auth.notSent'));
     }).catch(() => { open.delete(id); });
   }
   /** The dispatcher's list for this window changed: new requests get their card; a request that went away drops its own card (it is stale). */

@@ -1,5 +1,5 @@
 import { abortEdgeWarm } from './edgeWarm';
-/** A press on the sidebar button while the sidebar is still sliding (13.5; a report: "I hide the sidebar with the button and when I click it again to show it, nothing happens").
+/** A press on the sidebar button while the sidebar is still sliding (13.5; a tester: "I hide the sidebar with the button and when I click it again to show it, nothing happens").
  *
  * What happened: a layout switch (the sidebar leaving or arriving) is a view transition, and while a view transition plays Chromium does not hit-test the page: every pointer event lands on
  * the root element (`<html>`), whatever stands under the pointer (measured on 13.4: pointerdown and click both target `HTML.` from 10 ms to 550 ms after the first press, on the left and on the
@@ -52,7 +52,7 @@ export const REMEMBER_MS = 900;
 /** How long after a press the warm-up swallowed its click may still be handed on (the press and its release are ~100 ms apart, a slow one a few hundred). */
 export const WARM_PRESS_MS = 1500;
 /** Hand a click that the root swallowed during a layout switch to the sidebar button under the pointer. Returns the function that stops it.
- * D135 (22 Nov): the one-time warm-up (a view transition of kind `edge`, data-edge-warming) swallows presses the same way, and a press on the sidebar button that landed in it did nothing. A press that starts in
+ * D135 (an earlier pass, 22 Nov): the one-time warm-up (a view transition of kind `edge`, data-edge-warming) swallows presses the same way, and a press on the sidebar button that landed in it did nothing. A press that starts in
  * the warm-up lets it go at once (a real input) and its click, which lands on the root because the press began there, is handed to the sidebar button like a layout switch's. */
 export function forwardSwallowedPress(host: PressHost): () => void {
   let remembered: { box: PressBox; at: number } | null = null, warmDown: number | null = null;

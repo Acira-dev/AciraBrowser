@@ -1,6 +1,6 @@
 import { tabsLayouts, type TabsLayout } from '../../ui/sidebarMode';
 
-/** OPEN (Beta 14 brief K2, "the team to confirm"): the layout picker as a step of the setup flow. Make it yours already asks the Tabs question with three answers; with this on
+/** OPEN (Beta 14 brief K2, "founder to confirm"): the layout picker as a step of the setup flow. Make it yours already asks the Tabs question with three answers; with this on
  * it asks with all four, Top + sidebar included, which is the same picker as Settings › Appearance › Layout and the menus (they read the one `tabsLayouts` list).
  * It is built and OFF. Turning it on is this one value (or `ACIRA_SETUP_LAYOUT_PICKER=1` in a development build, so pictures can be made without editing code). */
 export const SETUP_LAYOUT_PICKER = false;

@@ -35,8 +35,8 @@
    it, so a white or cream toolbar on a deep finish keeps the page's accent, which reads on it. In dark mode --ed-blue is the same colour as --accent. */
 @media not (forced-colors: active) {
   @container style(--toolbar-tone: dark) {
-    .app .update-pill[data-phase='ready'] { color: var(--ed-blue, var(--accent, #3b6eea)); background: color-mix(in srgb, var(--ed-blue, var(--accent, #3b6eea)) 13%, transparent); }
-    .app .update-pill[data-phase='ready']:is(:hover, [aria-expanded='true']) { background: color-mix(in srgb, var(--ed-blue, var(--accent, #3b6eea)) 22%, transparent); }
+    .app .update-pill:is([data-phase='ready'], [data-phase='available']) { color: var(--ed-blue, var(--accent, #3b6eea)); background: color-mix(in srgb, var(--ed-blue, var(--accent, #3b6eea)) 13%, transparent); }
+    .app .update-pill:is([data-phase='ready'], [data-phase='available']):is(:hover, [aria-expanded='true']) { background: color-mix(in srgb, var(--ed-blue, var(--accent, #3b6eea)) 22%, transparent); }
   }
 }
 /* A colour of the person's own under the pill: a toolbar colour, or the sidebar colour the toolbar sits on in sidebar mode (frame.css, same
@@ -44,8 +44,17 @@
    the colour's own ink, the toolbar's text colour (--toolbar-pill-ink, --sidebar-pill-ink in semanticColors). The whisper stays the accent's.
    Before, "Update" read 1.05-2.6:1 on a light toolbar colour in dark mode, a dark one on a pale finish, or a mid grey (beta.10, contrast-2). */
 @media not (forced-colors: active) {
-  .app.style-acira[data-toolbar-color] .update-pill[data-phase='ready'] { color: var(--toolbar-pill-ink, var(--toolbar-ink)); }
-  :root:root:root:not([data-edge-float]) .app.style-acira[data-sidebar-color]:not([data-toolbar-color]):is(:has(> .ed-rail.is-expanded), :has(> .browser-root:is(.mode-compact, .side-tabs, .mode-focus))) .update-pill[data-phase='ready'] { color: var(--sidebar-pill-ink, var(--sidebar-ink)); }
+  .app.style-acira[data-toolbar-color] .update-pill:is([data-phase='ready'], [data-phase='available']) { color: var(--toolbar-pill-ink, var(--toolbar-ink)); }
+  :root:root:root:not([data-edge-float]) .app.style-acira[data-sidebar-color]:not([data-toolbar-color]):is(:has(> .ed-rail.is-expanded), :has(> .browser-root:is(.mode-compact, .side-tabs, .mode-focus))) .update-pill:is([data-phase='ready'], [data-phase='available']) { color: var(--sidebar-pill-ink, var(--sidebar-ink)); }
+}
+/* Beta 15, readable: every other look. The accent at a whisper read 3.9:1 in Dark and 3.5:1 in Light on a new profile's frame (colours from the New Tab picture),
+   seen in trial 39 (25 Dec). The word and its tint now come from the toolbar's own sums (ui/readableFloor.ts, the chip "Review" wears, reckoned on the bar itself):
+   the accent where it reads 4.5:1 on its tint at rest, under the pointer and pressed, raised toward the toolbar's ink as little as it takes on a light toolbar, and
+   on a dark toolbar the frame's full ink on a tint of the accent. */
+@media not (forced-colors: active) {
+  .app:not([data-toolbar-color]):not([data-sidebar-color]) .update-pill:is([data-phase='ready'], [data-phase='available']) { color: var(--bar-pill-ink, var(--accent-ink, var(--accent, #3b6eea))); background: rgb(var(--bar-pill-rgb, 59 110 234) / var(--bar-pill-rest, .13)); }
+  .app:not([data-toolbar-color]):not([data-sidebar-color]) .update-pill:is([data-phase='ready'], [data-phase='available']):is(:hover, [aria-expanded='true']) { background: rgb(var(--bar-pill-rgb, 59 110 234) / var(--bar-pill-hover, .22)); }
+  .app:not([data-toolbar-color]):not([data-sidebar-color]) .update-pill:is([data-phase='ready'], [data-phase='available']):active { background: rgb(var(--bar-pill-rgb, 59 110 234) / var(--bar-pill-pressed, .26)); }
 }
 /* Downloading and paused: the bare dots, now a control (they open the update panel), so the toolbar's own hover and open fill (--frame-hover, what
    its icon buttons use; private and Tor windows have their own), square-cornered like its icon buttons. Paused, the dots hold still (progressHeld) and dim. */
@@ -53,11 +62,13 @@
 .app .update-pill:is([data-phase='downloading'], [data-phase='paused'], [data-phase='error']):is(:hover, [aria-expanded='true']) { background: var(--frame-hover, color-mix(in srgb, currentColor 8%, transparent)); }
 .app .update-pill:is([data-phase='downloading'], [data-phase='paused'], [data-phase='error']):active { transform: none; }
 .app .update-pill:is([data-phase='paused'], [data-phase='error']) .update-pill-mark { opacity: 0.5; }
+/* Beta 15: a found update waiting for Download has no dots, so its word sits in the middle of the pill. */
+.app .update-pill[data-phase='available'] { padding-inline: 12px; }
 .update-pill-mark { flex: none; display: inline-grid; place-items: center; width: 14px; height: 14px; line-height: 0; }
 .update-pill-mark > .dot-matrix { display: block; }
 @keyframes update-pill-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .app .update-pill { animation: none; } }
-@media (forced-colors: active) { .app .update-pill[data-phase='ready'] { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; } }
+@media (forced-colors: active) { .app .update-pill:is([data-phase='ready'], [data-phase='available']) { border: 1px solid ButtonText; color: ButtonText; background: ButtonFace; } }
 
 /* The question: one glass panel (panels.css rows and buttons.css buttons). It opens at the height of its short note; Read more swaps the note for the
    release notes, which stop growing at 11 lines and scroll inside. The note and the notes start on the title's text edge (the identity row's 8px
@@ -134,3 +145,17 @@ button.update-ring:focus-visible { outline: 2px solid var(--focus-ring-color, va
 .app[data-reduced-motion='true'] .update-ring-fill { transition: none; }
 .app[data-reduced-motion='true'] button.update-ring:active { scale: none; }
 @media (forced-colors: active) { .update-ring-track { stroke: GrayText; } .update-ring-fill, .update-ring[data-paused] .update-ring-fill { stroke: ButtonText; } }
+
+/* build 36 (the founder): the Update pop-up in the house look, flat like Settings and the agent's keys. The icon tile is one soft fill of ink with the accent icon:
+   no gradient, no inset rim, no drop. The plate has no outer rim; forced colours keep their outline. Keys: 600 words, a clear step. */
+.update-prompt.dlg .dlg-tile-accent { width: 36px; height: 36px; border-radius: 10px; background: rgb(255 255 255 / .1); box-shadow: none; }
+.update-prompt.dlg[data-theme='light'] .dlg-tile-accent { background: rgb(20 24 40 / .06); box-shadow: none; }
+.update-prompt.dlg .dlg-btn { font-weight: 600; box-shadow: none; }
+.update-prompt.dlg .dlg-btn-glass { background: rgb(255 255 255 / .133); }
+.update-prompt.dlg[data-theme='light'] .dlg-btn-glass { background: rgb(255 255 255 / .86); }
+/* its plate (.popup-material): the dialog card's rim, top highlight, bottom edge and gradient go; the dialogs' own soft drop stays, without its hairline ring, so the pop-up
+   stands clear of a light page and of a dark one. dialogs.css sets the plate with !important, so this does too, for this pop-up only */
+:root .app .acira-popup-surface[data-dlg]:has(.popup-content-update) .popup-material { background-image: none !important;
+  box-shadow: 0 2px 6px -1px rgb(0 0 0 / .24), 0 18px 40px -12px rgb(0 0 0 / .52), 0 40px 64px -34px rgb(0 0 0 / .5) !important; }
+:root .app .acira-popup-surface[data-dlg='light']:has(.popup-content-update) .popup-material { box-shadow: 0 2px 6px -1px rgb(0 0 0 / .08), 0 18px 40px -12px rgb(0 0 0 / .22), 0 40px 64px -34px rgb(0 0 0 / .2) !important; }
+@media (forced-colors: active) { :root .app .acira-popup-surface[data-dlg='light']:has(.popup-content-update) .popup-material, :root .app .acira-popup-surface[data-dlg]:has(.popup-content-update) .popup-material { box-shadow: inset 0 0 0 1px CanvasText !important; } }

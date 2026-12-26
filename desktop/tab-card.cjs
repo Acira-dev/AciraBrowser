@@ -5,7 +5,7 @@
 // The picture is taken when you LEAVE a tab (not on hover, which is why Brave's feels slow), at a small size, and kept in
 // memory only: a Map in this process, dropped when the tab closes or the setting changes, never written anywhere. Private
 // and Tor tabs, every tab of a private window, sleeping tabs and Acira's own pages never get one (tabCardKind decides).
-// Beta 14 (the Ctrl+Tab viewer, Settings > Tabs > While switching, show > Pictures) reads the same store: the dock uses the small picture, the large page a bigger one (LARGE_WIDTH)
+// Beta 14 AG (the Ctrl+Tab viewer, Settings > Tabs > While switching, show > Pictures) reads the same store: the dock uses the small picture, the large page a bigger one (LARGE_WIDTH)
 // kept only for the most recently used tabs (LARGE_KEEP) and dropped, down to the small size, when a tab falls asleep; neither is ever taken just to fill the viewer while the person steps.
 // No picture has the page's scrollbar in it: its share of the page's width is read in the page (a plain measurement, asked for as the tab becomes the current one) and cut off the right edge.
 //
@@ -35,6 +35,7 @@ const scaled=(box,factor)=>({x:box.x*factor,y:box.y*factor,width:box.width*facto
  * it); it flips to the other side of the tab when it would not fit. `inset` is the card's offset inside the view, in
  * interface pixels, for the page to place it. `floor` is the window pixel row where the page area begins (the bottom of the tab strip, toolbar and
  * bookmarks bar): the card never starts above it, so it drops under the toolbar's back, forward and address controls instead of over them. Pure. */
+const TAKE_AGAIN_MS=9000; // a task card's picture is taken again at most this often
 function cardPlacement({anchor,side='below',height,window:win,scale=1,floor=0,cardWidth=WIDTH,cardGap=GAP}){
  const width=cardWidth*scale,tall=height*scale,gap=cardGap*scale,edge=EDGE*scale,margin=MARGIN*scale;
  const fit=(value,low,high)=>clamp(Math.round(value),Math.round(low),Math.round(Math.max(low,high)));
@@ -173,12 +174,12 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
  };
  /** A picture of the page as it is now, in memory (a small one, and a larger one for the viewer's page). Called as a tab is left (the capture starts in that step: the page is hidden right after), and for the tab on screen as the
   * viewer is asked for (`current`). One at a time: a burst of tab switches never piles up captures (the bug-bash lesson about capturePage), and the encoding waits a beat so the switch itself stays smooth. */
- function capture(tabId,current=false){
+ function capture(tabId,current=false,behind=false){
   const state=getState(),tab=state.tabs.find(t=>t.id===tabId);
   if(!tab||inflight||!wantsPicture(state,tab))return;
   const wc=pageOf(tabId);if(!wc||wc.isDestroyed()||(wc.isLoading?.()&&!wc.getTitle?.()))return;
   inflight=true;
-  let taken;try{taken=wc.capturePage();}catch{inflight=false;return;}
+  let taken;try{taken=behind?wc.capturePage(undefined,{stayHidden:true,stayAwake:false}):wc.capturePage();}catch{inflight=false;return;}
   // the tab on screen is asked for its scrollbar's share now (its page is not going anywhere); a tab being left uses the answer it already gave
   const bar=current?measureBar(tabId):Promise.resolve(bars.get(tabId)??0);
   Promise.all([taken,bar]).then(([picture,share])=>{
@@ -207,10 +208,12 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
  /** The larger pictures are kept for the most recently used tabs only (the map is in the order they were taken). */
  function trimLarge(){let n=0;for(const key of [...pictures.keys()].reverse()){const entry=pictures.get(key);if(!entry.large)continue;if(++n>LARGE_KEEP)delete entry.large;}}
  /** What the viewer asks for: the pictures kept for these tabs (at most 16), never for a tab that may not have one. */
- function picturesOf(ids){
+ /** `take` (the New Tab's task cards): a tab that works behind another was never left, so nothing was kept of it; one is taken now, hidden, and is there for the next question. The rule of who may have one is the same. */
+ function picturesOf(ids,take=false){
   const state=getState(),out={};
   for(const id of (Array.isArray(ids)?ids:[]).slice(0,16)){
    const tab=state.tabs.find(t=>t.id===id),kept=tab&&pictures.get(id);
+   if(take&&tab&&tab.id!==state.activeTabId&&(!kept||Date.now()-kept.at>TAKE_AGAIN_MS))capture(id,false,true);
    if(!kept||!wantsPicture(state,tab)&&!tab.sleeping)continue;
    out[id]={small:kept.data,...(kept.large?{large:kept.large}:{})};
   }

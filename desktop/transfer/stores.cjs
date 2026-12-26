@@ -35,7 +35,7 @@ function filtersStore(source) {
 function downloadsStore(source) {
   return {
     askWhere: () => source().get().askWhere === true, setAskWhere: (value) => { source().set({ askWhere: value === true }); },
-    // Easy Files (Beta 14): whether the small window offers recent files, and whether it does so in private windows too
+    // Easy Files (Beta 14 AB): whether the small window offers recent files, and whether it does so in private windows too
     offer: () => ({ files: source().get().offerFiles !== false, private: source().get().offerFilesPrivate === true }),
     setOffer: (value) => { source().set({ offerFiles: value.files !== false, offerFilesPrivate: value.private === true }); }
   };

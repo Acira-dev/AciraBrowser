@@ -1,0 +1,981 @@
+/* Settings, profiles and the account in the new design (founder, 21 Dec 2026). The inks, keys, switch and rows are features/agent-ui/parts.css; this sheet adds what a page of the browser needs: its ground, the box in front, the ring, the tiles,
+   the soft groups and the box that turns into a question. GLASS (`data-glass`: the person's frame is Glass and nothing asks for less): the box is see-through over the page's still colour. Matte, Glossy, a theme, a private window and reduced
+   transparency get the same shapes, solid, mixed from the page's own surface. There is no live blur anywhere here and nothing moves at rest. */
+
+.sx {
+  --au-panel: var(--surface-content, var(--surface)); --sx-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 7%); --sx-rim: var(--au-rim); --sx-drop: 0 24px 46px -20px rgb(0 0 0 / .5), 0 6px 16px -8px rgb(0 0 0 / .3);
+  --sx-r: 26px; --sx-curve: cubic-bezier(.32, .72, 0, 1);
+}
+.app[data-theme='light'] .sx { --sx-box: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 86%); --sx-drop: 0 0 0 1px rgb(20 24 40 / .055), 0 24px 44px -20px rgb(20 26 50 / .26), 0 6px 16px -8px rgb(20 26 50 / .12); }
+/* SOFT GLASS (founder, 22 Dec 2026, approved drawing soft-glass/settings): no grey slab, no drop shadow, no bright rim. The box in front is the rows card's own soft tint (it takes the colour of what is behind it); what floats (the question) is the stronger tint with a blur. Without glass (less transparency) the same shapes are solid. */
+.app .sx[data-glass], .app[data-theme='light'] .sx[data-glass] { --sx-box: var(--au-soft); --sx-rim: 0 0 #0000; --sx-drop: 0 0 #0000; --sx-blur: none; --sx-float: var(--au-soft2); --sx-float-blur: blur(30px) saturate(1.5); }
+/* floating glass stays readable (22 Dec, the design notes): what lies behind it is dimmed in dark and lifted in light, so its words keep 4.5:1; the tint stays the soft one */
+.app .sx[data-glass] { --sx-float-blur: blur(30px) saturate(1.5) brightness(.62); }
+.app[data-theme='light'] .sx[data-glass] { --sx-float-blur: blur(30px) saturate(1.3) brightness(1.38); }
+
+/* ── the page's ground (the co-founder's recipe, LATEST item 13): one rich even colour from the picture, painted once into a small canvas; else the profile's colour. No gradient, no opacity games ── */
+.sx-ground { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.sx-ground__picture { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity calc(240ms * var(--au-pace, 1)); }
+.sx-ground[data-picture] > .sx-ground__picture { opacity: 1; }
+/* PLAIN GROUND (23 Dec): the page's own colour, opaque enough that words and secondary words keep 4.5:1 and quiet words 3:1 whatever desktop lies behind (white behind
+   a dark page, black behind a light one; 62 % gave 3.6 / 2.9 / 2.3); Matte and Glossy are solid, as the Material line says, whatever the Window opacity */
+.sx-ground[data-plain] { background: color-mix(in srgb, var(--surface-content, var(--surface)) 80%, transparent); }
+.sx-ground[data-plain][data-solid] { background: var(--surface-content, var(--surface)); }
+/* 24 Dec: the page on the window's field (PageGround placed): the frame's field fixed to the window, so its colours meet the toolbar's, the sidebar's and the side chat's */
+.sx-ground[data-placed] { background: var(--sx-placed); background-attachment: fixed; }
+/* Beta 15: the window's own plain colour, for a page on a solid frame that wears ONE colour of the person's (PageGround `one`): the frame there is rgb(--chrome-rgb) at full
+   strength (styles/frame.css), and the page under it is the same. Only where the frame is dark: the page asks for it only in a dark appearance, and its words are light. */
+.app.style-acira[data-chrome=dark] { --ground-one: rgb(var(--chrome-rgb)); }
+/* PLAIN GLASS (24 Dec, GROUND-RULE-2): Glass with no own colours and no theme. No field, no picture: the window's own glass, the same surface as the sidebar and the side chat. The window already
+   has its tint behind the page (the frame's veil, `--chrome-veil-top` / `--chrome-veil-bottom`, from the Window opacity: measured 0.26 / 0.23 at 40 %, 0.66 / 0.54 at 64 %, 0.91 / 0.80 at 90 % in Dark;
+   0.43 / 0.43, 0.70 / 0.60, 0.83 / 0.73 in Light), so only what is still missing is laid over it: the two add up, total = 1 - (1 - frame) x (1 - veil), to 70 % in Dark and 68 % in Light. Since Beta 15 that sum is made in
+   ui/pageInk.ts (`--page-veil-top` / `--page-veil-bottom`, PAGE_SHOWN is the one figure): it lays more only where a page's words would not read, a light page over a deep finish's own dark frame. Each end of the
+   frame's veil is made up for on its own, in the window's own place (fixed, as the frame's is). */
+.sx-ground[data-glass] { background: linear-gradient(180deg, color-mix(in srgb, var(--surface-content, var(--surface)) calc(100% * var(--page-veil-top, .8)), transparent), color-mix(in srgb, var(--surface-content, var(--surface)) calc(100% * var(--page-veil-bottom, .8)), transparent)) fixed; }
+@media (prefers-contrast: more) { .sx-ground { display: none; } }
+
+/* ── the box in front ── */
+.sx-box { position: relative; box-sizing: border-box; margin: 22px 0 0; padding: 12px; border-radius: var(--sx-r); background: var(--sx-box); box-shadow: var(--sx-rim), var(--sx-drop); -webkit-backdrop-filter: var(--sx-blur, none); backdrop-filter: var(--sx-blur, none); color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.sx-hero[data-turned], .sx [data-turned] { visibility: hidden; }
+.sx-name { display: grid; justify-items: center; gap: 1px; padding: 0 12px; text-align: center; }
+.sx-name__big { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 600 16px/24px var(--font-ui); letter-spacing: -.016em; }
+.sx-name__line { display: inline-flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; color: var(--au-2); font: 400 13px/18px var(--font-ui); text-wrap: balance; }
+.sx-keys { max-width: 400px; margin: 0 auto; padding: 14px 0 5px; }
+.sx-keys[data-narrow] { max-width: 260px; }
+.sx-keys > .au-key { min-height: 44px; }
+.sx-keys > .sx-short { flex: 0 1 auto; padding-inline: 20px; }
+.sx-line { margin: 10px 12px 4px; color: var(--au-3); font: 400 13px/18px var(--font-ui); text-align: center; text-wrap: balance; }
+
+/* one of a few: the chosen one in the middle, the others beside it */
+.sx-ring { position: relative; height: var(--sx-ring-h); overflow: hidden; touch-action: pan-y; -webkit-mask-image: linear-gradient(90deg, transparent, black 13%, black 87%, transparent); mask-image: linear-gradient(90deg, transparent, black 13%, black 87%, transparent); --sx-ring-h: 122px; --sx-ring-top: 14px; --sx-ring-step: 132px; --sx-ring-less: .44; --sx-ring-mid: 48px; --sx-turn: 1; }
+.sx-ring[data-size='window'] { --sx-ring-h: 198px; --sx-ring-top: 12px; --sx-ring-step: 238px; --sx-ring-less: .42; --sx-ring-mid: 89px; }
+.sx-ring[data-size='mark'] { --sx-ring-h: 112px; --sx-ring-top: 20px; --sx-ring-step: 140px; --sx-ring-mid: 38px; }
+.sx-ring[data-size='word'] { --sx-ring-h: 112px; --sx-ring-top: 20px; --sx-ring-step: 216px; --sx-ring-less: .5; --sx-ring-mid: 36px; }
+[dir='rtl'] .sx-ring { --sx-turn: -1; }
+.sx-ring__one { position: absolute; left: 50%; top: var(--sx-ring-top); display: grid; justify-items: center; width: max-content; margin: 0; padding: 0; border: 0; border-radius: var(--sx-card-r, 22px); outline: none; background: none; color: var(--au-2); cursor: default; transform: translateX(calc(-50% + var(--d) * var(--sx-ring-step) * var(--sx-turn))) scale(calc(1 - min(var(--e), 1) * var(--sx-ring-less))); transform-origin: 50% var(--sx-ring-mid); opacity: calc(1 - min(var(--e), 2) * var(--sx-ring-dim, .1)); transition: transform calc(520ms * var(--au-pace)) var(--au-spring), opacity .3s, color .3s; }
+.sx-ring[data-size='window'] { --sx-ring-dim: .3; } /* the pictures of a window step back; a mark or a face at the side is still read (3:1) */
+.sx-ring__one[data-on] { z-index: 2; color: var(--au-1); opacity: 1; }
+.sx-ring__one:not([data-on]):hover { opacity: .95; }
+.sx-ring__one[data-away] { visibility: hidden; }
+.sx-ring__one[aria-disabled='true'] { opacity: .3; }
+.sx-ring[data-size='face'] .sx-ring__one { border-radius: 50%; }
+.sx-ring[data-size='face'] .sx-ring__one:not([aria-disabled='true']) { opacity: 1; } /* the letter on a profile's colour is a word: it stands back by its size, never by fading */
+.sx-ring__plus { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--au-soft2); color: var(--au-1); }
+
+/* several things of which some are chosen */
+.sx-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; padding: 4px 2px 2px; }
+.sx-check { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 40px; padding: 3px 10px; border-radius: 12px; color: var(--au-1); font: 400 13px/18px var(--font-ui); cursor: default; }
+.sx-check:hover:not([data-off]) { background: var(--au-soft); }
+.sx-check[data-off] { opacity: .55; }
+.sx-check__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sx-check__note { flex: none; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+.app.app :where(.sx, .sx-ask) .sx-check__box.sx-check__box { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 18px; height: 18px; margin: 0; border: 0; border-radius: 5px; background: none; box-shadow: inset 0 0 0 1.5px var(--au-3); cursor: default; }
+.app.app :where(.sx, .sx-ask) .sx-check__box.sx-check__box:checked { background: rgb(var(--sxf, 255 255 255) / .14); box-shadow: inset 0 0 0 1.5px rgb(var(--sxf, 255 255 255) / .45); }   /* a quiet mark (review S02) */
+.sx-check__box:checked::after { content: ''; position: absolute; left: 5.75px; top: 2.5px; width: 5px; height: 9px; border: solid var(--au-1); border-width: 0 2px 2px 0; transform: rotate(40deg); }
+.app.app .sx-check__box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* a box with a heading and no picture */
+.sx-headline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 8px 10px 8px 12px; }
+/* a heading, or who is signed in, straight in its box: the same 16 px */
+.sx-hero > :is(.sx-headline, .sx-standing) { margin-inline: -8px; }
+.sx-headline__words { flex: 1 1 300px; min-width: 0; }
+.sx-headline__title { margin: 0; color: var(--au-1); font: 600 14px/20px var(--font-ui); letter-spacing: -.016em; text-wrap: balance; }
+.sx-headline__line { margin: 2px 0 0; color: var(--au-2); font: 400 13px/18px var(--font-ui); text-wrap: pretty; }
+.sx-headline > .sx-keys { flex: 1 1 100%; max-width: 330px; margin: 0; }
+/* Create an account and Sign in: a key's words stay on one line. The two take the width they need, the text beside them gives way; where that is not enough they go below it, and in a very narrow window one below the other */
+.sx-headline[data-setting='account-sign-in'] > .sx-keys { flex: 0 1 auto; flex-wrap: wrap; box-sizing: border-box; min-width: min(330px, 100%); max-width: 100%; }
+.sx-headline[data-setting='account-sign-in'] > .sx-keys > .au-key { min-width: fit-content; }
+/* Beta 15, two accounts on one profile: each key names an address, and an address can be long. One key a line, the address may break anywhere, never past the key's edge. */
+.sx-headline[data-setting='account-agent-other-ask'] > .sx-keys { flex-wrap: wrap; max-width: 420px; }
+.sx-headline[data-setting='account-agent-other-ask'] > .sx-keys > .au-key { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+
+/* ── a page of Settings ── */
+.app.style-acira .browser-settings.settings-acira.sx {
+  & { position: relative; isolation: isolate; }
+  & > .bs-sidebar, & > .bs-main { position: relative; z-index: 1; background: none; }
+  .bs-sidebar { width: 226px; flex-basis: 226px; padding: 14px 10px 0 14px; overflow: visible; z-index: 3; }
+  .bs-sidebar::after { display: none; }
+  .bs-main { container-type: inline-size; padding-top: 0; scroll-padding-top: 20px; }
+  .bs-page { width: min(100%, 700px); padding: 44px 40px 80px; margin-inline: auto; }
+  .bs-page > h1 { margin: 0; font: 600 20px/24px var(--font-ui); letter-spacing: -.022em; color: var(--au-1); text-wrap: balance; }
+  .bs-page > .st-lede, .sx-head > .st-lede { max-width: none; margin: 3px 0 0; color: var(--au-2); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+
+  /* the list: the person, the search, the pages */
+  .sx-me { display: flex; flex: none; align-items: center; gap: 11px; box-sizing: border-box; width: 100%; min-height: 52px; margin: 0 0 5px; padding: 6px 9px; border-radius: 14px; color: var(--au-1); text-align: start; cursor: default; }
+  .sx-me__words { min-width: 0; }
+  .sx-me__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* H22 (review): the line under the name wraps onto a second line at a word, never cut inside one ("Nur auf diesem Comp…"); the row grows to hold it */
+  .sx-me__line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: normal; word-break: normal; hyphens: manual; }
+  .sx-me__name { font: 600 13px/18px var(--font-ui); letter-spacing: -.015em; }
+  .sx-me__line { color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+  .sx-me:hover { background: var(--au-soft); }
+  .sx-me.selected { background: var(--au-soft2); }
+  .st-search { flex: none; margin: 0 0 10px; }
+  .st-search-field { height: 36px; padding: 0 8px 0 11px; border: 0; border-radius: 12px; background: var(--au-soft); color: var(--au-3); }
+  html[dir='rtl'] & .st-search-field { padding: 0 11px 0 8px; }
+  .st-search-field:hover { background: var(--au-soft2); }
+  .st-search .st-search-field input::placeholder { color: var(--au-3); }
+  .st-results { inset-inline: 0 auto; width: min(460px, calc(100cqi - 40px)); min-width: 340px; padding: 8px; border-radius: 20px; background: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 9%); box-shadow: var(--au-rim), var(--au-drop); }
+  .app[data-theme='light'] & .st-results { background: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 88%); }
+  .st-results > li[role='option'] { padding: 8px 12px; border-radius: 13px; }
+  .st-result-title { font: 500 13px/18px var(--font-ui); }
+  .bs-sidebar nav { display: flex; flex-direction: column; gap: 0 !important; position: relative; margin: 0 -4px; padding: 0 4px 14px; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 16px), transparent); }
+  .bs-sidebar nav > button { flex: none; margin: 0; gap: 11px; width: 100%; height: 29px; padding: 0 11px; border-radius: 10px; color: var(--au-2); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; cursor: default; }
+  .bs-sidebar nav > button:hover { background: var(--au-soft); color: var(--au-1); }
+  .bs-sidebar nav > button.selected { background: none; color: var(--au-1); font-weight: 560; }
+  .bs-sidebar nav > button .bs-nav-icon { width: 18px; height: 18px; margin: 0; }
+  .bs-sidebar nav > button .bs-nav-icon svg { width: 17px; height: 17px; }
+  .bs-sidebar nav > .bs-nav-label { height: 9px; margin: 0; padding: 0; overflow: hidden; font-size: 0; background: none; }
+  .bs-sidebar nav > .bs-nav-label:first-of-type { display: none; }
+  .sx-plate { position: absolute; inset-inline: 4px; top: 0; height: 29px; border-radius: 10px; background: var(--au-soft2); pointer-events: none; transform: translateY(var(--sx-y, 0)); transition: transform calc(400ms * var(--au-pace)) var(--sx-curve), opacity .16s; }
+  .sx-plate[data-none] { opacity: 0; }
+  .sx-plate ~ .bs-nav-button { position: relative; }
+
+  /* rows in soft groups */
+  .st-group { margin: 12px 0 0; }
+  .st-group > h2 { margin: 18px 14px 7px; color: var(--au-3); font: 500 12px/16px var(--font-ui); letter-spacing: -.01em; }
+  .st-group-body { padding: 6px 8px; border-radius: var(--sx-card-r, 22px); background: var(--au-soft); }
+  .st-row { min-height: 44px; margin: 0; padding: 7px 12px; gap: 14px; border-radius: 14px; }
+  /* a control that does not fit beside its words goes under them, whole: it is never squeezed under its own words */
+  .st-row:not(.st-profile, .st-form, [data-stacked]) { flex-wrap: wrap; row-gap: 6px; }
+  .st-row:not([data-stacked]) > .st-copy { flex: 1 1 150px; }
+  .st-row:not([data-stacked]) > .st-control { max-width: 100%; }
+  .st-row + .st-row::before { display: none; }
+  .st-title { color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+  .st-copy > p, .st-fold-copy > p, .st-muted, .st-note { color: var(--au-3); font: 400 12px/16px var(--font-ui); letter-spacing: -.006em; }
+  .st-copy > p { max-width: 460px; }
+  .st-note { max-width: none; margin: 10px 14px 0; }
+  .st-profile .st-control { margin-inline: auto 0; }
+  /* a group behind its row: neighbours are one soft group */
+  .st-fold { margin: 0; padding: 0 8px; border: 0; background: var(--au-soft); }
+  .st-fold + .st-fold { margin: 0; }
+  .st-fold:not(.st-fold + .st-fold) { margin-top: 12px; padding-top: 6px; border-start-start-radius: var(--sx-card-r, 22px); border-start-end-radius: var(--sx-card-r, 22px); }
+  .st-fold:not(:has(+ .st-fold)) { padding-bottom: 6px; border-end-start-radius: var(--sx-card-r, 22px); border-end-end-radius: var(--sx-card-r, 22px); }
+  /* a card of plain rows among the folds behind (Profiles' Invite someone) is part of the same card, as drawn */
+  .sx-behind > .st-group:not(.st-fold) { margin: 0; }
+  .sx-behind > .st-group:not(.st-fold) > .st-group-body { padding-block: 0; border-radius: 0; }
+  .sx-behind > .st-group:not(.st-fold):first-child > .st-group-body { padding-top: 6px; border-start-start-radius: var(--sx-card-r, 22px); border-start-end-radius: var(--sx-card-r, 22px); }
+  .sx-behind > .st-group:not(.st-fold):last-child > .st-group-body { padding-bottom: 6px; border-end-start-radius: var(--sx-card-r, 22px); border-end-end-radius: var(--sx-card-r, 22px); }
+  /* plain rows straight under a page's box are a card of their own, a gap below it (Languages: Check spelling) */
+  .sx-behind > .sx-hero + .st-group:not(.st-fold) { margin-top: 12px; }
+  .sx-behind > .sx-hero + .st-group:not(.st-fold) > .st-group-body { padding-top: 6px; border-start-start-radius: var(--sx-card-r, 22px); border-start-end-radius: var(--sx-card-r, 22px); }
+  .sx-behind > .st-fold:has(+ .st-group:not(.st-fold)) { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .sx-behind > .st-group:not(.st-fold) + .st-fold { margin-top: 0; padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  /* rows in front followed at once by folds (Passwords: Offer and Add, then Email masks and Import and export) are one card, as drawn */
+  .sx-front:has(+ .st-fold) > .st-group:last-child > .st-group-body { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .sx-front + .st-fold:not(.st-fold + .st-fold) { margin-top: 0; padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .st-fold-details > summary { min-height: 46px; margin: 0; padding: 7px 12px; gap: 14px; border-radius: 14px; cursor: default; }
+  .st-fold-details > summary:hover { background: var(--au-soft); }
+  .st-fold-copy { flex: 1 1 auto; min-width: 42%; }
+  .st-fold-copy > h2 { color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+  .st-fold-chevron { width: 17px; height: 17px; color: var(--au-3); transform: rotate(-90deg); transition: transform calc(320ms * var(--au-pace)) var(--sx-curve); }
+  html[dir='rtl'] & .st-fold-chevron { transform: rotate(90deg); }
+  .st-fold-details[open] > summary .st-fold-chevron { transform: none; }
+  .st-fold-details::details-content { margin-inline: 0; padding-inline: 0; transition-timing-function: var(--sx-curve), ease, var(--sx-curve); transition-duration: calc(460ms * var(--au-pace)), calc(240ms * var(--au-pace)), calc(460ms * var(--au-pace)); }
+  .st-fold-details[open] > .st-group-body { padding: 0 0 8px; background: none; border-radius: 0; }
+  .st-fold .st-group-body .st-group-body { padding: 0; background: none; }
+  .sx-front, .sx-behind { margin-top: 12px; }
+  .sx-front > .st-group:first-child, .sx-behind > .st-group:first-child { margin-top: 0; }
+  .sx-hero + .st-group { margin-top: 12px; }
+  .pm-suggest-note { margin: 0; padding: 7px 12px 4px; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+  /* the front: no title over the group (it is read out), the long words behind the small i */
+  .sx-front > .st-group > .st-group__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-front .st-title { display: flex; align-items: center; gap: 4px; }
+  .sx-front .setting-info { opacity: 0; transition: opacity .14s; }
+  .sx-front .st-row:is(:hover, :focus-within) .setting-info, .sx-front .setting-info:focus-within { opacity: 1; }
+  @media (hover: none) { .sx-front .setting-info { opacity: 1; } }
+
+  /* the controls */
+  .st-switch { width: 42px; height: 25px; border-radius: 9px; background: var(--au-soft2); box-shadow: inset 0 0 0 1px rgb(var(--ink) / .34); transition: background-color calc(160ms * var(--au-pace)); }
+  .st-switch > span { top: 3px; left: auto; inset-inline-start: 3px; width: 19px; height: 19px; border-radius: 6.5px; background: var(--au-2); transition: transform calc(160ms * var(--au-pace)) var(--au-ease), background-color .12s; }
+  .st-switch[aria-checked='true'] { background: var(--toggle-on); box-shadow: none; }
+  .st-switch[aria-checked='true'] > span { background: rgb(255 255 255); transform: translateX(17px); }
+  .st-select-trigger { gap: 6px; min-width: 0; max-width: 300px; height: 34px; margin-inline-end: -6px; padding: 0 6px 0 10px; border: 0; border-radius: 11px; color: var(--au-3); font: 400 13px/18px var(--font-ui); cursor: default; }
+  html[dir='rtl'] & .st-select-trigger { padding: 0 10px 0 6px; }
+  .st-select-trigger:is(:hover, [aria-expanded='true']):not(:disabled) { background: var(--au-soft); color: var(--au-1); }
+  .st-select-trigger svg { width: 15px; height: 15px; color: inherit; transform: rotate(-90deg); } /* a value that opens its choices: the row's arrow, as drawn */
+  html[dir='rtl'] & .st-select-trigger > .st-select-chevron { transform: rotate(90deg); }
+  .st-select-list { padding: 7px; border-radius: 18px; background: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 10%); box-shadow: var(--au-rim), var(--au-drop); transform-origin: 100% 0; animation: sx-open calc(300ms * var(--au-pace)) var(--sx-curve); }
+  .app[data-theme='light'] & .st-select-list { background: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 88%); }
+  .st-select-list > li { min-height: 34px; padding: 6px 10px; border-radius: 12px; font: 400 13px/18px var(--font-ui); cursor: default; }
+  .st-select-list > li[data-active='true'] { background: var(--au-soft2); color: var(--au-1); }
+  .st-select-list > li small { color: var(--au-3); font-size: 13px; }
+  .acira-seg { height: 34px; min-height: 34px; padding: 3px; border: 0; border-radius: 12px; background: var(--au-soft); box-shadow: none; }
+  .acira-seg > .acira-seg__one { height: 28px; min-height: 28px; padding: 0 12px; border-radius: 9.5px; color: var(--au-2); font: 500 12px/16px var(--font-ui); letter-spacing: -.01em; cursor: default; }
+  .acira-seg > .acira-seg__one[aria-checked='true'] { color: var(--au-1); }
+  .acira-seg:not([data-fit], [data-thumb='measured']) > .acira-seg-thumb { left: 3px; width: calc((100% - 6px) / var(--seg-count, 2)); }
+  html[dir='rtl'] & .acira-seg:not([data-fit], [data-thumb='measured']) > .acira-seg-thumb { left: auto; right: 3px; }
+  .acira-seg-thumb { top: 3px; bottom: 3px; height: auto; border-radius: 9.5px; background: var(--au-key); box-shadow: var(--au-key-rim), 0 2px 0 var(--au-key-edge); }
+  .st-button:not(.primary, .st-icon-button), .btn:not(.primary, .st-icon-button) { min-height: 32px; padding: 0 12px; border-radius: 11px; font: 500 13px/18px var(--font-ui); letter-spacing: -.01em; cursor: default; --btn-glass-fill: var(--au-soft); --btn-glass-fill-hover: var(--au-soft2); --btn-glass-shadow: none; --btn-glass-shadow-hover: none; --btn-glass-backdrop: none; --btn-glass-ink: var(--au-1); }
+  .st-button.primary, .btn.primary { min-height: 34px; padding: 0 16px; border-radius: 12px; font: 600 13px/18px var(--font-ui); cursor: default; --btn-primary-base: var(--au-main); --btn-primary-base-hover: var(--au-main); --btn-primary-ink: var(--au-on-main); --btn-primary-sheen: none; --btn-primary-shadow: 0 3px 0 var(--au-main-edge); --btn-primary-shadow-hover: 0 3px 0 var(--au-main-edge); }
+  .st-input, .bs-row > input, input[type='text'], input:not([type]), input[type='url'], .ab-input { height: 32px; padding: 0 12px; border: 0; border-radius: 10px; background-color: var(--sxf-input, var(--au-soft)); color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+  .st-search .st-search-field input { height: 100%; padding: 0; border-radius: 0; background: none; font: 400 13px/18px var(--font-ui); }
+  textarea { border: 0; border-radius: 14px; background: var(--au-soft); font: 400 13px/18px var(--font-ui); }
+}
+@keyframes sx-open { from { opacity: 0; clip-path: inset(0 0 100% 60% round 14px); } 40% { opacity: 1; } to { clip-path: inset(-40px -40px -40px -40px round 18px); } }
+
+/* ── the box that turns into a question ── */
+.sx-ask { position: fixed; inset: 0; z-index: 2147483600; display: grid; pointer-events: auto; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.sx-ask__stage { position: fixed; inset: var(--sx-top, 0) var(--sx-right, 0) 0 var(--sx-left, 0); display: grid; place-items: center; overflow: auto; overscroll-behavior: contain; padding: 24px 16px; }
+.sx-ask__dialog { box-sizing: border-box; width: min(452px, 100%); outline: none; }
+/* the box itself takes the focus when a question with no field opens. It is not a control: no ring. Its keys and fields keep theirs (styles.css rings every [tabindex] with the same weight and comes later) */
+.sx-ask__dialog:focus, .sx-ask__dialog:focus-visible { outline: none; }
+[data-wide] > .sx-ask__dialog { width: min(560px, 100%); }
+html[dir='rtl'] .app .sx-ask { direction: rtl; text-align: start; }
+.sx-q__art { display: flex; justify-content: center; margin: 0 0 24px; }
+.sx-q__head { position: relative; margin: 0 0 20px; clip-path: inset(-80px -60px -20px); }
+.sx-q__title { margin: 0; padding: 0 6px; color: var(--au-1); font: 600 20px/24px var(--font-ui); letter-spacing: -.02em; text-wrap: balance; }
+.sx-q__sink { position: absolute; left: 0; bottom: 0; }
+.sx-q { position: relative; }
+.sx-q__glass { position: absolute; inset: 0; border-radius: var(--sx-r); background: var(--sx-float, var(--sx-box)); box-shadow: var(--sx-rim), var(--sx-drop); -webkit-backdrop-filter: var(--sx-float-blur, var(--sx-blur, none)); backdrop-filter: var(--sx-float-blur, var(--sx-blur, none)); }
+.sx-q__in { position: relative; box-sizing: border-box; padding: 12px; }
+.sx-q__frame { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: var(--sx-r); pointer-events: none; }
+.sx-return > .sx-q__frame { inset: auto; }
+.sx-q__gone { position: absolute !important; left: 0; top: 0; z-index: 1; overflow: hidden; box-sizing: border-box; margin: 0 !important; pointer-events: none; }
+.sx-bare { background: none !important; box-shadow: none !important; }
+.sx-return { position: fixed; inset: 0; z-index: 2147483600; pointer-events: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.sx-return > .sx-q__glass { inset: auto; }
+.sx-return > .sx-q__glass--row { border-radius: 14px; background: var(--au-soft); box-shadow: none; }
+html[dir='rtl'] .app .sx-return { direction: rtl; }
+/* the page behind steps back */
+.browser-settings.sx .bs-main .bs-page, .browser-settings.sx .bs-sidebar { transition: opacity calc(460ms * var(--au-pace)) var(--sx-curve), filter calc(460ms * var(--au-pace)) var(--sx-curve); }
+.browser-settings.sx[data-asking] .bs-main .bs-page { opacity: .2; filter: blur(8px); }
+.browser-settings.sx[data-asking] .bs-sidebar { opacity: .3; }
+
+/* what stands in a question */
+.sx-lead { margin: 0; padding: 10px 12px 4px; color: var(--au-2); font: 400 13px/18px var(--font-ui); text-wrap: pretty; overflow-wrap: anywhere; }
+.sx-small { margin: 0; padding: 10px 12px 2px; color: var(--au-3); font: 400 13px/18px var(--font-ui); text-wrap: pretty; overflow-wrap: anywhere; }
+.sx-bad { margin: 0; padding: 9px 12px 0; color: var(--au-danger); font: 400 13px/18px var(--font-ui); overflow-wrap: anywhere; }
+.sx-facts { display: grid; gap: 4px; margin: 0; padding: 8px 12px 2px; list-style: none; }
+.sx-facts__one { display: flex; align-items: center; gap: 13px; min-height: 34px; color: var(--au-2); font: 400 13px/18px var(--font-ui); }
+.sx-facts__one > .sx-facts__words { flex: 1; } .sx-facts__one > .seal { flex: none; }
+.sx-who { display: flex; align-items: center; gap: 13px; min-height: 52px; padding: 4px 12px; }
+.sx-who__words { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sx-who__line { display: block; color: var(--au-3); font: 400 13px/18px var(--font-ui); }
+.sx-field { position: relative; display: flex; align-items: center; height: 50px; margin-top: 9px; border-radius: 15px; background: var(--au-soft); }
+:is(.sx-form > [data-row]:first-child, .sx-form > div:first-child > [data-row]:first-child) > .sx-field { margin-top: 0; }
+/* a field that comes first under the question's text keeps the sheets' gap from it (--space-3, 12px from the text; the line and the list keep 4px and 2px of their own below) */
+.sx-lead + .sx-form > div:first-child > [data-row]:first-child > .sx-field { margin-top: calc(var(--space-3) - 4px); }
+.sx-facts + .sx-form > div:first-child > [data-row]:first-child > .sx-field { margin-top: calc(var(--space-3) - 2px); }
+.sx-field__name { position: absolute; inset-inline-start: 15px; top: 7px; color: var(--au-3); font: 400 12px/16px var(--font-ui); pointer-events: none; }
+.app.app .sx-field > .sx-field__input { box-sizing: border-box; flex: 1; min-width: 0; width: 100%; height: 100%; margin: 0; padding: 18px 15px 3px; border: 0; border-radius: inherit; outline: 0; background: none; box-shadow: none; color: var(--au-1); caret-color: var(--accent); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.sx-field:focus-within { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sx-field[data-bad] { box-shadow: inset 0 0 0 1.5px var(--au-danger); }
+.sx-field:has(input:disabled) { opacity: .6; }
+.sx-field__eye { display: grid; flex: none; place-items: center; width: 38px; height: 38px; margin: 0; margin-inline-end: 6px; padding: 0; border: 0; border-radius: 12px; outline: none; background: none; color: var(--au-2); cursor: default; }
+.sx-field__eye:hover { background: var(--au-soft); color: var(--au-1); }
+/* the password waits, in the page and reachable, until the address is there; anything that fills it or goes to it opens it */
+.sx-fold { display: grid; grid-template-rows: 0fr; margin: 0 -4px -4px; padding: 0 4px; overflow: hidden; opacity: 0; }
+.sx-fold__in { min-height: 0; }
+.sx-fold[data-open] { grid-template-rows: 1fr; padding-bottom: 4px; opacity: 1; }
+.sx-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; padding: 9px 1px 2px; }
+.sx-way { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; min-height: 48px; margin: 0; padding: 0 10px; border: 0; border-radius: 15px; outline: none; background: var(--au-soft); color: var(--au-1); font: 500 13px/18px var(--font-ui); letter-spacing: -.011em; cursor: default; transition: background-color .12s; }
+.sx-way:disabled { opacity: .5; }
+.sx-mark { display: inline-grid; flex: none; place-items: center; width: 18px; height: 18px; }
+.sx-mark__svg { width: 100%; height: 100%; }
+.sx-mark[data-big] { width: 44px; height: 44px; }
+/* Google's rule for its button is its own fill, line and ink; the other two wear the same, so that no provider stands out. */
+.app .sx-way, .app .sx-way:hover:not(:disabled) { background: #ffffff; color: #1f1f1f; box-shadow: inset 0 0 0 1px #747775; }
+.app[data-theme='dark'] .sx-way, .app[data-theme='dark'] .sx-way:hover:not(:disabled) { background: #131314; color: #e3e3e3; box-shadow: inset 0 0 0 1px #8e918f; }
+.sx-between { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 24px 0 14px; color: var(--au-2); }
+.sx-text { align-self: flex-start; margin: 0; padding: 7px 12px 5px; border: 0; border-radius: 10px; outline: none; background: none; color: var(--au-1); font: 500 13px/18px var(--font-ui); text-align: start; cursor: default; }
+.sx-text:hover:not(:disabled) { background: var(--au-soft); }
+.sx-text:disabled { opacity: .5; }
+.sx-q__in .au-keys { flex-wrap: wrap; padding: 14px 0 3px; }
+.sx-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 10px; direction: ltr; }
+.app.app .sx-code > .sx-code__digit { box-sizing: border-box; width: 100%; height: 62px; margin: 0; padding: 0; border: 0; border-radius: 16px; outline: 0; background: var(--au-soft); box-shadow: none; color: var(--au-1); caret-color: var(--accent); font: 600 27px/1 var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
+.app.app .sx-code > .sx-code__digit:focus { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.sx-code[data-bad] > .sx-code__digit { color: var(--au-danger) !important; }
+.sx-words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 10px 0 0; padding: 0; list-style: none; direction: ltr; }
+.sx-words__one { display: flex; align-items: center; gap: 10px; min-width: 0; height: 42px; padding: 0 13px; border-radius: 12px; background: var(--au-soft); font: 500 13px/18px var(--font-ui); user-select: text; }
+.sx-words__n { width: 15px; color: var(--au-3); font: 400 12px/16px var(--font-ui); text-align: right; user-select: none; }
+.sx-scan { display: flex; align-items: center; gap: 18px; padding: 8px 8px 4px; }
+.sx-scan__qr { flex: none; box-sizing: border-box; width: 160px; height: 160px; padding: 10px; border-radius: 18px; background: #ffffff; image-rendering: pixelated; }
+.sx-scan__words { min-width: 0; color: var(--au-2); font: 400 13px/18px var(--font-ui); }
+.sx-scan__secret { margin: 4px 0 8px; color: var(--au-1); font: 600 13px/18px var(--mono, ui-monospace, monospace); letter-spacing: .03em; overflow-wrap: anywhere; user-select: text; }
+/* pick one of two */
+.sx-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sx-pick { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; margin: 0; padding: 18px 14px 15px; border: 0; border-radius: 19px; outline: none; background: var(--au-soft); color: var(--au-2); font: 400 13px/18px var(--font-ui); text-align: center; text-wrap: balance; cursor: default; transition: box-shadow .22s, background-color .18s; }
+.sx-pick:hover:not(:disabled) { background: var(--au-soft2); }
+.sx-pick[aria-checked='true'] { background: var(--au-soft2); box-shadow: 0 0 0 2px var(--au-main); }
+.app[data-theme='light'] .sx-pick[aria-checked='true'] { background: rgb(255 255 255 / .9); }
+.sx-pick__name { margin-top: 9px; color: var(--au-1); font: 600 14px/20px var(--font-ui); letter-spacing: -.022em; }
+.sx-two--words > .sx-pick { justify-items: start; gap: 4px; padding: 16px 16px 18px; text-align: start; }
+.sx-two--words .sx-pick__name { margin: 0; font-size: 13px; line-height: 18px; }
+.sx-pick__hint { color: var(--au-3); font-size: 13px; }
+.sx-circle { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--au-soft2); color: var(--au-1); }
+.sx-face { display: grid; justify-items: center; padding: 16px 0 6px; }
+.sx-colours { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 10px 0 6px; border: 0; min-width: 0; }
+.sx-colour { position: relative; display: block; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3); cursor: default; transition: box-shadow .2s; }
+.sx-colour__pick { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.sx-colour:has(input:checked) { box-shadow: 0 0 0 3px color-mix(in srgb, var(--au-panel), rgb(255 255 255) 12%), 0 0 0 5px var(--au-main); }
+.app[data-theme='light'] .sx-colour:has(input:checked) { box-shadow: 0 0 0 3px rgb(255 255 255), 0 0 0 5px var(--au-main); }
+.sx-colour:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 7px; }
+@media (max-height: 700px) { .sx-q__art { display: none; } }
+@media (max-height: 560px) { .sx-q__title { font-size: 20px; line-height: 24px; } .sx-q__head { margin-bottom: 12px; } .sx-ask__stage { padding-block: 10px; } .sx-field { height: 44px; margin-top: 6px; } .sx-small { font-size: 13px; line-height: 18px; } }
+
+/* the keyboard: one line in the accent, everywhere the same */
+.sx :is(.sx-ring__one, .sx-way, .sx-pick, .sx-text, .sx-field__eye, .sx-me):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sx-ring__one:focus-visible { outline-offset: 4px; }
+
+/* (design audit A3-41 c: under 760 px of Settings, about a 1000 px window with the sidebar open; it was 620, and at 900 px both lists stayed) */
+@container settings (max-width: 760px) {
+  .app.style-acira .browser-settings.settings-acira.sx {
+    .bs-sidebar { width: 56px; flex-basis: 56px; padding: 12px 8px 0; }
+    .sx-me { justify-content: center; padding: 0; }
+    .sx-me__words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .bs-sidebar .st-search { width: 40px; }
+    .bs-sidebar .st-search-field { padding: 0 11px; }
+    .bs-sidebar .st-search:focus-within .st-search-field { position: relative; z-index: 5; width: min(300px, calc(100cqi - 24px)); background: color-mix(in srgb, var(--au-panel), rgb(255 255 255) 12%); }
+    .bs-sidebar .st-search:not(:focus-within) .st-kbd, .bs-sidebar .st-search:not(:focus-within) .st-search-clear { display: none; }
+    .st-results { min-width: 0; width: min(340px, calc(100cqi - 24px)); }
+    .bs-sidebar nav > button { justify-content: center; padding: 0; }
+  }
+}
+@container (max-width: 560px) {
+  .app.style-acira .browser-settings.settings-acira.sx {
+    .bs-page { padding: 28px 18px 60px; }
+    .sx-picks { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .sx { transition: none !important; animation: none !important; } }
+.app[data-reduced-motion='true'] .sx { transition: none !important; animation: none !important; }
+@media (forced-colors: active) {
+  .sx-ground { display: none; }
+  .sx-box, .sx-q__glass { border: 1px solid CanvasText; background: Canvas; }
+  .sx-pick, .sx-way, .sx-field { border: 1px solid ButtonText; }
+  .sx-pick[aria-checked='true'] { outline: 2px solid Highlight; }
+  .sx-colour, .sx-circle { forced-color-adjust: none; }
+}
+
+/* a row that is one press */
+.app.style-acira .browser-settings.settings-acira.sx .sx-press { display: flex; align-items: center; width: 100%; border: 0; background: none; text-align: start; cursor: default; }
+.app.style-acira .browser-settings.settings-acira.sx .sx-press:hover:not(:disabled) { background: var(--au-soft); }
+.app.style-acira .browser-settings.settings-acira.sx .sx-press:disabled { opacity: .5; }
+.app.style-acira .browser-settings.settings-acira.sx .sx-press[data-danger] .st-title { color: var(--au-danger); }
+.sx-value { flex: 0 1 auto; max-width: 58%; min-width: 0; color: var(--au-3); font: 400 13px/18px var(--font-ui); text-align: end; text-wrap: balance; overflow-wrap: anywhere; }
+.sx-more { display: grid; flex: none; margin-inline-start: -6px; color: var(--au-3); }
+html[dir='rtl'] .sx-more__arrow { scale: -1 1; }
+/* rows inside a question */
+.sx-form { display: grid; }
+.sx-acts { padding: 6px 0 0; }
+.sx-acts .au-item { min-height: 44px; }
+.sx-act { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 6px 12px; }
+.sx-act--bad, .sx-act--bad .au-item__icon { color: var(--au-danger); }
+.sx-ask .st-switch { position: relative; flex: none; width: 42px; height: 25px; margin: 0; padding: 0; border: 0; border-radius: 9px; background: var(--au-soft2); box-shadow: inset 0 0 0 1px rgb(var(--ink) / .34); }
+.sx-ask .st-switch__knob { position: absolute; top: 3px; left: auto; inset-inline-start: 3px; width: 19px; height: 19px; border-radius: 6.5px; background: var(--au-2); transition: transform calc(160ms * var(--au-pace)) var(--au-ease); }
+.sx-ask .st-switch[aria-checked='true'] { background: var(--toggle-on); box-shadow: none; }
+.sx-ask .st-switch[aria-checked='true'] > .st-switch__knob { background: rgb(255 255 255); transform: translateX(17px); }
+
+.sx-others { display: flex; flex-wrap: wrap; }
+/* the account */
+.sx-standing { display: flex; align-items: center; gap: 18px; padding: 10px 12px; }
+.sx-standing__words { flex: 1; min-width: 0; }
+.sx-standing__name { display: block; overflow-wrap: anywhere; font: 600 16px/24px var(--font-ui); letter-spacing: -.016em; }
+.sx-standing__end { flex: none; text-align: end; }
+.sx-standing__points { display: block; font: 500 13px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.sx-standing__line { display: block; color: var(--au-2); font: 400 13px/18px var(--font-ui); }
+.sx-meter { flex: none; width: 110px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--au-soft2); }
+.sx-meter__bar { display: block; height: 100%; border-radius: 3px; background: var(--au-1); transform: scaleX(var(--k)); transform-origin: 0 50%; }
+[dir='rtl'] .sx-meter__bar { transform-origin: 100% 50%; }
+.sx-meter[data-level='near'] > .sx-meter__bar { background: var(--warning); }
+.sx-meter[data-level='full'] > .sx-meter__bar { background: var(--danger); }
+.sx-head { position: relative; }
+.sx-mode { padding: 10px 0 0; }
+.sx-mode .acira-seg { display: grid; width: 100%; }
+.sx-circle[data-big] { width: 104px; height: 104px; color: var(--au-1); font: 640 36px/1 var(--font-ui); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+
+/* a small window (Window.tsx) */
+.sx-win { position: relative; display: block; flex: none; overflow: hidden; border-radius: 12px; box-shadow: 0 14px 30px -12px rgb(0 0 0 / .55), 0 0 0 1px rgb(255 255 255 / .12); direction: ltr; text-align: left; }
+.app[data-theme='light'] .sx-win { box-shadow: 0 14px 30px -12px rgb(20 26 50 / .4), 0 0 0 1px rgb(20 24 40 / .1); }
+.sx-win__part, .sx-win__page { position: absolute; }
+.sx-win__page { border-radius: 7px; background-position: center; background-size: cover; }
+/* two of them: here and on the other computer */
+.sx-twowin { display: flex; align-items: center; justify-content: center; direction: ltr; --sx-line: rgb(255 255 255 / .3); }
+.app[data-theme='light'] .sx-twowin { --sx-line: rgb(20 24 40 / .24); }
+.sx-twowin__dots { flex: none; width: 40px; border-top: 3px dotted var(--au-2); }
+.sx-twowin__waits { position: relative; display: block; width: 206px; height: 130px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--sx-line); }
+.sx-twowin__row, .sx-twowin__page { position: absolute; left: 8px; width: 30px; height: 9px; border-radius: 4px; box-shadow: inset 0 0 0 1.2px var(--sx-line); opacity: .75; }
+.sx-twowin__row:nth-child(1) { top: 34px; } .sx-twowin__row:nth-child(2) { top: 47px; } .sx-twowin__row:nth-child(3) { top: 60px; } .sx-twowin__row:nth-child(4) { top: 73px; }
+.sx-twowin__page.sx-twowin__page { left: 46px; right: 6px; top: 20px; bottom: 6px; width: auto; height: auto; border-radius: 7px; }
+@media (max-width: 860px) { .sx-q__art { display: none; } }
+
+/* rows inside the box (Look.tsx Inside): no frame of their own; two beside each other where there is room */
+.sx-in { display: grid; column-gap: 10px; }
+.sx-in > .st-group { margin: 0; }
+.app.style-acira .browser-settings.settings-acira.sx .sx-in {
+  .st-group { margin: 0; }
+  .st-group > h2 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .st-group-body { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; } /* the box is the frame: no second one inside it, as drawn */
+  .st-title { display: flex; align-items: center; gap: 4px; }
+  .setting-info { opacity: 0; transition: opacity .14s; }
+  .st-row:is(:hover, :focus-within) .setting-info, .setting-info:focus-within { opacity: 1; }
+  .st-note { margin: 4px 12px; }
+  /* the words of the box's rows begin where those of every other card begin (16 px in: the card's 4 and the row's 12), and the plate under the pointer is as wide there */
+  margin-inline: -8px;
+  @media (hover: none) { .setting-info { opacity: 1; } }
+}
+@container (min-width: 600px) {
+  .app.style-acira .browser-settings.settings-acira.sx .sx-in[data-two] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    .st-group, .st-group-body { display: contents; }
+    > .st-note, > .sx-in__note, .st-group-body > .st-note, .st-group-body > .st-error, .st-group-body > .st-status, [data-setting='protection-overview'] { grid-column: 1 / -1; }
+    .st-group-body > .st-note { order: 2; }
+  }
+}
+.app.style-acira .browser-settings.settings-acira.sx .sx-in [data-setting='protection-overview'] .st-title { font: 600 14px/20px var(--font-ui); letter-spacing: -.02em; }
+/* the theme as your window, half and half */
+.sx-halves { position: relative; display: block; }
+.sx-halves > .sx-win + .sx-win { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); box-shadow: none; }
+.sx-swatches { display: grid; justify-items: center; padding: 8px 0 6px; }
+.sx-swatches .glass-finish { display: grid; justify-items: center; gap: 8px; }
+.app .sx-swatches .glass-finish-grid { display: flex; flex-wrap: wrap; justify-content: center; width: auto; }
+.app .sx-front .glass-finish { width: auto; }
+.sx-swatches .glass-finish-name { color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+/* a search engine's mark */
+.sx-engine { display: grid; place-items: center; width: 68px; height: 68px; }
+.sx-engine[data-letter] { border-radius: 18px; background: var(--au-soft2); color: var(--au-1); font: 600 30px/1 var(--font-ui); }
+/* the new tab, small: every part where it stands (NewTabParts.tsx) */
+.sx-newtab { position: relative; height: 300px; border-radius: 16px; overflow: hidden; background: center / cover; container-type: inline-size; }
+.sx-newtab[data-plain] { background: var(--au-soft2); }
+.sx-newtab__part { position: absolute; display: grid; place-items: center; box-sizing: border-box; min-width: 0; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; outline: none; background: rgb(22 24 29 / .74); color: rgb(255 255 255); font: 500 12px/16px var(--font-ui); letter-spacing: -.006em; text-align: center; overflow: hidden; text-overflow: ellipsis; cursor: default; transition: background-color .2s, box-shadow .2s, color .2s; }
+.sx-newtab__part[aria-checked='false'] { background: rgb(18 20 26 / .34); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55); }
+.sx-newtab__part:hover { background: rgb(22 24 29 / .86); }
+.sx-newtab__part[aria-checked='false']:hover { background: rgb(18 20 26 / .5); }
+.sx-newtab__part:focus-visible { outline: 2px solid rgb(255 255 255); outline-offset: 2px; }
+.sx-newtab__part[data-part='workspace'] { inset: 14px auto auto 2.7%; width: 26%; height: 30px; white-space: nowrap; }
+.sx-newtab__part[data-part='name'] { inset: 14px auto auto 30.2%; width: 21%; height: 30px; white-space: nowrap; }
+.sx-newtab__part[data-part='mark'] { inset: 14px 2.7% auto auto; width: 17%; height: 30px; }
+.sx-newtab__part[data-part='search'] { inset: 84px 23% auto; height: 42px; }
+.sx-newtab__part[data-part='shortcuts'] { inset: 142px 23% auto; height: 48px; }
+.sx-newtab__part[data-part='saved'] { inset: 206px auto auto 23%; width: 26%; height: 78px; }
+.sx-newtab__part[data-part='recent'] { inset: 206px 23% auto auto; width: 26%; height: 78px; }
+/* H40 (review): the top row's parts never run into each other at 150 %: their words wrap at a word inside their own width and the part grows, never cut or overlapping */
+.sx-newtab__part:is([data-part='workspace'], [data-part='name'], [data-part='mark']) { height: auto; min-height: 30px; padding-block: 3px; white-space: normal; overflow-wrap: normal; text-align: center; }
+/* the four pictures (Pictures.tsx) */
+.sx-way3 { display: flex; align-items: center; justify-content: center; padding: 34px 0 20px; color: var(--au-1); direction: ltr; }
+.sx-way3__dots { flex: 0 1 92px; margin: 0 14px; border-top: 3px dotted var(--au-3); }
+.sx-way3__mid { display: grid; place-items: center; flex: none; width: 84px; height: 84px; border-radius: 26px; background: var(--au-soft2); }
+.sx-folder { --sx-folder: #7aa2ff; position: relative; width: 188px; height: 150px; margin: 14px auto 8px; direction: ltr; }
+.app[data-theme='light'] .sx-folder { --sx-folder: #2f61dd; }
+.sx-folder__sheet { position: absolute; width: 76px; height: 92px; border-radius: 9px; background: #ffffff center / cover; }
+.sx-folder__sheet:nth-child(1) { left: 22px; top: 6px; transform: rotate(-9deg); box-shadow: 0 6px 14px -6px rgb(0 0 0 / .5); }
+.sx-folder__sheet:nth-child(2) { left: 96px; top: 0; transform: rotate(7deg); box-shadow: 0 0 0 1px rgb(20 24 40 / .1), 0 6px 14px -6px rgb(0 0 0 / .5); }
+.sx-folder__shape { position: absolute; left: 0; top: 38px; }
+.sx-steps4 { display: flex; align-items: center; gap: 10px; height: 96px; color: var(--au-1); }
+.sx-steps4__dot { border-radius: 12px; background: currentColor; }
+.sx-solid { position: relative; display: block; width: 150px; height: 84px; margin: 6px 0; border-radius: 14px; overflow: hidden; background: center / cover; }
+.sx-solid__bar { position: absolute; left: 14px; right: 14px; bottom: 12px; height: 40px; border-radius: 11px; background: linear-gradient(90deg, rgb(30 32 38 / .55) 50%, #1e2026 50%); }
+/* a tile that is a switch: on, it has its ring and says so */
+.sx-pick[role='switch'][aria-checked='true'] { box-shadow: 0 0 0 2px var(--au-main); }
+.sx-pick__on { position: absolute; inset-inline-end: 14px; top: 11px; color: var(--au-1); font: 500 12px/16px var(--font-ui); }
+.sx-window { display: grid; justify-items: center; padding: 12px 0 14px; }
+.sx-mid { display: grid; justify-items: center; padding: 4px 0 10px; }
+.sx-logo { display: grid; justify-items: center; padding: 26px 0 8px; }
+.sx-logo .brand-light, .sx-logo .brand-dark { width: 76px; height: 76px; }
+.sx-clear { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 4px 12px 6px; }
+@container (max-width: 560px) { .sx-window .sx-win { zoom: .72; } }
+.sx-mid .acira-seg { justify-self: center; }
+/* what other pages bring into the box keeps the box's one edge */
+.app.style-acira .browser-settings.settings-acira.sx {
+  .sx-in .extension-manager, .sx-in .pw-bar, .sx-in .pw-summary, .sx-in .pw-empty, .sx-in .pw-live { margin-inline: 12px; }
+  .sx-in .extension-manager { margin-block: 4px 10px; }
+  /* Extensions as drawn: a row per extension (its picture, its name, its switch), pressed open for the rest; the link field; Get extensions as the box's key */
+  .sx-hero[data-setting='extensions'] .extension-manager { gap: 8px; margin: 0 8px; padding: 0; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-list { display: grid; gap: 0; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0 10px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-more > .extension-heading { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 0 0 4px; list-style: none; cursor: default; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-heading::-webkit-details-marker { display: none; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-icon { display: grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 7px; overflow: hidden; background: rgb(var(--ink) / .08); }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-name { font: 400 13px/18px var(--font-ui); color: var(--au-1); }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-chevron { color: var(--au-3); transition: transform .16s; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-more[open] .extension-chevron { transform: rotate(90deg); }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-body { display: grid; gap: 8px; margin: 4px 4px 10px; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-words { flex: 1; min-width: 0; }
+  /* H42 (review): the row's own fold has no top margin (ExtensionManager.css gives every details in a row 10 px), so the switch (25 high, 7 down) sits on the 38 px name row's centre */
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-row > .extension-more { margin-top: 0; }
+  /* H42: the switch's middle on the 38 px name row's middle, whatever the switch's own height (Settings' switch is 16 high): 19 px down, less half of itself */
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-row > .st-switch { margin: 0 4px 0 0; transform: translateY(calc(19px - 50%)); }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-remove { display: flex; justify-content: flex-end; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-store-form { display: flex; gap: 8px; margin-top: 6px; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-store-form > .ab-input { flex: 1; height: 32px; padding-inline: 14px; border: 0; border-radius: 10px; background: rgb(var(--ink) / .07); box-shadow: none; font-size: 13px; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-empty { display: grid; gap: 2px; padding: 6px 4px; }
+  .sx-hero[data-setting='extensions'] .extension-manager .sx-keys { margin-top: 2px; }
+  .sx-in .pw-bar { margin-block: 8px 6px; }
+  /* Import & export as drawn (22 Dec): the browser part is the box; Bring your passwords and the files are one rows card under it, each a row pressed whole; the privacy line under them */
+  .sx-hero.sx-import { margin-top: 22px; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .sx-import > .acira-import-panel { display: grid; gap: 0; padding: 0; }
+  .sx-import .aip-section { margin: 10px 0 0; padding: 6px 8px; border: 0; border-radius: var(--sx-card-r, 22px); background: var(--au-soft); box-shadow: none; }
+  .sx-import .aip-section[data-setting='import-browser'] { margin: 0; padding: 12px; border-radius: var(--sx-r); background: var(--sx-box); -webkit-backdrop-filter: var(--sx-blur, none); backdrop-filter: var(--sx-blur, none); }
+  .sx-import .aip-fold + .aip-files { margin-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .sx-import .aip-fold:has(+ .aip-files) { border-end-start-radius: 0; border-end-end-radius: 0; }
+  .sx-import .aip-files > .aip-header, .sx-import .aip-file-row .aip-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-import .aip-file-row { --aip-row-size: 15px; --aip-row-weight: 400; --aip-row-margin: 0; --aip-row-ink: var(--au-1); position: relative; min-height: 46px; padding: 0 36px 0 12px; border: 0; border-radius: 14px; }
+  .sx-import .aip-file-row > .aip-button { position: absolute; inset: 0; z-index: 1; width: 100%; max-width: none; min-height: 0; padding: 0; border: 0; border-radius: inherit; background: none; box-shadow: none; color: transparent; font-size: 0; }
+  .sx-import .aip-file-row > .aip-button:hover { background: var(--au-soft); }
+  .sx-import .aip-file-row::after { content: ''; position: absolute; inset-inline-end: 16px; top: 50%; width: 6px; height: 6px; border: solid var(--au-3); border-width: 0 1.6px 1.6px 0; transform: translateY(-50%) rotate(-45deg); }
+  [dir='rtl'] .sx-import .aip-file-row::after { transform: translateY(-50%) rotate(135deg); }
+  .sx-import .aip-fold-chevron { flex: none; color: var(--au-3); transition: transform .16s; }
+  .sx-import .aip-fold-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 14px; list-style: none; cursor: default; }
+  .sx-import .aip-fold-row::-webkit-details-marker { display: none; }
+  .sx-import .aip-fold-row:hover { background: var(--au-soft); }
+  .sx-import .aip-fold-title { flex: 1; min-width: 0; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+  .sx-import .aip-fold[open] .aip-fold-chevron { transform: rotate(90deg); }
+  .sx-import .aip-fold-body { display: grid; gap: 10px; padding: 4px 12px 10px; }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-header > .aip-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-import .aip-source { padding: 8px 10px; border: 0; border-radius: 14px; background: none; }
+  .sx-import .aip-source:hover:enabled { background: var(--au-soft); }
+  .sx-import .aip-privacy { margin: 12px 12px 0; }
+  /* Privacy: the cleanup block opens under its own row, so its heading is read out, not shown twice */
+  .st-fold .profile-cleanup__heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-import .aip-file-row + .aip-file-row::before, .sx-import .aip-fold-row::before { content: none; }
+  /* the box as drawn: the profiles found are rows (picture, name, one line, their key at the end), Find browser profiles the wide key under them; the browser's own heading is read out */
+  .sx-import .aip-section[data-setting='import-browser'] { display: flex; flex-direction: column; }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-actions { order: 3; margin: 10px 0 0; }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-actions > .aip-button:not(.aip-primary, .aip-quiet) { flex: 1; min-height: 44px; border: 0; border-radius: 15px; background: var(--au-key); color: var(--au-1); box-shadow: var(--au-key-rim), 0 3px 0 var(--au-key-edge); font: 600 13px/18px var(--font-ui); }
+  .sx-import .aip-header:not(:has(.aip-chosen)) > .aip-heading, .sx-import .aip-group-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sx-import .aip-sources { gap: 2px; margin-top: 0; }
+  .sx-import .aip-source { grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; column-gap: 12px; row-gap: 0; }
+  .sx-import .aip-source > .aip-source-face { position: relative; grid-row: 1 / 3; width: 30px; height: 30px; }
+  .sx-import .aip-source-face > .aip-browser { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; }
+  .sx-import .aip-source-face > .aip-avatar { position: absolute; inset-inline-end: -4px; bottom: -4px; width: 16px; height: 16px; font-size: 9px; box-shadow: 0 0 0 2px var(--au-soft); }
+  .sx-import .aip-source > .aip-source-meta { grid-column: 2; }
+  .sx-import .aip-source > .aip-source-action { grid-column: 3; grid-row: 1 / 3; margin: 0; padding: 5px 12px; border-radius: 10px; background: var(--au-key); box-shadow: var(--au-key-rim), 0 2px 0 var(--au-key-edge); color: var(--au-1); font: 600 12px/16px var(--font-ui); }
+  .sx-hero[data-setting='extensions'] .extension-manager .sx-keys { display: flex; max-width: none; margin: 0; padding: 4px 0 0; }
+  .sx-hero[data-setting='extensions'] .extension-manager .extension-get-btn { flex: 1; }
+  .pw-search, .sk-search { height: 32px; padding-inline: 13px 6px; border: 0; border-radius: 13px; background: var(--au-soft); box-shadow: none; }
+  & .pw-search > .pw-search-input, & .sk-search > .sk-search-input { height: 100%; padding: 0; border-radius: 0; background: none; }
+  & .sk-toolbar { margin: 0 0 6px; padding: 0; background: none; }
+  .sx-import .pwh-steps { border-radius: 16px; background: var(--au-soft); }
+  .sk-toolbar .st-button, .pw-bar .acira-button { height: 32px; border-radius: 10px; }
+  /* Shortcuts as drawn: the search is a field in the box, its glass a step lighter than the box; the first group's rows under it */
+  .sk-box .sk-toolbar { margin: 0 8px 6px; }
+  .sk-box .sk-search { background: rgb(var(--ink) / .07); padding-inline: 13px 12px; }
+  .sk-box > .sx-in > .sk-error, .sk-box > .sx-in > .sk-empty { margin: 8px 12px; }
+}
+.sx-themes { display: flex; justify-content: flex-end; gap: 5px; }
+.sx-themes__one { width: 46px; height: 30px; border-radius: 7px; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px rgb(var(--ink) / .14); }
+/* Themes as drawn (founder, try 32: "a cryptic grid"): one row of small tiles, the theme in use ringed, the words "No theme" as a word, and the shop as the row's own arrow at its end;
+   every theme stays one press away (a line too long for the row scrolls sideways, it never wraps into a grid) */
+.app .sx-front [data-setting='themes'] .finish-swatch.template-swatch { flex: none; width: 36px; height: 24px; border-radius: 6px; }
+.app .sx-front [data-setting='themes'] .own-theme-item { flex: none; width: 36px; height: 24px; }
+.app .sx-front [data-setting='themes'] .template-swatches { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 3px; }
+/* the strip (try 33, a wide window: one and a half pictures stood past the card's left edge): the line is as wide as its card allows and scrolls inside it, from its first picture;
+   the row ends on the right as before when everything fits. An end with more behind it fades softly; ‹ shows once the line has been scrolled; the shop's › is outside the scroll */
+.app .sx-front [data-setting='themes'] .st-control > .glass-finish { flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
+.app .sx-front [data-setting='themes'] .glass-finish > .template-swatches-row[data-strip] { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; max-width: 100%; }
+.app .sx-front [data-setting='themes'] [data-strip] > .template-swatches { --fb: 0px; --fa: 0px; flex: 0 1 auto; min-width: 0; overscroll-behavior-x: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%); }
+.app .sx-front [data-setting='themes'] [data-strip] > .template-swatches:dir(rtl) { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%); mask-image: linear-gradient(to left, transparent 0, #000 var(--fb), #000 calc(100% - var(--fa)), transparent 100%); }
+.app .sx-front [data-setting='themes'] [data-strip][data-more-before] > .template-swatches { --fb: 22px; }
+.app .sx-front [data-setting='themes'] [data-strip][data-more-after] > .template-swatches { --fa: 22px; }
+.app .sx-front [data-setting='themes'] .sx-strip-back { flex: none; display: grid; place-items: center; width: 20px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--au-3); visibility: hidden; opacity: 0; transition: opacity 140ms ease, visibility 0s 140ms; }
+.app .sx-front [data-setting='themes'] [data-more-before] > .sx-strip-back { visibility: visible; opacity: 1; transition: opacity 140ms ease; }
+.app .sx-front [data-setting='themes'] :is(.sx-strip-back, .template-shop):hover { color: var(--au-2); }
+.app .sx-front [data-setting='themes'] [data-strip] .sx-strip-icon:dir(rtl) { transform: scaleX(-1); }
+.app .sx-front [data-setting='themes'] .finish-swatch.template-swatch:not([style], .template-shop, .own-theme-swatch) { width: auto; padding: 0 8px; background: rgb(var(--sxf, 255 255 255) / .09); box-shadow: none; }
+.app .sx-front [data-setting='themes'] .finish-swatch.template-swatch:not([style], .template-shop, .own-theme-swatch)::after { content: attr(aria-label); color: var(--au-2); font: 500 12px/16px var(--font-ui); white-space: nowrap; }
+.app .sx-front [data-setting='themes'] .finish-swatch.template-swatch:not([style], .template-shop, .own-theme-swatch) > .template-none-mark { display: none; }
+.app .sx-front [data-setting='themes'] .finish-swatch.template-shop { width: 20px; height: 24px; background: none; box-shadow: none; color: var(--au-3); }
+/* the word Themes takes only its own width (the rows' usual 1 1 150px gave it half the free room, so the strip scrolled beside empty space); the strip takes the rest */
+.app.style-acira .browser-settings.settings-acira.sx .st-row[data-setting='themes']:not([data-stacked]) { > .st-copy { flex: 0 1 auto; } > .st-control { flex: 1 1 0; min-width: 0; } }
+@container (max-width: 480px) {
+  .sx-newtab__part { padding: 0 3px; font-size: 11.5px; line-height: 14px; }
+  .sx-newtab__part[data-part='workspace'] { width: 34%; } .sx-newtab__part[data-part='name'] { left: 38.2%; width: 35%; } .sx-newtab__part[data-part='mark'] { width: 20%; }
+}
+@container (max-width: 560px) { .sx-steps4 { zoom: .74; } .sx-solid { zoom: .8; } }
+/* H39 (review): a choice under its words (a stacked row: Snowfall) is never wider than its card: as wide as the row at most, equal parts, a long word wraps at a word */
+.app.style-acira .browser-settings.settings-acira.sx .st-row[data-stacked] > .st-control > .st-dim { min-inline-size: 0; max-width: 100%; }   /* the fieldset that dims a choice (Snowfall) */
+.app.style-acira .browser-settings.settings-acira.sx .st-row[data-stacked] > .st-control .acira-seg:not([data-fit]) { display: grid; grid-auto-columns: minmax(0, 1fr); max-width: 100%; height: auto; }
+.app.style-acira .browser-settings.settings-acira.sx .st-row[data-stacked] > .st-control .acira-seg:not([data-fit]) > .acira-seg__one { height: auto; min-height: 28px; padding: 6px 10px; white-space: normal; overflow-wrap: normal; text-align: center; }
+/* H41 (review): on a short page (150 % on an ordinary window, or a short window) the colour editor's preview scrolls with the page instead of staying pinned over the words */
+@media (max-height: 720px) { .app.style-acira .browser-settings.settings-acira.sx .ce-stage { position: relative; top: auto; } }
+
+/* the seal beside the rank's name: the Contributor badge row and the account's box (as the profile menu has it) */
+.sx-badge, .sx-standing__rank { display: inline-flex; align-items: center; gap: 6px; }
+/* GLASS, the rest: the page lies on the window's frame (the page area paints nothing while it is open: BrowserSettings sets data-page-ground); its box is glass, its rows soft cards, as drawn */
+.app.style-acira .browser-settings.settings-acira.sx[data-glass] { background: transparent; }
+/* the rows in front and the rows behind them are one card, as drawn: the front's last group runs on into the folds */
+.app.style-acira .browser-settings.settings-acira.sx {
+  .sx-behind:empty { display: none; }
+  .sx-front:has(+ .sx-behind:not(:empty)) > .st-group:last-child > .st-group-body { border-end-start-radius: 0; border-end-end-radius: 0; padding-bottom: 0; }
+  .sx-behind:has(+ .sx-behind:not(:empty)) > .st-fold:last-child { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  :is(.sx-front, .sx-behind) + .sx-behind { margin-top: 0; }
+  :is(.sx-front, .sx-behind) + .sx-behind > .st-fold:first-child { margin-top: 0; padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .sx-behind:has(+ .sx-front) > .st-group:last-child { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .sx-behind + .sx-front { margin-top: 0; }
+  .sx-behind + .sx-front > .st-group:first-child { margin-top: 0; }
+  .sx-behind + .sx-front > .st-group:first-child > .st-group-body { padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  .sx-behind:is(:has(+ .sx-front), :has(+ .sx-behind:not(:empty))) > .st-group:not(.st-fold):last-child > .st-group-body { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  :is(.sx-front, .sx-behind) + .sx-behind > .st-group:not(.st-fold):first-child > .st-group-body { padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+}
+:root[data-page-ground] .app .browser-root .browser-body > .page-area, :root[data-page-ground] .app .browser-root .browser-body > .page-area > .page-content, :root[data-page-ground] .app .page-content > .page-pane { background: transparent; }
+@media (forced-colors: active) { .sx-box, .sx-q__glass, .app .browser-settings.sx .st-group-body, .app .browser-settings.sx .st-fold { -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* as drawn, a row is its name and its value: a fold's line is read out, not shown; the colour's name is said by its swatch */
+.app.style-acira .browser-settings.settings-acira.sx .st-fold-copy > .st-fold-detail, .sx-swatches .glass-finish-name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* the copy that travels back into the box on its way home is the box's own material, so nothing jumps at its start or end (soft glass) */
+.sx-return[data-glass] > .sx-q__glass:not(.sx-q__glass--row) { background: var(--au-soft); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* the Insider card peeking out above the account's box, top right, as drawn; the box lies over its lower half; pressed, the card pops up */
+.sx-card-peek { position: absolute; z-index: 0; bottom: 100%; inset-inline-end: 44px; width: 168px; height: 104px; margin: 0; padding: 14px 20px 0; box-sizing: border-box; overflow: hidden; border: 0; background: none; cursor: default; } /* cut where the account's box begins: only the card's top shows, as drawn */
+.sx-card-peek__card { display: block; transform: rotate(9deg); transform-origin: 50% 100%; transition: transform calc(320ms * var(--au-pace, 1)) var(--au-ease, ease); }
+.sx-card-peek:hover > .sx-card-peek__card { transform: rotate(9deg) translateY(-6px); }
+.sx-card-peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
+html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); }
+
+/* ── the co-founder's round (the design notes "Update, 22 Dec ~21:00", items 1-6 and 13), Settings only ──
+   1 flat: no pressed edge, no top line, nothing moves when pressed; the press makes the fill stronger. One solid fill only for a view's main key and the switch.
+   2 no gradients (only the fading divider stays). 3 every fill is a translucent step of ink over the ground. 4 radius by height: 28 -> 8, 32 -> 10, 44/52 and cards -> 12.
+   5 the browser's sizes: 13/18 rows, 12/16 help, title 20/24, column 680, rows 44/52, fields and buttons 32 (small 28), segments 28, search 32, the person's row 44, previews at most 160,
+     the switch 28 x 16 (corner 8, round thumb 12, accent when on, moves 12 px in 140 ms, no shadow). 6 glass only on what floats. 13 fading dividers, a 2 px accent ring outside each switch. */
+:is(.app.style-acira .browser-settings.settings-acira.sx, .sx-ask, .sx-return) {
+  --sxf: 255 255 255;
+  /* CLARITY (24 Dec, picked B): the card a clear step up (.05 -> .08), keys and the chosen segment a clear plate (.09 -> .133), as drawn */
+  --au-soft: rgb(var(--sxf) / .08); --au-soft2: rgb(var(--sxf) / .125);
+  --sxf-hover: rgb(var(--sxf) / .07); --sxf-press: rgb(var(--sxf) / .11); --sxf-input: rgb(var(--sxf) / .08); --sxf-track: rgb(var(--sxf) / .05); --sxf-key: rgb(var(--sxf) / .133); --sxf-key-hover: rgb(var(--sxf) / .18); --sxf-key-press: rgb(var(--sxf) / .22); --sxf-line: rgb(var(--sxf) / .12);
+  --au-key: var(--sxf-key); --au-key-rim: 0 0 #0000; --au-key-edge: transparent; --au-main-edge: transparent;
+  --sx-r: 12px; --sx-card-r: 12px; --sx-box: var(--au-soft); --sx-rim: 0 0 #0000; --sx-drop: 0 0 #0000;
+  --sx-divider: none;   /* CLARITY: no lines between rows (some rows had one, some not); space only, as drawn */
+  --aip-row-size: 13px;
+  /* review N10: the main key is one flat fill, no sheen, no drop (Import's Choose the file, Passwords' Unlock vault) */
+  --btn-primary-sheen: none; --btn-primary-shadow: none; --btn-primary-shadow-hover: none;
+}
+:is(.app[data-theme='light'] .browser-settings.settings-acira.sx, .app[data-theme='light'] .sx-ask, .app[data-theme='light'] .sx-return) { --sxf: 0 0 0;
+  /* CLARITY, light: the card a soft step of ink (.05, as drawn); keys and the chosen segment white plates (.86), flat */
+  --au-soft: rgb(20 24 40 / .05); --au-soft2: rgb(20 24 40 / .075); --sxf-input: rgb(20 24 40 / .05); --sxf-track: rgb(20 24 40 / .05); --sxf-hover: rgb(20 24 40 / .045); --sxf-press: rgb(20 24 40 / .08);
+  --sxf-key: rgb(255 255 255 / .86); --sxf-key-hover: rgb(255 255 255 / .95); --sxf-key-press: rgb(255 255 255); }
+/* on the light card over a deep frame (Light on Burgundy, Navy …) the ground is a shade deeper than a plain Light page, and the same step read as a gray slab (the team, 25 Dec): the card's step is softer there. Every word on it only reads better */
+:root[data-page-ground='card'] .app[data-theme='light'] .browser-settings.settings-acira.sx { --au-soft: rgb(20 24 40 / .035); }
+
+/* the keys: flat, 32 high (corner 10), the press only strengthens the fill */
+:is(.sx, .sx-ask, .sx-return) .au-key.au-key { min-height: 40px; padding: 0 18px; border-radius: 13px; box-shadow: none; font: 600 14px/20px var(--font-ui); letter-spacing: -.01em; transition: background-color 140ms cubic-bezier(.22, 1, .36, 1), color 140ms cubic-bezier(.22, 1, .36, 1); }   /* CLARITY B: 40 high, 600 words */
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key:active:not(:disabled) { transition-duration: 60ms; }
+:is(.sx, .sx-ask, .sx-return) .au-key.au-key:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(.sx, .sx-ask, .sx-return) .au-key.au-key:not([data-kind='main']):hover { background: var(--sxf-key-hover); }
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key:is(:active, [aria-busy='true']) { transform: none; box-shadow: none; filter: none; }
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key:not([data-kind='main']):active { background: var(--sxf-key-press); }
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key[data-kind='main']:active { background: color-mix(in srgb, var(--au-main) 86%, rgb(var(--sxf))); }
+:is(.sx, .sx-ask, .sx-return) .sx-keys > .au-key { min-height: 40px; }
+:is(.sx, .sx-ask, .sx-return) .sx-keys { padding: 12px 0 4px; }
+
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* the page: column 680, title 20/24, the lede 13/18 */
+  .bs-page { width: min(100%, 760px); padding: 32px 40px 80px; }
+  /* CLARITY: the title closer to the drawing (34/640, tight); the intro 14/20 */
+  .bs-page > h1 { font: 640 28px/32px var(--font-ui); letter-spacing: -.03em; }
+  .bs-page > .st-lede, .sx-head > .st-lede { margin-top: 6px; font: 400 14px/20px var(--font-ui); letter-spacing: -.01em; }
+  .sx-box { margin-top: 16px; }
+
+  /* the list on the left: the person's row 44, the search 32 (corner 10), the pages 28 with the browser's line icons */
+  .sx-me { min-height: 44px; border-radius: 12px; }   /* H22: grows when its line takes two */
+  .st-search-field { height: 32px; border-radius: 10px; background: var(--sxf-input); }
+  .st-search-field:hover { background: var(--sxf-key); }
+  .bs-sidebar nav > button { height: 32px; border-radius: 9px; font: 400 14px/20px var(--font-ui); letter-spacing: -.01em; }
+  .bs-sidebar nav > button.selected { font-weight: 500; }
+  .bs-sidebar nav > button .bs-nav-icon, .bs-sidebar nav > button .bs-nav-icon svg { width: 16px; height: 16px; }
+  .sx-plate { height: 32px; border-radius: 9px; background: rgb(var(--sxf) / .12); }   /* the row's own height and corner: a lower one showed a second edge under the pointer */
+  .bs-sidebar nav > button.selected:hover { background: none; }
+  .sx-line { margin: 12px 12px 4px; }   /* the reset of Settings' paragraphs took it away */
+
+  /* rows: 44 one line, 52 two; the line between rows fades at both ends and steps aside beside a row that is pressed or hovered */
+  .st-row { min-height: 52px; padding: 10px 12px; gap: 16px; border-radius: 10px; }   /* CLARITY: one row height of space between rows, no lines */
+  .st-title, .st-fold-copy > h2 { font: 400 14px/20px var(--font-ui); letter-spacing: -.012em; }
+  .st-copy > p, .st-fold-copy > p, .st-muted, .st-note { font: 400 13px/18px var(--font-ui); letter-spacing: -.006em; }
+  .st-row + .st-row { position: relative; }
+  .st-row + .st-row::before { content: ''; display: block; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--sx-divider); pointer-events: none; }
+  .st-row:is(:hover, :focus-within) + .st-row::before { opacity: 0; }
+  .st-fold + .st-fold { position: relative; }
+  .st-fold + .st-fold::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--sx-divider); pointer-events: none; }
+  .st-fold-details > summary { min-height: 52px; padding: 10px 12px; border-radius: 10px; }
+  .st-row[data-pressable]:hover, .sx-me:hover, .bs-nav-button:hover { background: var(--sxf-hover); }
+  .st-row[data-pressable]:active, .bs-nav-button:active { background: var(--sxf-press); }
+  .st-group-body, .st-fold { padding-inline: 4px; }
+  /* one inset everywhere: words begin 16 px from the card's edge, in the box, behind an opened row and in a note as in any other row (these frames are inside a card that has given the 4 already) */
+  .sx-in .st-group-body, .st-fold .st-group-body { padding-inline: 0; }
+  :is(.sx-in, .st-fold) .st-note { margin-inline: 12px; }
+  .sx-import .aip-section { padding-inline: 4px; }
+  .sx-import .aip-section[data-setting='import-browser'] { padding-inline: 12px; }
+  .sx-import .aip-sources { margin-inline: -8px; }
+  .sx-import .aip-source { padding-inline: 12px; }
+  .sx-import .aip-file-row { --aip-row-size: 14px; }
+  .sx-import .aip-fold-title { font: 400 14px/20px var(--font-ui); letter-spacing: -.012em; }
+  .sx-import .aip-privacy { max-width: none; }
+  .st-group > h2 { margin: 16px 16px 8px; }
+  .st-fold-chevron { width: 16px; height: 16px; }
+
+  /* the switch: 28 x 16, corner 8, a round thumb of 12 that moves 12 px in 140 ms, accent when on, no shadow; the focus ring 2 px accent outside it */
+  .st-switch { width: 28px; min-width: 28px; height: 16px; border-radius: 8px; background: var(--sxf-input); box-shadow: inset 0 0 0 1px rgb(var(--sxf) / .28); transition: background-color 140ms; }
+  .st-switch > span { top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--sxf) / .72); box-shadow: none; transition: transform 140ms cubic-bezier(.2, 0, 0, 1), background-color 140ms; }
+  .st-switch[aria-checked='true'] { background: var(--toggle-on); box-shadow: none; }
+  .st-switch[aria-checked='true'] > span { background: rgb(255 255 255); transform: translateX(12px); }
+  html[dir='rtl'] & .st-switch[aria-checked='true'] > .st-switch__knob { transform: translateX(-12px); }
+  .st-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* fields and buttons 32 (corner 10), small 28 (corner 8), segments 28 (corner 8, thumb 6), all flat */
+  textarea { border-radius: 10px; background: var(--sxf-input); font: 400 13px/18px var(--font-ui); }
+  .st-button:not(.primary, .st-icon-button), .btn:not(.primary, .st-icon-button) { min-height: 34px; padding: 0 14px; border-radius: 10px; background: var(--sxf-key); box-shadow: none; font: 600 14px/20px var(--font-ui); letter-spacing: 0; --btn-glass-fill: var(--sxf-key); --btn-glass-fill-hover: var(--sxf-key-hover); }
+  .st-button:not(.primary, .st-icon-button):hover, .btn:not(.primary, .st-icon-button):hover { background: var(--sxf-key-hover); }
+  .st-button.primary, .btn.primary { min-height: 36px; padding: 0 16px; border-radius: 12px; box-shadow: none; font: 600 14px/20px var(--font-ui); }
+  .st-button:active:not(:disabled), .btn:active:not(:disabled) { transition-duration: 60ms; }
+  .st-button:not(.primary, .st-icon-button):active:not(:disabled), .btn:not(.primary, .st-icon-button):active:not(:disabled) { background: var(--sxf-key-press); }
+  .st-button:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .st-select-trigger { height: 28px; border-radius: 8px; font: 400 13px/18px var(--font-ui); }
+  .st-select-trigger:is(:hover, [aria-expanded='true']):not(:disabled) { background: var(--sxf-hover); }
+  .acira-seg { height: 32px; min-height: 32px; padding: 2px; border-radius: 10px; background: var(--sxf-track); }   /* quieter than a field: the chosen part's plate lies on it, on a card, on the ground (Beta 15, 4.5:1 in every look) */
+  .acira-seg > .acira-seg__one { height: 28px; min-height: 28px; padding: 0 12px; border-radius: 8px; font: 500 13px/18px var(--font-ui); letter-spacing: -.005em; }
+  .acira-seg > .acira-seg__one[aria-checked='true'] { font-weight: 600; }
+  /* CLARITY: the chosen segment is the key plate (dark .133, light white .86), not a grey step of ink */
+  .acira-seg-thumb { top: 2px; bottom: 2px; border-radius: 8px; background: var(--sxf-key); box-shadow: none; }
+  .acira-seg:not([data-fit], [data-thumb='measured']) > .acira-seg-thumb { left: 2px; width: calc((100% - 4px) / var(--seg-count, 2)); }
+  html[dir='rtl'] & .acira-seg:not([data-fit], [data-thumb='measured']) > .acira-seg-thumb { left: auto; right: 2px; }
+
+  /* what floats (the search results, a list of choices) is solid: the ground's colour one step up, one soft shadow, no rim, no gradient */
+  .st-results, .st-select-list { border-radius: 12px; background: color-mix(in srgb, var(--au-panel), rgb(var(--sxf)) 9%); box-shadow: 0 12px 32px -12px rgb(0 0 0 / .45); }
+  .st-select-list > li, .st-results > li[role='option'] { min-height: 32px; padding: 7px 10px; border-radius: 8px; }
+
+  /* previews: at most 160 high */
+  /* review S04/N16: the WHOLE preview block (pictures, name, line, colours) at most 160 high, so the first controls sit above the fold at 1280 x 860 */
+  .sx-ring[data-size='window'] { zoom: .42; }
+  .sx-hero:has(.sx-ring[data-size='window']) { padding-block: 8px; }
+  .sx-hero:has(.sx-ring[data-size='window']) .sx-name__big { font-size: 14px; line-height: 20px; }
+  .sx-hero:has(.sx-ring[data-size='window']) .sx-swatches { margin-top: 2px; }
+  .sx-check { min-height: 32px; border-radius: 8px; }
+  .sx-ring__plus { width: 72px; height: 72px; }
+}
+/* the box that turns into a question floats: glass, title 20/24 */
+.sx-q__title { font: 600 20px/24px var(--font-ui); }
+/* the question boxes (sign-in, codes, the recovery words, pick one of two) on the same scale: a field with its name above the words 44 (corner 12), the ways in and the words 32 (corner 10), the code digits 44 */
+.sx-field { height: 44px; border-radius: 12px; background: var(--sxf-input, var(--au-soft)); }
+.sx-field__name { top: 5px; inset-inline-start: 12px; }
+.app.app .sx-field > .sx-field__input { padding: 17px 12px 2px; font-size: 13px; }
+.sx-field__eye { width: 28px; height: 28px; margin-inline-end: 8px; border-radius: 8px; }
+.sx-way { min-height: 40px; border-radius: 10px; }
+.app.app .sx-code > .sx-code__digit { height: 44px; border-radius: 12px; }
+.sx-words__one { height: 32px; padding: 0 12px; border-radius: 10px; }
+.sx-pick { padding: 14px 12px 12px; border-radius: 12px; }
+.sx-check { border-radius: 8px; }
+/* previews at most 160 high (LATEST item 5): the New Tab painting with its parts to press, rescaled; the parts are the floating floor, not black pills (the co-founder's fault list) */
+.sx-newtab { --nt-extra: 0px; height: calc(160px + var(--nt-extra)); border-radius: 12px; }   /* H40: grows only by what the top row's wrapped words need (NewTabParts measures it) */
+.sx-newtab__part { min-height: 22px; border-radius: 8px; background: rgb(18 19 24 / .62); font-size: 11px; line-height: 14px; }
+.sx-newtab__part:hover { background: rgb(18 19 24 / .74); }
+.sx-newtab__part[aria-checked='false'] { background: rgb(18 19 24 / .3); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55); }
+.app[data-theme='light'] .sx-newtab__part { background: rgb(255 255 255 / .62); color: rgb(20 21 27); }
+.app[data-theme='light'] .sx-newtab__part:hover { background: rgb(255 255 255 / .78); }
+.app[data-theme='light'] .sx-newtab__part[aria-checked='false'] { background: rgb(255 255 255 / .3); box-shadow: inset 0 0 0 1px rgb(20 21 27 / .45); }
+.sx-newtab__part[data-part='workspace'], .sx-newtab__part[data-part='name'], .sx-newtab__part[data-part='mark'] { top: 8px; height: auto; min-height: 22px; padding-block: 2px; white-space: normal; overflow-wrap: normal; text-align: center; }
+.sx-newtab__part[data-part='search'] { top: calc(40px + var(--nt-extra)); height: 24px; }
+.sx-newtab__part[data-part='shortcuts'] { top: calc(70px + var(--nt-extra)); height: 26px; }
+.sx-newtab__part[data-part='saved'], .sx-newtab__part[data-part='recent'] { top: calc(104px + var(--nt-extra)); height: 46px; }
+.sx-folder { zoom: .85; }
+/* a main key that cannot be pressed (sign-in not offered here, a step still busy) keeps the main key's look, dimmed, its word readable: never an empty slab */
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key[data-kind='main']:is(:disabled, [aria-disabled='true']) { background: var(--au-main); color: var(--au-on-main); opacity: .45; box-shadow: none; }
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key:not([data-kind='main']):is(:disabled, [aria-disabled='true']) { background: var(--sxf-key); color: rgb(var(--sxf) / .55); box-shadow: none; }
+
+/* ── the premium bar (the design notes, the founder 22 Dec ~21:25), what the mechanical check found ── */
+/* quiet words reach 4.5:1 on the ground (LATEST item 12) */
+.app.style-acira .browser-settings.settings-acira.sx.sx, .app .sx-ask { --au-3: #bcbfc7; --st-muted: #bcbfc7; }
+.app.style-acira[data-theme='light'] .browser-settings.settings-acira.sx.sx, .app[data-theme='light'] .sx-ask { --au-3: #50535c; --st-muted: #50535c; }
+/* a question lies over the page's own boxes, which light its plate up a little in Dark (signed in: 79 of 255 under the first sync, where #bcbfc7 read 4.46): its small print is half a step firmer there, and so is the side not chosen of its two-way switch (3.73) */
+.app[data-theme='dark'] .sx-ask { --au-3: #c9ccd4; --st-muted: #c9ccd4; --seg-ink-2: #d6d9e0; }
+.app[data-theme='dark'] .sx-ask .sx-pick, .app[data-theme='dark'] .sx-ask .sx-field, .app[data-theme='dark'] .sx-ask .sx-words { --au-2: #d6d9e0; --au-3: #d6d9e0; } /* a choice or a field in a question is a plate over a plate, a choice lighter still under the pointer: the small words on it are one step firmer */
+.app[data-theme='dark'] .sx-ask .sx-pick:is(:hover, [aria-checked='true']), .app[data-theme='dark'] .sx-ask .sx-field:hover { --au-2: #e4e6eb; --au-3: #e4e6eb; }   /* on the lighter plate of the pointer and of the chosen one (101 of 255 at the most) #d6d9e0 would read 4.12 */
+/* the pages' one quiet ink, held for the look that is on (agent-ui/parts.css `--sx-quiet`, ui/pageInk.ts) */
+/* the red of a row and of a question is the page's own, which reads in every look (src/ui/pageInk.ts); named on what lies inside, so a red key's fill, worked out one step up, stays as it is */
+.sx-ground ~ .bs-main, .sx-ask .sx-q__in { --au-danger: var(--page-danger, var(--btn-danger-ink)); }
+@media (prefers-contrast: no-preference) { .sx-ground ~ .bs-sidebar, .sx-ground ~ .bs-main, .sx-ground ~ .bs-main .sx-ask { --au-2: var(--sx-quiet); --au-3: var(--sx-quiet); --st-muted: var(--sx-quiet); --bs-muted: var(--sx-quiet); --muted: var(--sx-quiet); --text-muted: var(--sx-quiet); --ed-muted: var(--sx-quiet); } }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* the colour editor: its lines fade, nothing of it reaches past its card */
+  .ce-steps .st-row::before, .ce-parts-body .st-row::before { left: 12px; right: 12px; background: var(--sx-divider); }
+  .ce-parts { margin-inline: 0; border-top: 0; }
+  /* New tab: About this painting and the covers stay inside their card */
+  .newtab-art-details { margin: 0; padding: 8px 12px; }
+  .newtab-art-details p { margin: 4px 0 8px; }
+  .newtab-art-details .st-button { margin-left: 0; }
+  /* Shortcuts: the key caps are a step of ink over the ground, flat */
+  .sk-cap { border: 0; border-radius: 6px; background: var(--sxf-key); box-shadow: none; }
+  /* Connection: Refresh is a quiet key, no lines */
+  .vpn-actions > button:not(.acira-button), .vpn-refresh:not(.acira-button) { min-height: 28px; border: 0; border-radius: 8px; background: var(--sxf-key); }
+  .vpn-actions > button:not(.acira-button):hover, .vpn-refresh:not(.acira-button):hover { background: var(--sxf-key-hover); }
+}
+/* fields in the floating sheets (the profile's name and initial): the field of every Settings page, a step of ink, flat */
+.app .sx-input { box-sizing: border-box; height: 32px; padding: 0 12px; border: 0; border-radius: 10px; outline: 0; background: rgb(var(--sxf, 255 255 255) / .07); box-shadow: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.app .sx-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  .profile-cleanup__summary.profile-cleanup__summary { margin: 0; }
+  .toolbar-customize-reset { background: var(--sxf-key); }
+  .toolbar-customize-reset:hover { background: var(--sxf-key-hover); }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  --muted: var(--au-3); --text-muted: var(--au-3);
+  /* the colour editor stands inside its card (it reached 12 px out on each side) */
+  .ce { margin-inline: 0; }
+  /* New tab: My picks and My artworks are parted by space, not a hard line */
+  .nt-picks, .nt-personal-library { border-top: 0; }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  --text-secondary: var(--au-2); --ed-muted: var(--au-3);
+  /* the colour editor, flat (LATEST items 1-3): no card inside the card, no well, sheen or lens light; its rows on the page's one left edge */
+  .ce.ce { margin-inline: 0; background: none; box-shadow: none; }
+  .ce-steps.ce-steps, .ce-parts-body.ce-parts-body { padding-inline: 0; }
+  .ce-stage > .lp { border-radius: 12px; box-shadow: none; }
+  .fb-bar.fb-bar { box-shadow: inset 0 0 0 1px rgb(var(--sxf) / .14); }
+  .fb-bar.fb-bar::after { content: none; }
+  .fb-stop.fb-stop, .fb-stop-wrap[data-dragging] .fb-stop.fb-stop { box-shadow: 0 0 0 2px rgb(255 255 255); }
+  .fb-add.fb-add { color: var(--au-2); box-shadow: inset 0 0 0 1px rgb(var(--sxf) / .28); }
+}
+/* a key that cannot be pressed keeps a readable word (About's Check for updates and Make default in a development run): the quiet key's fill, the word at .6, never faded out whole.
+   Every kind of key in Settings wears it (design audit A3-26, 25 Dec: on Recordings & privacy "Export all" stood at 50 %, "Delete all recordings" at 45 % and "Delete all history", a text key,
+   at full strength, so it looked live and did nothing); a key with a plate keeps its plate */
+.app :is(.sx, .sx-ask, .sx-return) .au-key.au-key:not([data-kind='main']):is(:disabled, [aria-disabled='true']),
+.app :is(.sx, .sx-ask, .sx-return) .au-tb.au-tb:is(:disabled, [aria-disabled='true']),
+.app :is(.sx, .sx-ask, .sx-return) .acira-button.acira-button:is(:disabled, [aria-disabled='true']),
+.app :is(.sx, .sx-ask, .sx-return) .ap-btn.ap-btn:is(:disabled, [aria-disabled='true']) { opacity: 1; color: rgb(var(--sxf, 255 255 255) / .6); }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  .st-button:disabled, .btn:disabled { opacity: 1; background: var(--sxf-key); color: rgb(var(--sxf) / .6); }
+  /* a segment that cannot be chosen (Windows glass on a computer without it): not faded, its word Settings' own ink at .72, which reads 3:1 on the track over the lightest glass
+     (it was opacity .4 over the softer segment ink: 1.9 to 2.4:1 in Light; design audit A3-27, 25 Dec) */
+  .acira-seg > .acira-seg__one[aria-disabled='true'] { opacity: 1; color: rgb(var(--sxf) / .72); }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* Connection's VPN apps: the line between apps fades at both ends, as every line of Settings */
+  .vpn-provider { position: relative; border-bottom: 0; }
+  .vpn-provider + .vpn-provider::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--sx-divider); }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* Layout › Customize menu (bug hunt S02): the boxes are the drawn check of Privacy; the preview is a soft card with fading lines, not a black slab */
+  .toolbar-customize-check > .popup-check { width: 18px; height: 18px; flex-basis: 18px; border-radius: 5px; background: none; box-shadow: inset 0 0 0 1.5px rgb(var(--sxf) / .45); }
+  .toolbar-customize-check > .popup-check:checked { background: rgb(var(--sxf) / .14); box-shadow: inset 0 0 0 1.5px rgb(var(--sxf) / .45); }
+  .toolbar-customize-check > .popup-check:checked::after { border-color: var(--au-1); }
+  .menu-preview { border-radius: 12px; background: rgb(var(--sxf) / .06); box-shadow: none; }
+  .menu-preview-group { position: relative; border-top: 0; }
+  .menu-preview-group:not([data-first])::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--sx-divider); }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* Search › More engines (bug hunt S06) in the new look: the list is rows of the card (13/18 words in the interface's own font, the address quieter, a fading line between rows),
+     the remove key and the form's fields and keys on the scale (32, corner 10; small keys 28, corner 8), every edge on the rows' 12 */
+  [data-setting='search-engine-list'] { padding: 0 0 4px; }
+  .nc-table-head { padding: 8px 12px 4px; font: 500 12px/16px var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--au-3); }
+  .nc-engine { position: relative; min-height: 44px; padding: 0 12px; background: none; font: 400 13px/18px var(--font-ui); color: var(--au-1); }
+  .nc-engine + .nc-engine::before { content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--sx-divider); }
+  .nc-engine .nc-mono, .nc-table-head .nc-mono, .nc-permission .nc-mono { font: 400 12px/16px var(--font-ui); color: var(--au-2); }
+  .nc-engine-suggest { color: var(--au-3); opacity: 1; }
+  .nc-link { min-height: 28px; padding: 0 10px; border-radius: 8px; background: var(--sxf-key); color: var(--au-1); font: 500 12px/16px var(--font-ui); }
+  .nc-link:hover:not(:disabled) { background: var(--sxf-key-hover); color: var(--au-1); }
+  .nc-form { margin: 8px 12px 0; gap: 8px; }
+  .nc-form .st-input { height: 32px; border-radius: 10px; background: var(--sxf-input); }
+  .nc-actions { padding: 0 12px 8px; }
+  .st-control > .nc-actions { padding: 0; }   /* a row's own keys end where every row's control ends, on the middle of its words */
+  .nc-message { margin: 8px 12px 0; }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* bug hunt S07 / S08: these stand on the rows' own left edge (they were 8-12 px left of it), and the line above the categories fades */
+  .profile-cleanup__legend.profile-cleanup__legend { padding-inline: 12px; }
+  .profile-cleanup__categories::before, .profile-cleanup__origins::before { left: 12px; right: 12px; background: var(--sx-divider); }
+  .newtab-image-browser { padding-inline: 12px; }
+  /* Join B, 25 Dec: the New tab card's own blocks stood 4 px in (on the card's padding alone): the paintings grid's group, the shortcut form and the My artworks toolbar take the rows' 12 */
+  .nt-picks-group { padding-inline: 12px; }
+  .newtab-shortcut-form { padding-inline: 12px; }
+  .nt-personal-toolbar { padding-inline: 12px; }
+  /* the same on three other pages: Protection's List sources disclosure (its "Reload websites to apply"), Privacy's clean-up status row ("Reload settings") and a status or error line straight in a card's body (Connection's network line), as .st-note already is */
+  .st-disclosure { padding-inline: 12px; }
+  .profile-cleanup__status-row { padding-inline: 12px; }
+  .st-group-body > .st-status, .st-group-body > .st-error { margin-inline: 12px; }
+}
+/* Sidebar's window preview was 214 high: at most 160 (LATEST item 5) */
+.app.style-acira .browser-settings.settings-acira.sx.sx .sx-window .sx-win { zoom: .74; }
+.app.style-acira .browser-settings.settings-acira.sx.sx .menu-preview-title { color: var(--au-2); }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* Import & export, choosing what to bring (the Arc walk, 23 Dec): rows of the card with the drawn check and fading lines; the list and the receipt take focus for the
+     screen reader only (no ring round the whole box); Change profile is a quiet key, Import selected data the view's main key */
+  .aip-categories:focus, .aip-receipt:focus, .aip-permission:focus { outline: none; }
+  .aip-categories { margin: 8px 0 0; }
+  .aip-legend.aip-legend { padding: 8px 12px 4px; margin: 0; font: 500 12px/16px var(--font-ui); color: var(--au-3); }
+  .aip-category { position: relative; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; }
+  .aip-category:last-child { border-bottom: 0; }
+  .aip-category + .aip-category::before { content: ''; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--sx-divider); }
+  .aip-category:hover:not([data-unavailable]) { background: var(--sxf-hover); }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-actions:has(> .aip-quiet) { order: 0; justify-content: flex-start; margin: 4px 0 8px; }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-actions > .aip-button.aip-quiet { flex: none; border: 0; min-height: 28px; padding: 0 12px; border-radius: 8px; background: var(--sxf-key); color: var(--au-1); text-decoration: none; font: 500 12px/16px var(--font-ui); box-shadow: none; }
+  .sx-import .aip-section[data-setting='import-browser'] > .aip-actions > .aip-button.aip-primary { flex: 1; min-height: 32px; border: 0; border-radius: 10px; background: var(--au-main); color: var(--au-on-main); box-shadow: none; font: 600 13px/18px var(--font-ui); }
+}
+/* review N02: at 150 % the colour editor's band is narrow: "Preview" goes (its picker says Light / Dark / Auto by itself), the name shortens with an ellipsis instead of being covered */
+@container ce (max-width: 680px) { .app.style-acira .browser-settings.settings-acira.sx .ce-mode-word { display: none; } }
+/* H35 (review): the name plate keeps its whole word ("Custom", never "Cust…"); the band wraps instead. Only a theme name longer than the whole band is cut, at its end */
+.app.style-acira .browser-settings.settings-acira.sx .ce-name { flex: 0 0 auto; max-width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* review N07: the nav's group names are read out, not shown (the drawing parts the groups with space): hidden properly, the space kept by the next row */
+  .bs-sidebar nav > .bs-nav-label { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bs-nav-label + .bs-nav-button { margin-top: 10px; }
+  /* review S07/N15: the paintings grid stays inside its card, its last captions keep their room */
+  .nt-collection-cards, .nt-collection-cards .cc-group { box-sizing: border-box; width: 100%; min-width: 0; }
+  .st-row[data-stacked]:has(> .st-control > .nt-collection-cards) { padding-bottom: 12px; }
+  .st-row[data-stacked]:has(> .st-control > .nt-collection-cards) > .st-control { min-width: 0; }
+}
+.app.style-acira .browser-settings.settings-acira.sx.sx .profile-cleanup__details { padding-inline: 12px; }   /* review S08/N14: on the rows' own edge */
+/* review N08: in light a colour's light half kept its edge, so the swatches never read as loose black triangles; the + key is flat */
+.app[data-theme='light'] .browser-settings.settings-acira.sx .sx-swatches .finish-swatch:not(.own-swatch-add) { box-shadow: inset 0 0 0 1px rgb(20 24 40 / .2); }
+.app .browser-settings.settings-acira.sx .sx-swatches .finish-swatch.own-swatch-add:hover { box-shadow: inset 0 0 0 1px rgb(var(--sxf, 255 255 255) / .36); }
+/* review N09: the Downloads drawing's folder is a soft step of ink over the ground, not a saturated colour of its own */
+.app .browser-settings.settings-acira.sx .sx-folder { --sx-folder: rgb(var(--sxf, 255 255 255) / .24); }
+.app.style-acira .browser-settings.settings-acira.sx.sx {
+  /* review N18: pressed is never the same as hover: the pressed step is stronger (.08 over .05 on rows, .18 over .14 on keys), on switches, segments, selects, small keys and rows that open */
+  .st-select-trigger:active:not(:disabled) { background: var(--sxf-press); }
+  .acira-seg > .acira-seg__one:active { background: var(--sxf-press); color: var(--au-1); }
+  .st-switch:active:not(:disabled) { box-shadow: inset 0 0 0 1px rgb(var(--sxf) / .5); }
+  .st-switch[aria-checked='true']:active:not(:disabled) { filter: brightness(.88); }
+  .st-button:not(.primary, .st-icon-button):active:not(:disabled), .btn:not(.primary, .st-icon-button):active:not(:disabled), .nc-link:active:not(:disabled) { background: rgb(var(--sxf) / .2); }
+  .sx-press:active:not(:disabled), .aip-file-row > .aip-button:active, .aip-fold-row:active { background: var(--sxf-press); }
+}
+
+/* ── review N05 + N12: one look, one ground. The browser's own pages (History, the private and Tor tabs, the error pages) lie on Settings' ground (PageGround.tsx, the token for every own page) and paint nothing of their own ── */
+.sx-on-ground { position: relative; isolation: isolate; min-height: 100%; --btn-primary-sheen: none; --btn-primary-shadow: none; --btn-primary-shadow-hover: none; }   /* main keys flat here too (N10) */
+.sx-on-ground--fill { height: 100%; }
+/* NO PLATE BEHIND THE FIELD (the team, 24 Dec; seen in all eight History pictures at dark 40 %): a sticky search bar or day heading on a page lying on the ground painted the old sheet, or (the soft look) blurred the desktop behind itself: either way a plate. One more :root than agent-soft-look.css's rule, which loads later:
+   old sheet, so a square strip stood behind the search box, wider than the field. At rest nothing shows behind the field; while a list scrolls under it the rows fade out before
+   they reach the field (a scroll-driven fade: each row's own place under the bar, no timer), and no plate appears. Glass, Matte and Glossy, with colours on or off.
+   History, Downloads, Bookmarks (library.css .lib-toolbar, .lib-section-head), a routine's Run and Save (routines.css .rw-foot) and Settings' search (settings.css .st-toolbar). */
+:root:root:root .app.style-acira .sx-on-ground > .ed-library .lib-toolbar, :root:root:root .app.style-acira .sx-on-ground > .ed-library .lib-section-head { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:root .app.style-acira .sx-on-ground .rt-editor .rw-foot { background: none; }
+.app.style-acira .browser-settings.settings-acira.sx .st-toolbar { background: none; }   /* the older Settings layout's bar; today's page has its search in the column on the left, so no bar stands over its rows */
+@keyframes sx-under-bar { to { opacity: 0; } }
+@keyframes sx-over-foot { from { opacity: 0; } }
+@supports (animation-timeline: view()) {
+  /* the bar is 52 px (8 + 32 + 8, and 4 under it); a row is 40 px: a row has faded once its top reaches the bar's foot */
+  .app.style-acira .sx-on-ground > .ed-library .lib-row, .app.style-acira .sx-on-ground > .ed-library .lib-section-head { animation: sx-under-bar linear both; animation-timeline: view(block 92px 0px); animation-range: exit 0% exit 100%; }
+  /* a routine's foot (Run, Save) stands at the bottom: a step fades in only once it has left it */
+  .app.style-acira .sx-on-ground .rt-editor .rt-step { animation: sx-over-foot linear both; animation-timeline: view(block 0px 120px); animation-range: entry 0% entry 100%; }
+}
+.app.style-acira .sx-on-ground > .ed-library, .app .sx-on-ground > .pvt-page, .app .sx-on-ground > .tor-page { position: relative; z-index: 1; background: transparent; }
+.web-placeholder.sx-on-ground { background: transparent; }
+.web-placeholder.sx-on-ground > .navigation-error { position: relative; z-index: 1; }
+/* the private page's words follow the window's look on that ground (its pale ink was made for its own teal slab) */
+.sx-on-ground > .pvt-page { --pvt-ink2: rgb(232 244 242 / .8); }
+.app[data-theme='light'] .sx-on-ground > .pvt-page { --pvt-ink: #1d2024; --pvt-ink2: rgb(29 32 36 / .74); --pvt-line: rgb(29 32 36 / .12); --pvt-accent: #0a524d; }
+/* review N17: a row in a fold of its own name: its title is read out, its line is what is shown, in the row's own words size */
+.st-title.st-title--said { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* CLARITY, Appearance's top card (the founder: "more visual"; the drawing's window is the picture of the page, ours was a stamp):
+   the chosen window about 260 wide, its neighbours larger and running off softly at the sides (the ring's own edge fade) */
+.app.style-acira .browser-settings.settings-acira.sx.sx .sx-ring[data-size='window'] { zoom: .92; --sx-ring-step: 300px; --sx-ring-less: .22; }
+.app.style-acira .browser-settings.settings-acira.sx.sx .sx-hero:has(.sx-ring[data-size='window']) .sx-name__big { font-size: 17px; line-height: 22px; }
+/* the colours: round discs (the light and dark halves stay), the chosen one with a clear ring in the words' colour */
+.app .browser-settings.settings-acira.sx .sx-swatches .glass-finish-grid { gap: 10px; }
+.app .browser-settings.settings-acira.sx .sx-swatches .finish-swatch { width: 26px; height: 26px; border-radius: 50%; }
+.app .browser-settings.settings-acira.sx .sx-swatches .finish-swatch[aria-checked='true'] { outline: 2px solid var(--au-1); outline-offset: 3px; }
+.app .browser-settings.settings-acira.sx .sx-swatches .finish-swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* the theme pictures (and any value on a row that opens a page) sit at the row's end, beside its arrow, not in the middle */
+.app .browser-settings.settings-acira.sx .sx-press > .sx-value { margin-inline-start: auto; }
+.app .sx-front [data-setting='themes'] > .st-control { margin-inline-start: auto; justify-content: flex-end; }
+/* CLARITY: no lines between rows anywhere in Settings (panels.css draws its own at this weight); space only, as drawn */
+:root:root:root .app.style-acira .browser-settings.settings-acira.sx :is(.st-row, .st-fold) + :is(.st-row, .st-fold)::before { background: none; }
+/* CLARITY 2: every line on the Settings page goes, not only between rows (a fold's top edge, a subgroup's, the colour editor's parts, the shortcuts note, the
+   artwork lists): they all draw in --st-line. Space only. Text fields keep their own fill (fields.css). */
+.app.style-acira .browser-settings.settings-acira.sx { --st-line: transparent; --bs-line: transparent; --divider: transparent; }
+/* narrow window: when the card is too narrow to show the chosen window's neighbours as windows, they are not shown at all (no slivers at the edges) */
+.app.style-acira .browser-settings.settings-acira.sx .sx-hero:has(.sx-ring[data-size='window']) { container: sx-hero / inline-size; }
+@container sx-hero (max-width: 600px) { .app .browser-settings.settings-acira.sx .sx-ring[data-size='window'] .sx-ring__one:not([data-on]) { opacity: 0; pointer-events: none; } }
+/* a value made of a medal and words (the Contributor badge: "Early Member, 0 points") stays one line at the row's end; the title gives way instead */
+.app .browser-settings.settings-acira.sx .sx-value:has(> .sx-badge) { flex: none; max-width: none; white-space: nowrap; }
+.app .browser-settings.settings-acira.sx .sx-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "status": "complete",
+  "files": 3278,
+  "bytes": 39032790,
+  "replaced": 25,
+  "removedDecisionSources": 13,
+  "removedPrivateTooling": 26,
+  "removedTests": {
+    "importsCutSource": 198,
+    "viaHelper": 138,
+    "corpus": 244,
+    "carriesPrivateStrings": 8,
+    "needsWhatIsLeftOut": 76,
+    "nativeCore": 4,
+    "secretShaped": 23,
+    "failsWithoutTheDecisions": 274
+  },
+  "leftOutFiles": {
+    "services": 453,
+    "docs": 1959,
+    "other": 19493
+  },
+  "findings": {
+    "catalogKeys": 0,
+    "danglingValueImports": 0,
+    "danglingTypeImports": 14,
+    "deviceFilesWithPrivateStrings": 0,
+    "deviceFilesWithPrivateStringsInComments": 7
+  },
+  "treeSha256": "cd8ad907316d01346c5ce2442be7d040c10c32d4bc033a1f0663c18bb0a2fe7b"
+}

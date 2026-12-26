@@ -2,7 +2,7 @@
  *
  * The Mini rail's Favorites band (AJ: one column, five visible, the column starts 11 px from the top, 19 px of air before the "+"; the band is 177 px with five or more).
  * With fewer than five Favorites the column is only as tall as they are (a row is 32 px) and the band shrinks by the rows that are not there: three Favorites sat above a gap of
- * 80 px that held nothing (reported 16 Nov). The rail still only ever ADDS to the normal sidebar's own region (AciraSidebar's --mini-band-dy), so a band under the region's natural
+ * 80 px that held nothing (founder, 16 Nov). The rail still only ever ADDS to the normal sidebar's own region (AciraSidebar's --mini-band-dy), so a band under the region's natural
  * height adds nothing and open stays exactly the normal sidebar. Pure numbers, so a test can pin them. */
 export const MINI_BAND = 177;
 export const MINI_COLUMN = 160;
@@ -15,7 +15,7 @@ export const miniColumn = (rows: number): number => rows > 0 ? Math.min(MINI_COL
 export const miniBand = (rows: number): number => MINI_BAND - (MINI_COLUMN - miniColumn(rows));
 
 /** A row's vertical centre in the sidebar's own box, from layout (offsetTop), not from where it is painted. Each hop adds the node's offsetTop and takes off the scroll of every
- * ancestor up to and INCLUDING its offset parent: the tab list (`.sb-scroll`) is positioned, so it is the offset parent of its rows and its own scroll was never subtracted (reported 16 Nov:
+ * ancestor up to and INCLUDING its offset parent: the tab list (`.sb-scroll`) is positioned, so it is the offset parent of its rows and its own scroll was never subtracted (founder, 16 Nov:
  * with the list scrolled the active tile and line stayed where the row stood before the scroll). */
 export function layoutCentre(target: HTMLElement, aside: HTMLElement): number {
   let y = target.offsetHeight / 2;

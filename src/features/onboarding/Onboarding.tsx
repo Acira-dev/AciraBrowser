@@ -1,4 +1,6 @@
 import { isMac } from '../../ui/platform';
+import { aciraSwitchAvailable } from '../settings/aciraAvailable';
+import { agentEnabledNow } from '../settings/agentSwitch';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -21,10 +23,12 @@ import { ProfileAvatar, hasDefaultName, nameDefaultProfile, settleProfileName } 
 import { PrismField } from "./PrismField";
 import { SCENE_GRAIN } from "./sceneLook";
 import { playFinale, prewarmCapture, prewarmEffects, prewarmFinale } from "./finale";
+import { pageQuietEnv, quietPrewarm } from "./quietPrewarm";
 import { motionScale } from "../../ui/sharedMotion";
 import { endAppearancePreview, isDarkAppearance, previewAppearance } from "../../ui/finishPreview";
 import { Welcome } from "./Welcome";
 import { showMakeItYours } from "./MakeItYours";
+import { holdOffers } from "./firstSheet";
 import { VaporText } from "./vapor";
 import { isSkipped, nativeMoves, nextStep, visibleSteps, type Direction, type FlowFacts, type SetupStep } from "./flow";
 import { AppearanceStep, DefaultStep, ImportStep, PrivacyStep, ProfileStep, SearchStep, listOf, spacesCount, useImporter, useProtectionFacts, type ImportRun, type StepApi, type StepContext } from "./steps";
@@ -93,7 +97,7 @@ const stepIds: Record<PanelStep, [MessageId, ...MessageId[]]> = {
   search: ["setup.search.title", "setup.search.line1", "setup.search.line2"],
   privacy: ["setup.privacy.title", "setup.privacy.line1"],
   default: ["setup.default.title", "setup.default.line1", "setup.default.line2"],
-  finish: ["setup.finish.title", "setup.finish.line1", "setup.finish.line2"],
+  finish: ["setup.finish.title", "setup.finish.stays", "setup.finish.line2"],
 };
 const stepCopy = (step: PanelStep) => {
   const [title, ...lines] = stepIds[step];
@@ -308,7 +312,7 @@ function ProfileOnboarding({ client, profileId, onDone }: OnboardingProps) {
       moving.current = false;
     }
   };
-  /** A finished setup counts as an installation in the anonymous usage counts (the team decision, METRICS.md): Use defaults,
+  /** A finished setup counts as an installation in the anonymous usage counts (founder decision, METRICS.md): Use defaults,
    * Skip setup and Escape initialize a choice nobody made yet, the same call as the Privacy step's. An unset choice is the only
    * thing it ever changes: a saved on or off, including an opt-out made in Privacy, always wins. Native sends about 3 s later. */
   const countInstall = (path: "completed" | "defaults" | "skipped") =>
@@ -359,11 +363,12 @@ function ProfileOnboarding({ client, profileId, onDone }: OnboardingProps) {
     // As the browser lands, offer finish and layout live over it ("Make it yours"), after a finished setup only.
     // An import made during setup can still be undone: H's toast over the live browser, once the panel is gone (both
     // sit bottom-centre, so they never stack).
+    const held = defaults ? undefined : holdOffers();
     playFinale(stageRef.current, {
       reduced: reducedMotion,
       mark: true,
       onStart: close,
-      onArrive: defaults ? offerUndo : () => showMakeItYours({ reducedMotion, onClosed: offerUndo }),
+      onArrive: defaults ? offerUndo : () => showMakeItYours({ reducedMotion, onClosed: offerUndo, held }),
     });
   };
 
@@ -426,6 +431,9 @@ function ProfileOnboarding({ client, profileId, onDone }: OnboardingProps) {
     index = shown.indexOf(step);
   const quickProfile = quick ? profiles.find((profile) => profile.id === profileId) : undefined;
   const stage = !receiving && step === "welcome" ? "welcome" : "dialog";
+  // The New Tab page is painted under the last step already: an offer of its own waits from here for the sheet that comes next, so none shows and goes as the browser arrives.
+  const sheetNext = !quick && step === "finish";
+  useEffect(() => (sheetNext ? holdOffers() : undefined), [sheetNext]);
   // If opening stalls for a second, offer Skip setup anyway. Not from the first frame, so a stall that clears at once
   // never flashes it. (The setup host focuses the dialog itself, App.tsx, so Enter never lands on Skip.)
   const [stalled, setStalled] = useState(false);
@@ -573,21 +581,7 @@ function ProfileOnboarding({ client, profileId, onDone }: OnboardingProps) {
   }, [step, artwork]);
   useEffect(() => {
     if (reducedMotion || leaving || stage !== "dialog" || step === "finish") return;
-    let input = performance.now(),
-      timer = 0;
-    const touched = () => (input = performance.now());
-    const attempt = () => {
-      const quiet = performance.now() - input;
-      if (quiet < 700) timer = window.setTimeout(attempt, 700 - quiet + 50);
-      else if (typeof requestIdleCallback === "function") requestIdleCallback(() => (performance.now() - input >= 700 ? prewarmCapture(stageRef.current) : attempt()), { timeout: 800 });
-      else prewarmCapture(stageRef.current);
-    };
-    for (const type of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(type, touched, { capture: true, passive: true });
-    timer = window.setTimeout(attempt, 1400);
-    return () => {
-      clearTimeout(timer);
-      for (const type of ["pointerdown", "pointermove", "keydown", "wheel"]) removeEventListener(type, touched, { capture: true });
-    };
+    return quietPrewarm(() => prewarmCapture(stageRef.current), pageQuietEnv()); // 14.10: the loop ends with the effect (quietPrewarm.ts)
   }, [reducedMotion, leaving, stage, step]);
   // On the card, Enter is the primary action from the first frame (typing a name included), never blocked.
   useEffect(() => {
@@ -631,7 +625,7 @@ function ProfileOnboarding({ client, profileId, onDone }: OnboardingProps) {
       <div className="fr-drag" aria-hidden="true" />
       {/* Also offered once opening has stalled, so a status call that never answers can be skipped. */}
       {(progress ? stage === "welcome" : stalled && !error) && (
-        <button className="fr-skip" type="button" disabled={busy || leaving} onClick={() => void leave(true)}>
+        <button className="fr-skip" data-prism-quiet type="button" disabled={busy || leaving} onClick={() => void leave(true)}>
           {t("setup.skipSetup")}
         </button>
       )}
@@ -1159,6 +1153,8 @@ function Summary({ settings, profiles, profileId, batches, preferences, defaults
     [t("setup.phishing"), facts.phishing === "off" ? t("setup.off") : facts.phishing === "preparing" ? t("setup.gettingReady") : t("setup.summary.warned")],
   ];
   if (facts.aiFree) rows.push([t("setup.aiFree.title"), t("setup.on")]);
+  // Option A (4 Dec): the agent is one quiet row of the list, never a question: "Acira's agent: Off". Only in a build that has it.
+  if (aciraSwitchAvailable()) rows.push([t("setup.summary.agent"), agentEnabledNow() ? t("setup.summary.agentLater") : t("setup.off")]);
   if (defaults?.isDefault) rows.push([t("setup.summary.defaultBrowser"), "Acira"]);
   return (
     <>

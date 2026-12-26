@@ -1,0 +1,102 @@
+/* The colour editor's live preview (LookPreview.tsx): Acira on a desktop. The window is drawn at 600 x 246 under a band of desktop and zoomed to the editor's
+   width. Every colour is the stage's own tokens (studyFinish for its mode); the light is Ambient's (ambientColours) with styles/ambient.css's fall-off; the ring on
+   the open tab, the open Favorite and the field is styles/active-border.css's own (data-ab-demo). Nothing animates but the part ring. */
+.lp { position: relative; overflow: hidden; border-radius: 12px 12px 0 0; }
+.lp-scale { position: relative; }
+.lp-band { position: absolute; left: 0; right: 0; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; gap: 6px 12px; padding: 0 14px; box-sizing: border-box; }   /* H35: wraps rather than cuts; LookPreview grows the band to fit */
+.lp-half { position: absolute; inset: 0; }
+.lp-half[data-half=light] { clip-path: inset(0 50% 0 0); }
+.lp-half[data-half=dark] { clip-path: inset(0 0 0 50%); }
+.lp-stage { position: absolute; inset: 0; color: rgb(var(--sidebar-ink-rgb)); font: 500 10px/1.2 var(--font-ui, Inter, system-ui, sans-serif); letter-spacing: 0; -webkit-font-smoothing: antialiased; }
+
+/* the desktop */
+.lp-wall { position: absolute; inset: 0;
+  background: radial-gradient(58% 86% at 12% 14%, #c3d3f2 0, transparent 62%), radial-gradient(46% 72% at 88% 24%, #f1cfe0 0, transparent 60%), radial-gradient(64% 70% at 62% 104%, #c9e8da 0, transparent 62%), #e8ecf3; }
+.lp-stage[data-dark] .lp-wall {
+  background: radial-gradient(58% 86% at 12% 14%, #2b3f78 0, transparent 62%), radial-gradient(46% 72% at 88% 24%, #5b2b6c 0, transparent 60%), radial-gradient(64% 70% at 62% 104%, #10504c 0, transparent 62%), #0c1018; }
+
+/* the window: its frame (one field), the light, the content, the rim */
+.lp-win { position: absolute; left: calc(50% - 300px); top: var(--lp-band, 56px); width: 600px; height: 246px; border-radius: 12px; overflow: hidden; isolation: isolate;
+  box-shadow: 0 1px 2px rgb(0 0 0 / .14), 0 18px 40px -12px rgb(0 0 0 / .38), 0 40px 80px -30px rgb(0 0 0 / .3); }
+.lp-frame { position: absolute; inset: 0; background: var(--lp-frame); }
+.lp-stage[data-glass] .lp-frame { backdrop-filter: blur(18px) saturate(1.5); }
+.lp-toolbar-fill { position: absolute; left: 154px; right: 0; top: 0; height: 40px; background: var(--toolbar); }
+.lp-stage[data-side=right] .lp-toolbar-fill { left: 0; right: 154px; }
+.lp-stage[data-layout=top] .lp-toolbar-fill { left: 0; right: 0; top: 34px; height: 36px; }
+.lp-rim { position: absolute; inset: 0; z-index: 4; border-radius: 12px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .5); pointer-events: none; }
+.lp-stage[data-dark] .lp-rim { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1), inset 0 1px 0 rgb(255 255 255 / .08); }
+/* Light (art lead, Light premium C4): on your colours' field the window takes the Founding shadow and the plate's top light */
+.lp-stage:not([data-dark]) .lp-win { box-shadow: 0 1px 2px rgb(0 0 0 / .10), 0 14px 34px -10px rgb(0 0 0 / .30); }
+.lp-stage:not([data-dark]) .lp-rim { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), inset 0 1px 0 rgb(255 255 255 / .55); }
+
+/* THE STILL GLOW: one canvas over the frame and under the content (glowPieces.ts draws Ambient's light into it, its pieces added as the window adds them) */
+.lp-glow { position: absolute; left: 0; top: 0; width: 600px; height: 246px; z-index: 0; pointer-events: none; }
+
+/* the window's lights (Mac) */
+.lp-lights { position: absolute; z-index: 2; left: 14px; top: 13px; display: flex; gap: 6px; }
+:where(.lp-lights) > i.lp-light { width: 9px; height: 9px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .18); }
+:where(.lp-lights) > i.lp-light:nth-child(2) { background: #febc2e; }
+:where(.lp-lights) > i.lp-light:nth-child(3) { background: #28c840; }
+
+/* a site's icon, a label, a line of text */
+.lp-stage .lp-ico { flex: none; width: 11px; height: 11px; border-radius: 3px; background: var(--ico); box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); }
+:where(.lp-stage) b.lp-line { display: block; height: 4px; border-radius: 2px; background: currentColor; opacity: .3; }
+:where(.lp-stage) :is(.lp-row, .lp-tab, .lp-new, .lp-field) > span.lp-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* the sidebar: six Favorites, four tabs (the first is open), New tab. Under .lp-stage: the open ones are also .ab-demo-* (the real ring), whose card styles
+   (active-border-preview.css) would otherwise set them back to blocks and hide their icons */
+.lp-side { position: absolute; z-index: 2; left: 8px; top: 34px; bottom: 8px; width: 138px; display: flex; flex-direction: column; }
+.lp-stage[data-side=right] .lp-side { left: auto; right: 8px; }
+.lp-favs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 4px; }
+.lp-stage .lp-fav { position: relative; display: grid; place-items: center; height: 30px; border-radius: 8px; background: rgb(var(--sidebar-ink-rgb) / .07); }
+:where(.lp-stage) .lp-fav > i.lp-fav-ico { width: 13px; height: 13px; border-radius: 4px; background: var(--ico); }
+.lp-stage .lp-fav.ab-demo-tile { background: color-mix(in oklab, var(--accent) 14%, rgb(var(--sidebar-ink-rgb) / .06)); box-shadow: var(--ab-seat); }
+.lp-rows { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
+.lp-stage .lp-row { position: relative; display: flex; align-items: center; gap: 7px; height: 25px; padding: 0 9px; border-radius: 8px; color: rgb(var(--sidebar-ink-rgb) / .82); }
+.lp-stage .lp-row-open, .lp-stage .lp-tab.ab-demo-row { color: var(--lp-open-fg); background: var(--lp-open-bg); box-shadow: var(--lp-open-rim); }
+.lp-new { display: flex; align-items: center; gap: 7px; height: 22px; margin-top: auto; padding: 0 9px; color: rgb(var(--sidebar-ink-rgb) / .68); }
+.lp-plus { flex: none; width: 10px; height: 10px; background: linear-gradient(currentColor, currentColor) center / 10px 1.3px no-repeat, linear-gradient(currentColor, currentColor) center / 1.3px 10px no-repeat; }
+
+/* tabs along the top */
+.lp-strip { position: absolute; z-index: 2; left: 76px; right: 8px; top: 6px; height: 24px; display: flex; align-items: center; gap: 4px; }
+.lp-stage .lp-tab { position: relative; display: flex; align-items: center; gap: 7px; width: 132px; height: 24px; padding: 0 9px; border-radius: 8px; color: rgb(var(--sidebar-ink-rgb) / .82); }
+.lp-strip > .lp-plus { margin-left: 8px; opacity: .6; }
+
+/* the toolbar over the page: back, forward, reload; the address field; star and menu (Acira's own icons) */
+.lp-bar { position: absolute; z-index: 2; left: 154px; right: 8px; top: 8px; height: 26px; display: flex; align-items: center; gap: 10px; color: rgb(var(--toolbar-ink-rgb, var(--sidebar-ink-rgb))); }
+.lp-stage[data-side=right] .lp-bar { left: 76px; right: 154px; }
+.lp-stage[data-layout=top] .lp-bar { left: 8px; top: 38px; }
+.lp-nav, .lp-tools { flex: none; display: flex; align-items: center; gap: 9px; margin: 0 4px; opacity: .72; pointer-events: none; }
+:where(.lp-nav, .lp-tools) svg:is(.toolbar-line-icon, .toolbar-icon) { display: block; width: 12px; height: 12px; }
+.lp-field { position: relative; flex: 1; display: flex; align-items: center; gap: 7px; height: 22px; padding: 0 10px; border-radius: 8px; background: var(--address-fill, rgb(255 255 255 / .07)); color: rgb(var(--toolbar-ink-rgb, var(--sidebar-ink-rgb)) / .78); }
+.lp-lock { flex: none; width: 7px; height: 8px; border-radius: 2px; background: currentColor; opacity: .55; }
+
+/* the page */
+.lp-page { position: absolute; z-index: 2; left: 154px; right: 8px; top: 40px; bottom: 8px; overflow: hidden; border-radius: 9px; background: var(--sheet); color: rgb(var(--ink)); box-shadow: 0 0 0 1px rgb(0 0 0 / .06), 0 1px 3px rgb(0 0 0 / .12); }
+.lp-stage[data-side=right] .lp-page { left: 8px; right: 154px; }
+.lp-stage[data-layout=top] .lp-page { left: 8px; top: 70px; }
+.lp-page-head { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 16px; border-bottom: 1px solid rgb(var(--ink) / .07); font-weight: 600; }
+.lp-page-links { display: flex; gap: 12px; margin-left: auto; }
+:where(.lp-page-links) > b.lp-line { width: 26px; }
+.lp-page-body { display: flex; gap: 22px; padding: 22px 22px; }
+.lp-copy { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+:where(.lp-copy) > b.lp-line { width: 92%; }
+.lp-copy > .lp-h { width: 58%; height: 10px; border-radius: 3px; margin-bottom: 6px; opacity: .82; }
+.lp-btn { width: 72px; height: 20px; margin-top: 8px; border-radius: 6px; background: var(--primary, var(--accent)); }
+.lp-pic { flex: 0 0 34%; height: 124px; border-radius: 8px; background: linear-gradient(145deg, color-mix(in oklab, var(--accent) 40%, var(--sheet)), color-mix(in oklab, var(--accent) 12%, var(--sheet))); }
+
+/* what the control under the pointer changes: a ring in the accent, round that part */
+.lp-part { position: absolute; z-index: 3; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 2px transparent; transition: box-shadow 160ms cubic-bezier(.2, 0, 0, 1); }
+.lp-part-sidebar { left: 4px; top: 30px; bottom: 4px; width: 146px; }
+.lp-part-toolbar { left: 150px; right: 4px; top: 4px; height: 34px; }
+.lp-stage[data-side=right] .lp-part-sidebar { left: auto; right: 4px; }
+.lp-stage[data-side=right] .lp-part-toolbar { left: 72px; right: 150px; }
+.lp-stage[data-layout=top] .lp-part-sidebar { display: none; }
+.lp-stage[data-layout=top] .lp-part-toolbar { left: 4px; top: 34px; }
+.lp-stage[data-focus=sidebar] .lp-part-sidebar, .lp-stage[data-focus=toolbar] .lp-part-toolbar { box-shadow: 0 0 0 2px var(--accent); }
+.lp-stage[data-focus=pages] .lp-page { box-shadow: 0 0 0 2px var(--accent); }
+.lp-stage[data-focus=tabs] :is(.lp-row-open, .lp-tab.ab-demo-row) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.app[data-reduced-motion=true] .lp-part { transition: none; }
+@media (prefers-reduced-motion: reduce) { .lp-part { transition: none; } }
+.lp-piece { border-radius: inherit; }
+.lp-piece .lp-win { box-shadow: none; }

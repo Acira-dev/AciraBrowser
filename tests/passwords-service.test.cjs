@@ -10,7 +10,7 @@ function harness({allow=true,confirmAnswer=true,open=null,save=null}={}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'acira-pws-')),timers=[],gateCalls=[];
  // Electron 44's clipboard is asynchronous (readText and writeText return promises); the fake behaves the same.
  const clip={text:'',secret:false,async writeText(v){this.text=v;this.secret=false;},async writeSecret(v){this.text=v;this.secret=true;},async readText(){return this.text;},async clear(){this.text='';}};
- const gate=createGate({verify:async reason=>{gateCalls.push(reason);return allow?{ok:true,method:'test'}:{ok:false,code:'cancelled',message:'Cancelled.'};}});
+ const gate=createGate({verify:async reason=>{gateCalls.push(reason);return allow?{ok:true,method:'test'}:{ok:false,code:'cancelled',message:'Canceled.'};}});
  const h={dir,clip,timers,gateCalls,answers:{confirm:confirmAnswer,open,save},confirms:[]};
  h.svc=createPasswords({dir,keys,gate,clipboard:clip,confirm:async(window,options)=>{h.confirms.push(options);return h.answers.confirm;},pickOpen:async()=>h.answers.open,pickSave:async()=>h.answers.save,timers:{setTimeout:(fn,ms)=>{const t={fn,ms,cleared:false};timers.push(t);return t;},clearTimeout:t=>{if(t)t.cleared=true;}}});
  h.ask=(request,extra={})=>h.svc.handle(request,{profileId:'profile-personal',privateMode:false,window:{},...extra}).then(r=>r.passwords);

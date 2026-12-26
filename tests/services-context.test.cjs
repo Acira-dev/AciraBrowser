@@ -34,7 +34,7 @@ test('link menu: "Open link in private tab" from an ordinary tab; a private tab 
   f.setOwner({tabId:'p',profileId:'profile-A',private:true,privateTab:true});items=f.service.build(f.wc,link);
   assert.equal(items.some(i=>i.id==='link-private-tab'||i.id==='link-private'||i.id==='link-peek'),false,'no second private offer, no Peek (it would use the ordinary session)');
   await items.find(i=>i.id==='link-tab').click();assert.deepEqual(f.calls.at(-1),['tab',{url:'https://destination.example/',background:true,profileId:'profile-A',tabId:'p',privacy:'private'}]);
-  await items.find(i=>i.id==='link-window').click();assert.deepEqual(f.calls.at(-1),['window',{url:'https://destination.example/',profileId:'profile-A',private:true}]);
+  await items.find(i=>i.id==='link-window').click();assert.deepEqual(f.calls.at(-1),['window',{url:'https://destination.example/',profileId:'profile-A',tabId:'p',private:true}]); // the tab it came from goes with it (Payments P2c: main opens a link from a payment page beside it)
 });
 
 test('Tor link tabs are offered only where the bundled engine is supported; ordinary private tabs remain available',()=>{
@@ -78,7 +78,7 @@ test('a Link preview from a private or Tor tab keeps its links private or Tor',a
  f.setOwner({tabId:'source',profileId:'profile-A',private:true,privateTab:true,tor:true,preview:true,downloadURL:()=>{}});
  const items=f.service.build(f.wc,{frame:f.frame,linkURL:'https://destination.example/'});
  await items.find(i=>i.id==='link-tab').click();assert.deepEqual(f.calls.at(-1),['tab',{url:'https://destination.example/',background:true,profileId:'profile-A',tabId:'source',privacy:'tor'}]);
- await items.find(i=>i.id==='link-window').click();assert.deepEqual(f.calls.at(-1),['window',{url:'https://destination.example/',profileId:'profile-A',private:true,tor:true}]);
+ await items.find(i=>i.id==='link-window').click();assert.deepEqual(f.calls.at(-1),['window',{url:'https://destination.example/',profileId:'profile-A',tabId:'source',private:true,tor:true}]);
  assert.equal(items.some(i=>['link-private-tab','link-private','link-tor-tab','link-peek'].includes(i.id)),false);
 });
 
@@ -89,16 +89,25 @@ test('13.5: Save image as is offered for an image whose address is data: or blob
     const save = items.find(i => i.id === 'image-save');
     assert.ok(save, src.slice(0, 10) + ' offers Save image as');
     assert.equal(save.enabled, true);
-    assert.equal(items.some(i => i.id === 'image-tab' || i.id === 'image-copy-url'), false, 'but no address to open in a tab or copy as a link');
+    assert.equal(items.some(i => i.id === 'image-tab'), false, 'but no tab: Acira opens only http and https addresses in a tab');
+    // 14.9 (Devansh): Copy image address copies that address, as Chromium does for any valid src
+    const copyAddress = items.find(i => i.id === 'image-copy-url');
+    assert.ok(copyAddress && copyAddress.enabled, src.slice(0, 10) + ' offers Copy image address');
+    await copyAddress.click();
+    assert.deepEqual(f.calls.at(-1), ['clipboard', src]);
     await save.click();
     assert.deepEqual(f.calls.at(-1), ['download', src], 'it saves that address');
   }
   const f = setup(), unloaded = f.service.build(f.wc, {frame: f.frame, srcURL: data, mediaType: 'image', hasImageContents: false}).find(i => i.id === 'image-save');
   assert.equal(unloaded.enabled, false, 'an image that has not loaded cannot be saved, as for any other address');
-  for (const src of ['data:text/html,<b>x</b>', 'javascript:alert(1)', 'file:///etc/passwd', 'ftp://x.example/a.png', '']) {
+  for (const src of ['data:text/html,<b>x</b>', 'javascript:alert(1)', 'file:///etc/passwd', 'ftp://x.example/a.png']) {
     const g = setup();
     assert.equal(g.service.build(g.wc, {frame: g.frame, srcURL: src, mediaType: 'image', hasImageContents: true}).some(i => i.id === 'image-save'), false, JSON.stringify(src.slice(0, 20)));
   }
+  // 14.9: a picture with image contents and no address at all has a data: address too long to travel with the click; Chromium saves it through the page (ExecSaveAs
+  // is_large_data_url), so does Acira (tests/page-menu-save-image.test.cjs)
+  const long = setup().service.build(setup().wc, {frame: setup().frame, srcURL: '', mediaType: 'image', hasImageContents: true});
+  assert.equal(long.filter(i => i.id === 'image-save').length, 1, 'no address, image contents: Save image as, through the page');
   const g = setup();
   assert.equal(g.service.build(g.wc, {frame: g.frame, srcURL: data, mediaType: 'video', mediaFlags: {canSave: true}}).some(i => i.id === 'image-save'), false, 'a video is not an image');
   const web = setup().service.build(setup().wc, {frame: setup().frame, srcURL: 'https://img.example/a.png', mediaType: 'image', hasImageContents: true});

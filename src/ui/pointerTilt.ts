@@ -1,4 +1,4 @@
-/* Beta 14 (reported 17 Nov): what a thing that tilts with the pointer (the member card, the seal's live coin) hears from the pointer. The page is the trackpad: every pointer move anywhere over the page aims it, not
+/* Beta 14 (founder, 17 Nov): what a thing that tilts with the pointer (the member card, the seal's live coin) hears from the pointer. The page is the trackpad: every pointer move anywhere over the page aims it, not
    only a move over the thing itself; when the pointer leaves the window it goes back to rest (the caller eases it there); and, if the thing can be dragged, a press on it captures the pointer, so the moves go on
    outside the thing and outside the window, and the release ends it. Nothing here moves keyboard focus, and a plain click on the thing (or on any other control) still clicks.
    The caller keeps its own motion rules (reduced motion, Off): this only reports where the pointer is. Returns the function that takes every listener off again. */

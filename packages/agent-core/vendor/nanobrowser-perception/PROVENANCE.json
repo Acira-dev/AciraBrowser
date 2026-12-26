@@ -1,0 +1,381 @@
+{
+  "repository": "https://github.com/nanobrowser/nanobrowser",
+  "commit": "6c4c0802a3967cb25e82f1249fcd68e79614c75f",
+  "license": "Apache-2.0",
+  "scope": "Page perception (accessibility tree + DOMSnapshot capture, outline, window, masking, refs, diff) with the seven original test files that cover it. Read-only; nothing here sends input to a page. Byte for byte, no patch.",
+  "files": [
+    {
+      "target": "LICENSE",
+      "source_path": "LICENSE",
+      "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "bytes": 11357,
+      "lines": 201
+    },
+    {
+      "target": "src/browser-control/core/__tests__/deep.test.ts",
+      "source_path": "src/browser-control/core/__tests__/deep.test.ts",
+      "git_blob": "3354feb59c1ad59b7ddc8be12706aa98a085207f",
+      "sha256": "d06a1511f0e7f8a39d68c76f2f4c9d83c71799e5dbba4b7d32121eea357dc713",
+      "bytes": 1934,
+      "lines": 41
+    },
+    {
+      "target": "src/browser-control/core/__tests__/diff.test.ts",
+      "source_path": "src/browser-control/core/__tests__/diff.test.ts",
+      "git_blob": "2aef4d901d44bb88fce38600ef6d57f12a44042a",
+      "sha256": "4bea9f15f66d1c2a9d2a53ba84849202b8f643ae4070d678f0100953415ab662",
+      "bytes": 2129,
+      "lines": 55
+    },
+    {
+      "target": "src/browser-control/core/__tests__/layout.test.ts",
+      "source_path": "src/browser-control/core/__tests__/layout.test.ts",
+      "git_blob": "4d85715ee559e37aa8cf45fc91dcd07015e1dd22",
+      "sha256": "0fa98cde6151b5426360dae934150387ca8baa14d04c0682677c8f36a10d5233",
+      "bytes": 4764,
+      "lines": 93
+    },
+    {
+      "target": "src/browser-control/core/__tests__/masking.test.ts",
+      "source_path": "src/browser-control/core/__tests__/masking.test.ts",
+      "git_blob": "77e37a14c088e69492f8b6e716a0ba10f550b2d8",
+      "sha256": "ae0bbcddf6379fd76f182c163e19a7fd4f44557669ed4a98637ca5118a82b58f",
+      "bytes": 12286,
+      "lines": 280
+    },
+    {
+      "target": "src/browser-control/core/__tests__/outline.test.ts",
+      "source_path": "src/browser-control/core/__tests__/outline.test.ts",
+      "git_blob": "050cb3dcad9ec554c16d655045dff5c057df9997",
+      "sha256": "1053358f35d56d3ea34585d515c11b566c2ee676b5dcf02367466c1c81fd1af3",
+      "bytes": 8910,
+      "lines": 195
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/d-clickables.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/d-clickables.capture.json",
+      "git_blob": "60eb44706c68b749654b70b6f5484fd94a8e83c2",
+      "sha256": "84921a7679fb4b156d2c3002ce581231a37df108d6d4ee12ef86d0a451c2b787",
+      "bytes": 47042,
+      "lines": 1300
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/d-deep.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/d-deep.capture.json",
+      "git_blob": "5be807245ff6f80666630dd5a57a19c3e80bf34d",
+      "sha256": "c5f235ba26a225fb3ef0b51b367f642d98b100b9d646d19ca991c16892b223db",
+      "bytes": 978133,
+      "lines": 24911
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/d-hidpi.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/d-hidpi.capture.json",
+      "git_blob": "3a6f149f26d7188284db190afda184b6efce514f",
+      "sha256": "899008bc5b4b1edab58bd2d98f3938da946b90570ac4e0620a1c903d9ea3eb3d",
+      "bytes": 136441,
+      "lines": 5114
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/d-layout-table.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/d-layout-table.capture.json",
+      "git_blob": "ed57c7c80a2ecd283b58d1fa5be8280c49b6a593",
+      "sha256": "e6fadd8a2e8740c663ee089adf5e4b7b04dd85d6c8be26c5a32aff0e18d097f8",
+      "bytes": 38663,
+      "lines": 1462
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/d-long.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/d-long.capture.json",
+      "git_blob": "a6d798ad20422b317079d5169ce638b4c144e804",
+      "sha256": "41cf9a92e08108eb258728d86e6f9dbb799c619b717366391c61feb1e0ab4f6e",
+      "bytes": 710158,
+      "lines": 18466
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/form.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/form.capture.json",
+      "git_blob": "f2710b706aefae85fc47b0a4cc2fc803c6699d23",
+      "sha256": "4962593db5c4fbce21e91b014fe291f2446ef7aa0ca821ee228ae2580af54865",
+      "bytes": 194570,
+      "lines": 5058
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/frames-nested.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/frames-nested.capture.json",
+      "git_blob": "cfab238cf7ef2b4e27a75629a4eaa873826b707a",
+      "sha256": "96418fae1ee7d874cff652898efe1486477a8e0c653d7af96877e842557f5cc2",
+      "bytes": 39442,
+      "lines": 1112
+    },
+    {
+      "target": "src/browser-control/core/__tests__/payloads/shadow-closed.capture.json",
+      "source_path": "src/browser-control/core/__tests__/payloads/shadow-closed.capture.json",
+      "git_blob": "682a272efe60db60b85818854f0e179968ec3825",
+      "sha256": "bc14c4bc858d626bf6c3bbd4efe68dc5001121ba29a948595a1a079cf76e04e4",
+      "bytes": 28983,
+      "lines": 786
+    },
+    {
+      "target": "src/browser-control/core/__tests__/refs.test.ts",
+      "source_path": "src/browser-control/core/__tests__/refs.test.ts",
+      "git_blob": "ce7c42eac0a5208a1c7a324e0c5057db72f49cd8",
+      "sha256": "21f7ff49158fb6b2d48d52b316b44a59cc6cabead7c31ce1bf54397966a08fb9",
+      "bytes": 9714,
+      "lines": 230
+    },
+    {
+      "target": "src/browser-control/core/__tests__/window.test.ts",
+      "source_path": "src/browser-control/core/__tests__/window.test.ts",
+      "git_blob": "25c2d2227f1a01dd18b3c34cf56acba5563270a4",
+      "sha256": "e73fe7c970b457bfbdad1bd692e7eb545a1b863adb1d44c0415a49ac5c3596de",
+      "bytes": 3790,
+      "lines": 77
+    },
+    {
+      "target": "src/browser-control/core/geometry.ts",
+      "source_path": "src/browser-control/core/geometry.ts",
+      "git_blob": "e7565930b0a307fb39db94fe9dad54354dff97bc",
+      "sha256": "8e794edce948ddb35b6f0418cf7c1af5da4edbf00421e57ba18db8ca67a7823b",
+      "bytes": 5908,
+      "lines": 160
+    },
+    {
+      "target": "src/browser-control/core/hash.ts",
+      "source_path": "src/browser-control/core/hash.ts",
+      "git_blob": "2379d41b8ea20f57cdfc84fb20555214ef3e48a8",
+      "sha256": "469884db719c0147fa2ff45621cb492a77cc5749c180305010e956d76bdf05f2",
+      "bytes": 329,
+      "lines": 9
+    },
+    {
+      "target": "src/browser-control/core/interaction/classify.ts",
+      "source_path": "src/browser-control/core/interaction/classify.ts",
+      "git_blob": "30964f7f773799da9cac99872f9ef0b67525cb54",
+      "sha256": "653e7fa0b21fcabc17a2e9c0e9e94bc86c6cac8f518b2e2a3c7bd8832fe49e88",
+      "bytes": 7533,
+      "lines": 188
+    },
+    {
+      "target": "src/browser-control/core/interaction/evidence.ts",
+      "source_path": "src/browser-control/core/interaction/evidence.ts",
+      "git_blob": "a79b07220b49d3caa8843baaebff56664339a163",
+      "sha256": "42c57ff1984b9893a77da8c5bef080168137ba374a8ea7e50d34207e6ea34f13",
+      "bytes": 20637,
+      "lines": 462
+    },
+    {
+      "target": "src/browser-control/core/interaction/gate.ts",
+      "source_path": "src/browser-control/core/interaction/gate.ts",
+      "git_blob": "82278dfb25e7c4cc856110259ed83b5bb0d86b80",
+      "sha256": "567c37bbdf5a8651cad1fb3be04bbacb9bacb728a8f97588284dcdd63e64cada",
+      "bytes": 15817,
+      "lines": 362
+    },
+    {
+      "target": "src/browser-control/core/interaction/preflight.ts",
+      "source_path": "src/browser-control/core/interaction/preflight.ts",
+      "git_blob": "8a89519165230b20d6a48f9002b5d581acd54e55",
+      "sha256": "7cbd1347cedaeac7c2849f142a599257771ef66effe3ce59044b45635a00b97f",
+      "bytes": 3895,
+      "lines": 93
+    },
+    {
+      "target": "src/browser-control/core/interaction/resolve.ts",
+      "source_path": "src/browser-control/core/interaction/resolve.ts",
+      "git_blob": "f4e779813f2a33b80ebcb2c51b79a30a82c10b9f",
+      "sha256": "7387d2fd3cbce1f41ad167ce5ae38ca60ebfc11ff69b880fb9d6d68b6b6f0204",
+      "bytes": 15604,
+      "lines": 359
+    },
+    {
+      "target": "src/browser-control/core/perception/ax.ts",
+      "source_path": "src/browser-control/core/perception/ax.ts",
+      "git_blob": "901a84b4c16345fcfa3dd9ec0b95d0d965fc5d68",
+      "sha256": "ba1a2bdc6343fd5ca1842afda068cbbc23f5b2059b5a6127e201c867793e4bc5",
+      "bytes": 1726,
+      "lines": 64
+    },
+    {
+      "target": "src/browser-control/core/perception/capture.ts",
+      "source_path": "src/browser-control/core/perception/capture.ts",
+      "git_blob": "7a25f4c9dc9e4b4273715298eaf10684f6fb202a",
+      "sha256": "33b8c269353ab3873d7dca31d6370ed62ced2f8f654e6e1063ffc4cfaa40cb85",
+      "bytes": 10152,
+      "lines": 287
+    },
+    {
+      "target": "src/browser-control/core/perception/diff.ts",
+      "source_path": "src/browser-control/core/perception/diff.ts",
+      "git_blob": "7b3dc84420475baf36a86f034d66d46414c81d4f",
+      "sha256": "3b5e495294ddb8fa974bbec05dd1920bb0e6e602a279371942f4b995655cbe3b",
+      "bytes": 5056,
+      "lines": 145
+    },
+    {
+      "target": "src/browser-control/core/perception/enrich.ts",
+      "source_path": "src/browser-control/core/perception/enrich.ts",
+      "git_blob": "7ff558be64c354c56f07eb269188ceb7484b7f6d",
+      "sha256": "d86071e7994f5fc4920f0954ccfe0a9267dfd8f6044eb4a1687a505f9581488c",
+      "bytes": 8000,
+      "lines": 200
+    },
+    {
+      "target": "src/browser-control/core/perception/layout.ts",
+      "source_path": "src/browser-control/core/perception/layout.ts",
+      "git_blob": "986822914559e79a2194997f9db93a76caa0bb01",
+      "sha256": "fd7cd2b20963096ac4e8946abc9cb797b384d95c7d37f320ee0201782df7f9ea",
+      "bytes": 13971,
+      "lines": 354
+    },
+    {
+      "target": "src/browser-control/core/perception/masking.ts",
+      "source_path": "src/browser-control/core/perception/masking.ts",
+      "git_blob": "c652f6a54f4eb53dcd7a5d0110ba28c906adf72a",
+      "sha256": "a8f043ec9565fd7af913d0b8cbbdacddd8995da2fd18cf8668c4257b018ec97f",
+      "bytes": 5575,
+      "lines": 116
+    },
+    {
+      "target": "src/browser-control/core/perception/observe.ts",
+      "source_path": "src/browser-control/core/perception/observe.ts",
+      "git_blob": "7baeea55bf53ba275a101e21e8dd069e104c48f8",
+      "sha256": "0bbd8f6a72e542a69cb56af960bd7bd406d7c443eb86fba5d2df0d1022381bb9",
+      "bytes": 11013,
+      "lines": 273
+    },
+    {
+      "target": "src/browser-control/core/perception/outline.ts",
+      "source_path": "src/browser-control/core/perception/outline.ts",
+      "git_blob": "1535c94efa57acf5679d5aff654f2b45a422ee44",
+      "sha256": "eadb9b01bdba47d7c145d729b05901f6e534357e18f54e57ef3ed9844c1c0970",
+      "bytes": 26550,
+      "lines": 750
+    },
+    {
+      "target": "src/browser-control/core/perception/read.ts",
+      "source_path": "src/browser-control/core/perception/read.ts",
+      "git_blob": "6144f39a38f5907290abbea74547be5d00320df2",
+      "sha256": "09acb8a243100d70ed0a37cc11d5dfd2ff916d57cfc6d54d78040993b55053ba",
+      "bytes": 3454,
+      "lines": 104
+    },
+    {
+      "target": "src/browser-control/core/perception/window.ts",
+      "source_path": "src/browser-control/core/perception/window.ts",
+      "git_blob": "c25607aaec04a6aa4bf2de4ee3151fcfd43847fd",
+      "sha256": "44dcef372df66c49173d9e1ead3c3595b7a11006634efb989bbbc3fa9f12fac6",
+      "bytes": 5825,
+      "lines": 138
+    },
+    {
+      "target": "src/browser-control/core/ports.ts",
+      "source_path": "src/browser-control/core/ports.ts",
+      "git_blob": "60d30b89b24d9185fd8dccc0e4dff293867908c4",
+      "sha256": "98bea86889a7c0f37922d264de147f440e443da8c680da541968860990514e38",
+      "bytes": 7380,
+      "lines": 192
+    },
+    {
+      "target": "src/browser-control/core/probe-client.ts",
+      "source_path": "src/browser-control/core/probe-client.ts",
+      "git_blob": "8096ac6b9ad5a6536ee41977a7d1fdcc0f8404d7",
+      "sha256": "b90188f1b349e5792efec01026ab7dcfbfb7d45b710710608130e7d7480715ff",
+      "bytes": 6815,
+      "lines": 170
+    },
+    {
+      "target": "src/browser-control/core/redact.ts",
+      "source_path": "src/browser-control/core/redact.ts",
+      "git_blob": "cdd80b1fc4c2a32407e2bc222e51be917c4881be",
+      "sha256": "1c6c0b1e9ad886af5a1696c364d6e50ca1169aca583b99eeaba891f706a7f5a0",
+      "bytes": 3876,
+      "lines": 76
+    },
+    {
+      "target": "src/browser-control/core/refs.ts",
+      "source_path": "src/browser-control/core/refs.ts",
+      "git_blob": "219718e006668da6391dbcb1d0862a8bd72e10aa",
+      "sha256": "42551c342ea2a54e99c78328bfa60f658ee82145955933231e30a68e0cc0d441",
+      "bytes": 11562,
+      "lines": 307
+    },
+    {
+      "target": "src/browser-control/core/site.ts",
+      "source_path": "src/browser-control/core/site.ts",
+      "git_blob": "2500496f6ede8cb9a381331b958d00ac534eae3f",
+      "sha256": "3bd989799964318da61de5c7c43047e87a4c659fc2c06b438e7f9ef24d11a935",
+      "bytes": 691,
+      "lines": 15
+    },
+    {
+      "target": "src/browser-control/core/text.ts",
+      "source_path": "src/browser-control/core/text.ts",
+      "git_blob": "943c6f168d003f029c4586e43112b554714674e9",
+      "sha256": "7777e0570daaca7c2ee89670bc866a32b71b0e75622d209bc7171990a97b6a48",
+      "bytes": 7760,
+      "lines": 176
+    },
+    {
+      "target": "src/browser-control/core/tools/labels.ts",
+      "source_path": "src/browser-control/core/tools/labels.ts",
+      "git_blob": "96e54483b53b7b0a93c16733f8162a3865c51363",
+      "sha256": "554817c71e1a1539d928d29396399edb85eaa2accdc8bf44b30eb3ec3c972330",
+      "bytes": 3646,
+      "lines": 83
+    },
+    {
+      "target": "src/browser-control/core/tools/observe.ts",
+      "source_path": "src/browser-control/core/tools/observe.ts",
+      "git_blob": "4dc7b743e44b1fb941d4bad4f09c1cc5915eee84",
+      "sha256": "bf184a1822a0969a976a8cdb2c504fece0af0b9c7f1ed362c58b59f8a31aef54",
+      "bytes": 16336,
+      "lines": 367
+    },
+    {
+      "target": "src/browser-control/probe/index.ts",
+      "source_path": "src/browser-control/probe/index.ts",
+      "git_blob": "c7cf993c4101545ebcd5f14709d84b8d235b49cd",
+      "sha256": "a0e9f96b58fc82c6d0fa575aebb6132e6cf14e64fdef683c48f20aaabe7791c5",
+      "bytes": 525,
+      "lines": 23
+    },
+    {
+      "target": "src/browser-control/probe/source.ts",
+      "source_path": "src/browser-control/probe/source.ts",
+      "git_blob": "870564afb6a93da0d8043680a031275191698743",
+      "sha256": "8a1df9a7a957ce97bca43658f8c6d1edc0d2c79932df9ed2a6f32355e27030f0",
+      "bytes": 48924,
+      "lines": 1095
+    },
+    {
+      "target": "src/browser-control/protocol/errors.ts",
+      "source_path": "src/browser-control/protocol/errors.ts",
+      "git_blob": "1bc677a0b22792e6301767658010ae359077c712",
+      "sha256": "2fe127dfbcc0466c82a46441a4e27028ae59e6fd794e325c10e996fdf8278bd0",
+      "bytes": 6794,
+      "lines": 151
+    },
+    {
+      "target": "src/browser-control/protocol/results.ts",
+      "source_path": "src/browser-control/protocol/results.ts",
+      "git_blob": "0a06b406cc12f692a9addd2046b251f9bad4b356",
+      "sha256": "8f91c5f38bb46051d7dee7d5b08c3c09cffd91f6e637eb21a04a32e405d2cdb1",
+      "bytes": 3836,
+      "lines": 119
+    },
+    {
+      "target": "src/browser-control/protocol/schemas.ts",
+      "source_path": "src/browser-control/protocol/schemas.ts",
+      "git_blob": "85e47bdb639f73a3e5d9d8fccdf56f0d69f8bfc5",
+      "sha256": "cfca11a0ba4c9b30db0990dc590bcc818632610545663b13281133a4d8bd5df2",
+      "bytes": 8857,
+      "lines": 221
+    }
+  ],
+  "totals": {
+    "ts_source_lines": 7059,
+    "ts_test_lines": 971,
+    "files": 46
+  }
+}

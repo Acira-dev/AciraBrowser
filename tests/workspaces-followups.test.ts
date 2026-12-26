@@ -131,5 +131,5 @@ test('private windows: Alt+N, the next / previous keys and New workspace… say 
     const catalog = JSON.parse(read(`src/i18n/${locale}.json`)) as Record<string, string>;
     for (const id of ['workspaces.privateNone', 'workspaces.foundIn', 'shortcutCmd.next-workspace', 'shortcutCmd.prev-workspace']) assert.ok(catalog[id], `${locale} ${id}`);
   }
-  assert.equal((JSON.parse(read('src/i18n/en.json')) as Record<string, string>)['workspaces.privateNone'], 'Private windows don\'t use workspaces.');
+  assert.equal((JSON.parse(read('src/i18n/en.json')) as Record<string, string>)['workspaces.privateNone'], 'Private windows don’t use workspaces.');
 });

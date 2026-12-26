@@ -1,0 +1,52 @@
+{
+  "name": "quiet-overgrowth",
+  "title": "Quiet Overgrowth",
+  "line": "A city the plants took back.",
+  "sentences": [
+    "Moss on stone, light through the gaps.",
+    "Quiet, green, a little damp."
+  ],
+  "changes": {
+    "image": "Moss and wet stone under a shaft of light",
+    "light": "Pale green light, low in the sidebar",
+    "rows": "The active tab and Favorites in smooth glass"
+  },
+  "material": "smooth glass",
+  "inspiredBy": {
+    "real": "The Last of Us",
+    "genre": "a quiet city taken back by plants"
+  },
+  "colours": [
+    "#2e5c3f",
+    "#506b56",
+    "#436639",
+    "#c6db7a",
+    "#ebf2c0",
+    "#aadbb4"
+  ],
+  "mark": null,
+  "order": 5,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.759
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Smooth glass",
+  "focus": [
+    0.18,
+    0.55
+  ],
+  "sentencesNight": [
+    "Moss on stone, light through the gaps.",
+    "Quiet and cool, a little damp."
+  ]
+}

@@ -11,19 +11,19 @@ import type { BrowserAction, BrowserSnapshot, TabSession } from '../src/runtime/
 const run = (state: BrowserSnapshot, ...actions: BrowserAction[]) => actions.reduce(reduceBrowser, state);
 const shown = (state: BrowserSnapshot) => scopeToWorkspace(state).tabs.map(tab => tab.id);
 
-/** Alex's tabs a, b, c (a on screen) and a second profile, Client, with no tabs in this window. */
-function twoProfiles(): { state: BrowserSnapshot; alex: string; client: string } {
-  const initial = createInitialState(), alex = initial.activeBrowserProfileId;
-  let state = run({ ...initial, tabs: ['a', 'b', 'c'].map(id => makeTab(id, '', `https://${id}.test/`, alex)), activeTabId: 'a' }, { type: 'browser.profile.create', name: 'Client' });
+/** the owner's tabs a, b, c (a on screen) and a second profile, Client, with no tabs in this window. */
+function twoProfiles(): { state: BrowserSnapshot; ownerId: string; client: string } {
+  const initial = createInitialState(), ownerId = initial.activeBrowserProfileId;
+  let state = run({ ...initial, tabs: ['a', 'b', 'c'].map(id => makeTab(id, '', `https://${id}.test/`, ownerId)), activeTabId: 'a' }, { type: 'browser.profile.create', name: 'Client' });
   const client = state.browserProfiles.find(profile => profile.name === 'Client')!.id;
   state = run(state, { type: 'ui.update', patch: {} });
-  return { state, alex, client };
+  return { state, ownerId, client };
 }
 /** The same window holding two of Client's tabs as well, the way a window of profiles as spaces does. */
 function mixed() {
-  const { state, alex, client } = twoProfiles();
+  const { state, ownerId, client } = twoProfiles();
   const tabs = [...state.tabs, makeTab('x', '', 'https://x.test/', client), { ...makeTab('y', '', 'https://y.test/', client), audible: true }];
-  return { state: run({ ...state, tabs, tabGroups: [...state.tabGroups, { id: 'group-client', name: 'Client work', color: 'blue', collapsed: false, browserProfileId: client }] }, { type: 'ui.update', patch: {} }), alex, client };
+  return { state: run({ ...state, tabs, tabGroups: [...state.tabGroups, { id: 'group-client', name: 'Client work', color: 'blue', collapsed: false, browserProfileId: client }] }, { type: 'ui.update', patch: {} }), ownerId, client };
 }
 
 test('a window of one profile with one workspace is still shown as it is (the same object)', () => {
@@ -33,7 +33,7 @@ test('a window of one profile with one workspace is still shown as it is (the sa
 
 test('a window holding another profile\'s tabs shows only the open profile\'s workspace', () => {
   const { state, client } = mixed();
-  assert.deepEqual(shown(state), ['a', 'b', 'c'], 'Client\'s tabs are not in Alex\'s workspace');
+  assert.deepEqual(shown(state), ['a', 'b', 'c'], 'Client\'s tabs are not in Owner\'s workspace');
   const scoped = scopeToWorkspace(state);
   assert.ok(!scoped.tabGroups.some(group => group.browserProfileId === client), 'nor are its tab groups');
   assert.ok(!(scoped.otherWorkspaceTabs ?? []).some(tab => tab.browserProfileId === client), 'tab search never lists another profile\'s tabs');
@@ -41,13 +41,13 @@ test('a window holding another profile\'s tabs shows only the open profile\'s wo
 });
 
 test('a new tab opened beside another tab takes that tab\'s profile; with no opener, the profile on screen', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const beside = run(state, { type: 'tab.new', url: 'https://opened.test/', afterId: 'x', background: true });
   assert.equal(beside.tabs[beside.tabs.findIndex(tab => tab.id === 'x') + 1].browserProfileId, client, 'opened beside Client\'s tab: Client\'s');
   const plain = run(state, { type: 'tab.new', url: 'https://typed.test/' });
-  assert.equal(plain.tabs.at(-1)!.browserProfileId, alex, 'no opener: the profile on screen');
-  const asked = run(state, { type: 'tab.new', url: 'https://asked.test/', afterId: 'x', browserProfileId: alex, background: true });
-  assert.equal(asked.tabs[asked.tabs.findIndex(tab => tab.id === 'x') + 1].browserProfileId, alex, 'a named profile wins');
+  assert.equal(plain.tabs.at(-1)!.browserProfileId, ownerId, 'no opener: the profile on screen');
+  const asked = run(state, { type: 'tab.new', url: 'https://asked.test/', afterId: 'x', browserProfileId: ownerId, background: true });
+  assert.equal(asked.tabs[asked.tabs.findIndex(tab => tab.id === 'x') + 1].browserProfileId, ownerId, 'a named profile wins');
 });
 
 test('the tab on screen decides: picking Client\'s tab shows Client\'s tabs only', () => {
@@ -202,15 +202,15 @@ test('choosing profiles as spaces turns the workspaces into groups at once, and 
 });
 
 test('profiles as spaces: the switcher lists one space per profile, and picking one switches the profile in this window', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const spaces = run(state, { type: 'settings.update', patch: { spaces: 'profiles' } });
-  assert.deepEqual(windowWorkspaces(spaces).map(item => item.browserProfileId), [alex, client]);
+  assert.deepEqual(windowWorkspaces(spaces).map(item => item.browserProfileId), [ownerId, client]);
   const there = run(spaces, { type: 'workspace.select', id: workspacesFor(spaces, client)[0].id });
   assert.equal(there.activeBrowserProfileId, client);
   assert.ok(['x', 'y'].includes(there.activeTabId));
   assert.deepEqual(shown(there), ['x', 'y']);
-  const home = run(there, { type: 'workspace.select', id: workspacesFor(spaces, alex)[0].id });
-  assert.equal(home.activeTabId, 'a', 'back to the tab Alex\'s space showed last');
+  const home = run(there, { type: 'workspace.select', id: workspacesFor(spaces, ownerId)[0].id });
+  assert.equal(home.activeTabId, 'a', 'back to the tab Owner\'s space showed last');
   assert.deepEqual(shown(home), ['a', 'b', 'c']);
 });
 
@@ -258,12 +258,12 @@ test('profiles as spaces: workspaces an import adds (Arc Spaces) become groups a
 // ---- Leak audit, group a: what the person is looking at names the profile on screen ------------------------------------------
 
 test('profiles as spaces: bookmarks, settings and downloads follow the profile on screen as the space changes', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const records: BrowserSnapshot = {
     ...state,
     browserProfiles: state.browserProfiles.map(profile => profile.id === client ? { ...profile, settings: { appearance: 'dark', searchEngine: 'duckduckgo' } } : profile),
-    bookmarkNodes: [{ id: 'bf', browserProfileId: alex, parentId: null, title: 'Mine', url: 'https://mine.test/', position: 0, createdAt: 1 }, { id: 'bc', browserProfileId: client, parentId: null, title: 'Client', url: 'https://client.test/', position: 0, createdAt: 1 }],
-    downloads: [{ id: 'df', browserProfileId: alex, name: 'mine.pdf', size: '1 KB', status: 'Ready' }, { id: 'dc', browserProfileId: client, name: 'client.pdf', size: '1 KB', status: 'Ready' }],
+    bookmarkNodes: [{ id: 'bf', browserProfileId: ownerId, parentId: null, title: 'Mine', url: 'https://mine.test/', position: 0, createdAt: 1 }, { id: 'bc', browserProfileId: client, parentId: null, title: 'Client', url: 'https://client.test/', position: 0, createdAt: 1 }],
+    downloads: [{ id: 'df', browserProfileId: ownerId, name: 'mine.pdf', size: '1 KB', status: 'Ready' }, { id: 'dc', browserProfileId: client, name: 'client.pdf', size: '1 KB', status: 'Ready' }],
     settings: { ...state.settings, appearance: 'light', spaces: 'profiles' }
   };
   const there = run(records, { type: 'tab.select', id: 'x' });
@@ -275,43 +275,43 @@ test('profiles as spaces: bookmarks, settings and downloads follow the profile o
   assert.deepEqual(profileDownloads(there, there.activeBrowserProfileId).map(item => item.id), ['dc'], 'the downloads list: Client\'s only');
   const home = run(there, { type: 'tab.select', id: 'a' });
   assert.deepEqual(home.bookmarks, ['https://mine.test/']);
-  assert.equal(settingsFor(home).appearance, 'light', 'Alex follows the setting for all profiles');
+  assert.equal(settingsFor(home).appearance, 'light', 'Owner follows the setting for all profiles');
   assert.deepEqual(profileDownloads(home, home.activeBrowserProfileId).map(item => item.id), ['df']);
 });
 
 test('profiles as spaces: Reopen closed tab in one space reopens that space\'s own closed tab, never another profile\'s', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   let s = run({ ...state, settings: { ...state.settings, spaces: 'profiles' } }, { type: 'tab.close', id: 'b' });
   s = run(s, { type: 'tab.select', id: 'x' });
   const nothing = run(s, { type: 'tab.restore' });
-  assert.ok(!nothing.tabs.some(tab => tab.id === 'b'), 'Alex\'s closed tab stays closed from Client\'s space');
+  assert.ok(!nothing.tabs.some(tab => tab.id === 'b'), 'Owner\'s closed tab stays closed from Client\'s space');
   assert.equal(nothing.activeBrowserProfileId, client, 'and the window stays in Client\'s space');
   s = run(s, { type: 'tab.close', id: 'y' }, { type: 'tab.select', id: 'x' }, { type: 'tab.restore' });
   assert.ok(s.tabs.some(tab => tab.id === 'y'), 'Client\'s own closed tab comes back');
   assert.equal(s.activeBrowserProfileId, client);
   s = run(s, { type: 'tab.select', id: 'a' }, { type: 'tab.restore' });
-  assert.ok(s.tabs.some(tab => tab.id === 'b') && s.activeBrowserProfileId === alex, 'and Alex\'s, from Alex\'s space');
+  assert.ok(s.tabs.some(tab => tab.id === 'b') && s.activeBrowserProfileId === ownerId, 'and Owner\'s, from Owner\'s space');
 });
 
 test('profiles as spaces: a closed tab\'s Undo never reopens another space\'s tabs, nor jumps to it (QA #8)', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   let s = run({ ...state, settings: { ...state.settings, spaces: 'profiles' } }, { type: 'tab.close', id: 'a' });
   const undo = s.toast?.action?.command;
-  assert.equal(undo?.type, 'tab.restore.batch', 'Alex\'s "Tab closed · Undo"');
+  assert.equal(undo?.type, 'tab.restore.batch', 'Owner\'s "Tab closed · Undo"');
   s = run(s, { type: 'tab.select', id: 'x' });
   const there = run(s, undo!);
   assert.equal(there, s, 'from Client\'s space the Undo does nothing');
   assert.ok(!there.tabs.some(tab => tab.id === 'a') && there.activeBrowserProfileId === client);
   const home = run(s, { type: 'tab.select', id: 'b' }, undo!);
-  assert.ok(home.tabs.some(tab => tab.id === 'a') && home.activeBrowserProfileId === alex, 'in Alex\'s own space it reopens the tab');
+  assert.ok(home.tabs.some(tab => tab.id === 'a') && home.activeBrowserProfileId === ownerId, 'in Owner\'s own space it reopens the tab');
 });
 
 test('profiles as spaces: a tab dropped on another profile\'s space stays, and the toast offers to open it there (QA #10)', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const s = run({ ...state, settings: { ...state.settings, spaces: 'profiles' } }, { type: 'ui.update', patch: {} });
-  const spaces = windowWorkspaces(s), clientSpace = spaces.find(item => item.browserProfileId === client)!, own = spaces.find(item => item.browserProfileId === alex)!;
+  const spaces = windowWorkspaces(s), clientSpace = spaces.find(item => item.browserProfileId === client)!, own = spaces.find(item => item.browserProfileId === ownerId)!;
   const dropped = run(s, { type: 'workspace.move-tabs', tabIds: ['a'], workspaceId: clientSpace.id });
-  assert.ok(dropped.tabs.find(tab => tab.id === 'a')?.browserProfileId === alex && workspaceIdOf(dropped, dropped.tabs.find(tab => tab.id === 'a')!) === own.id, 'the tab stays in Alex\'s space');
+  assert.ok(dropped.tabs.find(tab => tab.id === 'a')?.browserProfileId === ownerId && workspaceIdOf(dropped, dropped.tabs.find(tab => tab.id === 'a')!) === own.id, 'the tab stays in Owner\'s space');
   assert.equal(dropped.toast?.i18n?.id, 'workspaces.tabsStayInProfile');
   assert.equal(dropped.toast?.text, 'Tabs stay in their own profile.');
   assert.equal(dropped.toast?.tone, 'info');
@@ -326,15 +326,15 @@ test('profiles as spaces: a tab dropped on another profile\'s space stays, and t
 });
 
 test('profiles as spaces: the toast after the switch names whose workspaces became tab groups; turned off, windows are back', () => {
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const named = (s: BrowserSnapshot, id: string) => s.browserProfiles.find(profile => profile.id === id)!.name;
   assert.deepEqual(spacesChangedToast(state, 'profiles'), { id: 'profiles.spacesOnPlain' }, 'no profile had other workspaces');
-  const work = { ...state.workspaces.find(item => item.browserProfileId === alex)!, id: 'ws-work', name: 'Work' };
+  const work = { ...state.workspaces.find(item => item.browserProfileId === ownerId)!, id: 'ws-work', name: 'Work' };
   const clientWork = { ...work, id: 'ws-client-work', browserProfileId: client };
   const clientFirst = { ...work, id: 'ws-client', name: '', browserProfileId: client };
-  assert.deepEqual(spacesChangedToast({ ...state, workspaces: [...state.workspaces, work] }, 'profiles'), { id: 'profiles.spacesOn', params: { name: named(state, alex) } });
+  assert.deepEqual(spacesChangedToast({ ...state, workspaces: [...state.workspaces, work] }, 'profiles'), { id: 'profiles.spacesOn', params: { name: named(state, ownerId) } });
   const both = { ...state, workspaces: [...state.workspaces, clientFirst, clientWork, work] };
-  assert.deepEqual(spacesChangedToast(both, 'profiles').params, { name: named(state, alex) }, 'the profile on screen first');
+  assert.deepEqual(spacesChangedToast(both, 'profiles').params, { name: named(state, ownerId) }, 'the profile on screen first');
   assert.deepEqual(spacesChangedToast({ ...state, workspaces: [...state.workspaces, clientFirst, clientWork] }, 'profiles').params, { name: 'Client' });
   assert.deepEqual(spacesChangedToast({ ...state, workspaces: [...state.workspaces, { ...work, secured: true }] }, 'profiles'), { id: 'profiles.spacesOnPlain' }, 'a secured workspace is put away, not made a group');
   assert.deepEqual(spacesChangedToast(state, 'workspaces'), { id: 'profiles.spacesOff' });
@@ -343,29 +343,29 @@ test('profiles as spaces: the toast after the switch names whose workspaces beca
 test('profiles as spaces: a space switch is said out loud like a workspace switch; with workspaces a change of profile stays quiet (QA final pass)', () => {
   // The switch note ("Client, 4 tabs", and its screen-reader line) skipped every change of profile, and with profiles as spaces every
   // space switch is one: Focus view showed nothing and screen readers heard nothing.
-  const { state, alex, client } = mixed();
+  const { state, ownerId, client } = mixed();
   const spaces = run({ ...state, settings: { ...state.settings, spaces: 'profiles' } }, { type: 'ui.update', patch: {} });
-  const own = windowWorkspaces(spaces).find(item => item.browserProfileId === alex)!, theirs = windowWorkspaces(spaces).find(item => item.browserProfileId === client)!;
-  const home = { id: own.id, profile: alex }, there = { id: theirs.id, profile: client };
-  assert.equal(switchSpoken(spaces, home, there), true, 'Alex → Client');
+  const own = windowWorkspaces(spaces).find(item => item.browserProfileId === ownerId)!, theirs = windowWorkspaces(spaces).find(item => item.browserProfileId === client)!;
+  const home = { id: own.id, profile: ownerId }, there = { id: theirs.id, profile: client };
+  assert.equal(switchSpoken(spaces, home, there), true, 'Owner → Client');
   assert.equal(switchSpoken(spaces, there, home), true, 'and back');
   assert.equal(switchSpoken(spaces, home, home), false, 'no switch');
   assert.equal(switchSpoken(spaces, null, home), false, 'the first look');
-  // Workspaces: Alex's two workspaces are said; another profile taking the window over is not, as before.
+  // Workspaces: the owner's two workspaces are said; another profile taking the window over is not, as before.
   const work = { ...own, id: 'ws-work', name: 'Work' }, workspaces = { ...state, workspaces: [...state.workspaces, work] };
-  assert.equal(switchSpoken(workspaces, home, { id: work.id, profile: alex }), true, 'Main → Work');
+  assert.equal(switchSpoken(workspaces, home, { id: work.id, profile: ownerId }), true, 'Main → Work');
   assert.equal(switchSpoken(workspaces, home, there), false, 'a change of profile');
-  assert.equal(switchSpoken(state, home, { id: 'ws-elsewhere', profile: alex }), false, 'one workspace: nothing to say');
+  assert.equal(switchSpoken(state, home, { id: 'ws-elsewhere', profile: ownerId }), false, 'one workspace: nothing to say');
 });
 
 // ---- QA batch 2: a secured workspace and profiles as spaces ------------------------------------------------------------------
 
-/** Mixed window (Alex's a, b, c; Client's x, y) where Alex also has a secured workspace "Bank", unlocked, holding a secured tab. */
+/** Mixed window (the owner's a, b, c; Client's x, y) where Owner also has a secured workspace "Bank", unlocked, holding a secured tab. */
 function withBank() {
-  const { state, alex, client } = mixed();
-  const bank = { id: 'ws-bank', name: 'Bank', browserProfileId: alex, secured: true as const, unlocked: true as const };
-  const vault = { ...makeTab('vault', '', 'https://bank.test/', alex), workspaceId: 'ws-bank', privacy: 'secured' as const };
-  return { state: run({ ...state, workspaces: [...state.workspaces, bank], tabs: [...state.tabs, vault] }, { type: 'ui.update', patch: {} }), alex, client };
+  const { state, ownerId, client } = mixed();
+  const bank = { id: 'ws-bank', name: 'Bank', browserProfileId: ownerId, secured: true as const, unlocked: true as const };
+  const vault = { ...makeTab('vault', '', 'https://bank.test/', ownerId), workspaceId: 'ws-bank', privacy: 'secured' as const };
+  return { state: run({ ...state, workspaces: [...state.workspaces, bank], tabs: [...state.tabs, vault] }, { type: 'ui.update', patch: {} }), ownerId, client };
 }
 
 test('profiles as spaces: the lock main sends for a secured workspace is never dropped; locked, it is put away', () => {
@@ -378,10 +378,10 @@ test('profiles as spaces: the lock main sends for a secured workspace is never d
 });
 
 test('profiles as spaces: a window left on a workspace that is not a space shows the profile on screen\'s space, never every tab', () => {
-  const { state, alex } = withBank();
+  const { state, ownerId } = withBank();
   const spaces = { ...state, settings: { ...state.settings, spaces: 'profiles' as const }, activeWorkspaceId: 'ws-bank' };
   const shownTabs = scopeToWorkspace(spaces).tabs;
   assert.ok(shownTabs.length > 0);
-  assert.ok(shownTabs.every(tab => tab.browserProfileId === alex), 'no other profile\'s tab, title or address');
+  assert.ok(shownTabs.every(tab => tab.browserProfileId === ownerId), 'no other profile\'s tab, title or address');
   assert.ok(!shownTabs.some(tab => tab.id === 'vault'), 'nor the secured page');
 });

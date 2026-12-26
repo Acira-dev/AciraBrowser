@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass: the AI and mode menus (rows and type; the material stays r101-frost.css). Owner: an earlier pass (the plan of the pass). Rules here override the old shared sheets, which nobody edits
+   during the pass; type and plate only from tokens.css (--ap-t-*, --ap-plate*). Every new rule ends in a class. */
+/* The AI menu: the AI in use as an identity (its mark on a small plate, its name, its usage), its models under their own label, then Thinking and
+   Fast, then the way to another AI. The mode menu: its question as a label, three ways as rows with the reach bars (the Thinking level's glyph
+   language: one, two, three). Rows on the 4 px grid; the material stays r101-frost's one floating surface. */
+.mm-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px 8px; }
+.mm-head-mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--ap-plate, rgb(var(--ink) / .06)); box-shadow: var(--ap-plate-shadow, none); }
+.mm-head-text { display: grid; min-width: 0; }
+.mm-head .mm-head-name { font: 560 13px/20px var(--font-ui); color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-section { margin: 8px 12px 2px; font: var(--ap-t-label, 560 11px/16px var(--font-ui)); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.mm .mm-row.acira-menu-row { min-height: 36px; }

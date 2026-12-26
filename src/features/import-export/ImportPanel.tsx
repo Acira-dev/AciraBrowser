@@ -8,8 +8,8 @@ import { PasswordHandoff } from './PasswordHandoff';
 import { SignBackIn } from './SignBackIn';
 import { importErrorPresentation, type ImportErrorAction } from './importError';
 import { applyImportedFavorites, undoImportBatches } from '../../ui/importedFavorites';
-import { useT, type MessageId } from '../../i18n';
-import { AnotherComputerGroup, ProfileFileRows } from './TransferRows';
+import { currentLocale, useT, type MessageId } from '../../i18n';
+import { MoveRow, ProfileFileRows } from './TransferRows';
 import './import-export.css';
 import { revealInScroller } from '../../ui/scrollReveal';
 
@@ -25,6 +25,9 @@ const spacesAreWorkspaces = (browser?: string) => browser !== undefined && brows
 const hexRgb = (value?: string) => { const m = /^#?([0-9a-f]{6})$/i.exec(value || ''); return m ? [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)) : null; };
 /** Readable initial on the profile color (WCAG relative luminance). */
 const onColor = (value?: string) => { const rgb = hexRgb(value); if (!rgb) return undefined; const [r, g, b] = rgb.map(v => { const c = v / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b > .42 ? '#111' : '#fff'; };
+
+/** The name a found profile reads by: its own, or its browser's where the browser gave it none ("Default", "Person 1", "Profile 2"). */
+const ownName = (source: ImportSource) => /^(default|person \d+|profile \d+)$/i.test(source.name.trim()) ? source.browser : source.name;
 
 /** A profile's own face: its picture, else its color with its initial. Browsers draw these from the profile, so people recognise them. */
 function Avatar({ source }: { source: ImportSource }) {
@@ -170,7 +173,7 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
     if (!preview?.source.available[category]) return t('import.desc.unavailable');
     if (category === 'favorites') return t((preview.favoritesFrom === 'speedDial' ? 'import.desc.speedDial' : preview.favoritesFrom === 'essentials' ? 'import.desc.essentials' : 'import.desc.favorites') as MessageId, { count: countLabel(category, preview.favorites ?? 0) });
     if (category === 'spaces' && spacesAreWorkspaces(preview.source.browser)) return t('import.desc.workspaces', { count: countLabel(category, preview.spaces ?? 0, preview.source.browser), tabs: t('import.count.tabs', { count: preview.tabs ?? 0 }) });
-    if (category === 'spaces') return t('import.desc.spaces', { count: countLabel(category, preview.spaces ?? 0), pinned: (preview.pinned ?? 0).toLocaleString() });
+    if (category === 'spaces') return t('import.desc.spaces', { count: countLabel(category, preview.spaces ?? 0), pinned: (preview.pinned ?? 0).toLocaleString(currentLocale()) });
     if (category === 'bookmarks') return withSkipped(countLabel(category, preview.bookmarks), preview.skipped?.bookmarks);
     if (category === 'history') return preview.history === null ? t('import.desc.historyUnreadable') : withSkipped(countLabel(category, preview.history), preview.skipped?.history);
     if (category === 'extensions') return t('import.desc.extensions', { count: countLabel(category, preview.extensions.length) });
@@ -193,7 +196,6 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
 
   return <section className="acira-import-panel" aria-label={t('import.panelLabel')} aria-busy={busy}>
     {isPrivate && <p className="aip-notice" role="status">{t('import.private')}</p>}
-    <AnotherComputerGroup disabled={busy || isPrivate} privateWindow={isPrivate} />
     {batch ? <div className="aip-section aip-receipt" data-setting="import-browser" ref={summary} tabIndex={-1} role="status">
       <header className="aip-header">
         <h2 className="aip-heading">{hasIssues ? t('import.completeIssues') : t('import.complete')}</h2>
@@ -202,7 +204,7 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
       <ul className="aip-results">{batch.results.map(row => <li key={row.category} data-result={row.status}>
         <div><strong>{categoryOrder.includes(row.category as Category) ? categoryNames(row.category as Category, batch.browser) : row.category}</strong>
           <span className="aip-result-status">{row.status === 'imported' ? t('import.status.imported') : row.status === 'inventory only' ? t('import.status.inventory') : row.status === 'failed' ? t('import.status.failed') : row.status === 'unavailable' ? t('import.status.unavailable') : row.status}</span></div>
-        {(row.status === 'imported' || row.status === 'inventory only') && <p className="aip-copy">{countLabel(row.category, row.count ?? 0, batch.browser)}{row.category === 'spaces' && spacesAreWorkspaces(batch.browser) && row.tabs ? ` · ${t('import.count.tabs', { count: row.tabs })}` : ''}{row.folders ? ` · ${t('import.folders', { count: row.folders })}` : ''}{row.skipped ? ` · ${t('import.skipped', { count: row.skipped.toLocaleString() })}` : ''}</p>}
+        {(row.status === 'imported' || row.status === 'inventory only') && <p className="aip-copy">{countLabel(row.category, row.count ?? 0, batch.browser)}{row.category === 'spaces' && spacesAreWorkspaces(batch.browser) && row.tabs ? ` · ${t('import.count.tabs', { count: row.tabs })}` : ''}{row.folders ? ` · ${t('import.folders', { count: row.folders })}` : ''}{row.skipped ? ` · ${t('import.skipped', { count: row.skipped.toLocaleString(currentLocale()) })}` : ''}</p>}
         {row.status === 'inventory only' && !isPrivate && preview?.extensions?.length ? <ExtensionReinstall profileId={batch.profileId} found={preview.extensions}/> : row.status === 'inventory only' && <p className="aip-copy">{t('import.extNotInstalled')}</p>}
         {row.error && <p className="aip-copy" role="alert">{row.error}</p>}
       </li>)}</ul>
@@ -225,8 +227,9 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
         {Boolean(result.sources?.length) && <div className="aip-sources" aria-label={t('import.availableProfiles')}>{[...new Set(result.sources!.map(item => item.browser))].map(browser => <div className="aip-group" role="group" aria-label={browser} key={browser}>
           <div className="aip-group-head"><BrowserTile browser={browser} icon={browserIconFor(result.icons, browser)} /><span>{browser}</span></div>
           {result.sources!.filter(item => item.browser === browser).map(item => <button type="button" className="aip-source" key={item.id} disabled={busy} onClick={() => void choose(item)}>
-            <Avatar source={item} />
-            <strong><bdi>{item.name}</bdi>{item.email && item.email !== item.name && <span className="aip-email"><bdi>{item.email}</bdi></span>}</strong>
+            {/* 22 Dec, as drawn: the browser's own logo is the row's picture, the profile's face a small badge on it; a profile with no name of its own reads as its browser */}
+            <span className="aip-source-face"><BrowserTile browser={item.browser} icon={browserIconFor(result.icons, item.browser)} /><Avatar source={item} /></span>
+            <strong><bdi>{ownName(item)}</bdi>{item.email && item.email !== item.name && <span className="aip-email"><bdi>{item.email}</bdi></span>}</strong>
             <span className="aip-source-meta">{item.permission === 'needed' ? t('import.safari.rowHint') : categoryOrder.filter(category => item.available[category]).map(category => categoryNames(category, item.browser)).join(' · ') || t('import.noSupportedData')}</span>
             <span className="aip-source-action">{t('import.chooseProfile')} <span aria-hidden="true">→</span></span>
           </button>)}
@@ -242,7 +245,7 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
         </div>}
         {preview && preview.permission !== 'needed' && <>
           <fieldset ref={selection} tabIndex={-1} className="aip-categories" disabled={busy || isPrivate}>
-            <legend>{t('import.chooseWhat')}</legend>
+            <legend className="aip-legend">{t('import.chooseWhat')}</legend>
             {categoryOrder.filter(category => !leading.includes(category) || preview.source.available[category]).map(category => <label key={category} className="aip-category" data-unavailable={!preview.source.available[category] || undefined}>
               <input type="checkbox" checked={categories.includes(category)} disabled={!preview.source.available[category] || busy || isPrivate} onChange={event => setCategories(old => event.target.checked ? [...old, category] : old.filter(item => item !== category))}/>
               <span><strong>{categoryNames(category, preview.source.browser)}</strong><span>{categoryDescription(category)}</span></span>
@@ -261,16 +264,18 @@ export function ImportPanel({ state }: { state: BrowserSnapshot }) {
     <div className="aip-section aip-files">
       <header className="aip-header"><h2 className="aip-heading">{t('import.filesHeading')}</h2></header>
       <ProfileFileRows disabled={busy || isPrivate} />
+      <MoveRow disabled={busy || isPrivate} privateWindow={isPrivate} />
       <div className="aip-file-row" data-setting="export-bookmarks-html">
         <div><h3>{t('import.exportBookmarks')}</h3><p className="aip-copy">{t('import.exportBookmarksDesc')}</p></div>
         <button type="button" className="aip-button" disabled={busy || isPrivate} onClick={() => void exportBookmarks()}>{t('import.exportBookmarksBtn')}</button>
         {feedback('export-html')}
       </div>
-      <p className="aip-privacy">{t('import.privacy')}</p>
     </div>
+    {/* the privacy notice 14.11 shows for a reason: one short line under the rows, the whole of it read out (22 Dec, as drawn) */}
+    <p className="aip-privacy sx-line" aria-description={t('import.privacy')}>{t('import.privacyShort')}</p>
     {!batch && Boolean(result.batches?.length) && <div className="aip-section aip-previous" data-setting="import-batches">
       <header className="aip-header"><h2 className="aip-heading">{t('import.batches')}</h2><p className="aip-copy">{t('import.batchesDesc')}</p></header>
-      <ul>{result.batches!.map(item => <li key={item.id}><span><strong>{item.browser} · {item.name}</strong><span>{new Date(item.createdAt).toLocaleString()}</span></span><button type="button" className="aip-button" disabled={busy || isPrivate} onClick={() => void undo(item.id)}>{t('import.undoThis')}</button></li>)}</ul>
+      <ul>{result.batches!.map(item => <li key={item.id}><span><strong>{item.browser} · {item.name}</strong><span>{new Date(item.createdAt).toLocaleString(currentLocale())}</span></span><button type="button" className="aip-button" disabled={busy || isPrivate} onClick={() => void undo(item.id)}>{t('import.undoThis')}</button></li>)}</ul>
       {feedback('previous')}
     </div>}
   </section>;

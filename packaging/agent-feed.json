@@ -1,0 +1,4 @@
+{
+  "comment": "Where an installed copy of the agent build looks for updates (scripts/package-agent.mjs reads this when no --feed is given). EMPTY on purpose: no feed address is baked in until the founder supplies the real one, and a build made without one does not update itself. Put an https address of your own here (a GitHub Releases download folder such as https://github.com/<owner>/<repo>/releases/latest/download/, a bucket or a domain: the folder that serves beta.yml or latest.yml, the installer and its .blockmap), with a trailing slash and no query. The real Acira product's update host (update.acirabrowser.com and the AciraBrowserUpdates repository) is refused. See packaging/README.md, 'Updates for the agent build'.",
+  "url": ""
+}

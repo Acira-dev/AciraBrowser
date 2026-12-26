@@ -1,0 +1,141 @@
+{
+  "upstream": {
+    "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
+    "path": "skyvern/webeye/scraper/domUtils.js",
+    "sha256": "ef6394f0370f21295b031020a015e668df08ef6d1276a866a0e3eba2ab38c56e",
+    "lines": 4202
+  },
+  "header": [
+    "// Skyvern page-side DOM script (read and locate only), vendored by Acira.",
+    "// Project: Skyvern (Skyvern-AI/skyvern). Repository: https://github.com/Skyvern-AI/skyvern",
+    "// Commit: 716b256437bce90b3c83c52a8a401dff6779b33e. Original path: skyvern/webeye/scraper/domUtils.js. License: AGPL-3.0 (see ../../../LICENSE).",
+    "// UNMODIFIED except the patch listed in vendor/skyvern-dom/PATCH.md (every changed line is marked \"ACIRA PATCH\" or listed there; the header and the helper block are additions).",
+    ""
+  ],
+  "helpers": [
+    "// ACIRA PATCH: helper object. While `noStamp` is false (the default) every patched line below behaves exactly like the original (ids and the otp-box mark are page attributes). Acira sets",
+    "// `noStamp` to true: the ids and the mark then live in the memory of this script itself and nothing is written into the page. Patched lines name `globalThis._acira` inline so a test that cuts out a single function still works.",
+    "globalThis._acira = { noStamp: false, byId: new Map(), ids: new WeakMap(), otp: new WeakSet(), querySelector(selector) { var s = String(selector), i = s.indexOf('[unique_id=\"'), j = i < 0 ? -1 : s.indexOf('\"]', i + 12), el = j < 0 ? null : this.byId.get(s.slice(i + 12, j)); return el && el.isConnected ? el : null; } };",
+    ""
+  ],
+  "edits": [
+    {
+      "line": 741,
+      "original": "  return [hitElement.getAttribute(\"unique_id\") ?? \"\", true];",
+      "patched": "  return [(globalThis._acira?.noStamp ? (globalThis._acira.ids.get(hitElement) ?? null) : hitElement.getAttribute(\"unique_id\")) ?? \"\", true];",
+      "why": "id read"
+    },
+    {
+      "line": 1876,
+      "original": "    let shadowHostEle = document.querySelector(",
+      "patched": "    let shadowHostEle = (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(",
+      "why": "id lookup"
+    },
+    {
+      "line": 1886,
+      "original": "    return shadowHostEle.shadowRoot.querySelector(",
+      "patched": "    return (globalThis._acira?.noStamp ? globalThis._acira : shadowHostEle.shadowRoot).querySelector(",
+      "why": "id lookup"
+    },
+    {
+      "line": 1891,
+      "original": "  return document.querySelector(`[unique_id=\"${elementObj.id}\"]`);",
+      "patched": "  return (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(`[unique_id=\"${elementObj.id}\"]`);",
+      "why": "id lookup"
+    },
+    {
+      "line": 1951,
+      "original": "  const existing = element.getAttribute(\"unique_id\");",
+      "patched": "  const existing = (globalThis._acira?.noStamp ? (globalThis._acira.ids.get(element) ?? null) : element.getAttribute(\"unique_id\"));",
+      "why": "id read"
+    },
+    {
+      "line": 1962,
+      "original": "  element.setAttribute(\"unique_id\", fresh);",
+      "patched": "  if (globalThis._acira?.noStamp) { globalThis._acira.ids.set(element, fresh); globalThis._acira.byId.set(fresh, element); } else element.setAttribute(\"unique_id\", fresh);",
+      "why": "id stamp (the page-visible write)"
+    },
+    {
+      "line": 2275,
+      "original": "  if (element.hasAttribute(\"data-skyvern-otp-box\")) return true;",
+      "patched": "  if ((globalThis._acira?.noStamp ? globalThis._acira.otp.has(element) : element.hasAttribute(\"data-skyvern-otp-box\"))) return true;",
+      "why": "otp mark read"
+    },
+    {
+      "line": 2305,
+      "original": "      !node.hasAttribute(\"data-skyvern-otp-box\")",
+      "patched": "      !(globalThis._acira?.noStamp ? globalThis._acira.otp.has(node) : node.hasAttribute(\"data-skyvern-otp-box\"))",
+      "why": "otp mark read"
+    },
+    {
+      "line": 2307,
+      "original": "      node.setAttribute(\"data-skyvern-otp-box\", \"1\");",
+      "patched": "      if (globalThis._acira?.noStamp) globalThis._acira.otp.add(node); else node.setAttribute(\"data-skyvern-otp-box\", \"1\");",
+      "why": "otp mark (page-visible write)"
+    },
+    {
+      "line": 2402,
+      "original": "    !element.hasAttribute(\"data-skyvern-otp-box\") &&",
+      "patched": "    !(globalThis._acira?.noStamp ? globalThis._acira.otp.has(element) : element.hasAttribute(\"data-skyvern-otp-box\")) &&",
+      "why": "otp mark read"
+    },
+    {
+      "line": 2405,
+      "original": "    element.setAttribute(\"data-skyvern-otp-box\", \"1\");",
+      "patched": "    if (globalThis._acira?.noStamp) globalThis._acira.otp.add(element); else element.setAttribute(\"data-skyvern-otp-box\", \"1\");",
+      "why": "otp mark (page-visible write)"
+    },
+    {
+      "line": 2750,
+      "original": "        isParentSVG.getAttribute(\"unique_id\")",
+      "patched": "        (globalThis._acira?.noStamp ? (globalThis._acira.ids.get(isParentSVG) ?? null) : isParentSVG.getAttribute(\"unique_id\"))",
+      "why": "id read"
+    },
+    {
+      "line": 2882,
+      "original": "        const labelElement = document.querySelector(",
+      "patched": "        const labelElement = (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(",
+      "why": "id lookup"
+    },
+    {
+      "line": 3186,
+      "original": "  document.documentElement.appendChild(parent);",
+      "patched": "  /* ACIRA PATCH: no overlay is ever drawn into the page */",
+      "why": "overlay (page-visible write)"
+    },
+    {
+      "line": 3564,
+      "original": "            const response = await fetch(sheet.href, { mode: \"cors\" });",
+      "patched": "            const response = { ok: false }; // ACIRA PATCH: no network request from a probe (the cross-origin sheet is skipped)",
+      "why": "network request"
+    },
+    {
+      "line": 4036,
+      "original": "        const domElement = document.querySelector(`[unique_id=\"${child.id}\"]`);",
+      "patched": "        const domElement = (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(`[unique_id=\"${child.id}\"]`);",
+      "why": "id lookup"
+    },
+    {
+      "line": 4065,
+      "original": "        const domElement = document.querySelector(",
+      "patched": "        const domElement = (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(",
+      "why": "id lookup"
+    },
+    {
+      "line": 4100,
+      "original": "        const id = node.getAttribute(\"unique_id\");",
+      "patched": "        const id = (globalThis._acira?.noStamp ? (globalThis._acira.ids.get(node) ?? null) : node.getAttribute(\"unique_id\"));",
+      "why": "id read"
+    }
+  ],
+  "inserts": [
+    {
+      "after": 4158,
+      "text": "  if (globalThis._acira?.noStamp) { globalThis._acira.byId.clear(); globalThis._acira.ids = new WeakMap(); } // ACIRA PATCH: forget the in-memory ids",
+      "why": "removeAllUniqueIds also clears the in-memory ids"
+    }
+  ],
+  "patched": {
+    "sha256": "9ea342f2b12dfe7eda01c9748caa89573611799d5ba1cd43455edfdeecfc8ac6"
+  }
+}

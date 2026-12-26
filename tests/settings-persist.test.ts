@@ -35,7 +35,7 @@ const different: Record<string, (value: any) => unknown> = {
   sidebarWidth: () => 312, // one of the three sizes (runtime/sidebarSizes.ts): the reducer snaps anything else
   sidebarSide: v => (v === 'left' ? 'right' : 'left'),
   sidebarReveal: v => (v === 'edge' ? 'handle' : 'edge'), // Beta 14 T
-  sidebarHandleAt: () => 0.25, // Beta 14: a fraction of the window's height
+  sidebarHandleAt: () => 0.25, // Beta 14 T: a fraction of the window's height
   sidebarClosed: v => (v === 'mini' ? 'hidden' : 'mini'), // Beta 14 AJ
   panelWidth: () => 333,
   zoom: () => 125,

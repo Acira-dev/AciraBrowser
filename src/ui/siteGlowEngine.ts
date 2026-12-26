@@ -18,20 +18,21 @@
  * opacity (SITE_EDGE_STRENGTH: Soft has to be seen too, gated at that opacity), and `--ab-edge-y`, the selected row's centre, which travels with the selection (placeEdgeLight).
  */
 import { siteTintEnabled, type SiteTintBase } from './siteTint';
-import { SITE_EDGE_STRENGTH, SITE_GLOW_STRENGTH, siteGlowColors, type SiteGlowColors, type SiteGlowRequest } from './siteGlow';
+import { SITE_EDGE_STRENGTH, SITE_GLOW_STRENGTH, glowRowFrom, siteGlowColors, type GlowRow, type SiteGlowColors, type SiteGlowRequest } from './siteGlow';
 import { installEdgeBreath } from './edgeBreath';
 import { installAmbient } from './ambient';
 import type { SiteColorLevel } from '../runtime/types';
 import { sidebarMorphRunning } from './sidebarMorph';
 import { cubicBezier, fadeAtRest, fadeShown, type OpacityFade } from './cubicBezier';
 import { bandBottom, watchPageBand } from './pageBand';
+import { systemReducedMotion } from './sharedMotion';
 
 const FADE_MS = 420;
 /** The glow's colours for a site colour, memoised: `siteGlowColors` is a pure function of (colour, strength, the finish's frame / ink / accent) and costs about 1.3 ms (oklch conversions and the contrast gate's loop), twice per colour change
  *  (the frame's and the edge light's strength). A person switching between a handful of tabs asks for the same few answers again and again. */
 const glowColourCache = new Map<string, SiteGlowColors>();
 export function glowColorsFor(request: SiteGlowRequest, base: SiteTintBase): SiteGlowColors {
-  const key = `${request.color}|${request.strength}|${base.dark ? 1 : 0}|${base.frame}|${base.ink}|${base.muted}|${base.accent ?? ''}|${base.marker ?? ''}`;
+  const key = `${request.color}|${request.strength}|${base.dark ? 1 : 0}|${base.frame}|${base.ink}|${base.muted}|${base.accent ?? ''}|${base.marker ?? ''}|${request.row ? JSON.stringify(request.row) : ''}`;
   const hit = glowColourCache.get(key);
   if (hit) { glowColourCache.delete(key); glowColourCache.set(key, hit); return hit; }
   const made = siteGlowColors(request, base);
@@ -141,9 +142,9 @@ function ensureLayers() {
   installEdgeBreath(); installAmbient(); watchPageBand(syncEdgeTop);
   return true;
 }
-const reducedMotion = () => app()?.getAttribute('data-reduced-motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reducedMotion = () => app()?.getAttribute('data-reduced-motion') === 'true' || systemReducedMotion();
 
-/** Site color Off must mean off at EVERY frame (reported 17 Nov: the glow flashed on a tab switch with Off). Every glow rule in the stylesheets is written `:root:not([data-site-color=off])`, so a moment with the attribute missing or late is a moment
+/** Site color Off must mean off at EVERY frame (founder, 17 Nov: the glow flashed on a tab switch with Off). Every glow rule in the stylesheets is written `:root:not([data-site-color=off])`, so a moment with the attribute missing or late is a moment
  *  that draws the site's colour. It is therefore written from the SETTING, at once: at start (from main's initial snapshot, before the first React render and so before the first paint), whenever the setting changes (App, a layout effect), and first thing
  *  in `syncSiteGlow`, ahead of the deferral a layout switch or a sidebar morph puts on the rest. Only the glow layers' cross-fade waits for a switch to finish. */
 export function applySiteColorLevel(level: SiteColorLevel | undefined | null) {
@@ -191,9 +192,25 @@ function whenSteady() {
   const tick = () => { waitFrame = 0; if (!waiting) return; if (switching()) { waitFrame = requestAnimationFrame(tick); return; } const next = waiting; waiting = null; syncSiteGlow(next.input, next.options); };
   waitFrame = requestAnimationFrame(tick);
 }
+let lastInput: SiteGlowInput | null = null, layoutWatched: Element | null = null, layoutWatch: MutationObserver | null = null;
+/** The row along the top as the page wears it NOW (siteGlow.ts GlowRow): there with the tabs along the top, absent with them in the sidebar, in Compact and in Focus. */
+const rowNow = (): GlowRow | undefined => { const node = app(), rootBox = document.querySelector('.browser-root'); return node && rootBox && !rootBox.matches('.side-tabs, .mode-compact, .mode-focus') ? glowRowFrom(name => node.style.getPropertyValue(name)) : undefined; };
+const baseKeyOf = (base: SiteTintBase, row: GlowRow | undefined) => base.frame + base.dark + (row ? '|' + JSON.stringify(row) : '');
+/** THE LIGHT GOES WITH THE LAYOUT'S OWN MOVE (the founder's note on sidebar <-> tabs along the top; seen frame by frame, 25 Dec). When the tabs go to the top or back, the
+ *  same page's light has another strength (the row along the top is counted, or no longer). Held back until the switch had ended like every other change, it took that
+ *  strength in ONE frame about half a second after the layout changed: 4 points on Burgundy in Light, 25 on an own colour on Glossy. This is that one case: the same page
+ *  colour, level and frame, only the row comes or goes. Then the new strength is put on at once INSIDE the switch's own update (this runs from the layout's class changing,
+ *  before the picture of the new layout is taken), so the old picture has the old strength, the new picture the new one, and the switch's own crossfade carries the light
+ *  from one to the other on its curve and in its time, both ways; an appearance switch has always re-derived at once under its crossfade in the same way. */
+function onlyTheRowMoves(input: SiteGlowInput): boolean {
+  if (!painted || input.blocked || input.level === 'off' || !input.color || input.color.toLowerCase() + '|' + input.level !== lastKey) return false;
+  const base = readBase(); if (!base) return false;
+  return lastBase.split('|')[0] === base.frame + base.dark && baseKeyOf(base, rowNow()) !== lastBase;
+}
 export function syncSiteGlow(input: SiteGlowInput, options: { instant?: boolean } = {}) {
+  lastInput = input;
   applySiteColorLevel(input.level);   // the setting is never deferred (see applySiteColorLevel): only the layers wait for a switch
-  if (switching()) { waiting = { input, options }; whenSteady(); return; }
+  if (switching() && (waiting !== null || !onlyTheRowMoves(input))) { waiting = { input, options }; whenSteady(); return; }
   waiting = null;
   const root = document.documentElement;
   const wants = !input.blocked && input.level !== 'off' && !!input.color && /^#[\da-f]{6}$/i.test(input.color);
@@ -202,14 +219,19 @@ export function syncSiteGlow(input: SiteGlowInput, options: { instant?: boolean 
   if (!color && !painted) { lastKey = key; lastColour = ''; lastFill = false; return; } // never had a glow: nothing to take away
   if (!ensureLayers()) return;
   const base = readBase(); if (!base) return;
-  const baseKey = base.frame + base.dark;
+  // with the tabs along the top the wash's middle lies on the toolbar row: the gate counts what the page wears there (siteGlow.ts GlowRow); with the tabs in the sidebar the row is bare.
+  // The row is part of what the light was reckoned for: the same page with the tabs moved to the top, or back, is reckoned again (an earlier pass, 25 Dec: the layout was in no key,
+  // so the full light stayed over the row until the page's colour changed). The layout's own class is watched, since nothing else calls this when only the layout changes.
+  const rootBox = document.querySelector('.browser-root'), row = rowNow();
+  if (rootBox && rootBox !== layoutWatched) { layoutWatch?.disconnect(); layoutWatched = rootBox; layoutWatch = new MutationObserver(() => { if (lastInput) syncSiteGlow(lastInput); }); layoutWatch.observe(rootBox, { attributes: true, attributeFilter: ['class'] }); }
+  const baseKey = baseKeyOf(base, row);
   if (key === lastKey && baseKey === lastBase) { if (fill !== lastFill && color) setFillBands(fill, !!options.instant || reducedMotion()); return; }
   const sameColour = key === lastKey; // only the finish changed: re-derive at once
   lastKey = key; lastBase = baseKey; lastColour = color; if (color) painted = true;
   const instant = options.instant || sameColour || reducedMotion();
   if (!instant) unstill();   // a fade is coming: every band goes back on the compositor in the same frame its fade starts
   const inIndex = pickGlowLayer(layers.map(layer => instant ? 0 : glowShown(layer)), front), incoming = layers[inIndex], outIndexes = layers.map((_, i) => i).filter(i => i !== inIndex);
-  const request: SiteGlowRequest | null = color ? { color, strength: SITE_GLOW_STRENGTH[input.level === 'rich' ? 'rich' : 'soft'] } : null;
+  const request: SiteGlowRequest | null = color ? { color, strength: SITE_GLOW_STRENGTH[input.level === 'rich' ? 'rich' : 'soft'], ...(row ? { row } : {}) } : null;
   const colors = request ? glowColorsFor(request, base) : null;
   // The sidebar's edge light: its own colour and opacity (Soft has to be seen), the same fades. It is drawn for the colours the frame is drawn for: one that fails the gate there has none here.
   const edge = request && colors && colors.opacity > 0 ? glowColorsFor({ color: request.color, strength: SITE_EDGE_STRENGTH[input.level === 'rich' ? 'rich' : 'soft'] }, base) : null;

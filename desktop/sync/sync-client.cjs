@@ -1,6 +1,6 @@
 'use strict';
 // Launch plan, sync: the browser's side of the sync table. Every call is one small PostgREST request with the person's OWN token (no function of ours sits in between: the row rules and the guard
-// of the service's sync migration decide), on the profile's own session (so a proxy the person chose is used), with no cookies, no Referer, no cache and
+// of the migration supabase-insider/supabase/migrations/20261127000000_sync.sql decide), on the profile's own session (so a proxy the person chose is used), with no cookies, no Referer, no cache and
 // no redirects, and only because sync is on and the person is signed in. Nothing is logged: an answer's body is read for its error words and dropped. The package text in a body is already sealed
 // (sync-crypto.cjs); nothing else about its content is known here.
 //
@@ -11,7 +11,7 @@
 //   remove(section, part, version)              DELETE ?...&version=eq.N, return=representation                              an empty answer = `conflict`
 //
 // Every call resolves {ok:true, ...} or {ok:false, error}; `error` is one of: offline (nothing answered), conflict (a lost race: fetch, merge, try again), auth (the token was refused even after asking for a fresh one),
-// rate_limited, closed (the service's write switch is off: sync_closed), quota (sync_quota), too_large (sync_size or a size/length check), immutable, version (the guard's words: a bug if it ever shows),
+// rate_limited, closed (the founders' write switch is off: sync_closed), quota (sync_quota), too_large (sync_size or a size/length check), immutable, version (the guard's words: a bug if it ever shows),
 // refused (the row rules said no: an anonymous session, or another person's row) and failed (anything else).
 // The guard's refusals are read from the answer's WORDS (sync_closed, sync_immutable, sync_version, sync_size, sync_quota); the HTTP status is only a second reading, because the real statuses are unproven.
 const SECTION = /^[a-z-]{1,24}$/, KEY_CHECK = /^[A-Za-z0-9_-]{22}$/;
@@ -123,8 +123,8 @@ function nodeSyncSend(userAgent = 'Acira/sync') {
 }
 /** The browser's transport: the profile's own Electron session (its proxy, no cookies, no referrer, no cache, no redirects). */
 function electronSyncSend(userAgent) {
-  return async ({ url, method, headers, body, timeoutMs = TIMEOUT_MS }, session) => {
-    const response = await session.fetch(url, { method, body, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', headers: { 'User-Agent': userAgent, ...headers }, signal: AbortSignal.timeout(timeoutMs) });
+  return async ({ url, method, headers, body, timeoutMs = TIMEOUT_MS, signal = null }, session) => {
+    const response = await session.fetch(url, { method, body, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer', headers: { 'User-Agent': userAgent, ...headers }, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs) });
     let json;
     try { const raw = await response.text(); if (raw.length <= JSON_MAX) json = JSON.parse(raw); } catch { json = undefined; }
     return { status: response.status, json };

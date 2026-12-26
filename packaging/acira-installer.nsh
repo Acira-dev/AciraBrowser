@@ -1052,11 +1052,24 @@ FunctionEnd
   WriteRegStr HKCU "${AC_REG_KEY}\Capabilities" "ApplicationIcon" '$\"$INSTDIR\${AC_APP_EXE}$\",0'
   WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\URLAssociations" "http" "${AC_PROGID}"
   WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\URLAssociations" "https" "${AC_PROGID}"
+  ; 14.9: Microsoft's Default Programs structure also has the web FILES (.htm, .html; Acira opens an .html named on its command line) and a Startmenu link to a
+  ; Clients\StartMenuInternet key that holds the program. Up to 14.8 neither was written: the registration was only http and https. Per user, like the rest;
+  ; the person's own choice (UserChoice) and the Internet client of the Start menu (the default value of Clients\StartMenuInternet) are never touched.
+  WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\FileAssociations" ".htm" "${AC_DATA_DIR}.Html"
+  WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\FileAssociations" ".html" "${AC_DATA_DIR}.Html"
+  WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\FileAssociations" ".xhtml" "${AC_DATA_DIR}.Html"
+  WriteRegStr HKCU "${AC_REG_KEY}\Capabilities\Startmenu" "StartmenuInternet" "${AC_REG_APP}"
+  WriteRegStr HKCU "Software\Clients\StartMenuInternet\${AC_REG_APP}" "" "${AC_REG_APP}"
+  WriteRegStr HKCU "Software\Clients\StartMenuInternet\${AC_REG_APP}\DefaultIcon" "" '$\"$INSTDIR\${AC_APP_EXE}$\",0'
+  WriteRegStr HKCU "Software\Clients\StartMenuInternet\${AC_REG_APP}\shell\open\command" "" '$\"$INSTDIR\${AC_APP_EXE}$\"'
   WriteRegStr HKCU "Software\RegisteredApplications" "${AC_REG_APP}" "${AC_REG_KEY}\Capabilities"
   WriteRegStr HKCU "Software\Classes\${AC_PROGID}" "" "${AC_REG_APP} URL"
   WriteRegStr HKCU "Software\Classes\${AC_PROGID}" "URL Protocol" ""
   WriteRegStr HKCU "Software\Classes\${AC_PROGID}\DefaultIcon" "" '$\"$INSTDIR\${AC_APP_EXE}$\",0'
   WriteRegStr HKCU "Software\Classes\${AC_PROGID}\shell\open\command" "" '$\"$INSTDIR\${AC_APP_EXE}$\" $\"%1$\"'
+  WriteRegStr HKCU "Software\Classes\${AC_DATA_DIR}.Html" "" "${AC_REG_APP} HTML Document"
+  WriteRegStr HKCU "Software\Classes\${AC_DATA_DIR}.Html\DefaultIcon" "" '$\"$INSTDIR\${AC_APP_EXE}$\",0'
+  WriteRegStr HKCU "Software\Classes\${AC_DATA_DIR}.Html\shell\open\command" "" '$\"$INSTDIR\${AC_APP_EXE}$\" $\"%1$\"'
   !ifndef ACIRA_QA
     ; acira:// (the personal Insider link acira://insider/activate?t=...): Windows starts Acira with the link in its command line, or hands it to the running Acira as a second
     ; instance (desktop/insider/insider-link.cjs). 17 Nov: it was never registered, so a link clicked outside Acira went nowhere. The real Acira only: a QA install never writes its keys.
@@ -1143,7 +1156,7 @@ FunctionEnd
 ;   app's User-Agent (Acira/<version>), no cookies, no redirects, no sign-in, no keep-alive. Each step has a short limit (name lookup 1 s,
 ;   connection 1 s, sending 1 s, answer 1.5 s), so it can never hold the uninstall up for more than a few seconds; offline it fails at once.
 ;   No retry, the answer is not read, nothing is written to disk or the registry, and whatever happens the uninstall goes on.
-; - The optional one-tap reason (Beta 14, the plan): the branded remover (packaging/installer/AciraUninstall.cs, the card people see from Settings > Apps) asks
+; - The optional one-tap reason (Beta 14, brief B): the branded remover (packaging/installer/AciraUninstall.cs, the card people see from Settings > Apps) asks
 ;   "Why are you removing Acira?" before it removes anything, and only while sharing is on, and runs this uninstaller with /ACIRA_REASON=<word> after a tap.
 ;   Exactly one of the seven words the usage function accepts goes into the message (schema 4 adds `reason`); anything else, or Skip (no option at all), sends
 ;   the message as before (schema 1, no reason). The card does no network work: the only wait is the one POST above, with the same short limits.
@@ -1419,13 +1432,50 @@ FunctionEnd
   ${EndIf}
   ReadRegStr $R0 HKCU "${AC_REG_KEY}" "InstallLocation"
   ${If} $R0 == $INSTDIR
-    DeleteRegValue HKCU "Software\RegisteredApplications" "${AC_REG_APP}"
-    DeleteRegKey HKCU "Software\Classes\${AC_PROGID}"
-    !ifndef ACIRA_QA
-      DeleteRegKey HKCU "Software\Classes\acira"
-    !endif
-    DeleteRegKey HKCU "${AC_REG_KEY}"
-    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+    ; 14.9: an UPDATE (the new setup runs this remover with --updated) keeps the registration: the new setup writes the same values again a moment later, and until then
+    ; the person's saved choice for http and https (Windows' own, protected value) would name a ProgID that does not exist, which Windows answers by ignoring the choice.
+    ${GetParameters} $R2
+    ${GetOptions} $R2 "--updated" $R3
+    ${If} ${Errors}
+      DeleteRegValue HKCU "Software\RegisteredApplications" "${AC_REG_APP}"
+      DeleteRegKey HKCU "Software\Classes\${AC_DATA_DIR}.Html"
+      DeleteRegKey HKCU "Software\Clients\StartMenuInternet\${AC_REG_APP}"
+      DeleteRegKey HKCU "Software\Classes\${AC_PROGID}"
+      !ifndef ACIRA_QA
+        DeleteRegKey HKCU "Software\Classes\acira"
+      !endif
+      DeleteRegKey HKCU "${AC_REG_KEY}"
+      ; 14.9: the old-style link keys the app writes while Windows says it is the default (desktop/accounts/windows-legacy-default.cjs): only what still names
+      ; THIS install is taken back, so no program is left pointing at a file that is gone; another browser's values stay.
+      ReadRegStr $R3 HKCU "Software\Classes\http\shell\open\command" ""
+      ${If} $R3 == '"$INSTDIR\${AC_APP_EXE}" "%1"'
+        DeleteRegKey HKCU "Software\Classes\http\shell\open\command"
+        DeleteRegKey HKCU "Software\Classes\http\DefaultIcon"
+      ${EndIf}
+      ReadRegStr $R3 HKCU "Software\Classes\https\shell\open\command" ""
+      ${If} $R3 == '"$INSTDIR\${AC_APP_EXE}" "%1"'
+        DeleteRegKey HKCU "Software\Classes\https\shell\open\command"
+        DeleteRegKey HKCU "Software\Classes\https\DefaultIcon"
+      ${EndIf}
+      ReadRegStr $R3 HKCU "Software\Classes\.htm" ""
+      ${If} $R3 == "${AC_DATA_DIR}.Html"
+        DeleteRegValue HKCU "Software\Classes\.htm" ""
+      ${EndIf}
+      ReadRegStr $R3 HKCU "Software\Classes\.html" ""
+      ${If} $R3 == "${AC_DATA_DIR}.Html"
+        DeleteRegValue HKCU "Software\Classes\.html" ""
+      ${EndIf}
+      ReadRegStr $R3 HKCU "Software\Classes\.xhtml" ""
+      ${If} $R3 == "${AC_DATA_DIR}.Html"
+        DeleteRegValue HKCU "Software\Classes\.xhtml" ""
+      ${EndIf}
+      ReadRegStr $R3 HKCU "Software\Clients\StartMenuInternet" ""
+      ${If} $R3 == "${AC_REG_APP}"
+        DeleteRegValue HKCU "Software\Clients\StartMenuInternet" ""
+      ${EndIf}
+      System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+    ${EndIf}
+    ClearErrors
   ${EndIf}
 !macroend
 

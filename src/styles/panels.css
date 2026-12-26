@@ -174,7 +174,7 @@ details[open] > summary .acira-menu-chevron {
   display: block;
   flex: none;
   height: 1px;
-  margin: 4px 0;
+  margin: var(--menu-hairline-gap, 4px) 0;
   border: 0;
   background: var(--divider);
   transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
@@ -206,9 +206,17 @@ details[open] > summary .acira-menu-chevron {
   font: 500 12px/16px var(--font-ui);
   color: var(--menu-t3);
 }
+/* 22 Dec 2026 (the design notes): menus and pop-ups float as the soft glass, with no rim and no drop; forced colours keep their outline */
 :root:root:root .acira-popup-surface .popup-material {
-  box-shadow: var(--menu-rim), var(--menu-e2);
+  box-shadow: none;
 }
+@media (forced-colors: active) {
+  :root:root:root .acira-popup-surface .popup-material { box-shadow: inset 0 0 0 1px CanvasText; }
+}
+/* a menu's segmented choice (View, Tabs, Sidebar): the chosen one is the selected step, flat (the co-founder's notes, 22 Dec 2026), not a white key with a shadow */
+:root:root:root .browser-popup .acira-seg-thumb { background: rgb(0 0 0 / .12); box-shadow: none; }
+:root:root:root .app[data-theme='dark'] .browser-popup .acira-seg-thumb { background: rgb(255 255 255 / .12); }
+@media (forced-colors: active) { :root:root:root .browser-popup .acira-seg-thumb { background: Highlight; } }
 
 /* ── Existing menu rows on the system ── */
 :root:root:root .browser-popup .menu-row {
@@ -231,14 +239,21 @@ details[open] > summary .acira-menu-chevron {
   color: var(--menu-t3);
 }
 
-/* The menu's zoom row: its label on the same text edge. */
-/* Its − value + group ends on the shortcut column: the + glyph sits 8px inside its 28px button, so a 20px right padding
-   puts the glyph's right edge where every shortcut ends (row padding 8 + chevron column 20). */
+/* The menu's zoom row: its icon in the rows' icon column and its label on the same text edge. */
+/* Its − value + group ends on the menu's one right edge: the + glyph sits about 7px inside its 28px button, so 1px of
+   padding puts the glyph's right edge where every shortcut ends (the rows' 8px). */
 :root:root:root .browser-popup .zoom-row {
   min-height: 30px;
   gap: 0;
-  padding: 0 20px;
-  padding-inline-start: 32px;
+  padding: 0;
+  padding-inline: 8px 1px;
+}
+:root:root:root .browser-popup .zoom-row > .zoom-row-icon {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 8px;
+  color: var(--text-2, currentColor);
 }
 /* The zoom value is a value: 64%, tabular, centred between − and + in a fixed slot so 25% and 500% don't move them. */
 :root:root:root .browser-popup .zoom-row > button:not(.icon-button) {
@@ -251,17 +266,27 @@ details[open] > summary .acira-menu-chevron {
   font-variant-numeric: tabular-nums;
 }
 /* One shortcut column: in a menu with a submenu row, the 12px disclosure chevron gets its own trailing column and every
-   other row's shortcut ends where the submenu row's shortcut ends (12px chevron + 8px gap). */
+   other row's shortcut ends where the submenu row's shortcut ends (12px chevron + 8px gap). The Acira menu and More tools
+   reserve no such column (below: --menu-reserve). */
 :root:root:root .browser-popup .menu-row-more > svg:last-child {
   flex: 0 0 12px;
   width: 12px;
   height: 12px;
   margin-inline-start: 0;
+  margin-inline-end: var(--menu-chevron-end, 0px);
   color: var(--menu-t3);
   opacity: 1;
 }
 :root:root:root .browser-popup:has(.menu-row-more) .menu-row:not(.menu-row-more) > kbd {
-  margin-inline-end: 20px;
+  margin-inline-end: var(--menu-reserve, 20px);
+}
+/* The Acira menu and its More tools have ONE right edge (founder, 8 Dec: "the shortcuts are not aligned on the right: there
+   is a gap to their right, and they do not line up with the controls"): a shortcut, a sub-menu arrow, a segmented control,
+   the zoom + and a switch each end on the rows' 8px padding. No row keeps a slot free for what another row has, and the
+   arrow's glyph (3.4px inside its 12px box) is drawn out to the edge. */
+:root:root:root .browser-popup:is(.popup-content-menu, .popup-content-more-tools) {
+  --menu-reserve: 0px;
+  --menu-chevron-end: -3.36px;
 }
 
 /* Tab viewer and command bar: rows on the same grid; the search, hints and footer set apart by fade-ended lines. */
@@ -595,7 +620,8 @@ details[open] > summary .acira-menu-chevron {
 /* ── On/off rows (founder, 25 Oct: "turn blue if it's on"): every toggle row in a menu (MenuToggle) carries the panel
    switch (28×16, C's metrics, the accent when on) on the right, its glyph takes the accent when on, and it flips in place
    while the menu stays open. Checks stay only for "choose one of" lists. In a menu with switch rows the switch gets its
-   own trailing column and every shortcut ends before it (28 + 8); a submenu chevron sits at that column's right edge. ── */
+   own trailing column and every shortcut ends before it (28 + 8); a submenu chevron sits at that column's right edge
+   (not in the Acira menu and More tools, which have one right edge). ── */
 :root:root:root .browser-popup .menu-toggle > .menu-switch {
   flex: 0 0 28px;
   overflow: visible;
@@ -612,13 +638,10 @@ details[open] > summary .acira-menu-chevron {
   color: var(--toggle-on, var(--accent));
 }
 :root:root:root .browser-popup:has(.menu-toggle) .menu-row:not(.menu-toggle):not(.menu-row-more) > kbd {
-  margin-inline-end: 36px;
+  margin-inline-end: var(--menu-reserve, 36px);
 }
 :root:root:root .browser-popup:has(.menu-toggle) .menu-row-more > kbd {
-  margin-inline-end: 16px;
-}
-:root:root:root .browser-popup:has(.menu-toggle) .zoom-row {
-  padding-inline-end: 36px;
+  margin-inline-end: var(--menu-reserve, 16px);
 }
 /* A switch row's own shortcut ends on the same column as every other (the switch is its trailing item). */
 :root:root:root .browser-popup:has(.menu-toggle) .menu-row.menu-toggle > kbd {
@@ -642,6 +665,14 @@ details[open] > summary .acira-menu-chevron {
 :root:root:root .browser-popup.popup-content-menu[data-density=compact] :is(.menu-row, .zoom-row) {
   min-height: 26px;
   height: 26px;
+}
+/* Where even those would hide the last rows (a 1080p laptop at 150 %), one step more: 23px rows (24 before the Passwords row, Beta 15) and closer hairlines (menuDensityFor in ui/popup.ts). */
+:root:root:root .browser-popup.popup-content-menu[data-density=tight] :is(.menu-row, .zoom-row) {
+  min-height: 23px;
+  height: 23px;
+}
+:root:root:root .browser-popup.popup-content-menu[data-density=tight] {
+  --menu-hairline-gap: 2px;
 }
 @property --menu-scroll-fade { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @keyframes menu-scroll-cue { from, 92% { --menu-scroll-fade: 28px; opacity: 1; } to { --menu-scroll-fade: 0px; opacity: 0; } }
@@ -684,7 +715,7 @@ details[open] > summary .acira-menu-chevron {
   animation-timeline: --menu-scroll !important;
 }
 
-/* C5b (the team notes, 17 Nov): a focused field showed only a top and a bottom line (the Active border's "Divider fade" fades to nothing at both ends and these fields had no edge at rest). They get the tab viewer's field look: a faint full edge at rest (14 %),
+/* C5b (founder notes, 17 Nov): a focused field showed only a top and a bottom line (the Active border's "Divider fade" fades to nothing at both ends and these fields had no edge at rest). They get the tab viewer's field look: a faint full edge at rest (14 %),
    stronger while focused (22 %), a rounded box (8 px), so all four sides read. The palette's old hairline under the field is gone. */
 :root:root:root .browser-popup.popup-content-palette .popup-fixed-search {
   margin: 0 -4px;

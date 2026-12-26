@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the aura, "a small one-time light instead of a pop-up" for the Early Member mark and for every new rank. It flows out of the profile button,
+// Beta 14 E5: the aura, "a small one-time light instead of a pop-up" for the Early Member mark and for every new rank. It flows out of the profile button,
 // stays close to it, and goes back into it, closing as a ring around the profile picture. It is a small transparent layer INSIDE the browser window, made
 // the way the page dimming is (page-scrim.cjs): one WebContentsView added to the window's contentView above the pages, its own tiny page (aura-page.cjs),
 // created when an aura is due and released when it is over. Not a separate window, not part of a web page.
@@ -48,8 +48,8 @@ function auraGeometry({ avatar, toolbarBottom = null, scale = 1, size, placement
 
 function createAura({
   WebContentsView, getWindow, live, cursor, pending, done, onRing = () => {}, reducedMotion = () => false, restoreFocus = () => {},
-  /** Whether the picture the aura closes on keeps a RESTING ring of its own (the interface draws it and says so: `ringUp`), which the layer's ring hands over to. Beta 14 (14 Nov) puts the rank ring on the new tab page's picture only, so the toolbar
-   * and sidebar pictures stay plain: false (the default) = the layer's ring closes, rests a moment and fades away on its own, with nothing to wait for. True is the earlier design (the handoff below), kept for an owner who wants the ring back there. */
+  /** Whether the picture the aura closes on keeps a RESTING ring of its own (the interface draws it and says so: `ringUp`), which the layer's ring hands over to. Beta 14 E4 (14 Nov) puts the rank ring on the new tab page's picture only, so the toolbar
+   * and sidebar pictures stay plain: false (the default) = the layer's ring closes, rests a moment and fades away on its own, with nothing to wait for. True is the earlier design (the handoff below), kept for a founder who wants the ring back there. */
   restingRing = false,
   now = Date.now, setTick = setInterval, clearTick = clearInterval, setTimer = setTimeout, clearTimer = clearTimeout, frozen = false, timeline: timelineOptions,
 }) {

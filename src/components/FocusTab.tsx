@@ -15,7 +15,7 @@ import { TabPrivacyMark, isNewTabState, privacyNames } from './TabPrivacyMark';
 import { t as tr } from '../i18n';
 import './FocusTab.css';
 
-/** Beta 14: Focus with tabs on top (the Shelf included) shows ONE chip, the current tab, where the row of favicon chips was; the tab-list button beside it reaches
+/** Beta 14 AA: Focus with tabs on top (the Shelf included) shows ONE chip, the current tab, where the row of favicon chips was; the tab-list button beside it reaches
  * every other tab. It is the compact strip's chip (the same classes, the same look, the same hover card, privacy mark, sound badge and close ×), not a second design:
  * what differs is that there is only ever this tab, so there is no track, no scroll, no reorder, and the chip persists across a tab switch, whose icon and name
  * cross-fade in place (120 ms) instead of one chip leaving and another arriving. The row's own width rules (CompactTabs.css `[data-single]`) fit it: a roomy row gives it

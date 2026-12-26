@@ -10,6 +10,7 @@ import { edgeVar, removeEdgeVar, setEdgeVar } from './edgeVars';
 import { syncLinuxPageCover } from './linuxTopReveal';
 import { glideLayout } from './addressGlide';
 import { applyPageFloat, pageFloatLowered, type PageRect } from './pageFloat';
+import { onSidebarEditing, sidebarEditing } from './sidebarEditing';
 
 /** R3-68 Seamless, the interface's half. Main (desktop/edge-reveal.cjs) watches the pointer and says when the toolbar (top edge)
  * and the sidebar (left edge) show: `chrome-edge { top, side, pinned }`. This module holds that answer for React, plays the
@@ -44,7 +45,7 @@ let activeTab = '', activeSplit = false;
 const bridge = (): BrowserRuntime | undefined => typeof window === 'undefined' ? undefined : (window as unknown as { acira?: BrowserRuntime }).acira;
 /** D151: the tabs whose page has not drawn anything yet (main's `page-blank`, desktop/page-blank.cjs). A page view that has not drawn is
  * see-through, and while the sidebar floats over the live page the interface's page area is a hole (data-sidebar-overlay=native): the
- * window's material, then black, then the material again showed there until a slow page drew (reported 23 Nov). While the page on show is
+ * window's material, then black, then the material again showed there until a slow page drew (founder, 23 Nov). While the page on show is
  * blank, `data-page-blank` keeps the interface's own page surface over the hole (sidebar-overlay.css), as docked shows it beneath the page,
  * and the hole opens once, when the page has drawn. A split is left as it is (its panes are holes of their own). */
 const blankTabs = new Set<string>();
@@ -61,7 +62,7 @@ export function notePageBlank(tabId: string, blank: boolean): void {
   markBlank();
   for (const listener of [...blankListeners]) listener();
 }
-/** D151 (reported: "at least put maybe just like a loading [state]"): true while `tabId`'s page has nothing to show yet (the page area's loading sign, PageLoading.tsx). */
+/** D151 (founder: "at least put maybe just like a loading [state]"): true while `tabId`'s page has nothing to show yet (the page area's loading sign, PageLoading.tsx). */
 export function usePageBlank(tabId: string): boolean {
   return useSyncExternalStore(subscribePageBlank, () => pageBlankNow(tabId), () => false);
 }
@@ -86,7 +87,7 @@ export function bindEdgeTab(id: string, split = false): void {
 }
 
 export const useChromeEdge = (): EdgeState => useSyncExternalStore(subscribe, () => edge);
-// macOS windowed Seamless (13.10 follow-up, earlier work "Seen, not fixed"): the window's own traffic lights are native buttons, which cannot ride a view transition. They used to be turned on in the
+// macOS windowed Seamless (13.10 follow-up, an earlier pass "Seen, not fixed"): the window's own traffic lights are native buttons, which cannot ride a view transition. They used to be turned on in the
 // layout that starts the top bar's reveal, so they stood alone at their place while the bar was still sliding in. `topLanding` is true from the update of a pointer-driven top reveal until its transition has
 // finished (the slide has landed); App.tsx keeps `captionHidden` on until then. A hide has no landing: its layout hides them at its first frame. Nothing is delayed when no transition runs.
 let topLanding = false, topLandingGuard = 0;
@@ -100,7 +101,7 @@ export function setTopLanding(on: boolean): void {
   if (topLanding === on) return;
   topLanding = on; emit();
 }
-// D135 (22 Nov): the warm-up (playWarmReveal) puts `edge.side` on for the real sidebar's mounting and the transition, but it is no edge anyone asked for. What reads the edge as the PERSON'S state (the sidebar
+// D135 (an earlier pass, 22 Nov): the warm-up (playWarmReveal) puts `edge.side` on for the real sidebar's mounting and the transition, but it is no edge anyone asked for. What reads the edge as the PERSON'S state (the sidebar
 // button's label, icon and press, Escape, the screen-reader line) reads this one: the edge as it was before the warm-up while it plays. Only the sidebar's own mounting and the layout read the raw one (useChromeEdge).
 let warmBefore: EdgeState | null = null;
 export const currentEdge = (): EdgeState => warmBefore ?? edge;
@@ -137,6 +138,8 @@ export function seamlessEntrySpring(): { duration: number; bounce: number } | nu
 /** The slide's animations wait for the early raise's answer (main re-adds the interface view over the pages, which stalls presentation for ~40 ms on the Mac and tens of ms on Windows and WSLg): the view
  * transition is set up beside the raise, its pseudo-elements stand paused at their first frame (seamless.css, data-edge-hold) and start when main has answered, or after RAISE_WAIT_MAX at the latest.
  * Returns the function that lets go (also called when the transition ends or never began). */
+/** The floating sidebar's reveal at Fast, as a part of the 280 ms the Mini sidebar's sample slides in (14.9: 100 ms; the hide keeps 140; see startEdgeTransition). */
+export const EDGE_FAST_PACE = 100 / 280;
 const RAISE_WAIT_MAX = 300;
 /** A raise that is sent at the transition's ready (no picture, a refused early raise) has no answer when the slide is set up: the hold takes this one and presentFloat settles it. */
 let lateRaise: ((ok: boolean) => void) | null = null;
@@ -148,7 +151,7 @@ function expectLateRaise(): void {
 let stepClock = 0, steps: Record<string, number | string> = {};
 const stepNote = (name: string, extra?: string): void => { if (document.documentElement.dataset.edgeTrace !== 'on') return; if (name === 'edge' && stepClock && performance.now() - stepClock > 3000) stepClock = 0; /* a line nobody flushed (a prime, an edge that played nothing) is not the next reveal's */ if (!stepClock) { stepClock = performance.now(); steps = {}; } if (name in steps) return; steps[name] = Math.round(performance.now() - stepClock) + (extra ? ' ' + extra : ''); };
 const stepFlush = (): void => { if (!stepClock) return; try { console.warn('[edge-step]', JSON.stringify(steps)); } catch { /* console */ } stepClock = 0; steps = {}; };
-/** 14.7 (reported 29 Nov: a delay between the pointer reaching the edge and the motion starting): an animation the engine makes in one frame only gets its start time when a later frame
+/** b147 (tester, 29 Nov: "a delay between when my mouse reaches the edge and when the motion starts"): an animation the engine makes in one frame only gets its start time when a later frame
  * reports it started, so the slide's clock began two frames (16-25 ms at 120 Hz) after the transition was ready and the slide let go, with the layers standing at their first value meanwhile.
  * At the moment the slide is let go (the transition's ready, or the end of the raise hold when that comes later) every animation still waiting for its start gets that moment as its start,
  * the same one for all, so the next frame already shows the curve that far in. The curve, its length and every value are untouched; only where its clock starts moves. */
@@ -182,10 +185,14 @@ export function startEdgeTransition(kind: 'reveal' | 'hide', update: () => void,
   // R4-24 (founder: "moves at a linear speed"): a strong ease-out for the reveal (fast start, gentle landing, no overshoot) and an
   // ease-in-out a little quicker for the hide; 200 / 170ms at Fast, stretched by the speed setting (Premium 340 / 289ms).
   const scale = motionScale() || 1;
-  // 13.10 round 3: a sidebar that comes or goes ALONE slides on values of its own (280 ms x pace, opening cubic-bezier(.4,0,.2,1), closing its reverse
-  // cubic-bezier(.8,0,.6,1)). The old reveal curve (0.16, 1, 0.3, 1) is nearly all in its first frames (80 % after 40 ms), so any hitch at the start of the slide showed as a jump; the new curve starts
+  // 13.10 round 3: a sidebar that comes or goes ALONE slides on the Mini sidebar's own values (the co-founder's sample, miniRail.css: 280 ms x pace, opening cubic-bezier(.4,0,.2,1), closing its reverse
+  // cubic-bezier(.8,0,.6,1)). The old reveal curve (0.16, 1, 0.3, 1) is nearly all in its first frames (80 % after 40 ms), so any hitch at the start of the slide showed as a jump; the Mini curve starts
   // from rest. The top bar keeps its own (the laptop's strips: smooth).
-  const duration = sidebarAlone ? Math.round(280 * motionPace()) : Math.round((kind === 'reveal' ? 200 : 170) * scale);
+  // 14.9 (tester on Windows, 10 Dec: "the fast option still feels too slow"): at Fast a floating sidebar comes in in 100 ms (EDGE_FAST_PACE), clearly quicker than Premium's 280 and
+  // still a slide; Fast's .5 pace (140 ms) was half of Premium but read as the same wait once the reveal's fixed costs (the rest, the picture, the raise) came before it. The hide keeps
+  // 140 ms: at 100 its closing curve (slow start) moved for about four frames of a 60 Hz panel, too close to a jump. Only this floating slide: the docked sidebar's slide keeps
+  // fastPace, which main's page glide follows (desktop/page-motion.cjs FAST_PACE).
+  const duration = sidebarAlone ? Math.round(280 * (kind === 'reveal' && motionSpeed() === 'fast' ? EDGE_FAST_PACE : motionPace())) : Math.round((kind === 'reveal' ? 200 : 170) * scale);
   const easing = sidebarAlone ? (kind === 'reveal' ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.8, 0, 0.6, 1)') : kind === 'reveal' ? 'cubic-bezier(0.16, 1, 0.3, 1)' : 'cubic-bezier(0.65, 0, 0.35, 1)';
   void springEasing;
   setEdgeVar('--edge-ms', `${duration}ms`);
@@ -227,10 +234,10 @@ let desktopStart:{clip:{left:number;top:number};band:{right:number;bottom:number
  * lighter flash before the bar's own fade; the tint now stays on that band and the cut-out moves when the transition ends. */
 let holdVeil = false;
 /** The page card as it stood beside the sidebar: while the sidebar leaves, the frame keeps that cut-out (its bands stay tinted) and the
- * card's own edges grow back to the page's resting place on the slide's curve (reported 30 Oct: the bottom band blinked out). */
+ * card's own edges grow back to the page's resting place on the slide's curve (founder, 30 Oct: the bottom band blinked out). */
 let framedVisible: Hole[] | null = null;
 /** The sidebar, its corner pieces, the card's edge and its frame line slide together as separate layers. Between whole screen pixels
- * each one's soft edge met the next one's and left a faint seam down the sidebar's edge and around the corners (reported 30 Oct: "it
+ * each one's soft edge met the next one's and left a faint seam down the sidebar's edge and around the corners (founder, 30 Oct: "it
  * should be as if it's one"). The same curve taken in steps of one screen pixel of the slide (--edge-ease-px) puts every frame of
  * those layers on whole pixels, so they meet exactly; --px is one screen pixel, for edges moved by animated lengths instead. */
 let pixelEaseKey = '';
@@ -248,7 +255,7 @@ export function pixelSteps(bezier: readonly [number, number, number, number], st
 }
 /** An edge of the interface as the screen draws it: a box is painted on its nearest whole device pixel, so at 125% the 6px inset (7.5 device px) is drawn from the 8th. The frame's cut-out,
  * the sidebar's slide and the page's covered edge are measured from such edges; taken unsnapped, the cut-out and the picture (or the page) filling it met on half a pixel and left a
- * row or column of half-tinted glass along the card's edge (a thin bright line on Windows at 125% and 175%, reported 5 Nov), and a slide of 292.5 device pixels moved the sidebar's edge
+ * row or column of half-tinted glass along the card's edge (a thin bright line on Windows at 125% and 175%, founder, 5 Nov), and a slide of 292.5 device pixels moved the sidebar's edge
  * and the page's by different fractions each frame. Whole numbers at 100% and 200% for whole CSS lengths: unchanged there. */
 export const snapPx = (value: number): number => { const ratio = window.devicePixelRatio || 1; return Math.round(value * ratio) / ratio; };
 /** 14.8: the address row's pieces take the curve of whole pixels as a WRITTEN-OUT value in a sheet of their own, not as `var(--edge-ease-px)`. The curve is about 2.5 thousand stops long; read through a variable it was
@@ -290,7 +297,7 @@ function syncDesktopMaterial(app:HTMLElement,visible:Hole[]):void {
   // Its first pass fixes where the page's edges start and later passes move only where they end: otherwise the second pass started
   // the card at its final place while the sidebar was still arriving, with bare glass between them.
   if(!desktopStart||!edgeTransition||desktopStart.transition!==edgeTransition)desktopStart={clip:{...desktopClip},band:{...desktopBand},transition:edgeTransition};
-  // Beta 14 (reported 17 Nov recording: "the top bar slides in see-through over the page header"): a top bar ARRIVING (the clip's top grows) has the page's top edge stand at its final place, under the bar's band, from the first frame. The edge used to travel down with the bar, but the
+  // Beta 14 (founder, 17 Nov recording: "the top bar slides in see-through over the page header"): a top bar ARRIVING (the clip's top grows) has the page's top edge stand at its final place, under the bar's band, from the first frame. The edge used to travel down with the bar, but the
   // page's layer (custom-property animation, main thread) could start frames after the bar's (compositor), and for those frames the page's header showed crisp through and above the bar's translucent band; with the edge already at the bar's foot nothing of the page is ever under the band
   // (the root's new picture has the band's veil there), whatever the page layer's clock does. The corner pieces and the frame line ride `to - from` (edge-corner-lift), so they stand at their final place too. A leaving bar keeps its edge travelling up with it.
   const topFrom=clip.top>desktopStart.clip.top?clip.top:desktopStart.clip.top;
@@ -311,12 +318,12 @@ function syncDesktopMaterial(app:HTMLElement,visible:Hole[]):void {
  * interface (mac-material.mm). So before the sidebar moves, main takes the page's picture; it stands in the page area exactly
  * over the page, the website steps just outside the window at its own size, and the float plays as for an internal page: the
  * picture is clipped with the sidebar on the compositor and the window's material shows beneath it. The site comes back as
- * the float ends. A split pictures each of its websites in its own pane (reported 30 Oct: a split's sites showed through the
+ * the float ends. A split pictures each of its websites in its own pane (founder, 30 Oct: a split's sites showed through the
  * sidebar); its interface pages stay as they are. A slow capture keeps (or returns to) the native float. */
 type Shot = { img: HTMLImageElement; tab: string };
 let picture: Shot[] | null = null, picturing = false, pictureSkipped = false;
 /** A recent still of a page (App's split stills): a split chosen in the floating sidebar shows it in each website pane at once,
- * while that pane's site waits outside the window for its fresh picture, so no pane is ever empty (reported 30 Oct). */
+ * while that pane's site waits outside the window for its fresh picture, so no pane is ever empty (founder, 30 Oct). */
 let stillOf: (tab: string) => string | undefined = () => undefined;
 /** Each page's latest picture (a few, most recent last): a page chosen in the floating sidebar shows it at once while its fresh
  * picture is taken, which a heavy page can make take a second; it never stands at another size than the page has now. */
@@ -356,7 +363,7 @@ function placeStills(tries = 12, single?: string): void {
 /** 13.10 (Discord: "the graphics of the current tab freeze while the sidebar is out"): the picture is what keeps the page from being laid out beside the sidebar, and what shows the window's material under it,
  * at the price of a frozen page for as long as the sidebar floats (the page is parked outside the window and runs at about a third of its rate: a video stops moving while its sound goes on). The LIVE float keeps the page
  * itself in place under the interface (raised over it, the page's rect a hole) and takes no picture of it at all: nothing freezes, nothing is parked, nothing is held, and the reveal has no capture to wait for.
- * Beta 14.1 (reported 20 Nov, in public: "we're looking at keeping videos moving under the sidebar"): the live float is the DEFAULT for the Seamless sidebar and the Seamless top bar, over one website and over a split.
+ * Beta 14.1 (founder, 20 Nov, in public: "we're looking at keeping videos moving under the sidebar"): the live float is the DEFAULT for the Seamless sidebar and the Seamless top bar, over one website and over a split.
  * No native material can sit between a website and the interface (mac-material.mm), so over the live page they wear a GLASS: a blurred wash of the strip of the page under each, taken as a quarter-size still while the dwell runs,
  * under the Mini sidebar's own fill (sidebar-overlay.css). `window.__floatMode` ('glass' | 'solid' | 'picture') is for rigs and testers; ACIRA_SEAMLESS_GLASS=0 brings the picture back for a whole run.
  * 'solid' is the 13.10 optional float: live, the opaque finish, no still at all. */
@@ -486,8 +493,17 @@ type Glass = { canvas: HTMLCanvasElement; tab: string; at: number; key: string }
 const glasses: Record<GlassKind, Glass | null> = { side: null, top: null };
 const glassWork: Record<GlassKind, Promise<Glass | null> | null> = { side: null, top: null };
 let glassBusy = false, glassTried = false, glassTimer = 0;
+/** Trial 38 (the team, 25 Dec: a bar that stays flat for its whole showing on a heavy page is a visible fault). The bar's strip may come later than the reveal's wait (a heavy page, a busy Mac):
+ *  the bar then came out in its opaque finish and stayed so, the late glass stored and never put in, or put in as a switch when the sidebar came out next. Now a glass that comes after its bar
+ *  came out flat comes in OVER the flat fill: the glass and its fill fade from 0 to 1 in GLASS_IN_MS as one layer (Reduce motion and None: at once), while the same bar is still out for the same page
+ *  and not leaving; the bar's words and icons are above both and do not change. The fade's mark stays on the bar until the bar goes (taken down while the bar was out, it left one frame without the
+ *  fill). A hide that starts during the fade takes the whole bar along as before (sidebar-overlay.css `data-glass-in`). */
+const GLASS_IN_MS = 160;
+let barFlat = false, glassInTimer = 0, fading: HTMLElement | null = null;
+/** The bar is going (a hide waiting or played): a glass that comes now is not put in. */
+const barLeaving = (): boolean => pendingEdge ? !pendingEdge.top : !edge.top;
 const GLASS_MAX_AGE = 900, GLASS_SCALE = 4, GLASS_BLEED = 64, GLASS_TINT = 0.05;
-/** The neutral tone of the window's material under today's translucent sidebar and top bar, fitted to the real window (21 Nov, the team's own Mac): with the theme's colour over it (sidebar-overlay.css: .82 at the top to .73 at the foot in the dark look, the frame veil's own
+/** The neutral tone of the window's material under today's translucent sidebar and top bar, fitted to the real window (21 Nov, the founder's own Mac): with the theme's colour over it (sidebar-overlay.css: .82 at the top to .73 at the foot in the dark look, the frame veil's own
  *  vertical gradient; .76 in the light look) the glass is (26,28,29) at the top and (31,32,33) at the foot against today's frame (26,28,29) / (31,32,33) beside it, and (240,241,241) in the light look: every join of the glass with the frame within 3 levels. */
 const GLASS_NEUTRAL: Record<GlassKind, { dark: string; light: string }> = { side: { dark: 'rgb(71 72 71)', light: 'rgb(236 240 237)' }, top: { dark: 'rgb(71 72 71)', light: 'rgb(236 240 237)' } };
 type Region = { x: number; y: number; w: number; h: number };
@@ -565,7 +581,13 @@ async function prepareGlass(kind: GlassKind, budget = 600): Promise<Glass | null
 function primeGlass(kinds: GlassKind[]): void {
   for (const kind of kinds) {
     if (glassFresh(kind) || glassWork[kind]) continue;
-    const work = prepareGlass(kind).then(made => { if (made) glasses[kind] = made; return made; });
+    const work = prepareGlass(kind).then(made => {
+      if (!made) return made;
+      glasses[kind] = made;
+      // the bar came out without it (the strip was later than the reveal's wait): it comes in now, over the flat fill, if the same bar is still out for the same page
+      if (kind === 'top' && barFlat && made.tab === activeTab && floating && floatLive && !barLeaving()) placeGlass('top');
+      return made;
+    });
     glassWork[kind] = work; void work.finally(() => { if (glassWork[kind] === work) glassWork[kind] = null; });
   }
 }
@@ -576,7 +598,7 @@ async function ensureGlass(kinds: GlassKind[], budget: number): Promise<boolean>
   if (pending.length) await Promise.race([Promise.all(pending), new Promise(resolve => window.setTimeout(resolve, budget))]);
   return kinds.every(glassFresh);
 }
-/** The card's two ROUND top corners at the bar's foot (14.1 live float). The page runs on under the bar with square corners; the card the team knows begins under the bar with round ones. Two small wedges in the bar's tone hang from the bar's foot
+/** The card's two ROUND top corners at the bar's foot (14.1 live float). The page runs on under the bar with square corners; the card the founder knows begins under the bar with round ones. Two small wedges in the bar's tone hang from the bar's foot
  *  (sidebar-overlay.css `.bar-live-feet`): children of the bar, so the bar's own slide carries them. Where they stand: the page area's own left and right edges, measured from the bar's sides (the page area itself stays at its resting place under the bar in the live float:
  *  only its sides are read, the wedges hang from the bar's foot, wherever that is). The wedge at a floating sidebar's edge (`data-near`) waits for the edge transitions to end and fades in (the sidebar or the bar that arrives is not beside it yet: it stood alone over the page for the first frames).
  *  `.bar-live-lap`: the bar narrows to the sidebar's edge the moment the sidebar arrives (the interface root is laid out beside a floating sidebar and clips what lies outside it), and the strip it leaves would show the live page's header until the sliding sidebar has covered it:
@@ -596,8 +618,8 @@ function placeFeet(shell: HTMLElement): void {
   if ((feet.dataset.near || '') !== near) { if (near) feet.dataset.near = near; else delete feet.dataset.near; }
 }
 /** Into the sidebar and the bar that have just been rendered (inside the reveal's update, so the new frame has them). A glass made for another page is not shown. */
-function placeGlass(): void {
-  const sidebar = document.querySelector<HTMLElement>('.app > .acira-sidebar.is-peek'), side = glasses.side;
+function placeGlass(only?: GlassKind): void {
+  const sidebar = only === 'top' ? null : document.querySelector<HTMLElement>('.app > .acira-sidebar.is-peek'), side = glasses.side;
   if (sidebar) {
     const glass = !!side && side.tab === activeTab;
     if (!glass) sidebar.removeAttribute('data-live-glass');
@@ -605,18 +627,24 @@ function placeGlass(): void {
     // The page's two corner pieces beside the sidebar are opaque in the glass's tone (sidebar-overlay.css): they carry its attribute.
     for (const piece of document.querySelectorAll<HTMLElement>('.sidebar-page-corners')) { if (glass) piece.setAttribute('data-live-glass', ''); else piece.removeAttribute('data-live-glass'); }
   }
+  if (only === 'side') return;
   const shell = document.querySelector<HTMLElement>('.app .browser-shell[data-seamless="shown"]'), top = glasses.top;
   if (shell) {
     placeFeet(shell);
     const barGlass = !!top && top.tab === activeTab;
+    // a glass that comes after the bar came out flat (late, or with the sidebar coming out next) fades in over the flat fill; one there from the reveal's first frame does not
+    const late = barGlass && barFlat && !shell.hasAttribute('data-live-glass') && motionSpeed() !== 'off';
+    barFlat = !barGlass;
     // The bar's wedges and the strip it vacates are in its tone (opaque): they carry the glass's attribute, as the sidebar's corner pieces do.
-    for (const tone of document.querySelectorAll<HTMLElement>('.bar-live-tone')) { if (barGlass) tone.setAttribute('data-live-glass', ''); else tone.removeAttribute('data-live-glass'); }
+    if (late) glassIn(shell);
+    else if (!barGlass || !shell.hasAttribute('data-live-glass')) endGlassIn();   // a showing that starts with its glass, or loses it, keeps no fade from an earlier one
+    for (const tone of document.querySelectorAll<HTMLElement>('.bar-live-tone')) { if (late) tone.setAttribute('data-glass-in', ''); if (barGlass) tone.setAttribute('data-live-glass', ''); else tone.removeAttribute('data-live-glass'); }
     if (!barGlass) { shell.removeAttribute('data-live-glass'); return; }
     let holder = shell.querySelector<HTMLElement>(':scope > .bar-live-glass');
     if (!holder) { holder = document.createElement('div'); holder.className = 'bar-live-glass'; shell.insertBefore(holder, shell.firstChild); }
     if (holder.firstChild !== top!.canvas) { holder.replaceChildren(top!.canvas); }
     shell.setAttribute('data-live-glass', '');
-  } else document.querySelector('.app > .bar-live-lap')?.remove();   // the bar has gone: the strip it vacated goes with it (it would stand over the live page when the sidebar leaves)
+  } else { barFlat = false; endGlassIn(); document.querySelector('.app > .bar-live-lap')?.remove(); }   // the bar has gone: the strip it vacated goes with it (it would stand over the live page when the sidebar leaves)
 }
 /** Another page chosen in the floating sidebar: its strips replace the old ones as soon as they are made. */
 function refreshGlass(): void {
@@ -627,10 +655,24 @@ function refreshGlass(): void {
     void prepareGlass(kind).then(made => { if (!made || tab !== activeTab || !floating || !floatLive) return; glasses[kind] = made; placeGlass(); });
   }
 }
+/** The late glass's fade: the glass, its fill with it, rises over the bar's flat fill in GLASS_IN_MS and the tone pieces ease to the glass's tone. The bar keeps the mark (and the fill under the risen,
+ *  opaque glass) until it goes: the edge update that hides it takes the mark down inside the hide's own transition, where the leaving bar is a picture. Only the tones' easing is let go after the fade. */
+function glassIn(shell: HTMLElement): void {
+  shell.setAttribute('data-glass-in', ''); fading = shell;
+  window.clearTimeout(glassInTimer);
+  glassInTimer = window.setTimeout(() => { for (const tone of document.querySelectorAll<HTMLElement>('.bar-live-tone')) tone.removeAttribute('data-glass-in'); }, GLASS_IN_MS + 40);
+}
+function endGlassIn(): void {
+  if (!fading) return;
+  window.clearTimeout(glassInTimer); fading.removeAttribute('data-glass-in'); fading = null;
+  for (const tone of document.querySelectorAll<HTMLElement>('.bar-live-tone')) tone.removeAttribute('data-glass-in');
+}
 function dropGlass(): void {
   window.clearTimeout(glassTimer); glasses.side = null; glasses.top = null;
+  window.clearTimeout(glassInTimer); barFlat = false; fading = null;
   document.querySelectorAll('.app > .acira-sidebar > .sb-live-glass, .app .browser-shell > .bar-live-glass, .app .browser-shell > .bar-live-feet, .app > .bar-live-lap').forEach(node => node.remove());
   document.querySelectorAll('[data-live-glass]').forEach(node => node.removeAttribute('data-live-glass'));
+  document.querySelectorAll('[data-glass-in]').forEach(node => node.removeAttribute('data-glass-in'));
 }
 /** The glass an edge needs when it reveals: the sidebar's and / or the bar's, for what is not already showing. */
 const glassKindsFor = (on: { top: boolean; side: boolean }): GlassKind[] => [...(on.side && !edge.side && !asks.side ? ['side' as const] : []), ...(on.top && !edge.top && !asks.top ? ['top' as const] : [])];
@@ -798,7 +840,7 @@ export function setEdgeFloatable(on: boolean, native = true, frame = false): voi
 export const isEdgeFloating = (): boolean => floating;
 /** Where the page REALLY is while a sidebar floats beside the page's frame (the classic layouts' peek): the page keeps its resting place and size under the floating sidebar and is only cut where the sidebar meets it,
  *  so its edges are still where they were. The frame's light (ui/ambient.ts) is anchored to this rectangle, not to the card the layout draws beside the sidebar: the light over the top bar is then the same field with
- *  the sidebar hidden, sliding and floating (the team 18 Nov: "no black and just the same interface everywhere"). Null when nothing floats over a framed page. */
+ *  the sidebar hidden, sliding and floating (an earlier pass, founder 18 Nov: "no black and just the same interface everywhere"). Null when nothing floats over a framed page. */
 export const edgeRestPage = (): DOMRect | null => floating && floatFrame && pageRect ? pageRect : null;
 /** The warm-up transition may play: a website is showing (the reveal's layers lie under the native page, which covers them) and nothing of the edge is going on: no edge shown or asked, no float, no picture being taken or held, nothing busy. */
 export const edgeQuiet = (): boolean => floatable && floatNative && connectedFrame && !floating && !edgeBusy && !picturing && !picture && !preparing && !prepared && !edge.top && !edge.side && !asks.top && !asks.side && !pendingEdge;
@@ -836,7 +878,7 @@ export function setEdgeWarmReal(on: boolean): void { warmRealOk = on; }
  * (miniRail.ts, miniRail.css): no edge transition plays and nothing leaves the layout. A tab chosen in the open sidebar is shown by main at once under it
  * (no `still: 'hold'`, so no wait for a picture: the sample's 80-130 ms pick of a loading tab was that wait). */
 let miniFloating = false;
-/** Rig only (a QA rig): `window.__miniSamplePath = true` brings back the sample's float path (hold the shown website outside the window, picture it) for the before/after numbers of flaw 3. */
+/** Rig only (qa/b14-mini): `window.__miniSamplePath = true` brings back the sample's float path (hold the shown website outside the window, picture it) for the before/after numbers of flaw 3. */
 const quietMini = (): boolean => miniFloating && (globalThis as unknown as { __miniSamplePath?: boolean }).__miniSamplePath !== true;
 /** The page's still for the float's glass only (main's capturePage of the live page; the page is neither parked nor replaced). */
 export async function miniStill(): Promise<string | null> {
@@ -870,7 +912,7 @@ function pageHoles(area: DOMRect): Hole[] {
   }).filter(h => h.w > 20 && h.h > 20);
 }
 /** The holes the native pages need. A split's interface panes (a new tab, Settings) stay drawn by the interface: cut out with the websites they
- * stood see-through, on the desktop, for as long as the float was native (reported 31 Oct: "this glitched for a second"). */
+ * stood see-through, on the desktop, for as long as the float was native (founder, 31 Oct: "this glitched for a second"). */
 function webHoles(list: Hole[]): Hole[] {
   const web = list.filter(hole => { const pane = document.querySelector(`.page-area .page-pane[data-pane="${CSS.escape(hole.tabId)}"]`); return !pane || pane.hasAttribute('data-web'); });
   return web.length ? web : list;
@@ -884,7 +926,12 @@ function paintPageHoles(app: HTMLElement, areaNow: DOMRect): void {
   const area = flipRect(areaNow), pr = pageRect ? flipRect(pageRect) : null;
   const mirroring = (inner: string, width: number) => right ? `<g transform='matrix(-1 0 0 1 ${width} 0)'>${inner}</g>` : inner;
   const leaving = floatFrame && !!framedVisible && !document.querySelector('.acira-sidebar.is-peek, .browser-shell[data-seamless="shown"]');
-  const actual = leaving ? framedVisible!.map(hole => ({ ...hole })) : pageHoles(areaNow), visible = actual.map(flipHole);
+  // 14.9 (tester on Windows, 10 Dec: "a white glitch when sidebar closes"): over the LIVE page the page never moved, so once the sidebar has gone the cut-out is the page's resting card again, round
+  // corners and all, with the frame's tint round it. Kept as the card beside the sidebar (`framedVisible`), the column the sidebar stood in was cut out of the frame with nothing drawn in it any more: the
+  // window's bare material (Windows' acrylic: light grey) showed in the strip beside the card and outside its square corner until the float ended (5 frames in his video, after every hide that cuts:
+  // None, or the system asking for reduced motion; a slide ends with the float).
+  const restAgain = leaving && liveFloatOn() && restHoles.length > 0;
+  const actual = restAgain ? restHoles.map(hole => ({ ...hole })) : leaving ? framedVisible!.map(hole => ({ ...hole })) : pageHoles(areaNow), visible = actual.map(flipHole);
   if (floatFrame && !leaving && document.querySelector('.acira-sidebar.is-peek')) framedVisible = actual.map(hole => ({ ...hole }));
   const resting = !floatFrame || !pr ? visible : visible.map(hole => {
     const saved = restHoles.find(item => item.tabId === hole.tabId);
@@ -894,7 +941,7 @@ function paintPageHoles(app: HTMLElement, areaNow: DOMRect): void {
   });
   holes = resting.map(flipHole);
   // The card beside a floating sidebar is where its resting place and the page area now meet. Seamless insets the card 6px all round and the
-  // layout beside the sidebar drops that inset, so the current rect alone put the corner curve 6px above the page's real corner (reported 31 Oct:
+  // layout beside the sidebar drops that inset, so the current rect alone put the corner curve 6px above the page's real corner (founder, 31 Oct:
   // "its corner is a square"); the resting rect alone cut the glass 6px too deep where the docked card keeps its bottom inset, and the strip
   // shone through unveiled. Its left edge is where the sidebar meets it now.
   const rows = visible.map(hole => {
@@ -955,7 +1002,7 @@ function paintPageHoles(app: HTMLElement, areaNow: DOMRect): void {
   // The card's frame line (its top, right and bottom; the docked card's ring) in two pieces, so the bottom can follow the card's
   // bottom edge while the top stays (sidebar-overlay.css). Both reach back to the page's resting left edge; at rest their holders
   // clip them where the left corners' curves end, and while the sidebar slides a clip travelling with its edge shows them from
-  // there, so the line stays joined to the sidebar and stretches or shortens with it (reported 30 Oct: "it looks cut off").
+  // there, so the line stays joined to the sidebar and stretches or shortens with it (founder, 30 Oct: "it looks cut off").
   const card = { top: Math.min(...rows.map(h => h.y)), right: Math.max(...rows.map(h => h.x + h.w)), bottom: Math.max(...rows.map(h => h.y + h.h)) };
   const reach = pr?.left ?? firstLeft, mid = Math.round((card.top + card.bottom) / 2), o = r + .5, root = document.documentElement;
   // The left end wears the card's curve and edge like the right (the lining used to stop where the curve began): a separate stroke up the sidebar's
@@ -1172,7 +1219,7 @@ export function applyEdge(next: EdgeState): void {
   const shownBefore = { top: prev.top || asks.top, side: prev.side || asks.side }, shownAfter = { top: next.top || asks.top, side: next.side || asks.side };
   const reveal = (shownAfter.top && !shownBefore.top) || (shownAfter.side && !shownBefore.side), hide = (!shownAfter.top && shownBefore.top) || (!shownAfter.side && shownBefore.side);
   // The toolbar or sidebar entering or leaving the layout moves the page area under the pinned page: the pin (--sidebar-page-*) is read again in the
-  // same commit, or the page stood a frame or two where the layout put it before it "fixed itself" (reported 31 Oct, Seamless top bar).
+  // same commit, or the page stood a frame or two where the layout put it before it "fixed itself" (founder, 31 Oct, Seamless top bar).
   const before = glideLefts(), addressBefore = addressBox();
   // 14.8: in Seamless with the address in the sidebar, the toolbar's rows ARE the sidebar's address row (App `addr-side`). It then comes and goes AS PART of the sidebar (seamless.css,
   // `data-edge-block`), not as the top bar: that dropped it in and faded it at its final place, over the page, while the sidebar was still on its way, and left it there as the sidebar left.
@@ -1229,15 +1276,15 @@ export function applyEdge(next: EdgeState): void {
   stepNote('transition-start');
   document.documentElement.dataset.edgeToolbar = shownBefore.top && shownAfter.top ? 'stays' : 'slab';
   // The stroke up the sidebar's edge (the left end of the card's ring) is not drawn while the sidebar slides in: held at its final place it stood alone ahead of the moving edge, a second
-  // rounded card outline for most of the slide (reported 7 Nov, dark: "a line glitching on the lining of the sidebar"). It fades in once the sidebar has landed (sidebar-overlay.css).
+  // rounded card outline for most of the slide (founder, 7 Nov, dark: "a line glitching on the lining of the sidebar"). It fades in once the sidebar has landed (sidebar-overlay.css).
   if (shownAfter.side && !shownBefore.side) document.documentElement.dataset.edgeRim = 'wait'; else delete document.documentElement.dataset.edgeRim;
   // The sidebar arrives ('in') or leaves ('out') in this transition: the top bar's light is cut by a window that travels with the sidebar's edge, and the sidebar's head light by one that travels the same way (styles/view-morph.css, the end block).
   if (shownAfter.side !== shownBefore.side) document.documentElement.dataset.edgeSide = shownAfter.side ? 'in' : 'out'; else delete document.documentElement.dataset.edgeSide;
   // D1: the panel's content stands still and is uncovered by the panel's edge (seamless.css, `data-edge-content`), instead of sliding in ahead of it. Only where a row STARTS at the window's edge (the sidebar
   // on the left in a left-to-right language, on the right in a right-to-left one): there the slide brought every row in tail first. On the other side the slide itself brings each row's start in first,
-  // and a reveal from the window's edge would show its tail first (real frames, sidebar on the right: 'ocs' before 'Docs'). Not in Sidebar + address: the window buttons and the address block travel
+  // and a reveal from the window's edge would show its tail first (real frames, sidebar on the right: 'laude' before 'Claude'). Not in Sidebar + address: the window buttons and the address block travel
   // with the panel by design.
-  // THE OTHER SIDE SLIDES ON PURPOSE (D78, tried and taken out again on 19 Nov): with the content standing still there, every row came tail first ('ocs', 'ocs', 'rade - Docs', icons and first letters still
+  // THE OTHER SIDE SLIDES ON PURPOSE (D78, tried and taken out again on 19 Nov): with the content standing still there, every row came tail first ('ude', 'laude', 'rade - Claude', icons and first letters still
   // under the page's edge), which is what D1 cured on this side. As a drawer, each row arrives from its icon and first letter; tiles cut by the window's edge while they travel are the smaller evil.
   const rowsStartAtEdge = (document.documentElement.dataset.sidebarSide === 'right') === (document.documentElement.dir === 'rtl');
   if (shownAfter.side !== shownBefore.side && rowsStartAtEdge && !document.querySelector('.browser-shell[data-sbmode]')) document.documentElement.dataset.edgeContent = 'still'; else delete document.documentElement.dataset.edgeContent;
@@ -1295,12 +1342,19 @@ function edgeCommandFailed(patch: Record<string, unknown>, error: unknown): void
 const send = (patch: Record<string, unknown>) => { const native = bridge(); if (activeTab && native) void Promise.resolve(native.browserCommand({ type: 'edge', tabId: activeTab, ...patch } as never)).catch(error => edgeCommandFailed(patch, error)); };
 const sent = { holds: '', keys: '' };
 /** What keeps a showing edge open, and what asks for one (only when they change). */
-export function sendEdgeFlags(holds: { top: boolean; side: boolean }, keys: { top: boolean; side: boolean }): void {
+/** 14.9 (founder, 10 Dec 01:15, Seamless: the sidebar's right-click menu > Customize sidebar..., "it disappeared"): an editor that lives in the sidebar itself holds a floating sidebar open for as long as it is open, as a
+ * menu does. Chosen from a menu standing over the page (Narrow, or a long menu), the menu's hold ended with the pointer off the sidebar, and the sidebar slid away 200 ms later with the editor in it. It is merged into
+ * the holds the window sends (below); a hold only keeps what is out, it never brings the sidebar out. */
+let lastFlags: { holds: { top: boolean; side: boolean }; keys: { top: boolean; side: boolean } } | null = null;
+onSidebarEditing(() => { if (lastFlags) sendEdgeFlags(lastFlags.holds, lastFlags.keys); });
+export function sendEdgeFlags(given: { top: boolean; side: boolean }, keys: { top: boolean; side: boolean }): void {
+  lastFlags = { holds: given, keys };
+  const holds = sidebarEditing() && !given.side ? { top: given.top, side: true } : given;
   const h = `${holds.top}|${holds.side}`, k = `${keys.top}|${keys.side}`;
   if (h !== sent.holds) { sent.holds = h; send({ holds }); }
   if (k !== sent.keys) { sent.keys = k; send({ keys }); }
 }
-/** Beta 14: one of the interface's own drags (a tab, a Favorite, a link) is on, so the hidden sidebar may show at the edge for it (main: edge-reveal.cjs `carrying`), in every mode but Never. */
+/** Beta 14 T: one of the interface's own drags (a tab, a Favorite, a link) is on, so the hidden sidebar may show at the edge for it (main: edge-reveal.cjs `carrying`), in every mode but Never. */
 let carrying = false;
 export function sendEdgeCarry(on: boolean): void { if (on === carrying) return; carrying = on; send({ carry: on }); }
 /** Listens for the interface's own drags: carries from `dragstart` (after the drag's own handler has chosen what it carries) until `dragend` or `drop`. Returns what removes it. */
@@ -1311,6 +1365,9 @@ export function watchEdgeCarry(): () => void {
   for (const name of ['dragend', 'drop'] as const) window.addEventListener(name, end, true);
   return () => { document.removeEventListener('dragstart', start); for (const name of ['dragend', 'drop'] as const) window.removeEventListener(name, end, true); sendEdgeCarry(false); };
 }
+/** 14.9: where the floating sidebar drags the window (src/ui/sidebarStays.ts floatingDragRects), told when it changes (desktop/edge-reveal.cjs `sideDrags`). */
+let sideDragSent = '[]';
+export function sendSideDrag(rects: number[][]): void { const text = JSON.stringify(rects); if (text === sideDragSent) return; sideDragSent = text; send({ sideDrag: rects }); }
 export function pinEdge(zone: 'top' | 'side', on: boolean): void { send({ pin: { zone, on } }); }
 /** Esc, or opening the sidebar for good: hide the edge now (and unpin it). */
 export function dismissEdge(zone: 'top' | 'side'): void {

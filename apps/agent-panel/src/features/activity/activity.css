@@ -1,0 +1,129 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Acira > Activity (R101 UI-5, spec 105 §2.21, board 15). The page is the browser's own History page: `.lib` (head, search, sticky day sections, 40px rows, hover
+   actions) from `@browser/features/library.css`. Only what History does not have is here: the filter chips, the decision word in a row, the detail card and the export menu.
+   The Settings frame already gives the column, the 40px inset and the scroller, so the History frame's own padding and 840 column are switched off. */
+
+.app.style-acira .ap-activity.lib { --ap-act-sheet: var(--sheet, var(--surface)); padding: 0; background: none; min-height: 0; }
+.app .ap-activity .lib-head { margin-bottom: 20px; }
+.app .ap-activity .lib-head h1 { margin: 0; }
+
+/* ---- toolbar: search on top, the quiet filter chips under it, both stick together ---- */
+.app .ap-activity .lib-toolbar { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 8px; background: linear-gradient(var(--ap-act-sheet) calc(100% - 8px), transparent); }
+.app .ap-activity .lib-search { flex: none; }
+/* R101 QA: the field is History's ONE box (.lib-search); the Settings page's field look (28 px, 1 px edge) drew a second box inside it */
+/* R101 UI-9: the browser's active-border.css field rule (.app.style-acira :where(.browser-settings) input.ab-input:not(...)) ties this one on specificity and wins by bundle order in some builds: `.style-acira` makes the one box certain on all three pages (Activity, Audit log, Backtest) */
+.app .ap-settings__page .ap-activity .lib-search input.ab-input, .app.style-acira .ap-settings__page .ap-activity .lib-search input.ab-input { min-height: 0; height: 20px; padding: 0; border: 0; background: none; box-shadow: none; }
+.app .ap-activity__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.app .ap-activity__chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 220px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--menu-line, var(--line)); color: var(--text-2); font: 500 12px/16px var(--font-ui); cursor: default; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-activity__chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-activity__chip > svg { flex: none; color: var(--menu-t3); }
+.app .ap-activity__chip:hover, .app .ap-activity__chip[aria-expanded='true'] { background: var(--menu-hover); color: var(--text-1); }
+.app .ap-activity__chip[data-on] { color: var(--text-1); }
+.app .ap-activity__chip:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+.app .ap-activity__clear { height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--menu-t3); font: 500 12px/16px var(--font-ui); cursor: default; }
+.app .ap-activity__clear:hover { color: var(--text-1); background: var(--menu-hover); }
+/* day headings stick under the toolbar: its height is measured (ActivitySection) into --ap-act-bar */
+.app .ap-activity .lib-section-head { top: var(--ap-act-bar, 92px); background: var(--ap-act-sheet); }
+
+/* ---- rows: the History row plus the decision word ---- */
+.app .ap-activity .lib-row { cursor: default; }
+.app .ap-activity .lib-open { text-align: start; }
+.app .ap-activity .lib-text { gap: 8px; }
+.app .ap-activity .lib-title { font-weight: 450; max-width: 100%; }
+.app .ap-activity .lib-host { flex: 0 1 auto; }
+.app .ap-activity .lib-row[data-selected] { background: var(--lib-hover); }
+.app .ap-activity .lib-trail { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; flex: none; }
+.app .ap-activity .lib-trail > * { grid-area: auto; }
+.app .ap-activity__decision { font: 500 12px/16px var(--font-ui); white-space: nowrap; color: var(--text-1); }
+.app .ap-activity__decision[data-tone='quiet'] { color: var(--menu-t2); }
+.app .ap-activity__decision[data-tone='danger'] { color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-activity__when { position: relative; display: grid; align-items: center; justify-items: end; width: 56px; flex: none; }
+.app .ap-activity__when > * { grid-area: 1 / 1; }
+/* one line, at least 56 px: "12:01 PM" broke into two lines in the 56 px box and pushed its row (design audit A3-41, 25 Dec) */
+.app .ap-activity .lib-time { min-width: 56px; text-align: end; white-space: nowrap; }
+.app .ap-activity .lib-actions { gap: 0; }
+.app .ap-activity .lib-row:hover .lib-time, .app .ap-activity .lib-row:focus-within .lib-time, .app .ap-activity .lib-row[data-selected]:hover .lib-time { opacity: 0; }
+.app .ap-activity .lib-row[data-selected]:not(:hover):not(:focus-within) .lib-time { opacity: 1; }
+.app .ap-activity .lib-row[data-selected]:not(:hover):not(:focus-within) .lib-actions { opacity: 0; pointer-events: none; }
+.app .ap-activity .lib-site { color: var(--menu-t2); }
+.app .ap-activity__more { display: flex; justify-content: center; padding: 16px 0 8px; }
+.app .ap-activity .lib-undo-slot { display: none; }
+.app .ap-activity .lib-empty { padding: 32px 0; }
+.app .ap-activity__error { margin: 12px 0 0; font: 400 12px/16px var(--font-ui); color: var(--btn-danger-ink, var(--danger)); }
+
+/* ---- empty (G-9: icon 20 · 8 · title 13/18 500 at 64% · 2 · line 12/16 · centred as a unit at 45% of the list's height) ---- */
+.app .ap-activity__empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 96px 16px 64px; }
+.app .ap-activity__empty > svg { color: var(--menu-t3); }
+.app .ap-activity__empty > b { margin-top: 8px; font: 500 13px/18px var(--font-ui); color: var(--menu-t2); }
+.app .ap-activity__empty > small { margin-top: 2px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+.app .ap-activity__empty > .acira-button { margin-top: 12px; }
+.app .ap-activity__loading { padding: 48px 0; text-align: center; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+
+/* ---- menus: the browser's panel material with a check list ---- */
+.app .ap-activity__pop.ap-pop { width: 248px; max-width: min(248px, calc(100vw - 16px)); padding: 4px; border: 0; border-radius: 8px; }
+.app .ap-activity__pop .ap-activity__find { display: block; width: calc(100% - 8px); height: 28px; margin: 4px 4px 4px; padding: 0 8px; border: 0; border-radius: 4px; background: var(--input-fill); color: var(--text-1); font: 400 13px/18px var(--font-ui); box-shadow: none; outline: 0; }
+.app .ap-activity__pop .ap-activity__find:focus-visible { box-shadow: inset 0 0 0 1px var(--focus-ring-color, var(--accent)); }
+.app .ap-activity__list { max-height: 264px; overflow: auto; overscroll-behavior: contain; }
+.app .ap-activity__pop .acira-menu-row { width: 100%; text-align: start; }
+.app .ap-activity__none { margin: 0; padding: 8px 12px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+.app .ap-activity__pop--export { width: 280px; max-width: min(280px, calc(100vw - 16px)); }
+.app .ap-activity__fmt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 8px 8px; }
+.app .ap-activity__fmt > span { font: 500 12px/16px var(--font-ui); color: var(--menu-t2); }
+.app .ap-activity__range-acts { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 8px 4px; }
+
+/* ---- the detail card (board 15, right): head, THE divider, fact rows, the screenshot, the buttons ---- */
+.app .ap-activity__drawer { position: fixed; z-index: 30; top: 16px; right: 16px; width: min(360px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; border-radius: 8px; color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-activity__drawer-head { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 40px 8px 16px; }
+.app .ap-activity__drawer-title { margin: 0; font: 560 13px/20px var(--font-ui); color: var(--text-1); text-wrap: pretty; }
+.app .ap-activity__drawer-sub { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t2); }
+.app .ap-activity__drawer-x { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--menu-t2); cursor: default; }
+.app .ap-activity__drawer-x:hover { background: var(--menu-hover); color: var(--text-1); }
+.app .ap-activity__facts { margin: 0; padding: 4px 16px; }
+.app .ap-activity__fact { display: grid; grid-template-columns: 88px minmax(0, 1fr); column-gap: 12px; align-items: center; min-height: 32px; padding: 4px 0; }
+.app .ap-activity__fact > dt { margin: 0; font: 400 12.5px/18px var(--font-ui); color: var(--menu-t3); }
+.app .ap-activity__fact > dd { margin: 0; min-width: 0; font: 400 13px/18px var(--font-ui); color: var(--text-1); overflow-wrap: anywhere; text-wrap: pretty; }
+.app .ap-activity__fact > dd > svg { display: inline-block; vertical-align: -3px; margin-right: 6px; color: var(--menu-t2); }
+.app .ap-activity__fact > dd[data-tone='danger'] { color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-activity__fact-link { padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; text-align: start; text-decoration: underline; text-decoration-color: var(--menu-line, var(--line)); text-underline-offset: 3px; cursor: default; }
+.app .ap-activity__fact-link:hover { text-decoration-color: currentColor; }
+.app .ap-activity__facts-list { margin: 0; padding: 0; list-style: none; }
+.app .ap-activity__facts-list > li { font: 400 13px/18px var(--font-ui); }
+.app .ap-activity__facts-list > li + li { margin-top: 2px; }
+.app .ap-activity__shot { padding: 12px 16px; }
+.app .ap-activity__shot-frame { position: relative; display: block; width: 100%; overflow: hidden; border-radius: 6px; background: var(--input-fill); box-shadow: inset 0 0 0 1px var(--menu-line, var(--line)); line-height: 0; }
+.app .ap-activity__shot-frame > img { display: block; width: 100%; height: auto; }
+.app .ap-activity__shot-box { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--btn-danger-ink, var(--danger)), 0 0 0 3px rgb(255 255 255 / 0.55); pointer-events: none; }
+.app .ap-activity__shot-locked { display: grid; place-items: center; gap: 4px; height: 96px; padding: 0 12px; text-align: center; font: 400 12px/16px var(--font-ui); color: var(--menu-t2); line-height: 16px; }
+.app .ap-activity__shot > p { margin: 8px 0 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); text-wrap: pretty; }
+.app .ap-activity__drawer-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px; }
+
+/* motion: the card and the sheet enter and leave (G-8) */
+.app .ap-activity__drawer { animation: ap-act-in 220ms var(--ap-enter, cubic-bezier(.23, 1, .32, 1)) backwards; }
+.app .ap-activity__drawer[data-closing] { animation: ap-act-out 140ms var(--ap-exit, cubic-bezier(.4, 0, 1, 1)) forwards; pointer-events: none; }
+@keyframes ap-act-in { from { opacity: 0; translate: 8px 0; } }
+@keyframes ap-act-out { to { opacity: 0; translate: 8px 0; } }
+/* with room beside the list the page slides left so the card never covers a row (ActivitySection sets --ap-act-shift) */
+.app .ap-activity { transition: translate 220ms var(--ap-enter, cubic-bezier(.23, 1, .32, 1)); }
+/* R101 QA (founder item 9): the list never leaves the Settings column (x = the search's edge, like every Settings page); the detail is a sheet over the list's right side at every width */
+.app .ap-activity[data-dock] { translate: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app .ap-activity__drawer, .app .ap-activity__drawer[data-closing] { animation: ap-act-fade 120ms linear both; }
+  .app .ap-activity__drawer[data-closing] { animation-direction: reverse; }
+  .app .ap-activity { transition: none; }
+  @keyframes ap-act-fade { from { opacity: 0; } }
+}
+
+@container library (max-width: 600px) {
+  .app .ap-activity .lib-host { display: none; }
+}
+
+/* Settings' own paragraph rule (settings.css: `.ap-settings__page p` 12/16) would shrink the History head's lede and the card's lines: put them back to the History scale */
+.app .ap-settings--embedded .ap-settings__page .ap-activity .lib-head p { margin: 4px 0 0; max-width: none; font: var(--subtitle-weight, 420) 13px/20px var(--font-subtitle, var(--font-ui)); color: var(--lib-muted); }
+.app .ap-settings--embedded .ap-settings__page .ap-activity .lib-empty p { max-width: 46ch; font: var(--subtitle-weight, 420) 13px/20px var(--font-subtitle, var(--font-ui)); color: var(--lib-muted); }
+.app .ap-settings--embedded .ap-settings__page .ap-activity .lib-empty .lib-empty-hint { font-size: 12px; line-height: 16px; }
+.app .ap-settings--embedded .ap-settings__page .ap-activity p.ap-activity__error { max-width: none; font: 400 12px/16px var(--font-ui); color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-settings--embedded .ap-settings__page .ap-activity p.ap-activity__none { max-width: none; }
+
+/* the format switch sits in a menu (outside the Settings frame that tones the browser's segmented control): the thumb is the raised surface, as there */
+.app .ap-activity__fmt .acira-seg { height: 28px; }
+.app .ap-activity__fmt .acira-seg button { height: 24px; }

@@ -34,7 +34,7 @@ test('on every finish, light and dark, the sidebar and the page are clearly diff
   for(const finish of finishes)for(const dark of [false,true]){
     const t=studyFinish({colorPreset:finish.name,browserTint:finish.tint,accentColor:finish.accent},dark);
     // Dark pages and dark (deep) chrome need a clear step; a pale chrome around a white page also has the sheet's
-    // hairline and shadow, as other apps' light sidebars do, so it needs less.
+    // hairline and shadow, as ChatGPT's light sidebar does, so it needs less.
     const gap=Math.abs(lightness(t['--sheet'])-lightness(t['--ed-chrome'])),deep=dark||t['--chrome-tone']==='dark';
     if(gap<(deep?.06:.035))weak.push(`${finish.name} ${dark?'dark':'light'}: ${gap.toFixed(3)}`);
   }

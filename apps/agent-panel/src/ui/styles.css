@@ -1,0 +1,657 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel layout. Every colour, type size, radius, line and shadow comes from the browser (DI-1, 80-design-system.md):
+   tokens from themeTokens() (ui/tokens.ts), the browser's CSS imported in main.tsx (fonts, :root scale, buttons, kbd,
+   panel material + menus, toasts/tooltips, segmented, PanelParts, LineIcon, and the agent language of frost-preview.css).
+   This file only places the panel's own elements on that system. Rules: no hex colours, radius <= 8, Inter only
+   (src/ui/designGuard.test.ts). */
+
+/* ── Agent helpers (DS §2.3). TODO(after B14 lands): define these once in B/styles/agent.css under .app. ── */
+.app {
+  --ip-line: rgb(var(--ink) / .075); --ip-line-2: rgb(var(--ink) / .12); --ip-well: rgb(var(--sx-step, var(--ink)) / .045);
+  --ip-fg-2: rgb(var(--ink) / .64); --ip-fg-3: rgb(var(--ink) / .52);
+  --ip-accent-line: color-mix(in srgb, var(--ed-blue) 34%, transparent);
+  --ip-card: 0 0 0 1px rgb(var(--ink) / .06), 0 10px 24px -14px rgb(var(--shade) / .3);
+  /* Deprecated status names kept so screens not yet rewritten (DI-2) already speak the agent language: no red or green
+     fills. coral = failure text only, amber = the one caution tone, green = settled ink. Remove with their last use. */
+  --ap-coral: var(--danger); --ap-coral-soft: transparent;
+  --ap-amber: var(--acira-caution-ink); --ap-amber-soft: var(--acira-caution-bg);
+  --ap-green: rgb(var(--ink) / max(.75, var(--sx-a, 0))); --ap-green-soft: var(--ip-well);
+  --ap-gutter: 16px;
+  /* 98 §C.1: the person's words have ONE fill on every surface, the browser's own hover (panels.css --menu-hover) */
+  --ap-user-fill: var(--menu-hover);
+  /* 98 §C.3: one left edge, one inset: a 16px icon column + 8px gap puts every row's text at 24 (.acira-menu-row grid) */
+  --ap-inset: 24px;
+  /* the vertical rail (sidebar.css group rail): 1px ink .14 centred in the 16px column, fading 12px at both ends */
+  --ap-rail: rgb(var(--ink) / .14);
+  --ap-rail-mask: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 12px), transparent);
+}
+.app[data-theme="dark"] {
+  --ip-fg-2: rgb(var(--ink) / max(.72, var(--sx-a, 0))); --ip-fg-3: rgb(var(--ink) / .60);
+  --ip-card: 0 0 0 1px rgb(var(--ink) / .06), 0 10px 24px -14px rgb(var(--shade) / .3), var(--rim-dark);
+  --frost-shadow: var(--shadow-popover-dark);
+}
+
+/* ── Base ── */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font: 400 13px/20px var(--font-ui); font-feature-settings: var(--font-features); color: var(--text-1); background: var(--ed-chrome, var(--surface-shell)); -webkit-font-smoothing: antialiased; }
+#root.app { color: var(--text-1); }
+/* The house letter shapes (cv11, ss03) on EVERY element, as the browser sets them (src/styles.css): a `font:` shorthand resets font-feature-settings, and this sheet has hundreds of them, so setting the
+   features on body alone left a different "a" wherever one of them applied (the agent's Settings pages beside the browser's). !important so no shorthand can drop it; code stays literal, as in the browser. */
+*, ::before, ::after { font-feature-settings: var(--font-features) !important; }
+code, pre, kbd, samp { font-feature-settings: normal !important; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: default; }
+.ap-app :is(h1, h2, h3, h4, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.ap-app :is(ul, ol) { list-style: none; }
+:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+:is(.ap-pop, .ap-mention, .ap-sheet__body, .ap-messages) :focus-visible { outline-offset: -2px; }
+/* Scrollbars (DS §11): never the stock bar. The agent view's one rule is in r101-edges.css (the browser's Settings bar for pages, its overlay thumb for menus and lists; registry in ui/scrollers.ts). */
+.tnum, time, .ap-status__time, .ap-result__line, .ap-act__time, .ap-status__cost { font-variant-numeric: tabular-nums; }
+.ap-muted { color: var(--text-2); }
+.ap-pad { padding: 8px 12px; }
+.ap-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ap-icon { flex: none; }
+.ap-icon-label { display: inline-flex; }
+.ap-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ── Shell: the panel is chrome (a finish-tinted surface beside the white page), one radius with the page view ── */
+.ap-app { display: flex; flex-direction: column; height: 100%; min-width: 0; background: var(--ed-chrome, var(--surface-shell)); color: var(--text-1); }
+/* Side head (98 §C.3): 40px, text at the 16px gutter, controls pulled 8px in, THE divider at its bottom (no state words: D21) */
+.ap-header__nav { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; }
+/* Icon buttons: the browser's 28x28 r6 (frost-preview .icon-button); rest --menu-t2, hover --menu-hover fill + ink, 120ms, press .97 */
+.ap-hbtn, .ap-icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--menu-t2, var(--ip-fg-2)); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1), opacity 120ms cubic-bezier(.2, 0, 0, 1), transform 80ms var(--ease-ui); }
+.ap-hbtn { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 8px; font: 500 12.5px/16px var(--font-ui); }
+@media (hover: hover) { .ap-hbtn:hover:not(:disabled), .ap-icon-btn:hover:not(:disabled) { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); } } /* SMOOTH 18: a hover plate only where there is a hover (no plate left behind after a touch or pen press) */
+.ap-hbtn[aria-expanded="true"], .ap-icon-btn[aria-expanded="true"], .ap-icon-btn[aria-pressed="true"] { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+.ap-hbtn:disabled, .ap-icon-btn:disabled { color: var(--text-disabled); }
+.ap-chats-btn { position: relative; }
+.ap-hmore { position: relative; display: inline-flex; }
+.ap-hmore__menu { width: min(318px, calc(100vw - 24px)); max-height: calc(100vh - 84px); overflow-y: auto; }
+.ap-hmore__menu:not([data-open]) { display: none; }
+.ap-menu-item__kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: auto; padding: 0 5px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-2); font: 500 11px/16px var(--font-ui); }
+.ap-chats-btn__dot { position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--ed-blue); box-shadow: 0 0 0 1.5px var(--ed-chrome, var(--surface-shell)); }
+/* a waiting count is ink words in the hover well (98 D35: no accent-soft fills), never a coloured bubble */
+.ap-count { display: inline-flex; align-items: center; height: 18px; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--menu-hover, var(--ip-well)); color: var(--text-1); font: 500 11px/16px var(--font-ui); font-variant-numeric: tabular-nums; }
+.ap-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ap-chat { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ap-chat__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+/* 98 §C.3 rhythm: 20 between turns, 10 between the parts of one turn, 6 between steps in the fold */
+/* The thread's scrollbar is the browser's Settings bar (r101-edges.css: 10px, a 4px thumb, clear until the thread is hovered); the gutter is always kept and taken
+   out of the right padding, so the column never moves and its right edge meets the composer's */
+.ap-messages { flex: 1; overflow-y: auto; padding: 12px calc(var(--ap-gutter) - 10px) 20px var(--ap-gutter); display: flex; flex-direction: column; gap: 20px; scrollbar-gutter: stable; }
+.ap-header { display: flex; flex: none; align-items: center; }
+.ap-dock { margin-bottom: var(--ap-bottom-clear, 0px); display: flex; flex-direction: column; }
+.ap-sheet { position: absolute; inset: 0; z-index: 20; background: var(--ed-chrome, var(--surface-shell)); display: flex; flex-direction: column; }
+.ap-sheet__head { display: flex; align-items: center; gap: 8px; height: 40px; flex: none; padding: 0 8px 0 var(--ap-gutter); background: var(--divider) center bottom / 100% 1px no-repeat; }
+.ap-sheet__head h2 { font: 500 13px/20px var(--font-ui); }
+.ap-sheet__head .ap-settings__jump { margin-left: auto; width: auto; max-width: 52%; height: 28px; font-size: 12px; }
+.ap-section > h3[tabindex="-1"]:focus { outline: none; }
+.ap-sheet__body { flex: 1; overflow-y: auto; padding: 0 var(--ap-gutter) 24px; }
+.ap-section { padding: 24px 0 16px; display: flex; flex-direction: column; gap: 8px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-section:first-child { background: none; }
+.ap-section h3 { font: 500 13px/20px var(--font-ui); color: var(--text-1); }
+
+/* ── Toast: the browser's toast card (transient.css .t-toast), bottom-centre, 20px above the panel's bottom ── */
+.ap-toast-wrap { position: absolute; left: 16px; right: 16px; bottom: 20px; z-index: 40; display: flex; justify-content: center; pointer-events: none; }
+.ap-toast-wrap > .t-toast { pointer-events: auto; width: auto; min-width: min(300px, 100%); max-width: min(420px, 100%); height: auto; min-height: 44px; padding: 10px 8px 10px 12px; animation: ap-toast-in calc(240ms * var(--motion-scale, 1)) var(--ease-strong) both; }
+.ap-toast-wrap .t-text { flex: 1 1 auto; min-width: 0; white-space: normal; }
+.ap-toast-wrap .t-glyph { color: var(--text-2); }
+@keyframes ap-toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+/* ── Buttons: the browser's .acira-button (buttons.css). Only panel sizes here. ── */
+.ap-btn--sm { height: 24px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
+.ap-btn .ap-icon { width: 14px; height: 14px; }
+.ap-link-btn, .ap-link { display: inline; border: 0; background: none; padding: 0; font: inherit; color: var(--link, var(--ed-accentInk)); text-decoration: none; cursor: pointer; }
+.ap-link-btn:hover, .ap-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ap-link__domain { color: var(--text-3); font-size: 12px; }
+
+/* ── Chips (frost-preview .at-chip metrics): 24px, radius 6, hairline, 12/500 ── */
+.ap-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-chip-wrap { position: relative; display: inline-flex; }
+.ap-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; max-width: 160px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--ip-line); color: var(--ip-fg-2); font: 500 12px/16px var(--font-ui); transition: background-color 120ms var(--ease-ui), color 120ms var(--ease-ui); }
+.ap-chip:hover:not(:disabled) { background: var(--ip-well); color: var(--text-1); }
+.ap-chip[aria-pressed="true"], .ap-chip[aria-expanded="true"] { background: var(--ip-well); box-shadow: inset 0 0 0 1px var(--ip-line-2); color: var(--text-1); }
+.ap-chip .ap-icon { width: 14px; height: 14px; }
+.ap-chip__text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Fields: one surface (fill), 28px, radius 4, accent edge on focus ── */
+.ap-field { display: flex; flex-direction: column; gap: 4px; }
+.ap-field > span { font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-field input:not([type="checkbox"]):not([type="radio"]), .ap-field select, .ap-input, .ap-approval__form textarea, .ap-secret-text {
+  width: 100%; min-height: 28px; padding: 4px 8px; border: 1px solid var(--input-edge); border-radius: 4px; background: var(--input-fill); color: var(--text-1); font: 400 13px/18px var(--font-ui); outline: 0; transition: border-color 120ms var(--ease-ui); }
+.ap-field :is(input, select, textarea):focus-visible, .ap-input:focus-visible, .ap-approval__form textarea:focus-visible { border-color: var(--focus-ring-color, var(--accent)); outline: 1px solid var(--focus-ring-color, var(--accent)); outline-offset: 0; }
+::placeholder { color: var(--text-placeholder); opacity: 1; }
+select.ap-input, .ap-field select { appearance: none; padding-right: 24px; background: var(--input-fill) no-repeat right 8px center / 12px 12px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50% calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(-45deg, transparent 50%, currentColor 50% calc(50% + 1px), transparent calc(50% + 1px)); background-size: 4px 4px, 4px 4px; background-position: right 12px center, right 8px center; }
+.ap-check { display: flex; gap: 8px; align-items: flex-start; font: 400 12.5px/18px var(--font-ui); color: var(--text-1); }
+.ap-check input[type="checkbox"], .ap-check input[type="radio"] { accent-color: var(--toggle-on); margin: 2px 0 0; }
+.ap-check--block { padding: 8px 0; }
+/* On/off choices are switches (DS §12.12: the browser's 28x16 switch, 12px thumb, 140ms, on = --toggle-on), label left */
+.ap-check--switch { flex-direction: row-reverse; justify-content: space-between; align-items: center; min-height: 32px; }
+.ap-check--switch input[type="checkbox"] { appearance: none; position: relative; flex: none; width: 28px; height: 16px; margin: 0; border-radius: 8px; background: var(--toggle-track-off); transition: background-color 140ms cubic-bezier(.45, .05, .55, .95); }
+.ap-check--switch input[type="checkbox"]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--toggle-thumb, rgb(255 255 255 / 1)); box-shadow: 0 1px 2px rgb(0 0 0 / .2); transition: transform 140ms cubic-bezier(.45, .05, .55, .95); }
+.ap-check--switch input[type="checkbox"]:checked { background: var(--toggle-on); }
+.ap-check--switch input[type="checkbox"]:checked::after { transform: translateX(12px); }
+.ap-check--switch input[type="checkbox"]:disabled { opacity: .5; }
+.ap-secret-text { -webkit-text-security: disc; font-family: var(--font-mono); }
+
+/* ── Segmented (B/components/Segmented.css .acira-seg look; neutral thumb, never accent) ── */
+.ap-seg { display: inline-flex; gap: 0; padding: 2px; border-radius: 6px; background: rgb(var(--ink) / .06); }
+.ap-seg button { height: 24px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--text-2); font: 500 12px/16px var(--font-ui); transition: background-color 100ms var(--ease-ui), color 100ms var(--ease-ui); }
+.ap-seg button:hover:not([data-active]) { color: var(--text-1); }
+.ap-seg button[data-active] { background: var(--raised); color: var(--text-1); box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 1px 2px rgb(0 0 0 / .08); }
+
+/* ── Status pill (frost-preview span.status-pill language): 22px, radius 4, tones settled/ask/block/caution ── */
+.ap-pill, .ap-tag, .ap-chiplet { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 4px; background: var(--ip-well); color: rgb(var(--ink) / max(.75, var(--sx-a, 0))); font: 500 12px/16px var(--font-ui); white-space: nowrap; }
+.ap-pill[data-decision="allow"], .ap-pill--rec { background: var(--ip-well); color: rgb(var(--ink) / max(.75, var(--sx-a, 0))); }
+/* 98 D35 / C.9 n: no accent-soft fills and no chips for verdicts: "ask" is the hover well with ink words, a block is ink words */
+.ap-pill[data-decision="ask"], .ap-chiplet[data-delivery="unknown"] { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+.ap-pill[data-decision="block"], .ap-pill[data-tone="bad"] { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+.ap-pill[data-tone="warn"] { background: none; padding: 0; color: var(--acira-caution-ink); }
+.ap-pill--exp { margin-left: 6px; }
+
+/* ── Popovers and menus: the browser's panel material (.acira-panel in panels.css) ── */
+.ap-pop { position: absolute; z-index: 30; min-width: 220px; max-width: 320px; max-height: 360px; overflow-y: auto; padding: 4px; border-radius: 8px; color: var(--text-1); animation: ap-pop-in calc(180ms * var(--motion-scale, 1)) var(--ease-strong) both; }
+@keyframes ap-pop-in { from { opacity: 0; transform: translateY(4px) scale(.98); } }
+.ap-pop--top { bottom: calc(100% + 4px); transform-origin: 50% 100%; } .ap-pop--bottom { top: calc(100% + 4px); transform-origin: 50% 0; }
+.ap-pop--start { left: 0; } .ap-pop--end { right: 0; }
+.ap-pop--wide { width: 300px; }
+.ap-pop__heading { margin: 0; } /* the label's padding, size and ink are the one rule in r101-edges.css (family 2) */
+.ap-menu-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; text-align: left; color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.ap-menu-item:hover, .ap-menu-item:focus-visible { background: var(--menu-hover, var(--ip-well)); }
+.ap-menu-item--stack { flex-direction: column; align-items: stretch; gap: 0; padding: 6px 8px; }
+.ap-menu-item__main { display: flex; justify-content: space-between; gap: 8px; width: 100%; }
+.ap-menu-item--add { color: var(--text-1); }
+.ap-menu-note { padding: 4px 8px 2px; font-size: 12px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ACCT2: the account's e-mail above Sign out */
+.ap-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 0 0 4px; padding: 0 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ip-line-2); color: var(--text-2); }
+.ap-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text-1); }
+
+.ap-tabchip { display: inline-flex; align-items: center; gap: 6px; height: 24px; max-width: 100%; padding: 0 2px 0 8px; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--ip-line); color: var(--ip-fg-2); font: 500 12px/16px var(--font-ui); }
+.ap-tabchip[data-context] { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--text-1); }
+.ap-tabchip img { width: 14px; height: 14px; }
+.ap-tabchip__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.ap-tabchip .ap-icon-btn { width: 20px; height: 20px; border-radius: 4px; }
+.ap-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ap-filechip { display: inline-flex; align-items: center; gap: 6px; height: 24px; max-width: 100%; padding: 0 2px 0 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ip-line); background: transparent; font: 500 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-filechip__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.ap-filechip .ap-icon-btn { width: 20px; height: 20px; border-radius: 4px; }
+.ap-bubble__attach { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.ap-attach { flex: none; }
+
+/* ── Status line: one row, no fill. Lights + words + run controls; Stop is the ink button ── */
+.ap-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0 2px; color: var(--text-1); }
+.ap-status > * { flex: 1 1 100%; }
+.ap-status > .ap-status__main { flex: 1 1 180px; }
+.ap-status > .ap-status__actions { flex: 0 1 auto; margin-left: auto; justify-content: flex-end; }
+.ap-status__main { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 28px; }
+.ap-status__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 13px/20px var(--font-ui); color: var(--ip-fg-2); }
+.ap-status[data-kind="approval"] .ap-status__text, .ap-status[data-kind="rules"] .ap-status__text { color: var(--text-1); }
+.ap-status[data-kind="error"] .ap-status__text, .ap-status[data-kind="unknown"] .ap-status__text { color: var(--danger); }
+.ap-status__actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ap-status__actions > .ap-btn--stop { margin-left: auto; }
+.ap-status__preview { flex: none; width: 48px; height: 30px; padding: 0; border: 0; border-radius: 4px; overflow: hidden; background: var(--raised); box-shadow: inset 0 0 0 1px var(--ip-line); }
+.ap-status__preview img { width: 100%; height: 100%; object-fit: cover; object-position: top left; display: block; }
+.ap-status__rec { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font: 400 12px/16px var(--font-ui); color: var(--text-3); white-space: nowrap; }
+.ap-status__recdot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-2); }
+.ap-status__rec[data-skipped] .ap-status__recdot { background: transparent; box-shadow: inset 0 0 0 1px var(--text-3); }
+.ap-status__cost { font-size: 12px; color: var(--text-3); }
+.ap-lights { color: var(--text-1); }
+/* an Acira line in the thread (frost-preview .acira-event): 16px icon column + 8px gap (text at the 24 inset), 12.5/18 */
+.ap-acira-line { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-acira-line__icon { margin-top: 1px; color: var(--ip-fg-3); }
+/* While Acira works the run's facts are the live line's meta line (98 D19): where · Recording · Using Work · Revoke, then Take over and
+   Watch on intent. No bar, no fill, no border; on the 24 inset under the live line. */
+.ap-livemeta__tools { display: inline-flex; gap: 2px; margin-left: auto; opacity: 0; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-livemeta__tools:focus-within { opacity: 1; }
+.ap-livemeta__tools .at-msg-action { height: 24px; padding: 0 6px; border-radius: 4px; font: 400 12px/16px var(--font-ui); color: var(--text-3); }
+.ap-livemeta__tools .at-msg-action:hover { background: var(--menu-hover); color: var(--text-1); }
+/* the live tab card: only on a chat page too narrow for side by side (no site beside the chat); the picture is the agent's tab */
+.ap-livecard { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); cursor: default; }
+.ap-livecard .ap-status__preview { width: 100%; height: auto; aspect-ratio: 16 / 9; max-height: 240px; border-radius: 8px; box-shadow: none; }
+.ap-livecard .ap-status__preview img { object-position: top center; }
+
+/* ── Profile badge (.acira-menu-avatar geometry) ── */
+.ap-badge { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px var(--font-ui); color: var(--text-2); flex: none; }
+.ap-badge__dot { width: 16px; height: 16px; border-radius: 50%; color: var(--on-primary, var(--raised)); font: 500 11px/16px var(--font-ui); font-style: normal; display: grid; place-items: center; }
+.ap-badge__name { display: none; }
+.ap-badge--md .ap-badge__name, .ap-approval .ap-badge__name { display: inline; }
+.ap-badge__acting { display: none; color: var(--text-3); font-size: 12px; }
+.ap-badge--md .ap-badge__acting, .ap-approval .ap-badge__acting, .ap-badge__acting[data-shared] { display: inline; }
+
+/* ── Banners become Acira lines: an icon column and plain text, no tinted slab ── */
+.ap-banner { display: flex; gap: 10px; align-items: flex-start; padding: 2px 0; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-banner--coral { color: var(--text-1); }
+/* Another chat needs you (98 D34): 32px rows on the 16+8 grid, no fill: heartbeat lights (accent), the title in ink, "needs your OK"
+   in text-2, a chevron; THE divider under the group. The hover box overhangs 8px so the text never moves. */
+.ap-needs { display: flex; flex-direction: column; margin: 6px var(--ap-gutter) 0; padding: 6px; }
+.ap-global { margin: 6px var(--ap-gutter) 0; padding: 8px 10px; }
+.ap-global__row { display: flex; align-items: center; gap: 8px; }
+.ap-global__row > :first-child { flex: 1; min-width: 0; }
+/* A first-time note is ONE quiet meta line (98 D20): Info 12 in the 16px column, the words at the 24 inset, no button */
+.ap-coach { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; min-height: 18px; font: 400 12px/18px var(--font-ui); color: var(--text-3); }
+.ap-coach__icon { justify-self: center; margin-top: 3px; color: var(--text-3); }
+.ap-coach p { min-width: 0; text-wrap: pretty; }
+/* the composer's slot: one column; while an approval waits it becomes the decision surface (.ap-ask) */
+.ap-slot { display: flex; flex-direction: column; min-width: 0; }
+
+/* ── Decision cards: the browser's exact-approval card (frost-preview .op-review-head/-kicker/-title/-facts, .op-why,
+   .op-caution, .op-review-actions, .acira-btn). The panel adds only the scroll box and the sticky answers. ── */
+/* 98 §C.1 / C.9 h: a decision card is flat: the surface and a hairline ring (a pending approval the strong one), no shadow */
+.ap-approval { position: relative; display: flex; flex-direction: column; --frame-h: 140px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); font: 400 13px/19px var(--font-ui); color: var(--text-1); }
+/* 98 §C.9 i: the approval takes the composer's place: ONE surface, the card on top, THE divider, the "Reply to Acira" field under it.
+   The surface is the field's own (box-field.css) with the pending card's strong ring; the card inside it paints nothing of its own and
+   scrolls on its own when tall, its answers sticky at its bottom edge. */
+.ap-ask { position: relative; display: flex; flex-direction: column; animation: ap-rise calc(180ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+.ap-ask > .ap-approval { max-height: min(60vh, 560px); overflow-y: auto; overscroll-behavior: contain; border-radius: 8px 8px 0 0; background: none; box-shadow: none; }
+@keyframes ap-rise { from { opacity: 0; transform: translateY(4px); } }
+.ap-approval:focus { outline: 0; }
+/* the card takes focus on arrival (programmatically; it is not a tab stop): no ring around the whole card, its buttons ring */
+.ap-approval:focus-visible { outline: 0; }
+.ap-approval > * { flex-shrink: 0; }
+.ap-approval > :not(.op-review-head):not(.op-review-facts):not(.op-why):not(.op-caution):not(.op-review-actions):not(.ap-frame) { margin: 0 16px 8px; }
+.ap-approval > .op-caution { display: flex; gap: 8px; align-items: flex-start; margin: 0 16px 8px; }
+.ap-approval > .op-caution .ap-icon { margin-top: 2px; }
+.ap-approval > .ap-frame { margin: 4px 16px 8px; width: auto; }
+.ap-approval > .op-why { margin-bottom: 12px; }
+.ap-approval > .op-review-facts + .op-review-facts { padding-top: 8px; }
+/* Q-UX: while a tall card scrolls, the answers stay in view at its bottom edge (a hairline, never a dark shadow) */
+.ap-approval > .op-review-actions { position: sticky; bottom: 0; z-index: 1; margin-top: auto; background-color: var(--surface); border-radius: 0 0 8px 8px; }
+.ap-ask > .ap-approval > .op-review-actions { border-radius: 0; }
+.ap-approval__kicker > .ap-badge { margin-left: auto; }
+/* no avatar disc in a decision either (98 §C.5): the account is named, in words */
+.ap-approval .ap-badge__dot { display: none; }
+.ap-approval__asks { color: var(--ip-fg-3); }
+
+
+.ac:not([data-make-rule]) [data-testid="q-approval-extra"] { display: none; }
+/* no narration under the live line while Acira works: its words feed the live line (90 §3) */
+.ap-run:is([data-state="running"], [data-state="planning"]) ~ .ap-bubble--agent { display: none; }
+@media (max-width: 399px) { .ap-approval { --frame-h: 112px; } }
+/* the screenshot: a strip cropped around the target, no well (90 §5) */
+.ap-approval > .ap-frame { max-height: var(--frame-h); margin: 0 16px; background: var(--raised); }
+.ap-approval > .ap-frame > .ap-frame__inner { transform: translateY(max(min(0px, calc(var(--frame-h) - 100%)), min(0px, calc(var(--frame-h) / 2 - var(--cy, 0) * 100%)))); }
+.ap-frame__zoom { display: grid; place-items: center; width: 24px; height: 24px; top: 6px; right: 6px; bottom: auto; opacity: 0; transition: opacity 120ms var(--ease-ui); background: color-mix(in srgb, var(--raised) 90%, transparent) !important; }
+.ap-frame:hover .ap-frame__zoom, .ap-frame:focus-visible .ap-frame__zoom { opacity: 1; }
+.app.style-acira .ap-approval .op-review-facts { margin: 12px 16px 0; padding: 12px 0; }
+.app.style-acira .ap-approval .op-review-facts > div { grid-template-columns: 88px minmax(0, 1fr); }
+.app.style-acira .ap-approval .ap-approval__order > [data-emphasis], .app.style-acira .ap-approval .ap-approval__order > [data-same] { display: none; }
+.app.style-acira .ap-approval .ap-approval__why { margin: 0 16px 12px; padding: 0; border-top: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.app.style-acira .ap-approval .ap-approval__why .ap-link-btn { font-size: 12px; }
+.ap-approval__order [data-emphasis] { display: none; }
+.app.style-acira .ap-approval .op-why, .ap-approval .ap-q__why { margin: 0 16px 12px; padding: 0; border-top: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+/* foot: More (quiet, left) · Deny · Allow once (ink), 30px */
+
+
+
+
+
+.app.style-acira .acira-btn.is-quiet { background: none; box-shadow: none; color: var(--ip-fg-2); padding: 0 8px; }
+.app.style-acira .acira-btn.is-quiet:hover { background: var(--menu-hover, var(--ip-well)); color: var(--text-1); }
+/* 98 D43: a quiet button that opens a card foot overhangs 8px, so its words (not its hover box) sit on the card's text edge */
+/* 98 §C.2: the decision's title, 540 15/22 beside a page (16/24 on the chat page: page.css) */
+.app.style-acira .ap-approval .op-review-title { font: 540 14px/19px var(--font-ui); letter-spacing: -.01em; }
+/* the 300 ms arming of Allow once reads as a filling line, never as a grey, broken-looking button (90 §6) */
+.app.style-acira .acira-btn.is-dark[data-arming]:disabled { opacity: 1; position: relative; overflow: hidden; }
+.app.style-acira .acira-btn.is-dark[data-arming]:disabled::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--raised); opacity: .7; transform-origin: 0 50%; animation: ap-arm 300ms linear both; }
+@keyframes ap-arm { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.ap-approval__where { color: var(--ip-fg-3); font: 400 12.5px/18px var(--font-ui); }
+.ap-approval__summary { font: 400 13px/19px var(--font-ui); color: var(--ip-fg-2); }
+.ap-approval__group-list { margin: 2px 0 6px; padding: 0; max-height: 160px; overflow: auto; font: 400 12.5px/18px var(--font-ui); }
+/* 1, 2, 3 (the panel's list reset takes a list's own numbers away): the numbers start on the edge, every line of the words stands 20 px in, clear of a 10; the start side, so right to left too */
+.ap-app .ap-approval__group-list { counter-reset: ap-step; }
+.ap-app .ap-approval__group-list > li { position: relative; padding-inline-start: 20px; counter-increment: ap-step; }
+.ap-app .ap-approval__group-list > li::before { content: counter(ap-step); position: absolute; inset-inline-start: 0; font-variant-numeric: tabular-nums; }
+.ap-approval__rows dd, .ap-approval__order dd { overflow-wrap: anywhere; }
+.ap-approval__order [data-emphasis] dd { font-weight: 500; font-variant-numeric: tabular-nums; }
+.ap-approval__says { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-approval__form { display: flex; flex-direction: column; gap: 6px; }
+.ap-approval__form label { font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+/* Answers: Deny · More · Approve once (ink, right). Allow once is first in the DOM (tab order) and placed last here. */
+
+
+
+
+
+.ap-approval__error, .ap-form__error { color: var(--danger); font: 400 12px/16px var(--font-ui); }
+/* caution is ink and a glyph, never a fill (98 §C.1) */
+.ap-approval__foot { color: var(--ip-fg-3); font: 400 12px/16px var(--font-ui); }
+
+
+/* the menu button that replaces native selects */
+.ap-menusel__btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--ip-line-2); color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.ap-menusel__btn:hover:not(:disabled) { background: var(--ip-well); }
+.ap-menusel__btn:disabled { color: var(--text-disabled); }
+.ap-menusel__btn .ap-icon { color: var(--ip-fg-2); }
+.ap-menusel__pop { min-width: 180px; }
+.ap-menusel__pop .ap-menu-item { justify-content: space-between; }
+.ap-menusel__pop .ap-menu-item[tabindex="-1"][aria-selected="true"] { background: var(--menu-hover, var(--ip-well)); } /* MenuField: the row the arrows are on (the focus stays in the field) */
+.ap-menusel__pop .ap-menu-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-caution.ap-caution--line { padding: 0; background: none; border-radius: 0; color: var(--acira-caution-ink); font: 400 12.5px/18px var(--font-ui); }
+.ap-caution { padding: 0; color: var(--acira-caution-ink); font: 400 12.5px/18px var(--font-ui); }
+/* The failed state (ui/ErrorBoundary.tsx; founder P0 21 Nov: "glued to the pane's left edge"). Inline, in a card or a row: one line, the words and the browser's quiet button. Filling a pane (the chat, the replay,
+   Activity): ONE group on the pane's 20px text edge (the page's own side air on the chat page), at the optical centre like the empty chat; the quiet button's text sits on that edge and its hover plate steps out of it. */
+.app .ap-failed { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 8px 0; margin: 0; font: 400 13px/20px var(--font-ui); color: var(--text-2); }
+.app .ap-failed .ap-failed__text { margin: 0; }
+.app .ap-failed .ap-failed__retry { flex: none; height: 24px; margin: 0; padding: 0 8px; }
+.app .ap-failed--fill { flex: 1; flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 8px; padding: 0 var(--ap-gutter) 9vh; }
+.app .ap-failed--fill .ap-failed__text { font: 500 13px/20px var(--font-ui); color: var(--text-1); }
+.app .ap-failed--fill .ap-failed__retry { height: 28px; margin-left: -8px; }
+.app .ap-app[data-surface="page"] .ap-failed--fill { padding-inline: var(--ap-side, var(--ap-gutter)); }
+/* Screenshot: radius 6 inside the card, hairline ring; the target is a 2px accent ring with one soft 4px halo */
+.ap-frame { direction: ltr; position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 6px; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); cursor: zoom-in; }
+.ap-frame__inner { position: relative; display: block; line-height: 0; }
+.ap-frame img { width: 100%; height: auto; display: block; max-height: 220px; object-fit: cover; object-position: top center; }
+/* Acira's mark on the target: an accent ring and halo, the rest of the page dimmed so the page's own focus rings never read as it */
+/* 96 §4.5: the page keeps its own colours. The target is ringed (2px accent + a soft halo); outside it the picture is only lightly
+   dimmed with a soft edge (a 20% spread turned a white page into a grey slab, glaring in dark). */
+/* 98 D36 (96 §4.5): 2px accent + a 4px halo at 28%; outside the target the picture is dimmed 8% (light) / 18% (dark), the halo
+   feathering the step, so the page's own colours stay and its focus rings never read as Acira's mark (the frame clips the dim) */
+.ap-frame__box { position: absolute; border-radius: 4px; box-shadow: 0 0 0 2px var(--ed-blue), 0 0 0 6px color-mix(in srgb, var(--ed-blue) 28%, transparent), 0 0 8px 6px rgb(0 0 0 / .04), 0 0 0 100vmax rgb(0 0 0 / .08); pointer-events: none; }
+.app[data-theme="dark"] .ap-frame__box { box-shadow: 0 0 0 2px var(--ed-blue), 0 0 0 6px color-mix(in srgb, var(--ed-blue) 28%, transparent), 0 0 8px 6px rgb(0 0 0 / .09), 0 0 0 100vmax rgb(0 0 0 / .18); }
+/* measured crop (Frame.tsx cropFor): the well takes the computed height, the picture its computed size and shift */
+.ap-frame[data-crop] { max-height: none !important; }
+.ap-frame[data-crop] > .ap-frame__inner { max-width: none; }
+.ap-frame[data-crop] img { width: 100%; height: 100%; max-height: none; object-fit: fill; }
+.ap-frame__zoom { position: absolute; right: 6px; top: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 4px; background: var(--raised); color: var(--text-2); box-shadow: 0 0 0 1px var(--ip-line-2); }
+.ap-frame__none { font: 400 12px/16px var(--font-ui); color: var(--text-3); }
+.ap-lightbox { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgb(0 0 0 / .4); }
+.ap-lightbox__body { max-width: 100%; max-height: 100%; overflow: auto; border-radius: 8px; background: var(--raised); box-shadow: var(--shadow-dialog, var(--shadow-popover-light)); }
+/* 14.11: the large picture's wrapper has the drawn picture's own size (Frame.tsx fitInside), so the picture fills it exactly and the highlight (percent of the wrapper) is on the same element as in the small picture */
+.ap-lightbox__body > .ap-frame__inner[style] > img { display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: fill; }
+.ap-lightbox__close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: var(--raised); color: var(--text-2); box-shadow: 0 0 0 1px var(--ip-line-2); }
+.ap-lightbox__close:hover { color: var(--text-1); }
+.ap-record { display: block; align-items: center; gap: 8px; padding: 0; font: inherit; color: var(--ip-fg-2); }
+/* the answer is words, not a chip (98 §C.9 n): allowed = quiet ink, denied = full ink 500 (no red, no green) */
+.ap-record > strong { font-weight: 500; color: var(--text-2); white-space: nowrap; }
+.ap-record[data-tone="denied"] > strong { color: var(--text-1); }
+
+/* ── Cards (permission/boundaries, lease, consent): .acira-card look ── */
+/* 98 §C.1 / C.9 h: cards are flat (the surface + a hairline ring, no shadow), padding 16, sections parted by THE divider */
+.ap-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font: 400 13px/19px var(--font-ui); }
+.ap-card__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ap-card__head h3 { font: 540 14px/19px var(--font-ui); letter-spacing: -.01em; }
+.ap-card__foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px -16px -16px; padding: 10px 16px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-cardline { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); padding: 2px 0; }
+.ap-estimate { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+/* The plan (98 D41/D42): "Plan" + one hint line in meta type, then the lines as plain text rows. A row shows input chrome only on
+   hover or focus (the hover well, r4, the box overhanging 8px so the words never move); its × appears on intent. */
+.ap-plan { display: flex; flex-direction: column; gap: 2px; }
+.ap-plan__head { font: 420 12px/18px var(--font-ui); letter-spacing: -.008em; color: var(--text-3); }
+.ap-plan__list { display: flex; flex-direction: column; gap: 0; counter-reset: plan; }
+.ap-plan__list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) 24px; align-items: center; column-gap: 8px; min-height: 28px; counter-increment: plan; font: 400 13px/20px var(--font-ui); color: var(--text-1); }
+.ap-plan__list li::before { content: counter(plan); justify-self: center; font: 420 12px/18px var(--font-ui); color: var(--text-3); font-variant-numeric: tabular-nums; }
+.ap-plan__list li > .ap-icon-btn { width: 24px; height: 24px; border-radius: 4px; opacity: 0; }
+.ap-plan__list li:hover > .ap-icon-btn, .ap-plan__list li:focus-within > .ap-icon-btn { opacity: 1; }
+.ap-rules { display: flex; flex-direction: column; margin: 0 -16px; }
+/* 90 §4: the rules card */
+/* the collapsed rules line (after Run) */
+.ap-pill.ap-rule__decision { height: auto; padding: 0; background: none; border-radius: 0; font: 500 12px/16px var(--font-ui); gap: 4px; }
+.ap-pill.ap-rule__decision[data-decision="ask"] { background: none; color: var(--ed-accentInk); }
+.ap-pill.ap-rule__decision[data-decision="block"] { background: none; color: var(--text-1); }
+.ap-pill.ap-rule__decision[data-decision="allow"] { background: none; color: var(--text-3); font-weight: 400; }
+/* the decision word swaps for the segmented control in place */
+.app.style-acira .ap-rule__seg { flex: none; margin: -4px 0; }
+.app.style-acira .ap-rule__seg button { min-width: 44px; height: 24px; }
+/* decisions are words, not chips: Ask = accent ink, Never = ink with a lock, Allow = quiet */
+.ap-rule { padding: 8px 16px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-rule__main { display: flex; align-items: center; gap: 8px; }
+.ap-rule__name { flex: 1; min-width: 0; font: 400 13px/20px var(--font-ui); }
+.ap-rule__hit { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px -8px; padding: 4px 8px; border: 0; border-radius: 4px; background: transparent; color: inherit; text-align: left; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-rule__hit:hover, .ap-rule__hit[aria-expanded="true"] { background: var(--menu-hover); }
+/* THE divider hides next to a hovered row (98 §C.5) */
+.ap-rules > .ap-rule:hover, .ap-rules > .ap-rule:hover + .ap-rule { background-image: none; }
+.ap-rule__sub { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); padding-left: 0; }
+.ap-rule__edit { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; align-items: flex-start; }
+.ap-rule[data-suggested] .ap-rule__name { color: var(--ip-fg-2); }
+.ap-raised { margin: 2px 0; }
+.ap-plannotice { display: flex; flex-direction: column; gap: 6px; padding: 0; color: var(--acira-caution-ink); font: 400 12.5px/18px var(--font-ui); }
+.ap-lostai { padding-inline: 8px; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+
+/* ── Run: one left edge (98 §C.3, D38): prose at x0, every row's 16px icon column at x0 and its words at x24; steps hang on the
+   fading rail; one live line ── */
+.ap-run { display: flex; flex-direction: column; gap: 10px; }
+:is(.ap-batch__list, .ap-act[data-batch], .ap-md blockquote)::before { content: ''; position: absolute; left: 7.5px; top: 2px; bottom: 2px; width: 1px; border-radius: 1px; background: var(--ap-rail); pointer-events: none; -webkit-mask-image: var(--ap-rail-mask); mask-image: var(--ap-rail-mask); }
+/* the fold: its chevron sits in the 16px column, its words at x24 (the one disclosure, YC CN:123) */
+.ap-log__list { display: flex; flex-direction: column; gap: 6px; }
+.ap-step { display: flex; align-items: flex-start; gap: 8px; padding: 0; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); }
+.ap-step__icon { width: 16px; height: 18px; flex: none; display: inline-grid; place-items: center; color: var(--text-3); }
+.ap-step__body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.ap-step__text { flex: 1; overflow-wrap: anywhere; }
+.ap-step__rule { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-step__count { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); padding-left: 0; }
+/* a block is a decision, not a failure: ink, never red (98 §C.9 b, founder ruling 4) */
+.ap-step[data-tone="blocked"], .ap-step[data-tone="denied"] { color: var(--text-1); }
+.ap-step[data-tone="blocked"] .ap-step__icon, .ap-step[data-tone="denied"] .ap-step__icon { color: var(--text-1); }
+.ap-step[data-tone="unknown"] { color: var(--acira-caution-ink); }
+.ap-step[data-tone="waiting"] { color: var(--text-1); font-weight: 500; }
+.ap-step[data-tone="live"] { color: var(--text-1); font: 500 13px/20px var(--font-ui); }
+.ap-step[data-tone="live"] .ap-step__icon { height: 20px; color: var(--text-1); }
+/* a repeated account badge stays for assistive tech and the tooltip, drawn nowhere (calm log) */
+.ap-step__who { display: inline-flex; flex: none; }
+/* 90 §3: the acting account sits in the icon column where it first acts (or changes), as a 16px avatar; never a trailing badge */
+.ap-step__who .ap-badge__name, .ap-step__who .ap-badge__acting { display: none !important; }
+.ap-step:has(> .ap-step__who:not([data-repeat])) > .ap-step__icon:empty { display: none; }
+.ap-step__times { order: 2; color: var(--ip-fg-3); white-space: nowrap; margin-inline-start: -4px; } /* ALIGN 20: the label's own leading space collapses at the start of a flex item; 8 (the step's gap) - 4 = a 4 px gap, one space */
+.ap-step > .ap-step__body { flex: 0 1 auto; }
+.ap-step > .ap-step__who { order: 3; }
+.ap-step > .ap-step__who:not([data-repeat]) { order: -1; width: 16px; justify-content: center; }
+.ap-step__who[data-repeat] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ap-step__worker { display: inline; margin-right: 0; padding: 0; background: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); white-space: nowrap; }
+.ap-step__worker::after { content: ' · '; }
+.ap-log__list .ap-step { content-visibility: auto; contain-intrinsic-size: auto 18px; }
+/* a row with a node on the rail draws it outside its own box (left -24px): content-visibility's paint containment would clip it away */
+.ap-log__list .ap-step:has(> .ap-step__icon:not(:empty)) { content-visibility: visible; }
+/* the one live line (frost-preview .at-live): 16px lights column + 8px gap, 13/20 500, shimmering words */
+.ap-live__ask { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 2px 24px; }
+/* blocked / denied: the word in ink 500 (no chip, no red, no green) */
+.ap-verdict { margin-right: 4px; color: var(--text-1); font-weight: 500; }
+/* No narration while a card waits on you: the run's words come back when it goes on (UX-3, "no Done. while a card waits"). */
+.ap-run:is([data-state="awaiting_approval"], [data-state="awaiting_rules"], [data-state="quarantined"], [data-state="user_control"]) ~ .ap-bubble--agent { display: none; }
+.ap-batch { list-style: none; margin: 0; padding-left: 0; }
+.ap-batch__head { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); padding: 0; }
+.ap-batch__list { position: relative; display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; padding: 0 0 0 var(--ap-inset); }
+/* Result: the answer, then one receipt line, then the few actions as quiet message actions */
+.ap-result { display: flex; flex-direction: column; gap: 6px; }
+.ap-result__line { color: var(--ip-fg-3); font: 400 12px/16px var(--font-ui); }
+/* "What Acira used": the receipt's quiet type on the 16px icon column + 8px gap every line of the thread uses */
+.ap-used { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; color: var(--ip-fg-3); font: 400 12px/16px var(--font-ui); }
+.ap-used__row { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: start; }
+.ap-used__icon { height: 16px; display: inline-grid; place-items: center; }
+.ap-result__warn { color: var(--acira-caution-ink); font: 400 12px/16px var(--font-ui); }
+.ap-result__more { font-size: 12px; }
+.ap-result .at-msg-action .ap-icon { width: 14px; height: 14px; }
+
+/* ── Messages (98 §C.9 f): the person's words in ONE fill (r8, 8 12, max 80%, both surfaces); Acira's words on the page, no bubble ── */
+.ap-turn { display: flex; flex-direction: column; gap: 10px; }
+.ap-bubble { max-width: 100%; overflow-wrap: anywhere; font: 400 13px/20px var(--font-ui); color: var(--text-1); }
+.ap-bubble--user { align-self: flex-end; max-width: 80%; padding: 8px 12px; border-radius: 8px; background: var(--ap-user-fill); }
+.ap-bubble--queued { color: var(--ip-fg-2); }
+.ap-bubble--agent { animation: ap-line-in calc(180ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+.ap-bubble--agent[data-streaming]:empty, .ap-bubble--agent[data-streaming]:not(:has(.ap-md > *)):not(:has(p)) { display: none; }
+@keyframes ap-line-in { from { opacity: 0; transform: translateY(4px); } }
+.ap-md > * + * { margin-top: 8px; }
+.ap-md ul, .ap-md ol { padding-left: 20px; list-style: revert; }
+.ap-md li + li { margin-top: 2px; }
+.ap-md blockquote { position: relative; padding-left: var(--ap-inset); color: var(--ip-fg-2); }
+.ap-md__h { font-weight: 600; }
+.ap-md strong, .ap-md b { font-weight: 600; }
+.ap-table { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ap-table__scroll { overflow: auto; max-height: 320px; border-radius: 6px; background: var(--raised); border: 1px solid var(--ip-line); } /* UI-PASS: the ring is a real border: an inset shadow was painted over by the header and the sticky first column (the ring vanished along the top-left and bottom-left) */
+.ap-table table { border-collapse: collapse; width: 100%; font: 400 12.5px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.ap-table th, .ap-table td { height: 32px; padding: 6px 10px; text-align: left; vertical-align: top; white-space: nowrap; box-shadow: inset 0 -1px 0 var(--ip-line); }
+.ap-table th { position: sticky; top: 0; z-index: 1; height: 36px; padding: 0; background: var(--raised); font-weight: 500; color: var(--text-2); }
+.ap-table tbody tr:last-child td { box-shadow: none; }
+.ap-table tbody tr:hover { background: var(--ip-well); }
+.ap-table__sort { display: inline-flex; align-items: center; gap: 4px; width: 100%; height: 36px; padding: 0 10px; border: 0; background: none; font: 500 12px/16px var(--font-ui); color: var(--text-2); text-align: inherit; }
+.ap-table__sort:hover { color: var(--text-1); }
+.ap-table__bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.ap-code { padding: 1px 4px; border-radius: 4px; background: var(--ip-well); font: 400 12px/18px var(--font-mono); }
+/* FIX4 (persona c6/c20/c13): a table wider than the answer column scrolls inside its own box with the cells wrapping (a long cell no longer pushes the 2nd column out of sight); a link that holds inline code, and long inline code, wrap and stay left-aligned (the link is a <button>: its own text-align is centred) */
+.ap-table td { white-space: normal; overflow-wrap: anywhere; min-width: 10em; max-width: 16em; }
+.ap-table td:first-child { max-width: 11em; }
+.ap-md .ap-link { max-width: 100%; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.ap-md .ap-code { overflow-wrap: anywhere; }
+.ap-pre { margin: 0; padding: 10px 12px; overflow-x: auto; border-radius: 6px; background: var(--ip-well); font: 400 12px/18px var(--font-mono); }
+.ap-error { margin: 0 var(--ap-gutter) 12px; padding: 16px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; }
+.ap-error__head { display: flex; align-items: center; gap: 8px; color: var(--danger); font-weight: 500; }
+
+.ap-firstrun { padding: 24px var(--ap-gutter); display: flex; flex-direction: column; gap: 12px; }
+.ap-firstrun h2 { font: 500 15px/22px var(--font-ui); }
+.ap-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.ap-tile { min-height: 28px; padding: 4px 12px; border: 0; border-radius: 6px; background: transparent; box-shadow: inset 0 0 0 1px var(--ip-line-2); color: var(--text-1); }
+.ap-tile:hover { background: var(--ip-well); }
+.ap-tile[data-active] { background: var(--ip-well); box-shadow: inset 0 0 0 1px rgb(var(--ink) / .22); font-weight: 500; }
+.ap-tile--wide { flex-basis: 100%; text-align: left; }
+.ap-welcome { padding: 32px var(--ap-gutter) 16px; display: flex; flex-direction: column; gap: 14px; }
+.ap-welcome h2 { font: 500 15px/22px var(--font-ui); }
+.ap-welcome__points { display: flex; flex-direction: column; gap: 10px; color: var(--text-2); }
+.ap-welcome__go { align-self: flex-start; }
+.ap-option { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-option h3 { font: 500 13px/20px var(--font-ui); }
+.ap-or { margin-top: 2px; }
+.ap-form { display: flex; flex-direction: column; gap: 8px; }
+.ap-disclosure { font: 400 12px/16px var(--font-ui); }
+.ap-model, .ap-providers { display: flex; flex-direction: column; gap: 10px; }
+.ap-provider { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-provider__head { display: flex; justify-content: space-between; gap: 8px; }
+.ap-sub { font: 500 13px/20px var(--font-ui); margin-top: 8px; }
+.ap-add-provider { display: flex; flex-direction: column; gap: 10px; }
+.ap-model-row { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; text-align: left; color: var(--text-1); }
+.ap-model-row:hover:not(:disabled) { background: var(--menu-hover, var(--ip-well)); }
+.ap-model-row[data-active] { background: rgb(var(--ink) / .07); }
+.ap-model-row__name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 450; }
+.ap-model-picker { display: flex; flex-direction: column; gap: 6px; }
+.ap-model-list { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 0; max-height: 260px; overflow-y: auto; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--ip-line); }
+.ap-model-row:disabled { color: var(--text-disabled); }
+.ap-model-row__id { font: 400 11px/16px var(--font-mono); color: var(--text-3); word-break: break-all; }
+.ap-model-row__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ap-model-row__price { font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* ── Chats list (menu rows) ── */
+.ap-chats-history { margin-top: 4px; padding-top: 4px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-pinned { display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow-y: auto; }
+
+/* ── Activity, receipt breakdown ── */
+.ap-activity { z-index: 22; }
+.ap-act__summary { padding: 4px 0; color: var(--text-2); }
+.ap-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ap-act__list { display: flex; flex-direction: column; margin: 6px 0; }
+.ap-act { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 8px 0; background: var(--divider) center top / 100% 1px no-repeat; content-visibility: auto; contain-intrinsic-size: auto 44px; }
+.ap-act__time { color: var(--text-3); font: 400 12px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.ap-act__main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ap-act__title { overflow-wrap: anywhere; }
+.ap-act__meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--text-3); }
+.ap-act[data-tone="unknown"] .ap-act__title { color: var(--acira-caution-ink); }
+.ap-act[data-tone="waiting"] .ap-act__title { color: var(--text-1); }
+.ap-act__why { align-self: flex-start; font-size: 12px; }
+.ap-act__chev { width: 12px; height: 12px; transition: transform calc(200ms * var(--motion-scale, 1)) cubic-bezier(.16, 1, .3, 1); vertical-align: -1px; }
+.ap-link-btn:has(> .ap-act__chev) { color: var(--ip-fg-3); }
+.ap-link-btn:has(> .ap-act__chev):hover { color: var(--text-1); text-decoration: none; }
+[aria-expanded="true"] > .ap-act__chev { transform: rotate(90deg); }
+.ap-act__details { font: 400 12px/16px var(--font-ui); color: var(--text-2); padding-left: 16px; list-style: disc; }
+.ap-earlier { align-self: center; flex: none; }
+.ap-act__batch { list-style: none; padding: 6px 0 2px 50px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-act[data-batch] { position: relative; padding-left: var(--ap-inset); }
+[data-cost-limit] .ap-link-btn { margin-left: 6px; }
+
+/* ── Keyboard sheet: the browser's kbd (kbd.css) ── */
+.ap-keys { display: flex; flex-direction: column; gap: 0; }
+/* A2-22 (design audit, 25 Dec): a key's chip stands on the first line of its sentence (it was centred on a sentence of two lines); a row of one line is as high as it was: 6 + 20 + 6 */
+.ap-keys div { display: flex; gap: 10px; align-items: baseline; box-sizing: border-box; min-height: 32px; padding-block: 6px; }
+.ap-keys dt { min-width: 112px; color: var(--text-2); }
+.ap-keys kbd { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--line-strong); background: none; font: 500 11px/16px var(--font-ui); }
+.ap-shortcuts { z-index: 35; }
+/* A2-22: the close key at the far end of the title line, where the Rules sheet has it (it stood beside the title) */
+.ap-shortcuts .ap-sheet__head > .ap-icon-btn { margin-inline-start: auto; }
+
+/* ── Who started the run ── */
+.ap-principal { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 4px; background: var(--raised); box-shadow: inset 0 0 0 1px rgb(var(--ink) / .12); color: var(--text-2); font: 500 12px/16px var(--font-ui); white-space: nowrap; }
+
+/* ── Spending limits and model fallback ── */
+.ap-limits, .ap-chain { display: flex; flex-direction: column; gap: 6px; }
+.ap-limit { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-limit legend { font-weight: 500; padding: 0; margin-bottom: 2px; }
+.ap-limit__amount { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 24px; }
+.ap-limit__amount .ap-input { width: 96px; }
+.ap-chain__list { list-style: none; counter-reset: chain; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; }
+.ap-chain__item { counter-increment: chain; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 4px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-chain__item:first-child { background: none; }
+.ap-chain__name::before { content: counter(chain) " · "; color: var(--text-3); }
+
+/* ── Settings > Safety > Export diagnostics ── */
+.sf-diag { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 12px; background: var(--divider) center top / 100% 1px no-repeat; }
+.sf-diag__files { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.sf-diag__files li { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ── Local model memory ── */
+.ap-memory { display: flex; flex-direction: column; gap: 4px; }
+.ap-memory__line { font-size: 12px; color: var(--text-2); }
+.ap-memory__busy { display: flex; align-items: center; gap: 8px; }
+
+/* ── Helpers (parallel workers): rows under the live line at the 24 inset (98 §B); each helper's own quiet Stop on intent ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-bubble--agent, .ap-pop, .ap-mention, .ap-toast-wrap > .t-toast { animation-duration: 1ms; }
+}
+.app[data-reduced-motion="true"] :is(.ap-bubble--agent, .ap-pop, .ap-mention, .ap-toast-wrap > .t-toast) { animation: none; }
+
+/* ── 96 §4.2 / 95 §4.4 (Aside and Strawberry cleanliness, in the browser's own motion) ── */
+/* Acira's words arrive by opacity alone, 150ms, at block scale (98 §C.7, D39: no blurred reading text): each new paragraph or item, once */
+.ap-bubble--agent[data-streaming] .ap-md > *, .ap-bubble--agent[data-streaming] .ap-md li { animation: ap-words-in calc(150ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+@keyframes ap-words-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ap-bubble--agent[data-streaming] .ap-md > *, .ap-bubble--agent[data-streaming] .ap-md li { animation: none; } }
+.app[data-reduced-motion="true"] .ap-bubble--agent[data-streaming] .ap-md > *, .app[data-reduced-motion="true"] .ap-bubble--agent[data-streaming] .ap-md li { animation: none; }
+/* 95 §4.3 items 4 and 6: the resting thread is text. The receipt says what counts (approvals, blocked); its reassurances stay in
+   Details and for screen readers; the actions under a reply appear on hover or keyboard focus (100ms), as in the browser's lists. */
+.ap-result__clauses { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ap-result__actions { opacity: 0; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-result:hover .ap-result__actions, .ap-result:focus-within .ap-result__actions, .ap-result__actions:has([aria-expanded="true"]) { opacity: 1; }
+
+/* ══ 96 §10 craft pass: the browser's micro-details (beta 14 final source), applied to every agent surface ══ */
+/* The ground under a node that sits on a rail: the chrome (side) or the New Tab canvas (page) */
+.ap-app { --ap-ground: var(--ed-chrome, var(--surface-shell)); }
+.ap-app[data-surface="page"] { --ap-ground: var(--page-tint, var(--surface-alt, var(--surface))); }
+
+/* Timeline: an inset rail that fades 12px at both ends (sidebar.css group rail), centred in a 16px node column; the text 16px right
+   of the rail; no avatar on step rows; only live / waiting / blocked steps carry a node, which sits ON the rail and cuts it with a
+   ring of the ground colour. */
+.ap-log__list { position: relative; gap: 6px; margin-left: 0; padding: 4px 0 4px 24px; box-shadow: none; }
+.ap-log__list::before { content: ''; position: absolute; left: 7.5px; top: 2px; bottom: 2px; width: 1px; border-radius: 1px; background: var(--ap-rail); pointer-events: none; -webkit-mask-image: var(--ap-rail-mask); mask-image: var(--ap-rail-mask); }
+.ap-log__list > .ap-step { position: relative; }
+.ap-log__list .ap-step__icon:empty { display: none; }
+.ap-log__list .ap-step__icon:not(:empty) { position: absolute; left: -24px; top: 0; width: 16px; height: 18px; border-radius: 4px; background: var(--ap-ground); box-shadow: 0 0 0 3px var(--ap-ground); }
+.ap-log__list .ap-step[data-tone="live"] .ap-step__icon:not(:empty) { height: 20px; }
+.ap-log__list .ap-step > .ap-step__who:not([data-repeat]) { order: 3; width: auto; justify-content: flex-start; }
+.ap-step__who[data-home] { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ap-step__who:not([data-home]) .ap-badge__dot { display: none !important; }
+.ap-step__who:not([data-home]):not([data-repeat]) .ap-badge__name { display: inline !important; font: 400 12px/18px var(--font-ui); color: var(--ip-fg-3); white-space: nowrap; }
+.ap-step__who:not([data-home]):not([data-repeat]) .ap-badge__name::before { content: '· '; }
+.ap-step__who:not([data-home]) .ap-badge { gap: 0; padding: 0; background: none; box-shadow: none; }
+
+/* Section lines fade out at both ends (THE divider, panels.css), never a flush hairline */
+.ap-sheet__head { box-shadow: none; background: var(--divider) center bottom / 100% 1px no-repeat; }
+.ap-app[data-surface="page"] .ap-pagehead { background: none; }
+.app.style-acira .ap-app :is(.op-review-facts, .op-review-actions, .boundary-row) { border-top: 0; background-image: var(--divider); background-position: center top; background-size: 100% 1px; background-repeat: no-repeat; }
+.app.style-acira .ap-app .ap-approval > .op-review-actions { background-color: var(--surface); }
+.app.style-acira .ap-app .boundary-row:hover { background-image: none; }
+.app.style-acira .ap-app .boundary-row:hover + .boundary-row { background-image: none; }
+
+/* One-line titles fade out instead of "..." (sidebar.css:200) */
+.ap-pagehead__title { text-overflow: clip; -webkit-mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); } /* fills its row, so the 24px fade only ever falls on text that overflows */
+/* (the .ap-app list reset, `.ap-app :is(ul, ol) { padding: 0 }`, outranked the timeline's own padding: the text sat on the rail) */
+.ap-app ul.ap-log__list { padding: 4px 0 4px var(--ap-inset); margin: 0; } /* one left edge with the fold and the live line (16 + 8) */
+.ap-app :is(ul.ap-batch__list) { padding-left: var(--ap-inset); }
+/* 96 §2.3 / §10: beside a page the panel is chrome, the same material as the toolbar row it hangs from (light: the toolbar's
+   near-white; dark: the toolbar's warm glass), not the darker shell colour that read as a slab in dark. */
+/* measured in context (int1 shots): the toolbar row and the frame around the page are --surface (light #fff / dark #1e1f22);
+   --toolbar is the darker shell. Beside a page the panel continues that frame. */
+html[data-surface="side"] body, html:not([data-surface]) body, .ap-app[data-surface="side"] { background: var(--surface, var(--ed-chrome)); }
+.ap-app[data-surface="side"] { --ap-ground: var(--surface, var(--ed-chrome)); }
+
+/* ══ 98 §C: the side panel speaks the browser's 13px chrome (messages 13.5/21, rows 12.5/18, meta 12/16); the chat page's larger
+   reading scale is page.css. Reduced motion: no rise (the shimmer has its own still words in shimmer.css). ══ */
+@media (prefers-reduced-motion: reduce) { .ap-ask { animation: none; } }
+.app[data-reduced-motion="true"] .ap-ask { animation: none; }
+
+/* WALK2: the "has not answered yet / service is busy" line is a whole sentence: it wraps instead of ending in an ellipsis */

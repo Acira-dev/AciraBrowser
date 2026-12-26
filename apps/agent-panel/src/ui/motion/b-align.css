@@ -1,0 +1,22 @@
+/* ALIGN-B: the cards on the panel's grid (ALIGN-LIST.md): one content edge, a 16 px inset inside every card, the text of an icon row at +24 (a 16 px icon column and an 8 px gap).
+   Only positions: no colour, material, wording or order changes. Loaded after every sheet, and written one step stronger than the sheets it settles, so the older competing
+   values (kept in other builders' files) can never win again. */
+
+
+/* fault 10: the approval screenshot starts on the card's text edge (16), it is no longer centred 14 px off it in a wide panel; the 320 px cap stays */
+.app.app.app .ap-ask .ap-approval > .ap-frame { margin-inline: 16px auto; }
+
+/* fault 11: one card inset. The plan card's head and foot take the approval and question card's own: head 16 16 8, foot 16 16 12 (the sides were 16 everywhere already) */
+
+/* fault 12: the question card's reply box sits on the card's 16 edge like every other block (it was 12, and its input top padding 11) */
+
+/* ALIGN 22 (MOTION-B3): a card's answer buttons that do not fit one line stack, full width, in the same order (Allow stays last = bottom), 8 px apart; never a ragged second line, never a cut label (ui/stackRows.ts sets data-stacked from the real widths) */
+.app.app :is(.ap-approval .op-review-actions, .ap-dcard .ap-consent__actions, .ap-dcard .ap-card__foot)[data-stacked] { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+.app.app :is(.ap-approval .op-review-actions, .ap-dcard .ap-consent__actions, .ap-dcard .ap-card__foot)[data-stacked] > :is(.acira-btn, .acira-button, .ap-approval__more) { width: 100%; max-width: 100%; min-width: 0; flex: none; margin: 0; white-space: normal; text-align: center; justify-content: center; }
+.app.app .ap-approval .op-review-actions[data-stacked] > .ap-approval__more > .acira-btn { width: 100%; }
+
+
+/* SMOOTH 22 (real build, 480 px): "More" text sat at 40, the card's content edge is 36: the quiet first button bleeds 16 px to the left (box 20, text 36). Stacked (narrow panel) it is full width again. */
+.app.app .ap-approval .op-review-actions:not([data-stacked]) > .acira-btn.is-quiet:first-child, .app.app .ap-approval .op-review-actions:not([data-stacked]) > .ap-approval__more:first-child { margin-inline-start: -16px; }
+/* SMOOTH 23: the head's icon is gone (the "Needs your OK" kicker already carries the state): the title starts on the body's edge (36) instead of 58 */
+.app.app .ap-approval .op-review-head > svg { display: none; }

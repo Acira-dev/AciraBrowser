@@ -47,7 +47,7 @@ export function EmailMasks({ dispatch }: { dispatch: (action: BrowserAction) => 
           <Select value={chosen?.id ?? ''} options={choices.map(item => ({ value: item.id, label: item.name }))} label={t('pwm.service')} onChange={setService}/>
         </label>
         <label className="pw-field"><span>{t('pwm.key')}</span>
-          <input type="password" className="pwm-key" value={key} autoComplete="off" spellCheck={false} onChange={event => setKey(event.target.value)} placeholder={t('pwm.keyPlaceholder')}
+          <input type="password" className="pwm-key ab-input" value={key} autoComplete="off" spellCheck={false} onChange={event => setKey(event.target.value)} placeholder={t('pwm.keyPlaceholder')}
             onKeyDown={event => { if (event.key === 'Enter' && key.trim() && chosen && !busy) void act(t('pwm.checking'), { type: 'masks.connect', provider: chosen.id, key }, () => setKey('')); }}/>
         </label>
         <p className="pwm-help">{t('pwm.keyHelp', { service: chosen?.name ?? '' })}</p>

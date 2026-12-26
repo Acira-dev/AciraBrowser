@@ -1,6 +1,6 @@
 'use strict';
-// 13.7: Bitwarden's toolbar popup on Windows showed its page cut off on the left with a black area on the right (a user's screenshot).
-// Measured on the Windows laptop (a real-app rig, real Bitwarden 2026.10.2, logged out): the page asks for 480 x 600, and in 2 of 8
+// 13.7: Bitwarden's toolbar popup on Windows showed its page cut off on the left with a black area on the right (a tester's screenshot).
+// Measured on the Windows laptop (qa/b137-ext-popup-scale.mjs, real Bitwarden 2026.10.2, logged out): the page asks for 480 x 600, and in 2 of 8
 // openings at 100 % the window ended 800 x 600. The window had been given the 480 x 600 the page asked for, but the page had not laid out in it
 // yet: fit() read the 25 x 25 viewport the page still had from the load (innerWidth 25, scrollWidth 480), took the 455 px as overflow, and grew
 // the window by the 320 px left to Chrome's 800 px limit; the sizing measure then read 800 in the 800 px window, and nothing ever shrank it.

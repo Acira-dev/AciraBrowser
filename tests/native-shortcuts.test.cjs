@@ -33,7 +33,8 @@ test('Tor commands are available on supported Mac, Windows and Linux builds and 
 
 test('every stock binding resolves to a registered command and matches the stock resolver',()=>{
  const r=make(null);let checked=0;
- for(const command of COMMANDS)for(const accel of command.defaults){
+ // the agent's three keys exist only while the agent is on (agent-off-shortcuts.test.cjs proves both states): with it off, as here, they resolve to nothing, as in 14.9
+ for(const command of COMMANDS.filter(command=>!['agent-panel','agent-stop-all','agent-pause'].includes(command.id)))for(const accel of command.defaults){
   const parts=canonical(accel,win).split('+'),name=parts.pop(),mods=parts.map(p=>p.toLowerCase()),map={Left:'ArrowLeft',Right:'ArrowRight',Up:'ArrowUp',Down:'ArrowDown',Esc:'Escape'};
   const code=name==='='?'Equal':name==='-'?'Minus':name===','?'Comma':undefined;
   const input=key(map[name]||(name.length===1?name.toLowerCase():name),mods,code);

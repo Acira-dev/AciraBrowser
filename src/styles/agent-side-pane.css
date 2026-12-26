@@ -1,0 +1,37 @@
+/* R101 UI-10 (R3): the agent's side panel and the page are two panes of the browser's docked split (src/features/newtab/agentSidePane.ts). Only while the panel is open, opening
+   or closing: the page area's ground steps aside so the window's frame shows around the page card and between the panes, and the page the chrome draws is cut to the same card
+   main gives a native page (`--agent-cut-*`, window pixels in CSS pixels, the card's radius). Moves only on the slide ('moving' / 'closing'), on the browser's docked curve. */
+/* the band: what sits above the page area continues down around and between the panes (the toolbar's surface in top tabs, the frame elsewhere): one tone, no ear or notch */
+:root[data-agent-side] .app .browser-root .browser-body > .page-area { background: var(--agent-frame, transparent); }
+/* K24 (the founder's own "sidebar alone to top bar alone" glitch, found by an earlier pass on build 35): in a layout switch the page area takes the card's solid fill behind the moving page (ambient.css, data-mode-switch=morph).
+   With the side chat open the page area reaches under the chat, which is see-through at rest, so the chat showed that fill as a flat charcoal slab, (29,30,31) in dark, from about +30 ms to +470 ms (+600 ms back to the sidebar),
+   both ways, every time. The page area keeps the frame as its ground here; the card's own fill (on the page content, cut at the card's edge) still covers the page's place, so no page shows through the chat either. */
+:root[data-agent-side][data-mode-switch=morph] .app .browser-root .browser-body > .page-area { background: var(--agent-frame, transparent); }
+:root[data-agent-side] .app .browser-root .browser-body > .page-area > .page-content {
+  clip-path: inset(0 var(--agent-cut-r, 0px) var(--agent-cut-b, 0px) var(--agent-cut-l, 0px) round var(--agent-cut-round, 0px));
+}
+/* S14: the pane's own timing (desktop/agent/panel.cjs: enter 240 ms strong ease-out, exit 160 ms ease-in, at the speed's pace), so a page the chrome draws keeps its edge on the pane */
+/* an earlier pass F11: opening, the page the chrome draws keeps its right edge while the pane slides in and gives it up once the pane has landed (as a native page does: panel.cjs trim): the cut on the right is a registered length that
+   changes after the slide's own time; the frame on the left and below is in at once, as it is for a native page. Narrowing at the first frame left the frame colour showing between the card and the sliding pane. */
+@property --agent-cut-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+:root[data-agent-side='moving'] { transition: --agent-cut-r 0ms linear calc(240ms * var(--motion-pace, 1)); }
+:root[data-agent-side='moving']:has(.app[data-reduced-motion='true']) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-agent-side='moving'] { transition: none; } }
+:root[data-agent-side='moving'] .app .browser-root .browser-body > .page-area > .page-content { transition: none; }
+/* an earlier pass F6: on a close the card takes its width back at once, UNDER the leaving pane, exactly as a native page does (panel.cjs: "on close it takes its width back at once"). The card's own ease-in clip started about 30 ms after the pane (the state crosses a process) and trailed it by 30 to 40 px, showing the frame colour between them. The pane moves on its own curve above it; nothing is exposed. */
+:root[data-agent-side='closing'] .app .browser-root .browser-body > .page-area > .page-content { transition: none; }
+:root[data-agent-side] .app[data-reduced-motion='true'] .browser-root .browser-body > .page-area > .page-content { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-agent-side] .app .browser-root .browser-body > .page-area > .page-content { transition: none; } }
+/* an earlier pass F2: a split beside the panel. The two panes are placed in the page content by percentages, so the content is narrower by the panel's cut (its width, not a margin: the page content has a width of its own) and the panes share what is left (the panes used
+   to be laid out for the whole page area and main's trim then cut the last one to 63 px). The cut on the right is the box itself; the left and bottom frame and the radius stay a clip. */
+:root[data-agent-side] .app .browser-root .browser-body > .page-area > .page-content.split-pages { width: calc(100% - var(--agent-cut-r, 0px)); clip-path: inset(0 0 var(--agent-cut-b, 0px) var(--agent-cut-l, 0px) round var(--agent-cut-round, 0px)); }
+/* 14.9, glitch pass: the interface's own pages (Settings, History, Bookmarks, Downloads ...) beside the panel were only clipped like the card, so their right edge, with Edit, Sign out and the switches, was
+   under the panel and out of reach. They are laid out in what is left, at the moment the card gives up its right edge (the New Tab pads itself: --nt-panel-inset). */
+:root[data-agent-side] .app .browser-root .browser-body > .page-area > .page-content :is(.browser-settings, .ed-library) { width: calc(100% - var(--agent-cut-r, 0px)); }
+
+/* GROUND (23 Dec): the share of the window's right half that shows the own-colour field mirrored (styles/own-colours.css) moves with the pane, on its curve and time. */
+@property --frame-mirror { syntax: '<number>'; inherits: true; initial-value: 0; }
+:root[data-agent-side][data-frame-diag]:not([data-sidebar-side=right]) { --frame-mirror: 1; transition: --frame-mirror calc(240ms * var(--motion-pace, 1)) cubic-bezier(.23, 1, .32, 1); }
+:root[data-agent-side=closing][data-frame-diag]:not([data-sidebar-side=right]) { --frame-mirror: 0; transition: --frame-mirror calc(160ms * var(--motion-pace, 1)) cubic-bezier(.4, 0, 1, 1); }
+:root[data-agent-side][data-frame-diag]:has(.app[data-reduced-motion='true']) { transition: none; }
+@media (prefers-reduced-motion: reduce) { :root[data-agent-side][data-frame-diag]:not([data-system-motion=ignored]) { transition: none; } }

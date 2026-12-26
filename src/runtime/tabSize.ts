@@ -1,4 +1,4 @@
-/** 14.3 "Tab size" (reported 21 Nov: "no tab size setting, only Interface size"): how tall the tabs are, apart from Interface size (which scales everything).
+/** 14.3 "Tab size" (a Windows tester, 21 Nov: "no tab size setting, only Interface size"): how tall the tabs are, apart from Interface size (which scales everything).
  *  - Small    the sidebar's rows 28 px, the strip along the top 32 px with 26 px tabs
  *  - Standard what Acira has always drawn: rows 32 px, the strip 36 px with 30 px tabs (no attribute on the root, so nothing changes for anyone who never picks)
  *  - Large    rows 38 px, the strip 40 px with 34 px tabs

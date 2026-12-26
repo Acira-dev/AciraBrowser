@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // R3-45 / R3-46: AI-free mode is applied at document start, and the quiet line that replaces an AI answer lines up with the results column.
 // Runs the app's real frame script (content-filter-preload.cjs) as a preload in a hidden Electron window against a Google-shaped page (fixtures/ai-pages/google-2026.html,
 // structure read from a live results page on 26 Oct 2026) that adds its AI Overview at parse time, late (400 ms) or streamed (heading text arrives later).

@@ -1,7 +1,5 @@
 "use strict";
-// Settings › Profiles, R5 founder note: "make the new profile thing more aligned". The new-profile form sits on the list's
-// grid: its avatar in the rows' avatar column (same 32px), its name / colors / Create + Cancel on the rows' text column,
-// its divider over the same span as the list's dividers. Also: the importer reports which sources are already imported,
+// Settings › Profiles: the profile's own question (ProfileFront.tsx) has one column and one edge, its picture in the middle. Also: the importer reports which sources are already imported,
 // so "Bring in another account" never offers one twice.
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -25,81 +23,27 @@ function rule(css, selector) {
   }
   assert.fail(`no rule for ${selector}`);
 }
-const px = (value) => Number(/^(-?\d+(?:\.\d+)?)px$/.exec(String(value).trim())?.[1]);
 
 const css = read("src/features/accounts/profile-manager.css");
-const settings = read("src/features/settings/settings.css");
-const tsx = read("src/features/accounts/ProfileManager.tsx");
+const look = read("src/features/settings/look/look.css");
+const tsx = read("src/features/accounts/ProfileFront.tsx");
 const suggestions = read("src/features/accounts/ProfileSuggestions.tsx");
-const tokens = rule(css, ":is(.pm-row, .pm-create)");
 
-test("rows and the form share one grid: a 32px avatar column and a 12px step to the text column", () => {
-  assert.equal(tokens["--pm-avatar"], "32px");
-  assert.equal(tokens["--pm-gap"], "12px");
-  assert.equal(rule(css, ".pm-row").gap, "var(--pm-gap) !important");
-  const add = rule(css, ".pm-add-icon");
-  assert.equal(add.width, "var(--pm-avatar)");
-  assert.equal(add.height, "var(--pm-avatar)");
-  const form = rule(css, ".pm-create");
-  assert.equal(form.display, "grid");
-  assert.match(form["grid-template-columns"], /^var\(--pm-avatar\)\s+minmax\(0, 1fr\)$/);
-  assert.equal(form["column-gap"], "var(--pm-gap)");
+test("the person stands in the middle of the profile's own question, and every field under it is as wide as the next: one column, one edge", () => {
+  assert.match(tsx, /<div className="sx-face" data-row=""><Face profile=\{profile\} size=\{88\} name=\{name \|\| profile\.name\} color=\{color\} avatar=\{initial \|\| null\} \/>/, "the picture follows what is typed");
+  assert.match(tsx, /<ProfileAvatar name=\{name\} color=\{chosen\} size=\{88\} \/>/, "and so does a new profile's, at the same size");
+  assert.equal(rule(look, ".sx-form").display, "grid"); assert.equal(rule(look, ".sx-form")["grid-template-columns"], undefined, "one column");
+  assert.equal(rule(look, ".sx-face")["justify-items"], "center");
+  const editor = tsx.slice(tsx.indexOf("export function ProfileEditor"), tsx.indexOf("export function NewProfile")), order = ['className="sx-face"', "<Colours", '-name`}', '-initial`}', '-email`}', 't("profiles.addPhoto")', 't("profiles.removePhoto")', 't("profiles.defaultHint")', 't("profiles.removeEllipsis")', 't("profiles.save")'].map((piece) => editor.indexOf(piece, editor.indexOf('step="edit"')));
+  assert.ok(order.every((at, i) => at > (i ? order[i - 1] : -1)), `picture, colours, name, letter, address, photo, default, removal, answers: ${order}`);
 });
 
-test("the form's columns start where the rows' do: same 12px bleed, same 12px inner edge", () => {
-  const row = rule(settings, ".st-row");
-  const form = rule(css, ".pm-create");
-  assert.equal(row.margin, "0 -12px");
-  assert.equal(form.margin, "0 -12px", "the form bleeds like a row, so its avatar column starts at the rows' avatar x");
-  const [, rowX] = row.padding.split(/\s+/);
-  const [, formX] = form.padding.split(/\s+/);
-  assert.equal(px(formX), px(rowX), "the form's inner edge equals a row's");
-});
-
-test("the divider above the form spans the list's divider span, never the 12px hover bleed", () => {
-  const line = rule(css, ".pm-create::before");
-  assert.equal(line.left, "12px");
-  assert.equal(line.right, "12px");
-  assert.equal(line.height, "1px");
-  assert.match(line.background, /var\(--divider/);
-  const panels = read("src/styles/panels.css");
-  assert.match(panels, /\.st-row \+ \.st-row[^{]*\)::before \{\s*left: 12px;\s*right: 12px;/, "the list's dividers are inset 12px too");
-  assert.doesNotMatch(tsx, /className="pm-editor pm-create"/, "the form no longer borrows the editor's full-bleed rule");
-});
-
-test("the preview avatar is the rows' size and sits centred on the name field", () => {
-  const create = tsx.slice(tsx.indexOf("function CreateProfile"));
-  assert.match(create, /<ProfileAvatar name=\{name\} color=\{chosen\} size=\{32\} \/>/, "live initial and colour, 32px like the rows");
-  assert.doesNotMatch(create, /size=\{56\}/);
-  assert.match(tsx, /<ProfileAvatar\s+size=\{32\}/, "the rows are 32px");
-  assert.match(suggestions, /<ProfileAvatar\s+size=\{32\}/, "suggestions are 32px");
-  const input = rule(settings, ".st-input, .bs-row > input, input[type='text'], input:not([type]), input[type='url']");
-  assert.equal(input.height, tokens["--pm-input"], "--pm-input is the Settings field height");
-  assert.match(input.border, new RegExp(`^${tokens["--pm-input-edge"]} solid`), "--pm-input-edge is the field's border (content-box, so it adds to the height)");
-  const face = rule(css, ".pm-create-face");
-  assert.equal(face["margin-top"], "calc(var(--pm-label-line) + var(--pm-label-gap) + (var(--pm-input) + 2 * var(--pm-input-edge) - var(--pm-avatar)) / 2)");
-  const offset = px(tokens["--pm-label-line"]) + px(tokens["--pm-label-gap"]) + (px(tokens["--pm-input"]) + 2 * px(tokens["--pm-input-edge"]) - px(tokens["--pm-avatar"])) / 2;
-  assert.equal(offset, 21, "label 16 + gap 6 + (28 + 2 - 32) / 2: the avatar's centre on the field's centre (measured in qa/pm-suggestions-capture.mjs)");
-});
-
-test("name, colors and Create / Cancel all start on the text column, one rhythm apart", () => {
-  const create = tsx.slice(tsx.indexOf("function CreateProfile"));
-  const face = create.indexOf('className="pm-create-face"'), body = create.indexOf('className="pm-create-body"');
-  assert.ok(face > 0 && body > face, "avatar column, then the body column");
-  const inBody = create.slice(body);
-  for (const piece of ['className="pm-field"', "<Swatches", 'className="pm-actions"', 'className="st-button primary"']) assert.ok(inBody.includes(piece), `${piece} is in the body column`);
-  assert.ok(inBody.indexOf('className="st-button primary"') < inBody.indexOf('className="st-button pm-quiet"'), "Create (primary) comes before Cancel");
-  const reset = rule(css, ".pm-create .pm-swatches,\n.pm-create .pm-actions");
-  assert.equal(reset.margin, "0", "no leftover editor offset on the colors or the buttons");
-  assert.equal(rule(css, ".pm-create-body").gap, "var(--pm-rhythm)");
-  assert.equal(rule(css, ".pm-create").padding.split(/\s+/)[0], "var(--pm-rhythm)");
-});
-
-test("swatch focus uses the button focus colour from buttons.css; selection keeps the accent ring", () => {
-  assert.match(read("src/styles/buttons.css"), /--btn-focus:/);
-  const focus = rule(css, ".pm-swatch:has(input:focus-visible) > span[aria-hidden]");
-  assert.match(focus["outline-color"], /^var\(--btn-focus/);
-  assert.match(rule(css, ".pm-swatch:has(input:checked) > span[aria-hidden]")["outline-color"], /--st-accent/);
+test("removing asks once, says what goes, and the safe answer has the focus", () => {
+  assert.match(tsx, /\(removing \? keep\.current : input\.current\)\?\.focus/); assert.match(tsx, /<Key ref=\{keep\}.*?\{t\("profiles\.keep"\)\}<\/Key><Key kind="delete"/);
+  assert.match(tsx, /current \? t\("profiles\.removeBodyCurrent"\) : t\("profiles\.removeBody"\)/);
+  // where the agent was used, its chats go with the profile, and the question says it; a browser without the agent never speaks of chats
+  assert.match(tsx, /chats \? \(current \? t\("profiles\.removeBodyCurrentAgent"\) : t\("profiles\.removeBodyAgent"\)\) : current/);
+  assert.match(tsx, /type: "profiles\.kept"/);
 });
 
 test("suggestion avatars wear their browser's icon on the avatar column", () => {

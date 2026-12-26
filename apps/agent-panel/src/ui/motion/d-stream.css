@@ -1,0 +1,6 @@
+/* MOTION-D2 row 12: a newly streamed word fades in softly (opacity only, about .15 s). Only the newest words of the answer being written carry the class (chat/markdown.tsx
+   marks them at render; the finished answer has none). Reduced motion / the browser's Off: no animation, the words are simply there. */
+@keyframes d-word-in { from { opacity: 0; } }
+#root .ap-md__fade { animation: d-word-in calc(150ms * var(--motion-scale, 1)) ease-out both; }
+@media (prefers-reduced-motion: reduce) { #root .ap-md__fade { animation: none; } }
+#root .app[data-reduced-motion="true"] .ap-md__fade { animation: none; }

@@ -1,0 +1,7 @@
+/* MOTION-D3 / ALIGN 21: at 340 px and under the answer's action row (Copy, Run again, Watch replay, More) is icons in one row, the way the page card's three controls already are.
+   Each keeps its words for assistive tech (the text stays in the DOM, only its size is 0) and shows its name in the panel tip on hover and focus. */
+@media (max-width: 340px) {
+  #root .app.app .ap-chat .ap-result__actions { flex-wrap: nowrap; gap: 4px; }
+  #root .app.app .ap-chat .ap-result__actions > .at-msg-action:not(.at-msg-action--icon) { font-size: 0; gap: 0; padding-inline: 6px; }
+  #root .app.app .ap-chat .ap-result__actions > .at-msg-action > svg { width: 14px; height: 14px; }
+}

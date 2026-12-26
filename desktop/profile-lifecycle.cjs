@@ -14,7 +14,7 @@ function sweepRemovedPartitions(userData){
  try{if(left.length)fs.writeFileSync(file,JSON.stringify({partitions:left}));else fs.rmSync(file,{force:true});}catch{}
  return left;
 }
-function createProfileLifecycle({controllers,database,electronSession,permissions,certificates,downloads,cookieRestore,partitionsRoot,onRemoved=()=>{}}){
+function createProfileLifecycle({controllers,database,electronSession,permissions,certificates,downloads,cookieRestore,partitionsRoot,onRemoved=()=>{},/* what the agent keeps for a profile (removed-profiles.cjs) */agentData={stop(){},note(){},async erase(){}}}){
  const removing=new Set();
  const ordinary=()=>[...controllers].filter(c=>!c.privateMode&&!c.closing);
 
@@ -54,24 +54,29 @@ function createProfileLifecycle({controllers,database,electronSession,permission
   if(!named)return {ok:false,reason:'unknown'};
   if(named.private||origin.privateMode)return {ok:false,reason:'private'};
   const profile=named;
-  if(origin.state.browserProfiles.filter(p=>!p.private).length<2){origin.toast('Keep at least one profile.');return {ok:false,reason:'last-profile'};}
+  if(origin.state.browserProfiles.filter(p=>!p.private).length<2){origin.toast(require('./tm.cjs').tm('profiles.err.lastProfile'));return {ok:false,reason:'last-profile'};}
   if(removing.has(profileId))return {ok:false,reason:'busy'};
   removing.add(profileId);
   try{
    // A window that is still starting has no state to edit yet; wait for it so none keeps the removed profile.
    await Promise.all(ordinary().map(c=>c.ready));
    const windows=ordinary();
+   // Acira's tasks in this profile stop first: they would go on working in pages that are closing.
+   agentData.stop(profileId);
    // Closing pages first lets a page's beforeunload prompt veto the removal before anything is deleted.
    for(const c of windows)for(const tab of c.state.tabs.filter(t=>t.browserProfileId===profileId))
-    if(!await c.closePage(tab.id)){origin.toast('Close the page that asked to stay open first.');return {ok:false,reason:'vetoed'};}
+    if(!await c.closePage(tab.id)){origin.toast(require('./tm.cjs').tm('profiles.closeStayOpenPageFirst'));return {ok:false,reason:'vetoed'};}
    for(const c of windows)for(const [,popup] of c.auxiliaries)if(!popup.isDestroyed()&&popup.webContents.session===electronSession.fromPartition(profile.partition))popup.close();
    const onlyRemoved=windows.filter(c=>c.state.tabs.every(t=>t.browserProfileId===profileId));
+   agentData.note(profileId);
    for(const c of windows)c.commitAction({type:'browser.profile.remove',id:profileId});
    // A window that existed only for this profile closes when another window remains to keep the browser open.
    for(const c of onlyRemoved)if(windows.length>1&&c.window&&!c.window.isDestroyed())c.window.close();
    const failures=await erase(profile);
    for(const c of ordinary())c.save();
    onRemoved(profile);
+   // Its chats, tasks and everything else the agent kept. Last, when no window's saved state has the profile any more; what fails here is finished at the next start.
+   try{await agentData.erase(profileId);}catch(error){failures.push(`agent: ${error.message}`);}
    return {ok:true,failures:[...failures],...(failures.folderPending?{folderPending:true}:{})};
   }finally{removing.delete(profileId);}
  }

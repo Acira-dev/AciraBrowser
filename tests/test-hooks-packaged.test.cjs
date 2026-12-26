@@ -2,7 +2,7 @@
 // Test hooks must not work in a real packaged Acira on the person's own profile, and must keep working in a development checkout, the QA
 // twin and on an isolated test profile (the release rigs drive the packaged app that way: ACIRA_BROWSER_TEST_DATA plus a debugging port).
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const { HOOK_ENV, TEST_PROFILE_ENV, DEBUG_SWITCHES, MOCK_KEYCHAIN, sameOrInside, isolatedTestProfile, hooksAllowed, lockDown, checkJudged } = require('../desktop/test-hooks.cjs');
+const { HOOK_ENV, TEST_PROFILE_ENV, RELEASE_GATE_ENV, DEBUG_SWITCHES, CERT_SWITCHES, MOCK_KEYCHAIN, sameOrInside, isolatedTestProfile, hooksAllowed, lockDown, checkJudged, closeBridgeDebugging } = require('../desktop/test-hooks.cjs');
 
 const appData = path.join(os.tmpdir(), 'acira-hooks-appdata');
 const realProfile = path.join(appData, 'AciraBrowser');
@@ -29,18 +29,71 @@ test('the update feed, dev UI, hidden run and debugging port are among the dropp
   assert.equal(HOOK_ENV.includes('ACIRA_BROWSER_TEST_DATA'), false); assert.equal(HOOK_ENV.includes('ACIRA_BROWSER_TEST_DOWNLOAD_DIR'), false);
 });
 
-test('a development checkout, the QA twin and an isolated test profile keep every hook (the release rigs need them)', () => {
+test('a development checkout, the QA twin and a test copy on an isolated test profile keep every hook (rigs on those builds need them)', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-hooks-rig-')), testData = path.join(root, 'profile');
   try {
-    for (const [packaged, qa, data] of [[false, false, undefined], [true, true, undefined], [true, false, testData]]) {
+    for (const [packaged, kind, data] of [[false, {}, undefined], [true, { qa: true }, undefined], [true, { test: true, dataFolder: 'Acira Try' }, testData]]) {
       const app = fakeApp(packaged), env = { ...hooked(), ...(data ? { ACIRA_BROWSER_TEST_DATA: data, ACIRA_BROWSER_TEST_DOWNLOAD_DIR: path.join(data, 'downloads') } : {}) };
-      const removed = lockDown({ app, identity: { ...identity, qa }, env, platform: 'win32' });
+      const removed = lockDown({ app, identity: { ...identity, ...kind }, env, platform: 'win32' });
       for (const name of HOOK_ENV) assert.equal(env[name], '1', name);
       // The packaged build makes the test profile and uses it by its real path (the temp folder is a link on Mac), downloads inside it.
       if (data) { assert.equal(env.ACIRA_BROWSER_TEST_DATA, fs.realpathSync(data)); assert.equal(env.ACIRA_BROWSER_TEST_DOWNLOAD_DIR, path.join(fs.realpathSync(data), 'downloads')); }
       assert.deepEqual(app.removed, []); assert.deepEqual(removed, { env: [], switches: [], added: [] });
     }
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('14.9: the released program on an isolated test profile keeps only the release gates\' hooks and Chromium\'s debugging rule', () => {
+  // The guard team's report (10 Dec): a test profile is any folder that is not the person's own, so with every hook kept there a person could switch
+  // the agent's checks, the plan, an extra trusted key or the update feed off or on with the environment, using the released program.
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acira-hooks-release-')), data = path.join(root, 'profile');
+  try {
+    for (const platform of ['win32', 'darwin', 'linux']) {
+      const app = fakeApp(true, [...DEBUG_SWITCHES, ...CERT_SWITCHES]), env = { ...hooked(), ACIRA_BROWSER_TEST_DATA: data, ACIRA_BROWSER_TEST_DOWNLOAD_DIR: path.join(data, 'downloads'), ACIRA_STARTUP_TRACE: '/tmp/t.json', PATH: 'x' };
+      const removed = quiet(() => lockDown({ app, identity, env, platform, homedir: '' }));
+      for (const name of HOOK_ENV) assert.equal(name in env, RELEASE_GATE_ENV.includes(name), `${name} (${platform})`);
+      assert.deepEqual([...removed.env].sort(), HOOK_ENV.filter(name => !RELEASE_GATE_ENV.includes(name)).sort(), platform);
+      for (const name of ['ACIRA_TEST_ENTITLEMENTS', 'ACIRA_AGENT_TRIAL', 'ACIRA_QUARANTINE_TRIAL', 'ACIRA_AGENT_INPUT_GUARD', 'ACIRA_AGENT_TEST', 'ACIRA_DEV', 'ACIRA_UPDATE_TEST', 'ACIRA_UPDATE_FEED', 'ACIRA_UPDATE_TEST_VERSION', 'ACIRA_INSIDER_PUBLIC_KEY', 'ACIRA_BILLBOARD_TEST_KEY', 'ACIRA_ACCOUNT_ENABLED', 'ACIRA_SYNC_ENABLED', 'ACIRA_TEST_PAYMENT_HOSTS', 'ACIRA_ACP_BUNDLED_DIR']) assert.equal(name in env, false, `${name} (${platform})`);
+      // What the gates need stays: the profile and downloads folders, the hidden run, QA host rules, the preview record, the debugging port, the certificate list.
+      assert.equal(env.ACIRA_BROWSER_TEST_DATA, fs.realpathSync(data)); assert.equal(env.ACIRA_BROWSER_TEST_DOWNLOAD_DIR, path.join(fs.realpathSync(data), 'downloads'));
+      for (const name of RELEASE_GATE_ENV) assert.equal(env[name], '1', name);
+      assert.equal(env.ACIRA_STARTUP_TRACE, '/tmp/t.json'); assert.equal(env.PATH, 'x');
+      assert.deepEqual(app.removed, [], 'Chromium\'s rule: a profile that is not the default one keeps the debugging and certificate switches');
+      assert.deepEqual(removed.switches, []); assert.deepEqual(removed.added, platform === 'darwin' ? [MOCK_KEYCHAIN] : []);
+    }
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('14.9: RELEASE_GATE_ENV is exactly what the release gates give the packaged program', () => {
+  // Each file starts the packaged program (scripts/build-windows.mjs, qa/release-gate.mjs). A gate that starts to need another hook fails here, so the
+  // narrow rule is widened on purpose (here and in docs/launch/TEST_HOOKS.md), never by accident; a gate that deletes a hook (delete env.ACIRA_DEV) does not need it.
+  const gates = ['qa/release-fresh-profile.mjs', 'qa/release-browser-journeys.mjs', 'qa/release-profile-settings.mjs', 'qa/release-profile-cleanup.mjs', 'qa/release-private-close.mjs', 'qa/release-package-launch.mjs', 'qa/release-packaged-filtering.mjs', 'qa/release-external-url.mjs', 'qa/accounts-private-worker.mjs', 'qa/accounts-private-worker-source.mjs', 'qa/release-initialize-profile.mjs', 'qa/release-gate.mjs', 'qa/d-harness.mjs', 'qa/coord-fresh-start.mjs', 'qa/release-identity.mjs', 'qa/release-alive.ps1', 'qa/coord-packaged.ps1'];
+  const used = new Set();
+  for (const file of gates) {
+    const text = fs.readFileSync(path.join(__dirname, '..', file), 'utf8').replace(/delete (?:process\.)?env\.ACIRA_[A-Z0-9_]+/g, '');
+    for (const name of text.match(/ACIRA_[A-Z0-9_]+/g) || []) if (HOOK_ENV.includes(name)) used.add(name);
+  }
+  assert.deepEqual([...used].sort(), [...RELEASE_GATE_ENV].sort());
+  const build = fs.readFileSync(path.join(__dirname, '..', 'scripts/build-windows.mjs'), 'utf8');
+  for (const file of gates.filter(file => /release-(fresh|browser|profile|private|package|packaged|external)|accounts-private/.test(file) && !/initialize/.test(file))) assert.ok(build.includes(file), file + ' is a gate of scripts/build-windows.mjs');
+});
+
+test('14.9: on the person\'s own profile the certificate switches go with the debugging ones', () => {
+  const app = fakeApp(true, [...CERT_SWITCHES, 'host-resolver-rules']), removed = quiet(() => lockDown({ app, identity, env: {}, platform: 'win32' }));
+  assert.deepEqual([...removed.switches].sort(), [...CERT_SWITCHES].sort());
+  assert.deepEqual(app.removed.sort(), [...CERT_SWITCHES].sort(), 'other Chromium switches are not test hooks');
+  const dev = fakeApp(false, CERT_SWITCHES); lockDown({ app: dev, identity, env: {} }); assert.deepEqual(dev.removed, [], 'a development checkout keeps them');
+});
+
+test('14.9: bridge mode (--acira-mcp-bridge) of the released program opens no debugging server; main.cjs drops the switches before the bridge starts', () => {
+  const app = fakeApp(true, [...DEBUG_SWITCHES, ...CERT_SWITCHES, 'in-process-gpu']);
+  assert.deepEqual(closeBridgeDebugging(app).sort(), [...DEBUG_SWITCHES, ...CERT_SWITCHES].sort());
+  assert.deepEqual(closeBridgeDebugging(fakeApp(false)), [], 'a development checkout keeps them');
+  assert.deepEqual(closeBridgeDebugging(undefined), [], 'plain node (a test of the bundled bridge) has no app');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'desktop/main.cjs'), 'utf8');
+  const close = main.indexOf("if(process.argv.includes('--acira-mcp-bridge'))require('./test-hooks.cjs').closeBridgeDebugging(require('electron').app);"), bridge = main.indexOf('.bridgeMode.run(');
+  assert.ok(close > 0 && close < bridge, 'the switches go before the bridge runs');
+  assert.deepEqual(main.slice(0, close).match(/require\('[^']+'\)/g), ["require('./process-errors.cjs')"], 'only the error log is loaded before it');
 });
 
 test('a "test profile" that is the person\'s own profile, or inside it, or a relative path, is not isolated', () => {
@@ -238,15 +291,69 @@ test('the inventory reads environment variables, not every string that starts wi
   for (const source of ["const NEWER='ACIRA_NEWER_DATA'", 'code:"ACIRA_RUNNING"', 'const MARKER=`ACIRA_QUERY_PLACEHOLDER_73C9`']) assert.equal(envNames(source).size, 0, source);
 });
 
+// In the built agent runtime a name may also be the program's own constant (`var ACIRA_PROVIDER_ID = "acira-cloud"`) or the inside of a longer marker ("__ACIRA_N__"): neither is a variable of the environment.
+// A declared name that is ALSO reached through an environment object still counts.
+function bundleEnvNames(source) {
+  const declared = new Set();
+  for (const m of source.matchAll(/^[ \t]*(?:var|const|let)[ \t]+((?:[A-Za-z_$][\w$]*[ \t]*,[ \t]*)*[A-Za-z_$][\w$]*)[ \t]*(?==|;)/gm)) for (const name of m[1].split(',')) declared.add(name.trim());
+  const text = source.replace(/__ACIRA_[A-Z0-9_]*__/g, '__MARKER__');
+  return [...envNames(text)].filter(name => !declared.has(name) || new RegExp('env\\w*(?:\\??\\.|(?:\\?\\.)?\\[\\s*["\'`])' + name + '(?![A-Z0-9_])').test(text));
+}
+test('the built agent runtime: its own constants are not environment variables, and one that is also read from the environment is', () => {
+  assert.deepEqual(bundleEnvNames('var ACIRA_A = "x";\nuse(ACIRA_A);\nvar M, ACIRA_B;\nACIRA_B = {};\nvar N = "__ACIRA_N__";'), []);
+  for (const source of ['var ACIRA_A = 1;\nif (env.ACIRA_A) {}', 'var ACIRA_A = 1;\nprocess.env["ACIRA_A"]', 'if (process.env.ACIRA_C) {}', 'o.env?.ACIRA_D', 'x({ ...base, ACIRA_E: token })']) assert.equal(bundleEnvNames(source).length, 1, source);
+});
+function checkCloudAuth(source, computed) {
+  const list = /const ENV_KEYS = \[([\s\S]*?)\];/.exec(source);
+  assert.ok(list, 'cloud-auth.cjs keeps its key list');
+  const keys = [...list[1].matchAll(/'(ACIRA_[A-Z0-9_]+)'/g)].map(m => m[1]);
+  assert.ok(keys.length > 8);
+  assert.deepEqual(keys.filter(name => !HOOK_ENV.includes(name)), [], 'every key it reads by name is dropped in a real build');
+  const lines = source.split('\n').filter(computed).map(line => line.trim());
+  assert.equal(lines.length, 2, 'two computed lookups: ' + lines.join(' / '));
+  assert.equal(lines[0], 'for (const key of ENV_KEYS) { const v = baseEnv[key] || fromFile[key]; if (v) env[key] = v; }');
+  assert.match(lines[1], /^const captchaOn = \[\['ACIRA_CAPTCHA_PROVIDER', 'captchaProvider'\], \['ACIRA_CAPTCHA_SITE_KEY', 'captchaSiteKey'\], \['ACIRA_CAPTCHA_PAGE_URL', 'captchaPageUrl'\]\]\.every\(/);
+}
+// The modules of the built agent runtime that look a variable up by a computed name, and what each can read.
+const AGENT_OWN_COMPUTED = {
+  'src/providers/mock-model.ts': 1,            // env[MOCK_MODEL_ENV]: ACIRA_AGENT_MOCK_MODEL (dropped)
+  'src/mcp/tool-family.ts': 1,                 // not a lookup: a pattern of verbs in several languages that happens to contain "env["
+  'src/acp/launch.ts': 2,                      // PATH under whatever spelling the system uses (ComSpec went with the command prompt, 3 Dec 2026); the "ACIRA_" test KEEPS every ACIRA_ name out of a coding agent's environment
+  'src/providers/detect.ts': 5,                // the model vendors' own key variables (four lines over a fixed table with no ACIRA_ name) and the system's PATH, to find coding-agent programs
+  'src/providers/subscriptions/service.ts': 1, // ACIRA_SUB_<NAME>: only turns one sign-in off (kept)
+};
+const LIBRARY_COMPUTED = ['@ai-sdk/provider-utils', '@openrouter/ai-sdk-provider', '@smithy/core', 'debug', 'gcp-metadata', 'google-logging-utils', 'google-auth-library', 'cross-spawn', '@modelcontextprotocol/sdk', '@hono/node-server'];
+function checkAgentCore(source, computed) {
+  const own = {}, libraries = new Set(); let module = '(before the first module)';
+  for (const line of source.split('\n')) {
+    // The bundler writes each module's path as seen from where it ran: here the repository root (packages/agent-core/…). Only agent-core's own prefix is taken off, so a module of any other package keeps its path and counts as a new place.
+    // a tree whose module folders are LINKED (a lane's worktree) is bundled with the folder's real place in the marker (// ../../../other-tree/node_modules/pkg/x.js): whatever comes before the last node_modules/ is not part of the module's name
+    const linked = /^\s*\/\/ (\S*\/node_modules\/\S+\.(?:[cm]?[jt]sx?|json))\s*$/.exec(line);
+    if (linked) { module = 'node_modules/' + linked[1].slice(linked[1].lastIndexOf('/node_modules/') + '/node_modules/'.length); continue; }
+    const mark = /^\s*\/\/ ((?:\.\.\/)*(?:packages\/[\w.-]+\/)?(?:node_modules|src)\/\S+\.(?:[cm]?[jt]sx?|json))\s*$/.exec(line);
+    if (mark) { module = mark[1].replace(/^(?:\.\.\/)+/, '').replace(/^packages\/agent-core\//, ''); continue; }
+    if (!computed(line)) continue;
+    const library = /^node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(module);
+    if (library) libraries.add(library[1]); else own[module] = (own[module] || 0) + 1;
+  }
+  assert.deepEqual(own, AGENT_OWN_COMPUTED, 'the agent runtime looks a variable up by a computed name in a new place: say what it can read, and drop or keep each name');
+  assert.deepEqual([...libraries].filter(name => !LIBRARY_COMPUTED.includes(name)), [], 'a new library reads variables by computed name: check it cannot be handed an ACIRA_ name');
+}
 test('every ACIRA_ variable the shipped code reads is either dropped in real builds or listed as kept, with a reason', () => {
   const { KEPT_ENV } = require('../desktop/test-hooks.cjs');
   const desktop = path.join(__dirname, '..', 'desktop'), seen = new Set(), dynamic = [];
   // The only lookups by a computed name: lockDown going through HOOK_ENV, and Windows %VARIABLE% expansion of registry values.
   const knownDynamic = new Set(['test-hooks.cjs', path.join('accounts', 'default-browser.cjs')]);
+  // The agent's two, each held to what it can read. cloud-auth.cjs reads its own key list (every one dropped in a real build) and the three CAPTCHA names beside it. agent-core.cjs is the agent runtime built with its
+  // libraries into one file (made by the build, not in git): the computed lookups are held module by module below.
+  const cloudFile = path.join('agent', 'cloud-auth.cjs'), coreFile = path.join('agent', 'agent-core.cjs');
+  const computed = line => /env\??\.?\[\s*[^\s'"`\]]/.test(line) || /['"`]ACIRA_['"`]/.test(line);
   const walk = dir => { for (const entry of fs.readdirSync(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) walk(file); else if (/\.(c?js|mjs)$/.test(entry.name) && !['runtime.cjs', 'i18n.cjs'].includes(entry.name)) {
     const source = fs.readFileSync(file, 'utf8'), relative = path.relative(desktop, file);
-    for (const name of envNames(source)) seen.add(name);
-    if (!knownDynamic.has(relative) && (/env\??\.?\[\s*[^\s'"`\]]/.test(source) || /['"`]ACIRA_['"`]/.test(source))) dynamic.push(relative);
+    for (const name of relative === coreFile ? bundleEnvNames(source) : envNames(source)) seen.add(name);
+    if (relative === cloudFile) { checkCloudAuth(source, computed); continue; }
+    if (relative === coreFile) { checkAgentCore(source, computed); continue; }
+    if (!knownDynamic.has(relative) && computed(source)) dynamic.push(relative);
   } } };
   walk(desktop);
   assert.deepEqual(dynamic, [], 'these look an environment variable up by a computed name: list what they can read in desktop/test-hooks.cjs and here');
@@ -273,4 +380,28 @@ test('every ACIRA_ variable the installers and the Windows uninstaller read is l
   assert.ok(table.length < doc.length, 'TEST_HOOKS.md has the installer table');
   const missing = [...seen].filter(([name]) => !new RegExp('`' + name + '`').test(table)).map(([name, file]) => `${name} (${file})`);
   assert.deepEqual(missing, [], 'add these to the installer table in docs/launch/TEST_HOOKS.md');
+});
+
+// Problem 10 (17 Dec, the Windows laptop measures first): ACIRA_QA_CAPTURE_STAY_HIDDEN=1 makes the agent's capture of a tab that is not shown keep it hidden (capturePage {stayHidden: true}), so a
+// switch to that tab during a capture cannot race with the capture's own hide. Off by default; a test hook, dropped on a real profile; documented.
+test('problem 10: ACIRA_QA_CAPTURE_STAY_HIDDEN makes the agent capture of a hidden tab keep it hidden; off by default, a hook a real profile drops', () => {
+  assert.ok(HOOK_ENV.includes('ACIRA_QA_CAPTURE_STAY_HIDDEN'), 'a test hook');
+  const docs = fs.readFileSync(path.join(__dirname, '..', 'docs/launch/TEST_HOOKS.md'), 'utf8');
+  assert.match(docs, /`ACIRA_QA_CAPTURE_STAY_HIDDEN`/, 'documented with the others');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'desktop/main.cjs'), 'utf8');
+  const start = main.indexOf('function agentCapture(entry){');
+  assert.ok(start > 0, 'main.cjs has the capture hook as agentCapture');
+  assert.match(main, /capture:entry=>agentCapture\(entry\)/, 'the agent host captures through it');
+  const source = main.slice(start, main.indexOf('\n}', start) + 2);
+  const run = (env, visible) => {
+    const calls = [];
+    const entry = { view: { getVisible: () => visible, webContents: { capturePage: (...a) => { calls.push(a); return 'picture'; } } } };
+    const agentCapture = new Function('process', `${source}\nreturn agentCapture;`)({ env });
+    assert.equal(agentCapture(entry), 'picture');
+    assert.equal(agentCapture({ view: null }), undefined, 'a page with no view: nothing');
+    return calls[0];
+  };
+  assert.deepEqual(run({}, false), [], 'off (the default): the capture as it always was');
+  assert.deepEqual(run({ ACIRA_QA_CAPTURE_STAY_HIDDEN: '1' }, true), [], 'a shown tab: as it always was');
+  assert.deepEqual(run({ ACIRA_QA_CAPTURE_STAY_HIDDEN: '1' }, false), [undefined, { stayHidden: true }], 'a hidden tab: kept hidden');
 });

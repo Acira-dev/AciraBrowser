@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Round 101 (UI-6), spec 105 §4.3: how a forked chat says it is one. Two things only: the 12px fork glyph in a chats row's end slot (before the note, the note's own ink,
+   "Fork of <title>" on hover) and one quiet line at the top of the forked thread, "Forked from <title>", that links back. Imported after r101-chats.css. */
+
+/* ── the row: the glyph sits before the end note in the note's slot, never accent (a "Needs you" note is accent, the fork mark stays ink) ── */
+.app :is(.ap-chats-pop, .ap-chatcol, .ap-allchats) .ap-chatrow__fork { display: inline-grid; place-items: center; flex: none; width: 12px; height: 12px; color: rgb(var(--ink) / max(.6, var(--sx-a, 0))); }
+.app .ap-chatrow__fork .li-icon { width: 12px; height: 12px; }
+
+/* ── the thread's first line: one line, 12/16, the thread's own left edge; the title is the link ── */
+.app .ap-forked { display: flex; align-items: center; gap: 6px; min-height: 24px; margin: 0 0 -16px; font: 450 12px/16px var(--font-ui); color: var(--sx-quiet, rgb(var(--ink) / .7)); } /* the thread's own gap less 16: the line belongs to the first turn, it is not a turn of its own */
+.app .ap-forked__icon { flex: none; }
+.app .ap-forked__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-forked__link { display: inline-flex; align-items: center; min-height: 24px; border: 0; background: none; padding: 0; font: inherit; color: var(--sx-quiet, rgb(var(--ink) / .64)); cursor: pointer; text-decoration: none; transition: color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-forked__link:hover { color: var(--sx-quiet, rgb(var(--ink) / .88)); text-decoration: underline; text-underline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .app .ap-forked__link { transition: none; } }

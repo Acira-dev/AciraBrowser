@@ -7,7 +7,7 @@ import { answerFor, evaluate } from '../src/ui/addressAnswers';
 const en = { locale: 'en-GB' };
 
 test('sums: operators, brackets, powers, percent and the usual precedence', () => {
-  const sums: [string, number][] = [['12*14', 168], ['12 x 14', 168], ['12×14', 168], ['(2+3)*4', 20], ['2^10', 1024], ['-2^2', -4], ['2^3^2', 512], ['7/2', 3.5], ['10 % 3', 1], ['1,000+250', 1250], ['15% of 80', 12], ['100 - 1', 99], ['0.1+0.2', 0.3], ['2 * -3', -6], ['9÷3', 3]];
+  const sums: [string, number][] = [['12*14', 168], ['12 x 14', 168], ['12×14', 168], ['(2+3)*4', 20], ['2^10', 1024], ['-2^2', -4], ['2^3^2', 512], ['7 / 2', 3.5], ['7/2=', 3.5], ['10 % 3', 1], ['1,000+250', 1250], ['15% of 80', 12], ['100 - 1', 99], ['0.1+0.2', 0.3], ['2 * -3', -6], ['9÷3', 3]];
   for (const [text, value] of sums) assert.equal(evaluate(text), value, text);
 });
 
@@ -20,7 +20,7 @@ test('things that are not sums are left alone, so they search or open as before'
 test('the answer row: the figure, the question under it, and what a click copies', () => {
   assert.deepEqual(answerFor('12*14', en), { value: '168', detail: '12×14', copy: '168' });
   assert.deepEqual(answerFor('1,000 + 250', en), { value: '1,250', detail: '1,000 + 250', copy: '1250' });
-  assert.equal(answerFor('1/3', en)?.value, '0.33333333', 'eight places at most');
+  assert.equal(answerFor('1 / 3', en)?.value, '0.33333333', 'eight places at most');
   assert.equal(answerFor('0.1+0.2', en)?.value, '0.3', 'no 0.30000000000000004');
   assert.equal(answerFor('2^100', en)?.value, '1.267651e+30', 'a very large result reads in scientific form');
 });
@@ -28,7 +28,7 @@ test('the answer row: the figure, the question under it, and what a click copies
 test('numbers are written with Latin digits in every language, and with that language\'s separators', () => {
   assert.equal(answerFor('1000*1000', { locale: 'de' })?.value, '1.000.000');
   assert.equal(answerFor('1000*1000', { locale: 'en' })?.value, '1,000,000');
-  assert.match(answerFor('3/2', { locale: 'ar' })?.value ?? '', /^[0-9]/, 'Arabic keeps 0-9 so the figure matches what was typed');
+  assert.match(answerFor('3 / 2', { locale: 'ar' })?.value ?? '', /^[0-9]/, 'Arabic keeps 0-9 so the figure matches what was typed');
 });
 
 test('unit conversions: length, mass, volume, speed and temperature, all on the device', () => {
@@ -61,3 +61,15 @@ test('nothing here reaches the network', async () => {
   const source = readFileSync(new URL('../src/ui/addressAnswers.ts', import.meta.url), 'utf8');
   assert.ok(!/fetch\(|XMLHttpRequest|WebSocket|navigator\.sendBeacon|https?:\/\//.test(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'the answers are computed from the typed text and the clock only');
 });
+
+test('Beta 15: a single bare fraction or date ("24/7", "9/11") is no sum and searches; with "=" or spaces it is one, and so are real sums', () => {
+  for (const text of ['24/7', '9/11', '7/2', '1/2', '3.5/2', '12/25']) { assert.equal(evaluate(text), null, text); assert.equal(answerFor(text, en), null, text); }
+  assert.equal(evaluate('24/7='), settleLike(24 / 7));
+  assert.equal(answerFor('24/7=', en)?.value, '3.42857143');
+  assert.equal(answerFor('24/7 =', en)?.value, '3.42857143');
+  assert.equal(answerFor('9 / 11', en)?.value, '0.81818182', 'spaced, it is a division');
+  assert.equal(evaluate('(24)/7='), settleLike(24 / 7));
+  for (const [text, value] of [['24/7*2', 48 / 7], ['24/7+1', 24 / 7 + 1], ['2024/12', null]] as const) assert.equal(evaluate(text), value === null ? null : settleLike(value), text);
+  assert.equal(evaluate('='), null); assert.equal(evaluate('hello='), null); assert.equal(evaluate('1/2/2024='), null, 'a date stays no sum when its parts are not one division');
+});
+const settleLike = (value: number) => Number(value.toPrecision(12));

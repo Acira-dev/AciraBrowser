@@ -3,7 +3,7 @@ import { createSetupClient } from '../../services/accounts/setup-client';
 import type { DefaultBrowserStatus } from '../../services/accounts/setup-types';
 import { SettingRow } from './controls';
 import { isMac } from '../../ui/platform';
-import { refreshedStatus } from './defaultBrowserStatus';
+import { defaultBrowserDetailKind, refreshedStatus } from './defaultBrowserStatus';
 
 import { t } from '../../i18n';
 /** Default-browser status and a real request button. Hidden when the native API is not available. */
@@ -45,7 +45,14 @@ export function DefaultBrowserRow() {
       setBusy(false);
     }
   };
-  const detail = error || (status.isDefault ? t('defaultbrowserrow.isDefaultDetail') : status.requested ? (isMac() ? t('setup.default.detailRequested.mac') : t('defaultbrowserrow.requestedDetail')) : status.note || t('defaultbrowserrow.notDefaultDetail'));
+  const kind = defaultBrowserDetailKind({ status, error, mac: isMac() });
+  const detail =
+    kind === 'isDefault' ? t('defaultbrowserrow.isDefaultDetail')
+    : kind === 'error' ? error
+    : kind === 'requestedMac' ? t('setup.default.detailRequested.mac')
+    : kind === 'requested' ? t('defaultbrowserrow.requestedDetail')
+    : kind === 'note' ? status.note
+    : t('defaultbrowserrow.notDefaultDetail');
   return (
     <SettingRow id="default-browser" title={t("defaultbrowserrow.defaultBrowser")} detail={detail}>
       {status.isDefault ? (

@@ -2,7 +2,7 @@
 // 13.8 item 9, second hand test: once a popup has come down to its page it must STAY there (Proton Pass: "the first time I scroll, it adapts and fixes it, but then sometimes it
 // glitches and makes it large again"; the picture flashed while it resized). One source of truth, as in Chromium's auto-size: the page's current size, applied on the next layout,
 // never reverted to an older, larger one.
-// What the reported trace showed (profile logs/extension-windows.log): "placed asked 430 got 545" 150-200 ms after every opening, "follows its page down 545 -> 430", and "the
+// What the founder's trace showed (profile logs/extension-windows.log): "placed asked 430 got 545" 150-200 ms after every opening, "follows its page down 545 -> 430", and "the
 // window grew back by 115" at 1.50 s after the opening, to the millisecond the older sizing measure's last timer (extension-action-sizing.cjs: 0, 150, 500, 1500 ms). That measure
 // took the scroll height of the page's OWN scrollers into the popup's height: a list 115 px down holding 430 px of rows is 545, under a page whose root is fixed at 430. Chromium's auto-size
 // reads the document element's scroll height only. Every path that could make the window taller than the page after it had come down is pinned here:
@@ -145,7 +145,7 @@ async function opened({fixed = 0, content = 340, width = 360} = {}) {
   return p;
 }
 
-test('Proton Pass, in the order the reported trace shows: opened, then the sizing measure at 0, 150, 500 and 1500 ms, the follower, a scroll and a later report: the window is never taller than the page', async () => {
+test('Proton Pass, in the order the founder\'s trace shows: opened, then the sizing measure at 0, 150, 500 and 1500 ms, the follower, a scroll and a later report: the window is never taller than the page', async () => {
   mock.timers.enable({apis: ['setTimeout', 'Date'], now: 1.7e12});
   const p = popup({fixed: 430, sizing: true});
   try {

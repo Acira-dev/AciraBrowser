@@ -11,7 +11,7 @@ import { listedInSidebar } from '../src/ui/sidebarApps';
 import { favoriteStaysHome, navigateFromRow } from '../src/ui/pageActions';
 import type { BrowserAction, BrowserSnapshot } from '../src/runtime/types';
 
-// Item 33 (reported 7 Nov): "some people want to see the favorite's tab in the list too, some want the favorite only above, so it should be an option."
+// Item 33 (founder, 7 Nov): "some people want to see the favorite's tab in the list too, some want the favorite only above, so it should be an option."
 // Settings › Tabs › Sidebar › Favorites › "Favorites' tabs in the tab list": off (the default since Beta 14, H) a tab opened from or linked to a favorite lives only in
 // its tile; on (beta.11's way, for everyone who chose it) the tab is an ordinary row as well. One pure rule (runtime/favoriteTabsRule.ts), read by the list, the
 // counts, the keys and Close other tabs. A tile-only tab is still a tab: it counts and the keys reach it (after the rows).
@@ -121,10 +121,10 @@ test('the sidebar lists a hidden tab again only when there is no tile to show it
   assert.equal(listedInSidebar({}, { apps: [], hidden: false }, settings), true, 'an ordinary tab is always listed');
 });
 
-// A 13.4 report (Windows): "Favorites' tabs in the tab list is turned off but still working for some tabs not all, especially these ones that become
+// A 13.4 tester (Windows): "Favorites' tabs in the tab list is turned off but still working for some tabs not all, especially these ones that become
 // hidden", with "+3" in the picture. The sidebar listed a tab whose tile was folded behind "+N" while main's keys, counts and Close other tabs already left
 // it out, so such a tab was a row nothing else agreed on. A favorite's tab is out of the list for every favorite. 13.7: there is no "+N" any more, every
-// favorite has its tile in the grid (a 13.6 report: "all the favorite tabs I add would show right there"), and this still holds for any number of favorites.
+// favorite has its tile in the grid (a 13.6 tester: "all the favorite tabs I add would show right there"), and this still holds for any number of favorites.
 test('every favorite, however many there are, is out of the list like every other favorite', () => {
   const settings = { verticalTabs: true, favoriteTabsInList: false }, app = (id: string) => ({ id, url: `https://${id}.test/`, title: id });
   const many = Array.from({ length: 14 }, (_, i) => app('app-' + (i + 1)));
@@ -160,7 +160,7 @@ test('13.7 and Beta 14: no "+N" tile and no collapse arrow; up to the chosen pla
   assert.match(source, /const list=shown\.map\(\(app,index\)=>tileFor\(app,index\)\);/, 'every Favorite before the stack is drawn');
 });
 
-// A 13.6 report (Windows): "I am on YouTube, which is in my bookmarks, but in the left bar it's highlighting Google Calendar." A Bookmarks row navigated the tab on
+// A 13.6 tester (Windows): "I am on YouTube, which is in my bookmarks, but in the left bar it's highlighting Google Calendar." A Bookmarks row navigated the tab on
 // screen, and that was the Google Calendar favorite's tab: it stayed linked to its favorite (so its tile kept the ring, on Calendar's own icon) while the page was
 // YouTube. A saved-page row now opens another site's page in a new tab beside a favorite's tab; the favorite's tab stays on its site.
 test('a favorite\'s tab stays on its site: a saved page of another site opens in a new tab, a page of the same site opens in place', () => {
@@ -187,7 +187,7 @@ test('a favorite\'s tab stays on its site: a saved page of another site opens in
   assert.doesNotMatch(source, /openPage\(event,url,dispatch,next=>dispatch\(\{type:'tab\.navigate',url:next\}\)\)/, 'no sidebar row navigates a favorite\'s tab away');
 });
 
-// NO FAVORITE DOT (reported 17 Nov, very firm: "no dot at all", "genuine no dot"). Beta 14 (12 Nov) had brought back a faint dot under the icon of an open Favorite (3px, 7px above the tile's
+// NO FAVORITE DOT (founder, 17 Nov, very firm: "no dot at all", "genuine no dot"). Beta 14 F3 (12 Nov) had brought back a faint dot under the icon of an open Favorite (3px, 7px above the tile's
 // bottom edge, half strength, with the icon nudged up 2px); that is removed in every state and every mode (open, unloaded, sleeping, selected, hover, playing, Mini rail, Top tabs shelf).
 test('no Favorite dot: the tile carries no data-dot, nothing draws an ::after on a Favorite tile, and its icon is not nudged', () => {
   const css = read('../src/components/sidebar/sidebar.css'), sidebar = read('../src/components/sidebar/AciraSidebar.tsx');
@@ -247,7 +247,7 @@ test('the bridge accepts the option as a boolean and nothing else', () => {
 test('the row sits under Favorites in Settings › Tabs › Sidebar, is found by search, resets with the sidebar layout, and has all thirteen languages', () => {
   const panel = read('../src/features/settings/panels/sidebar.tsx'), entries = read('../src/features/settings/entries/sidebar.ts');
   // Beta 14.4: Favorites have their own group on the Sidebar page; this row closes it.
-  const group = panel.indexOf('id="favorites">'), favorites = panel.indexOf('id="sidebar-apps"'), row = panel.indexOf('id="sidebar-apps-tabs"'), next = panel.indexOf('</SettingGroup>', row);
+  const group = panel.indexOf('id="favorites"'), favorites = panel.indexOf('id="sidebar-apps"'), row = panel.indexOf('id="sidebar-apps-tabs"'), next = panel.indexOf('</SettingGroup>', row);
   assert.ok(group > 0 && group < favorites && favorites < row && row < next, 'in the Favorites group, under the Favorites row');
   assert.match(panel, /checked=\{favoriteTabsInList\(state\.settings\)\} disabled=\{shelf \|\| apps\.hidden\} onChange=\{\(next\) => dispatch\(\{ type: 'settings\.update', patch: \{ favoriteTabsInList: next \} \}\)\}/);
   assert.match(panel, /favoriteTabsInList: to\.settings\.favoriteTabsInList/, 'Reset sidebar layout writes it from the shared reset list');

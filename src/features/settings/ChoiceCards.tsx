@@ -11,6 +11,8 @@ export type ChoiceCardOption<T extends string> = { value: T; label: string; art:
 export function ChoiceCards<T extends string>({ label, value, options, onChange, columns }: { label: string; value: T; options: ChoiceCardOption<T>[]; onChange: (value: T) => void; columns?: number }) {
   const group = useRef<HTMLDivElement>(null);
   const index = Math.max(0, options.findIndex((option) => option.value === value));
+  /** None of the cards is the one in use (14.10: a theme's picture on the new tab): the first card takes the Tab key, as in any radio group with nothing checked. */
+  const none = !options.some((option) => option.value === value);
   function keyboard(event: KeyboardEvent<HTMLDivElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
@@ -26,9 +28,9 @@ export function ChoiceCards<T extends string>({ label, value, options, onChange,
     cards[next]?.focus();
   }
   return <div ref={group} className="cc-group" role="radiogroup" aria-label={label} onKeyDown={keyboard} style={{ '--cc-count': options.length, '--cc-cols': columns ?? options.length } as CSSProperties}>
-    {options.map((option) => {
+    {options.map((option, at) => {
       const selected = option.value === value;
-      return <button type="button" role="radio" key={option.value} className="cc-card" aria-checked={selected} aria-disabled={option.disabled ? true : undefined} tabIndex={selected ? 0 : -1} data-initial-focus={selected ? 'true' : undefined} onClick={() => { if (!selected && !option.disabled) onChange(option.value); }}>
+      return <button type="button" role="radio" key={option.value} className="cc-card" aria-checked={selected} aria-disabled={option.disabled ? true : undefined} tabIndex={selected || (none && at === 0) ? 0 : -1} data-initial-focus={selected ? 'true' : undefined} onClick={() => { if (!selected && !option.disabled) onChange(option.value); }}>
         <span className="cc-art" aria-hidden="true" style={option.theme}>{option.art}</span>
         <span className="cc-label"><span className="cc-radio" aria-hidden="true" /><span className="cc-name">{option.label}</span></span>
       </button>;

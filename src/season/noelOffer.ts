@@ -1,5 +1,5 @@
 /**
- * Noël's offer (the 14.3 rule): one card, once a season, only from 1 December to 6 January (local time), to a person who has not turned Noël on.
+ * Noël's offer (PLAN.md, "The offer"; the team's 14.3 rule): one card, once a season, only from 1 December to 6 January (local time), to a person who has not turned Noël on.
  * It never switches anything on by itself: only "Turn it on" does. "Not now" and the X answer it for this season; next December asks again.
  * The answer is kept in the interface's own storage (every window of the profile reads the same), as the season's year: the December's year (6 January 2027 belongs to 2026).
  */

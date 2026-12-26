@@ -1,0 +1,416 @@
+[
+ {
+  "name": "real Electron storage_diff_timed_out cookies=0 #0",
+  "raw": {
+   "armedAt": 1797367398824,
+   "pageUrl": "http://site.test:62210/list?n=0",
+   "pageUrlAfter": "http://site.test:62210/list?n=0",
+   "frameOrigins": [
+    "http://site.test:62210",
+    "http://other.test:62210",
+    "http://ads.test:62210"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "storage_diff_timed_out"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1916,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "7",
+     "url": "http://site.test:62210/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 385,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:62210",
+     "referrer": "http://site.test:62210/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ },
+ {
+  "name": "real Electron storage_diff_timed_out cookies=0 #1",
+  "raw": {
+   "armedAt": 1797367414889,
+   "pageUrl": "http://site.test:62210/list?n=1",
+   "pageUrlAfter": "http://site.test:62210/list?n=1",
+   "frameOrigins": [
+    "http://site.test:62210",
+    "http://other.test:62210",
+    "http://ads.test:62210"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "storage_diff_timed_out"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1853,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "14",
+     "url": "http://site.test:62210/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 325,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "http://site.test:62210",
+     "referrer": "http://site.test:62210/list?n=1",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ },
+ {
+  "name": "real Electron main_frame_wedged|state_dom_unreachable:local|state_dom_unre #0",
+  "raw": {
+   "armedAt": 1797367726351,
+   "pageUrl": "http://site.test:56262/list?n=0",
+   "pageUrlAfter": "http://site.test:56262/list?n=0",
+   "frameOrigins": [
+    "http://site.test:56262",
+    "http://other.test:56262",
+    "http://ads.test:56262"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "storage_diff_timed_out",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1489,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "7",
+     "url": "http://site.test:56262/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 402,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:56262",
+     "referrer": "http://site.test:56262/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ },
+ {
+  "name": "real Electron main_frame_wedged|state_dom_unreachable:local|state_dom_unre #1",
+  "raw": {
+   "armedAt": 1797367743273,
+   "pageUrl": "http://site.test:56262/list?n=1",
+   "pageUrlAfter": "http://site.test:56262/list?n=1",
+   "frameOrigins": [
+    "http://site.test:56262",
+    "http://other.test:56262",
+    "http://ads.test:56262"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "storage_diff_timed_out",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1416,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "14",
+     "url": "http://site.test:56262/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 322,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "http://site.test:56262",
+     "referrer": "http://site.test:56262/list?n=1",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ },
+ {
+  "name": "real Electron main_frame_wedged|state_dom_unreachable:local|state_dom_unre #0",
+  "raw": {
+   "armedAt": 1797367836051,
+   "pageUrl": "http://site.test:56262/list?n=6",
+   "pageUrlAfter": "http://site.test:56262/list?n=6",
+   "frameOrigins": [
+    "http://site.test:56262",
+    "http://other.test:56262",
+    "http://ads.test:56262"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 933,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "49",
+     "url": "http://site.test:56262/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 103,
+     "attribution": "tab",
+     "webContentsId": 14,
+     "initiatorOrigin": "http://site.test:56262",
+     "referrer": "http://site.test:56262/list?n=6",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ },
+ {
+  "name": "real Electron main_frame_wedged|state_dom_unreachable:local|state_dom_unre #1",
+  "raw": {
+   "armedAt": 1797367923440,
+   "pageUrl": "http://site.test:56262/list?n=11",
+   "pageUrlAfter": "http://site.test:56262/list?n=11",
+   "frameOrigins": [
+    "http://site.test:56262",
+    "http://other.test:56262",
+    "http://ads.test:56262"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1378,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "84",
+     "url": "http://site.test:56262/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 315,
+     "attribution": "tab",
+     "webContentsId": 24,
+     "initiatorOrigin": "http://site.test:56262",
+     "referrer": "http://site.test:56262/list?n=11",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": [],
+   "trialId": "trial-real",
+   "tabId": "tab-real"
+  }
+ }
+]

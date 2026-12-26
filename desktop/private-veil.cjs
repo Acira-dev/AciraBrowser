@@ -1,5 +1,5 @@
 'use strict';
-// D206 (Beta 14.6, a member on Windows: a white flash in a private window when a new page opens). A page view that has not drawn is filled with Electron's default white, and in a private window (dark through the theme)
+// D206 (Beta 14.6, Alvindo, Windows: a white flash in a private window when a new page opens). A page view that has not drawn is filled with Electron's default white, and in a private window (dark through the theme)
 // that white is what the person sees between the click and the page's first paint: an ordinary window shows its interface's page surface or the picture it holds there, a private one has neither. Chromium covers the
 // same moment with the theme's page colour (ContentsWebView::UpdateBackgroundColor), and so does the New Tab page here (main.cjs newTabBackdrop). Now a private page view wears the theme's colour from the moment its document
 // starts until the document is parsed (dom-ready; at the latest `maxMs`, a load that failed, or a view that goes away), and then gets the plain default back and has its page's own colour read (page-backing.cjs), as every page does.

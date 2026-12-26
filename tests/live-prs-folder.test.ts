@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BrowserSnapshot } from '../src/runtime/types';
 import type { LivePrRow,LivePrsFolder } from '../src/runtime/livePrs';
 
-// Live pull requests (item 31), the interface: the folder's rows and states, the rules they are drawn by, and the popup's menus. Real components, made-up pull requests.
+// Live pull requests (item 31), the interface: the folder’s rows and states, the rules they are drawn by, and the popup’s menus. Real components, made-up pull requests.
 register('data:text/javascript,' + encodeURIComponent("export async function load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); }"));
 (globalThis as { window?: unknown }).window ??= {};
 const model = await import('../src/runtime/livePrs');
@@ -30,13 +30,13 @@ test('a pull request looks like its state: open, draft (open and not ready), mer
   assert.deepEqual(rows.map(model.prDone), [false, false, false, true, true]);
 });
 
-test('the icon\'s sheets are the newest open pull requests first, then finished ones, at most three; an empty folder keeps one open sheet', () => {
+test('the icon’s sheets are the newest open pull requests first, then finished ones, at most three; an empty folder keeps one open sheet', () => {
   assert.deepEqual(model.sheetLooks(rows), ['open', 'open', 'draft']);
   assert.deepEqual(model.sheetLooks([row(4, { state: 'merged' }), row(5, { state: 'closed' })]), ['merged', 'closed']);
   assert.deepEqual(model.sheetLooks([]), ['open']);
 });
 
-test('review requests the person has not seen: the folder\'s dot', () => {
+test('review requests the person has not seen: the folder’s dot', () => {
   assert.deepEqual(model.unseenReviews(rows, []).map(item => item.number), [2]);
   assert.deepEqual(model.unseenReviews(rows, ['acme/app#2']), []);
 });
@@ -60,7 +60,7 @@ test('what the folder says when its rows do not: loading, signed out, nothing wa
   assert.equal(model.minutesSince(NOW - 150000, NOW), 2); assert.equal(model.minutesSince(0, NOW), null);
 });
 
-test('the seen-reviews list is kept in this window\'s storage per profile, capped, and a broken store is just empty', () => {
+test('the seen-reviews list is kept in this window’s storage per profile, capped, and a broken store is just empty', () => {
   const store = new Map<string, string>();
   (globalThis as { localStorage?: unknown }).localStorage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } };
   try {
@@ -73,17 +73,17 @@ test('the seen-reviews list is kept in this window\'s storage per profile, cappe
   } finally { delete (globalThis as { localStorage?: unknown }).localStorage; }
 });
 
-test('the folder is a tab group\'s own markup: group header with the folder icon, a filter button in the "+" slot, rows in the members list', () => {
+test('the folder is a tab group’s own markup: group header with the folder icon, a filter button in the "+" slot, rows in the members list', () => {
   const html = draw(folder());
   assert.match(html, /class="ed-rail-tab-group sb-group sb-live"/); assert.match(html, /class="ed-rail-tab-group-name sb-group-header"[^>]*aria-expanded="true"/);
   assert.match(html, /class="sb-tab-icon sb-group-folder"/); assert.match(html, /class="sb-header-add sb-live-filter"[^>]*aria-label="Filter pull requests"/);
   assert.match(html, /class="ed-rail-group-members sb-group-members" role="list"/);
   assert.match(html, /<span class="sb-group-name">Pull requests<\/span>/);
   assert.equal(rowsOf(html).length, 5);
-  assert.equal((html.match(/<svg[^>]*viewBox="0 0 16 16"[^>]*style="overflow:visible"/g) || []).length, 2, 'the folder icon is drawn closed and open, like any group\'s');
+  assert.equal((html.match(/<svg[^>]*viewBox="0 0 16 16"[^>]*style="overflow:visible"/g) || []).length, 2, 'the folder icon is drawn closed and open, like any group’s');
 });
 
-test('each row: its state\'s glyph, the title, repo and number in the tooltip; one blue dot only where a review is asked; merged and closed are done', () => {
+test('each row: its state’s glyph, the title, repo and number in the tooltip; one blue dot only where a review is asked; merged and closed are done', () => {
   const html = draw(folder()), rendered = rowsOf(html);
   assert.deepEqual(rendered.map(item => /data-look="(\w+)"/.exec(item)?.[1]), ['open', 'open', 'draft', 'merged', 'closed']);
   assert.deepEqual(rendered.map(item => item.includes('data-done')), [false, false, false, true, true]);
@@ -125,7 +125,7 @@ test('empty, signed-out and error states are quiet lines under the header, with 
   const loading = draw(folder({ rows: [], total: 0, phase: 'loading', loading: true })); assert.match(loading, /Loading pull requests…/);
   const out = draw(folder({ rows: [], total: 0, phase: 'signed-out' }));
   assert.match(out, /Sign in to GitHub in this profile to see your pull requests here\./); assert.match(out, />Sign in to GitHub</); assert.match(out, />Check again</); assert.equal(rowsOf(out).length, 0);
-  for (const [error, text] of [['offline', "Can&#x27;t reach GitHub right now."], ['rate-limited', 'GitHub asked Acira to wait a while.'], ['unreadable', "Can&#x27;t read GitHub right now."], ['error', "Couldn&#x27;t load pull requests."]] as const) {
+  for (const [error, text] of [['offline', "Can’t reach GitHub right now."], ['rate-limited', 'GitHub asked Acira to wait a while.'], ['unreadable', "Can’t read GitHub right now."], ['error', "Couldn’t load pull requests."]] as const) {
     const failed = draw(folder({ rows: [], total: 0, phase: 'error', error })); assert.match(failed, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))); assert.match(failed, />Try again</);
   }
   const stale = draw(folder({ phase: 'error', error: 'offline' })); assert.match(stale, /Showing the last list\. Trying again soon\./); assert.equal(rowsOf(stale).length, 5, 'the last rows stay'); assert.doesNotMatch(stale, />Try again</);
@@ -153,7 +153,7 @@ test('the glyphs and the icon: four pull request glyphs on the 16px grid; the sh
 test('the question before the folder exists says what it does and keeps nothing: the sign-in this profile already has, no Acira server, no token', () => {
   const html = renderToStaticMarkup(createElement(Consent, { close: () => {} }));
   assert.match(html, /Add a live folder for pull requests\?/); assert.match(html, /using the github\.com sign-in this profile already has/);
-  assert.match(html, /It does not use Acira(&#x27;|')s servers, and Acira keeps no GitHub password or token\./);
+  assert.match(html, /It does not use Acira’s servers, and Acira keeps no GitHub password or token\./);
   assert.match(html, />Not now</); assert.match(html, />Add folder</);
 });
 

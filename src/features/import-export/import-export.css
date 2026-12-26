@@ -22,7 +22,7 @@
 .acira-import-panel .aip-categories legend{padding:0;margin-bottom:10px;color:var(--text-secondary);font-size:12px;font-weight:500}
 .acira-import-panel .aip-category{display:flex;align-items:flex-start;gap:11px;min-width:0;padding:12px 0;border-top:1px solid var(--divider-subtle);cursor: default}
 .acira-import-panel .aip-category:last-child{border-bottom:1px solid var(--divider-subtle)}
-.acira-import-panel .aip-category input[type=checkbox],.acira-import-panel .aip-history input[type=checkbox]{appearance:auto;flex:0 0 16px;width:16px;height:16px;margin:3px 0 0;accent-color:var(--primary);cursor:inherit}
+.acira-import-panel .aip-category input[type=checkbox],.acira-import-panel .aip-history input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:0 0 18px;width:18px;height:18px;margin:1px 0 0;cursor:inherit}/* 23 Dec: Settings' own drawn check (settings.css), never the system's box */
 .acira-import-panel .aip-category>span{display:grid;gap:3px;min-width:0}
 .acira-import-panel .aip-category strong{color:var(--text-primary);font-size:13px;font-weight:500}
 .acira-import-panel .aip-category>span>span{color:var(--text-secondary);font-size:12px;line-height:1.5}
@@ -47,7 +47,7 @@
 .acira-import-panel .aip-files,.acira-import-panel .aip-previous{padding-top:22px;border-top:1px solid var(--divider-subtle)}
 .acira-import-panel .aip-file-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:14px 0;border-bottom:1px solid var(--divider-subtle)}
 .acira-import-panel .aip-file-row>div{flex:1 1 210px;min-width:0}
-.acira-import-panel .aip-file-row h3{margin:0 0 4px;color:var(--text-primary);font-size:13px;font-weight:500;line-height:1.5}
+.acira-import-panel .aip-file-row h3{margin:var(--aip-row-margin,0 0 4px);color:var(--aip-row-ink,var(--text-primary));font-size:var(--aip-row-size,13px);font-weight:var(--aip-row-weight,500);line-height:1.5}
 .acira-import-panel .aip-file-row>.aip-button{flex:0 1 auto}
 .acira-import-panel .aip-file-row>.aip-inline-feedback{flex:1 1 100%}
 .acira-import-panel .aip-history{display:flex;align-items:flex-start;gap:10px;flex:1 1 100%;min-width:0;color:var(--text-secondary);font-size:12px;cursor: default}
@@ -64,7 +64,7 @@
 .acira-import-panel .aip-previous li>span{display:grid;gap:4px;flex:1 1 200px;min-width:0}
 .acira-import-panel .aip-previous li strong{font-size:13px;font-weight:500}
 .acira-import-panel .aip-previous li>span>span{color:var(--text-secondary);font-size:12px}
-/* Beta 14: what an import could not bring, said plainly under the choices (and again in the receipt), and Safari's permission note. */
+/* Beta 14 J: what an import could not bring, said plainly under the choices (and again in the receipt), and Safari's permission note. */
 .acira-import-panel .aip-notbrought{display:grid;gap:8px;min-width:0;margin:16px 0 14px}
 .acira-import-panel :where(.aip-notbrought) h3.aip-notbrought-title{margin:0;color:var(--text-secondary);font-size:12px;font-weight:500;line-height:1.5}
 .acira-import-panel :where(.aip-notbrought) ul.aip-notbrought-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}

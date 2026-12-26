@@ -1,0 +1,8 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* review B8: the queue tray had no way out: it stayed for its leave (QueueTray.tsx usePresence, data-closing) but nothing moved, then it was gone at once. It folds shut and fades instead,
+   on the menus' curve; reduced motion: at once. Kept out of composer.css on purpose (a file of its own, the tray's only rule). */
+.app .ap-queue { transition: grid-template-rows calc(140ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1), opacity calc(120ms * var(--motion-scale, 1)) ease-out; }
+.app .ap-queue > .ap-queue__fold { min-height: 0; overflow: hidden; }
+.app .ap-queue[data-closing] { grid-template-rows: 0fr; opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .app .ap-queue { transition: none; } }
+.app[data-reduced-motion='true'] .ap-queue { transition: none; }

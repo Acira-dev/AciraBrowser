@@ -40,24 +40,32 @@ export function makeSprites(dark: boolean, factory: CanvasFactory = domCanvas): 
 /** A flake that is not round tumbles as it falls: it turns, and tilts (its outline shortens and grows back). The far specks do not. */
 export const tumble = (f: Flake): number => f.cls.id !== 'far' ? .74 + .26 * Math.abs(Math.cos(f.rot * 1.3 + f.ph)) : 0;
 
+/**
+ * 14.10: how much of a flake shows near a side of its canvas: 1 while the whole of its picture is inside, fading to 0 as its middle reaches the side. A canvas ends at
+ * the sidebar's edge (and the snow over the page at the page's): the soft wall keeps a flake's middle 3 px inside, and its picture (up to 22 px across) was cut there
+ * by a straight line, plain to see beside the toolbar, which is the sidebar's own colour. `half`: half the picture's width as drawn (its outer 4 px are empty).
+ */
+export function edgeFade(x: number, half: number, width: number): number { const t = clamp((Math.min(x, width - x) - WALL) / Math.max(1, half + 2 - WALL), 0, 1); return t * t * (3 - 2 * t); }
+/** Where the soft wall keeps a flake's middle (engine.ts step): the fade is complete there. */
+const WALL = 3;
 /** The flakes, clumps and crumbs, on the sidebar's canvas (cleared by the caller). Far and middle flakes first, the near ones over them. */
 export function drawSnow(g: CanvasRenderingContext2D, w: World, sp: SpriteSet): void {
   for (const pass of ['far', 'mid', 'near'] as const) for (const f of w.flakes) {
     if (f.cls.id !== pass) continue;
     if (f.x < -12 || f.y < -12 || f.x > w.W + 12 || f.y > w.H + 12) continue;
-    const list = sp[f.cls.id], s = list[f.sp % list.length], a = f.a * (1 - clamp(f.fade, 0, 1)) * clamp(f.life * .7, 0, 1);
+    const list = sp[f.cls.id], s = list[f.sp % list.length], a = f.a * (1 - clamp(f.fade, 0, 1)) * clamp(f.life * .7, 0, 1) * edgeFade(f.x, s.size / 2, w.W);
     if (!(a > .01)) continue;
     g.globalAlpha = a; const half = s.size / 2, tq = tumble(f);
     if (tq) { g.save(); g.translate(f.x, f.y); g.rotate(f.rot); g.scale(1, tq); g.drawImage(s.c, -half, -half, s.size, s.size); g.restore(); }
     else g.drawImage(s.c, f.x - half, f.y - half, s.size, s.size);
   }
-  drawClumps(g, w.clumps, sp);
+  drawClumps(g, w.clumps, sp, w.W);
   drawPuffs(g, w.puffs);
   g.globalAlpha = 1;
 }
-function drawClumps(g: CanvasRenderingContext2D, clumps: readonly Clump[], sp: SpriteSet): void {
+function drawClumps(g: CanvasRenderingContext2D, clumps: readonly Clump[], sp: SpriteSet, width = Infinity): void {
   const s = sp.mid[0];
-  for (const c of clumps) { const z = c.r * 2.7; g.globalAlpha = .97; g.drawImage(s.c, c.x - z / 2, c.y - z / 2, z, z); const ox = Math.cos(c.rot) * c.r * .55, oy = Math.sin(c.rot) * c.r * .4, z2 = z * .72; g.drawImage(s.c, c.x + ox - z2 / 2, c.y + oy - z2 / 2, z2, z2); }
+  for (const c of clumps) { const z = c.r * 2.7, fade = Number.isFinite(width) ? edgeFade(c.x, z / 2, width) : 1; if (!(fade > .01)) continue; g.globalAlpha = .97 * fade; g.drawImage(s.c, c.x - z / 2, c.y - z / 2, z, z); const ox = Math.cos(c.rot) * c.r * .55, oy = Math.sin(c.rot) * c.r * .4, z2 = z * .72; g.drawImage(s.c, c.x + ox - z2 / 2, c.y + oy - z2 / 2, z2, z2); }
 }
 function drawPuffs(g: CanvasRenderingContext2D, puffs: readonly Puff[]): void {
   for (const p of puffs) { g.globalAlpha = clamp(1 - p.t / p.life, 0, 1) * .9; g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); }
@@ -73,6 +81,8 @@ export function cushion(e: Ledge): Float32Array {
   for (let i = 0; i < n; i++) { const u = (i + .5) / n, env = e.rad ? .5 + .5 * Math.pow(Math.max(0, 1 - Math.pow(2 * u - 1, 2)), .6) : Math.pow(Math.max(0, 1 - Math.pow(2 * u - 1, 2)), .55), local = Math.min(1, a[i] / Math.max(.2, mean)); out[i] = e.max * Math.pow(level, .6) * env * (.6 + .4 * local) * (.62 + .38 * e.shape[i]); }
   return out;
 }
+/** CORNERS: how steep a rounded corner the snow still lies on (50 degrees from flat); past it the corner is the plate's own. */
+export const CORNER_STOP = 50 * Math.PI / 180;
 /** How visible the two glints are: they go with the snow. */
 export const glintOpacity = (e: Ledge): number => clamp((meanOf(e) - .45) / 1.0, 0, 1);
 /** Draws one cushion into its own picture (cleared by the caller). `def` is the weight's spring state for the selected tab's cushion (lift when the plate drops away, press when it pushes up). */
@@ -81,20 +91,27 @@ export function drawCushion(g: CanvasRenderingContext2D, e: Ledge, dark: boolean
   const lift = Math.max(0, D.d) * .8, sq = clamp(D.d < 0 ? 1 + D.d * .2 : 1 + D.d * .05, .62, 1.18);
   let mx = 0; for (let i = 0; i < n; i++) { h[i] *= sq; if (h[i] > mx) mx = h[i]; }
   if (mx < .25) return;
-  const rad = e.rad, step = (e.x1 - e.x0) / n, X = (i: number) => e.x0 + (i + .5) * step, Yp = e.y, Y0 = Yp - lift;
-  // where the plate's top is under each column: on the rounded corners it curves down, and the snow follows it a little way
-  const drop = (i: number) => { if (!rad) return 0; const x = X(i), dx = Math.min(x - e.x0, e.x1 - x); if (dx >= rad) return 0; const u = rad - Math.max(0, dx); return Math.min(4.2, rad - Math.sqrt(Math.max(0, rad * rad - u * u))); };
-  const base = (i: number) => Y0 + drop(i), top = (i: number) => base(i) - h[i] * (rad ? (.55 + .45 * Math.min(1, (Math.min(X(i) - e.x0, e.x1 - (X(i)))) / rad)) : 1);
+  // CORNERS (founder, 23 Nov, back on 24 Dec with the New Tab box's 24 px corner): the snow follows the plate's EXACT rounded corner, down to where the curve turns steeper than
+  // CORNER_STOP, and ends there on the curve; nothing rests on the steep part, nothing sticks out past it. (It used to follow a corner at most 4.2 px down: two flat tails past a big one.)
+  const rad = e.rad, trim = rad ? rad * (1 - Math.sin(CORNER_STOP)) : 0, xa = e.x0 + trim, xb = e.x1 - trim, step = (xb - xa) / n, X = (i: number) => xa + (i + .5) * step, Yp = e.y, Y0 = Yp - lift;
+  // where the plate's top is at x (the line the snow lies on: on the rounded corners it curves down with the plate)
+  const dropAt = (x: number) => { if (!rad) return 0; const dx = Math.min(x - e.x0, e.x1 - x); if (dx >= rad) return 0; const u = rad - Math.max(0, dx); return rad - Math.sqrt(Math.max(0, rad * rad - u * u)); };
+  const drop = (i: number) => dropAt(X(i));
+  // an inside cap lies within its plate: on a corner its top never rises past the plate's own outline (the snow line concentric with it, `e.y` further in)
+  const R = e.inside && rad ? rad + Yp : 0, outline = (x: number) => { if (!R) return -Infinity; const dx = Math.min(x - (e.x0 - Yp), e.x1 + Yp - x); if (dx >= R) return -Infinity; const u = R - Math.max(0, dx); return R - Math.sqrt(Math.max(0, R * R - u * u)) - lift; };
+  const base = (i: number) => Y0 + drop(i), top = (i: number) => Math.max(outline(X(i)), base(i) - h[i] * (rad ? (.55 + .45 * Math.min(1, (Math.min(X(i) - e.x0, e.x1 - (X(i)))) / rad)) : 1));
   g.globalAlpha = 1;
   // where the snow meets the frost: its compacted base, an icy band that runs down into the frost and fades (no dark shadow)
   const ice = dark ? '226,239,255' : '140,178,228', sh = g.createLinearGradient(0, Yp - .5, 0, Yp + 6); sh.addColorStop(0, `rgba(${ice},${dark ? .5 : .42})`); sh.addColorStop(.45, `rgba(${ice},${dark ? .18 : .16})`); sh.addColorStop(1, `rgba(${ice},0)`);
   g.beginPath(); g.moveTo(X(0), Yp + drop(0) - .5); for (let i = 0; i < n; i++) g.lineTo(X(i), Yp + drop(i) + 1.2 + h[i] * .9); g.lineTo(X(n - 1), Yp + drop(n - 1) - .5); for (let i = n - 1; i >= 0; i--) g.lineTo(X(i), Yp + drop(i) - .5); g.closePath(); g.fillStyle = sh; g.fill();
   // the body: from a small lip over the left corner, along a smooth top, to a lip over the right corner, closed along the plate's outline
   const lipL = rad ? Math.min(2.4, h[0] * .9 + .6) : 0, lipR = rad ? Math.min(2.4, h[n - 1] * .9 + .6) : 0;
-  g.beginPath(); g.moveTo(X(0) - (rad ? .9 : 0), base(0) + lipL);
-  if (rad) g.quadraticCurveTo(X(0) - 1.3, top(0), X(0) + 1, top(0));
+  // each end turns down onto the curve just past the last column: its lip lies ON the plate's line there, its turn never past the outline
+  const xl = X(0) - (rad ? .9 : 0), xr = X(n - 1) + (rad ? .9 : 0), yl = (x: number, y: number) => Math.max(outline(x), y);
+  g.beginPath(); g.moveTo(xl, Y0 + dropAt(xl) + lipL);
+  if (rad) g.quadraticCurveTo(xl, yl(xl, top(0)), X(0) + 1, top(0));
   for (let i = 0; i < n - 1; i++) { const xm = (X(i) + X(i + 1)) / 2, ym = (top(i) + top(i + 1)) / 2; g.quadraticCurveTo(X(i), top(i), xm, ym); }
-  if (rad) g.quadraticCurveTo(X(n - 1) + 1.3, top(n - 1), X(n - 1) + .9, base(n - 1) + lipR); else g.lineTo(X(n - 1), base(n - 1) + .7);
+  if (rad) g.quadraticCurveTo(xr, yl(xr, top(n - 1)), xr, Y0 + dropAt(xr) + lipR); else g.lineTo(X(n - 1), base(n - 1) + .7);
   for (let i = n - 1; i >= 0; i--) g.lineTo(X(i), base(i) + .35 + (e.jag ? e.jag[i] : .35));
   g.closePath();
   const gr = g.createLinearGradient(0, Y0 - mx, 0, Y0 + 4.5); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.55, dark ? 'rgba(248,251,255,.98)' : '#fbfdff'); gr.addColorStop(1, dark ? 'rgba(226,238,253,.94)' : 'rgba(222,233,248,1)');

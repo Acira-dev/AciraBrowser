@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Chats popover (96-native-agent-design.md §4.8): the browser's popup sheet drawn like the main menu (the frosted
+   --menu-surface, --menu-rim + --menu-e2, radius 8, padding 4), 320 wide, max 480 tall; a 28px search field; the 16px glyph
+   column at x 12 and every word at x 36 (rows 8px in, 8px gap, as .acira-menu-row); group labels 11/16 500 --menu-t3 on that
+   edge; two-line 44px rows (title 13/18 450 + "2 min ago · Done" 12/16 --menu-t3), DotMatrix lights for live chats and the
+   accent heartbeat for "needs you"; row tools as 22px icon buttons on hover/focus; Stop all and All chats as menu rows under
+   THE divider. No coloured badges, no ink buttons. Tokens only. */
+.app .ap-pop.ap-chats-pop.ap-chats-pop--none { min-height: 0; } /* no chats yet: the menu closes up to what it holds, no empty band (the premium bar) */
+.app .ap-pop.ap-chats-pop { display: flex; flex-direction: column; width: min(340px, calc(100vw - 24px)); min-height: min(360px, calc(100vh - 84px)); max-height: min(520px, calc(100vh - 84px)); padding: 8px 0; }
+.ap-chats-pop > .au-top__in { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
+/* while a row's menu is open (ChatsPopover.tsx data-rowmenu) the list stays as it is, the pressed row with its plate, and takes no press: a press on it closes the menu. What the see-through menu covers is cut
+   out at its place (ui/holeUnder.ts); beside it nothing changes. The whole list used to fade to nothing and the menu stood in an empty panel (audit A2-19) */
+.app .ap-chats-pop[data-rowmenu] > .au-top__in { pointer-events: none; }
+/* A MENU OF THE TOP LINE BESIDE THE OPEN CHATS COLUMN. It was a solid plate in one colour there (never a third live blur: the column and the box have the two), and one colour cannot stand for glass where
+   the ground has several. With the ground under it cleared (ui/holeUnder.ts sets the mark; the app steps the chat back under such a menu, and what is left under it, the column or a line of the head, is
+   cut in its shape) it is its own glass again without the blur: the same veil, and the glass's filter without blur(), which only works where a theme's field is drawn in the page. So it is the plate it
+   is with the column closed. No mark: the solid plate, as before. */
+html[data-chats-column='open'] .app.au[data-glass] .au-top.au-top { --ap-over-if-holed: var(--au-glass); }
+html[data-chats-column='open'] .app.au[data-glass] .au-top.au-top[data-holed] { --au-glass-filter: var(--ap-glass-still); background: var(--au-glass); -webkit-backdrop-filter: var(--au-glass-filter); backdrop-filter: var(--au-glass-filter); }
+/* the search and the tabs stay at the top, the foot rows at the bottom; only the list between them scrolls */
+.app .ap-chats-pop :is(.ap-search, .ap-chats-seg, .ap-chats-foot) { flex: none; }
+.app .ap-chats-pop .ap-chats-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 8px; } /* plates 8 in from both menu edges; the overlay thumb sits in that margin, 3px clear of them (the sidebar's own geometry) */
+.app .ap-chats-pop .ap-search { height: 28px; margin: 4px 4px 4px; padding: 0 8px; border-radius: 4px; background: var(--input-fill); box-shadow: none; color: var(--menu-t3, var(--ip-fg-3)); }
+.app .ap-chats-pop .ap-search input { height: 26px; font: 400 13px/18px var(--font-ui); }
+/* one-line words truncate with the browser's 24px fade (sidebar.css), never "..." */ /* SMOOTH 17: a cut title ends in an ellipsis (the fade clipped mid-letter in the real panel) */
+/* the row's tools: 22px icon buttons over the right end of the row, on hover or keyboard focus only */
+/* the tools sit OVER the right end of the row (the words keep the full width at rest and fade out under the tools on hover) */
+/* fixed to the panel: 6px under the header icons, right-aligned, never past the left edge at 330 */
+/* on the chat page the popover hangs under the page row's icons, on the column's right edge */
+.app .ap-chats-seg { padding: 0 4px 4px; }
+.app .ap-chats-seg .acira-seg { width: 100%; height: 28px; }
+.app .ap-chats-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 8px 10px 32px; font-size: 12.5px; }
+/* Settings > Privacy & recording: the history rows */
+.app .ap-history { display: flex; flex-direction: column; }
+.app .ap-history__confirm { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; font: 400 12.5px/18px var(--font-ui); }
+.app .ap-history__confirm .ap-row { justify-content: flex-end; }
+
+/* footer rows under THE divider: Stop all (when two or more run), All chats */
+.app .ap-chats-pop .ap-chats-foot { margin: 4px 8px 0; padding: 4px 0 0; }
+.app .ap-chats-pop .ap-chats-foot .acira-menu-row { color: var(--text-1); }
+/* a divider touching a highlighted row disappears (panels.css) */
+.app .ap-chats-pop .ap-chats-foot:has(> .acira-menu-row:first-child:is(:hover, :focus-visible)) { background: none; }
+.app .ap-chats-pop .ap-chats-foot .acira-menu-icon { color: var(--ip-fg-2); }
+.app .ap-chats-kbd { font: 400 12px/16px var(--font-ui); color: var(--au-3); background: none; box-shadow: none; } /* the one look of a shortcut at the end of a menu's row, the header's menu too (audit A2-19): quiet words, no frame */
+.app .ap-chats-pop .ap-chats-list > .ap-muted.ap-pad { padding: 10px 8px; font-size: 12.5px; }
+
+/* ── The chat page's history column (96 §4.2): 260px on the page ground at the left, the History page's look ── */
+/* UX pass FA (U1-23): the first row ("New chat", 32px) shares its centre line with the page header's icons (24px above a 32px row), not 12px higher */
+/* ONE 12px edge on both sides (the head, the list's plates and the foot); the list runs out to the column's own edge, so its overlay thumb sits in the margin, clear of the plates */
+/* the seam toward the conversation (founder S10): ONE full-height 1px line at one strength, the browser's divider ink, from the column's top to its bottom */
+/* the History page's search: 32px, radius 6, the input fill, a hairline on hover */
+/* THE divider between groups (day groups in the column; Needs you / Working / days in the popover) */
+.app :is(.ap-chats-pop, .ap-allchats__list) [role="group"] + [role="group"] { margin-top: 4px; }
+/* founder S6: the toggle is the column's own while it is open (a 32px square at the far edge of the "New chat" row: its glyph sits on the content inset, 8 in, like the plus at the other end), and with the column closed it
+   is the first thing in the page's head, before the sign (App.tsx). It fades in after the column has slid away (the slide is 200 ms, page.css). */
+.ap-chatcol__top { display: flex; align-items: center; gap: 0; }
+.ap-chatcol-toggle { width: 32px; height: 32px; border-radius: 8px; }
+.ap-chatcol-toggle[aria-pressed="true"] { color: var(--text-1); }
+.ap-chatcol-toggle[data-where="column"] { flex: none; margin-left: 4px; }
+.ap-chatcol-toggle[data-where="page"] { flex: none; margin-inline-start: -8px; animation: ap-opener-in calc(120ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) calc(120ms * var(--motion-scale, 1)) both; }
+@keyframes ap-opener-in { from { opacity: 0; } }
+@media (max-width: 899px) { .ap-chatcol-toggle { display: none; } }
+
+/* ── Arrival: the browser's menu motion (98 C.7): 140 ms, scale .985 from the trigger corner, colour-neutral; none when motion is reduced ── */
+
+/* ── Audit 99 (B10): a pinned chat's mark, the row's floating menu, the column's foot, the All chats view, the banner's "done" rows ── */
+/* the row's menu: a popover over the list in the browser's menu look (the .acira-panel surface and shadow); rows as the popover's own */
+/* a chat row's menu, the answer's More menu and its forms take the ground right where they lie (25 Dec, after the pictures of the joined app: in one colour they were slate and maroon slabs on a theme's field and a
+   black one on stock Glass over a coloured desktop). On glass they are see-through: the ground and one faint step of the ink (ui/look.css --ap-over), with the soft shadow they had. Nothing lies under them:
+   whatever a menu covers has a hole of its shape while it is open (ui/holeUnder.ts), so no word and no edge is read through it, and no blur is needed (on a see-through page a blur hides nothing).
+   Without glass they are the solid box. Painted by the material (ui/r101-frost.css) through its tokens. */
+@media not (forced-colors: active) { .app .ap-pop:is(.ap-chatrow-pop, .ap-pop--more, .ap-pop--form) { --ap-float-bg: var(--ap-over, var(--au-box)); --ap-float-filter: none; --ap-float-edge: var(--au-glass-rim); --ap-float-shadow: var(--au-float); } }
+.app .ap-pop.ap-chatrow-pop { width: 272px; max-height: min(560px, var(--pop-room, 560px)); padding: 8px; border-radius: 24px; } /* REVIEW H08: painted by the one floating material (ui/r101-frost.css), the same plate as every panel menu */
+.app .ap-chatrow-menu { display: flex; flex-direction: column; }
+.app .ap-chatrow-menu .au-item { min-height: 32px; } /* REVIEW H09: the header menu's row height, so the whole menu fits inside the Chats list */
+.app .ap-chatrow-menu .au-item[data-danger] { color: var(--au-danger); }
+.app .ap-chatrow-menu .au-item[data-danger] .au-item__icon { color: inherit; }
+/* R101 W8: the menu's groups (browser/src/ui/agentChatMenu.ts) are separated by THE divider (the browser menus' 1px rule, 4px above and below), never by a box of their own */
+.app .ap-chatrow-group { display: flex; flex-direction: column; }
+.app .ap-chatrow-rule { height: 9px; margin: 0; border: 0; background: none; }
+.app .ap-chatrow-menu .ap-chats-kbd { margin-inline-start: 12px; }
+/* CHTP-2: the delete asks in one sentence, inside the menu, with a way out */
+.app .ap-chatrow-confirm { display: flex; flex-direction: column; gap: 4px; padding: 8px 6px 4px; }
+.app .ap-chatrow-confirm .au-keys { padding-top: 10px; }
+.app .ap-chatrow-confirm__name { margin: 0; padding: 0 4px; overflow: hidden; color: var(--au-2); font: 400 12px/16px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; } /* which chat */
+.app .ap-chatrow-confirm__text { margin: 0; padding: 0 4px; font: 600 13px/18px var(--font-ui); color: var(--text-1); }
+/* The "More" menu under an answer (run/MoreMenu.tsx, chat/PlainFooter.tsx) has the look of a chat row's menu above: its plate, corners, rows (agent-ui/parts.css .au-item) and quiet icons, no line between
+   the groups; as wide as its words, and a long one takes a second line, never "..." (audit A2-20) */
+.app .ap-pop.ap-pop--more { width: max-content; min-width: 240px; padding: 8px; border-radius: 24px; }
+.app .ap-pop.ap-pop--form { border-radius: 24px; }
+.app .ap-more .acira-menu-row { grid-template-columns: 20px minmax(0, 1fr) auto; height: auto; min-height: 32px; padding: 6px 8px; border-radius: 10px; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-more .acira-menu-row:not(.acira-menu-row-fact):is(:hover, :focus-visible) { background: var(--au-soft); }
+.app .ap-more .acira-menu-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.app .ap-more .acira-menu-title { font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
+.app .ap-more .acira-menu-icon { justify-self: center; color: var(--au-2); }
+.app .ap-more .acira-menu-row .ap-pmark { justify-self: center; }
+.app .ap-more .acira-menu-value { color: var(--au-3); }
+.app .ap-more .acira-menu-sep { height: 9px; margin: 0; border: 0; background: none; }
+/* the column's foot: "All chats" under THE divider */
+/* the banner's rows for a chat that ended: a check (or nothing) in the 16px slot, "Open ›" at the end */
+
+/* ── The All chats view (26.3): the chat page's own content, one column of 640 like the conversation, with the page's air; the conversation steps aside under it ── */
+html[data-all-chats="open"] .ap-app[data-surface="page"] > :is(.ap-header, .ap-main, .ap-banner, .ap-global, .ap-needs) { visibility: hidden; }
+.ap-allchats { position: absolute; inset: 0; z-index: 18; display: flex; flex-direction: column; padding: 24px var(--ap-side, 24px) 0; overflow: hidden; }
+.ap-allchats__head { display: flex; align-items: center; gap: 8px; min-height: 32px; flex: none; }
+.ap-allchats__title { flex: 1 1 auto; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 560 14px/19px var(--font-ui); letter-spacing: var(--tracking-display, -.02em); color: var(--text-1); }
+.ap-allchats__back { width: 28px; height: 28px; margin-left: -6px; border-radius: 6px; }
+.ap-allchats__new { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; margin-right: -8px; border: 0; border-radius: 6px; background: none; color: var(--text-2); font: 400 13px/20px var(--font-ui); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-allchats__new:hover { color: var(--text-1); background: var(--menu-hover); }
+.app .ap-allchats .ap-search.ap-allchats__search { display: flex; align-items: center; flex: none; gap: 8px; height: 32px; margin: 16px 0 0; padding: 0 8px; border: 0; border-radius: 6px; background: var(--input-fill, rgb(var(--ink) / .045)); box-shadow: inset 0 0 0 1px transparent; color: var(--menu-t3, var(--ip-fg-3)); }
+.app .ap-allchats .ap-search.ap-allchats__search:hover { box-shadow: inset 0 0 0 1px var(--line-strong, rgb(var(--ink) / .16)); }
+.app .ap-allchats .ap-allchats__search input { flex: 1; min-width: 0; height: 24px; padding: 0; border: 0; background: none; box-shadow: none; outline: 0; font: 400 13px/20px var(--font-ui); color: var(--text-1); }
+.ap-allchats__filters { flex: none; margin: 10px 0 4px; } /* the status filters are a segmented control (r101-edges.css family 6) */
+.ap-allchats__list { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -8px; padding: 0 8px 24px; }
+.ap-allchats__empty { padding: 12px 8px; font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-3); }
+
+/* Your chats in the top line (the design of 21 Dec 2026): the box's own field, a soft pair of tabs and rows of the shared height (agent-ui/parts.css) */
+html .app .au-top.ap-chats-pop .ap-search.ap-search, html .app .au-top.ap-chats-pop .ap-search.ap-search:is(:hover, :focus-within) { height: 42px; margin: 0 8px 6px; padding: 0 12px; border-radius: 14px; background: var(--au-soft); box-shadow: none; color: var(--au-2); }
+.app .au-top.ap-chats-pop .ap-search.ap-search input { height: 40px; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.app .au-top.ap-chats-pop .ap-chats-seg { margin: 0 8px 4px; padding-inline: 0; } /* as wide as the field above it */
+.app .au-top.ap-chats-pop .ap-chats-foot { margin: 4px 8px 0; padding: 0; }
+.app .au-top.ap-chats-pop .ap-chats-foot .acira-menu-row { min-height: 40px; height: 40px; padding: 0 12px; border-radius: 12px; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+.app .au-top.ap-chats-pop .ap-chats-foot .acira-menu-row:hover { background: var(--au-soft); }
+
+/* ── A chat in a list (24 Dec 2026, the founders): one line, its title. The group's label is quiet, the title leads, the state comes last and only where there is one (RowMark.tsx). One look in your chats, in the rail of
+   the full screen and in All chats. One soft plate goes along under the rows with the pointer (ui/followPlate.ts) ── */
+.ap-chatlist { position: relative; }
+.ap-chatrow { --to: -1; --tools: 26px; position: relative; z-index: 1; border-radius: 12px; }
+.ap-chatrow:dir(rtl) { --to: 1; }
+.app .ap-chatrow:has(> .ap-chatrow__replay) { --tools: 54px; }
+.app .ap-chatrow:is(:hover, [data-menu]) { background: var(--au-soft); }
+.app .ap-chatlist[data-plate] .ap-chatrow:hover:not([data-menu]) { background: none; }
+.app .ap-chatrow[data-current] { background: var(--au-soft2); }
+.app .ap-chatlist[data-plate] .ap-chatrow[data-current]:hover { background: var(--au-soft2); }
+.app .ap-chatrow .ap-chatrow__main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; box-sizing: border-box; width: 100%; min-height: 36px; margin: 0; padding: 9px 12px; border: 0; border-radius: 12px; outline: none; background: none; color: var(--au-1); text-align: start; }
+.app .ap-chatrow .ap-chatrow__main:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* a title has its own direction (dir=auto), so the room for the mark is its width, not a margin of its own: it is always at the LIST's end; an English title in an Arabic list starts where the list does */
+[dir='rtl'] .ap-chatrow .ap-chatrow__title:dir(ltr) { text-align: right; }
+.app .ap-chatrow .ap-chatrow__title { justify-self: start; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-chatrow:is([data-group='needs'], [data-group='running'], [data-current]) .ap-chatrow__title { font-weight: 550; letter-spacing: -.014em; }
+.ap-chatrow__note { display: flex; align-items: center; gap: 6px; margin-inline-start: 12px; color: var(--au-3); font: 400 12px/18px var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform calc(300ms * var(--au-pace, 1)) var(--au-ease); }
+/* beside a chat a row is its title; there, and where the mark says it, the note is for the pointer (the title's tooltip) and the screen reader */
+:is(.ap-chats-pop, .ap-chatcol) .ap-chatrow__note, .ap-chatrow[data-mark]:not([data-mark='check']) .ap-chatrow__note { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.ap-chatrow__snippet { grid-column: 1 / -1; overflow: hidden; color: var(--au-3); font: 400 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-chatrow .ap-chatrow__rename { box-sizing: border-box; width: calc(100% - 8px); height: 32px; margin: 2px 4px; border-radius: 10px; font: 400 13px/18px var(--font-ui); }
+/* the state: one mark, four faces, and its word */
+.ap-chatrow__state { position: absolute; inset-inline-end: 12px; top: 9px; width: 14px; height: 18px; pointer-events: none; transition: transform calc(300ms * var(--au-pace, 1)) var(--au-ease); }
+.ap-mark { position: absolute; inset: 2px 0; color: var(--au-2); transition: transform calc(300ms * var(--au-pace, 1)) var(--au-ease), opacity 160ms ease; }
+.ap-mark__f { position: absolute; inset: 0; opacity: 0; transform: scale(.4); transition: opacity calc(260ms * var(--au-pace, 1)) ease, transform calc(460ms * var(--au-pace, 1)) var(--au-ease); }
+.ap-mark__f[data-f='needs']::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--accent); }
+.ap-mark__s { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ap-chatrow[data-mark='run'] .ap-mark__f[data-f='run'], .ap-chatrow[data-mark='needs'] .ap-mark__f[data-f='needs'], .ap-chatrow[data-mark='failed'] .ap-mark__f[data-f='failed'], .ap-chatrow[data-mark='check'] .ap-mark__f[data-f='check'] { opacity: 1; transform: none; }
+.ap-chatrow[data-mark='run'] .ap-mark__f[data-f='run'] .ap-mark__s { animation: ap-mark-turn 2.4s steps(40) infinite; }
+@keyframes ap-mark-turn { to { transform: rotate(1turn); } }
+.ap-chatrow__word { position: absolute; inset-inline-end: 0; top: 0; color: var(--au-2); font: 400 12px/18px var(--font-ui); white-space: nowrap; opacity: 0; filter: blur(2px); transform: translateX(calc(var(--to) * -12px)); transition: opacity 200ms ease, filter 200ms ease, transform calc(300ms * var(--au-pace, 1)) var(--au-ease); }
+/* what needs the person says so at rest */
+.ap-chatrow[data-mark='needs'] .ap-chatrow__word[data-w='needs'] { color: var(--accent); font-weight: 500; opacity: 1; filter: none; transform: none; }
+.ap-chatrow[data-mark='needs'] .ap-mark { transform: translateX(calc(var(--to) * (var(--word, 56px) + 3px))); }
+.ap-chatrow[data-mark] .ap-chatrow__title { max-width: calc(100% - 22px); }
+.ap-chatrow[data-mark='needs'] .ap-chatrow__title { max-width: calc(100% - (var(--word, 56px) + 26px)); }
+/* its tools come with the pointer or the keys: the mark turns into its word, everything makes room, and the title ends before it */
+.ap-chatrow:is(:hover, :focus-within, [data-menu]) :is(.ap-chatrow__state, .ap-chatrow__note) { transform: translateX(calc(var(--to) * var(--tools))); }
+.ap-chatrow:is(:hover, :focus-within, [data-menu]):is([data-mark='run'], [data-mark='failed']) .ap-mark { opacity: 0; transform: scale(.7); }
+.ap-chatrow:is(:hover, :focus-within, [data-menu])[data-mark='run'] .ap-chatrow__word[data-w='run'], .ap-chatrow:is(:hover, :focus-within, [data-menu])[data-mark='failed'] .ap-chatrow__word[data-w='failed'] { opacity: 1; filter: none; transform: none; }
+.ap-chatrow:is(:hover, :focus-within, [data-menu]) .ap-chatrow__title { max-width: calc(100% - var(--tools)); }
+.ap-chatrow[data-mark]:is(:hover, :focus-within, [data-menu]) .ap-chatrow__title { max-width: calc(100% - (var(--word, 56px) + var(--tools) + 8px)); }
+.ap-chatrow[data-mark='needs']:is(:hover, :focus-within, [data-menu]) .ap-chatrow__title { max-width: calc(100% - (var(--word, 56px) + var(--tools) + 26px)); }
+.app .ap-chatrow > .ap-icon-btn { position: absolute; inset-inline-end: 4px; top: 4px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; margin: 0; border-radius: 10px; color: var(--au-2); opacity: 0; transition: opacity 160ms ease; }
+.app .ap-chatrow > .ap-chatrow__replay { inset-inline-end: 32px; }
+.app .ap-chatrow > .ap-icon-btn:hover { background: var(--au-soft2); color: var(--au-1); }
+.app .ap-chatrow:is(:hover, :focus-within, [data-menu]) > .ap-icon-btn { opacity: 1; }
+@media (hover: none) { .app .ap-chatrow > .ap-icon-btn { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ap-chatrow :is(.ap-mark, .ap-mark__f, .ap-mark__s, .ap-chatrow__state, .ap-chatrow__word, .ap-chatrow__note), .ap-plate.ap-plate { animation: none; transition: none; } }
+.app[data-reduced-motion='true'] :is(.ap-mark, .ap-mark__f, .ap-mark__s, .ap-chatrow__state, .ap-chatrow__word, .ap-chatrow__note, .ap-plate) { animation: none; transition: none; }
+html .app :is(.ap-chats-pop, .ap-chatcol, .ap-allchats) .ap-pop__heading { padding: 18px 12px 4px; color: var(--au-3); font: 500 12px/16px var(--font-ui); letter-spacing: 0; text-transform: none; }
+/* a schedule in the Scheduled tab says when it runs next, so it has its lines under the title */
+.app .ap-schedrow .ap-chatrow__main { grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; min-height: 54px; padding-block: 7px; }
+.app .ap-schedrow .ap-chatrow__title { grid-column: 1 / -1; font-weight: 550; }
+.ap-chatrow__glyph { display: grid; grid-area: 2 / 1; place-items: center; width: 16px; height: 19px; color: var(--au-2); }
+
+/* the pair of tabs and the filters: one soft track */
+.app :is(.ap-chats-seg, .ap-allchats__tabs) .acira-seg, .app .ap-allchats .ap-allchats__filters.ap-seg { height: 36px; padding: 3px; border-radius: 11px; }
+.app :is(.ap-chats-seg, .ap-allchats__tabs) .acira-seg-thumb, .app .ap-allchats .ap-allchats__filters.ap-seg::before { top: 3px; bottom: 3px; border-radius: 8px; }
+.app :is(.ap-chats-seg, .ap-allchats__tabs) .acira-seg button, .app .ap-allchats .ap-allchats__filters.ap-seg > button { height: 30px; border-radius: 8px; font: 500 12px/16px var(--font-ui); }
+[dir='rtl'] .ap-allchats__back > .ap-icon { transform: scaleX(-1); }
+/* All chats: the same rows, the box's own field */
+.app .ap-allchats .ap-allchats__title { font: 600 20px/26px var(--font-ui); letter-spacing: -.028em; }
+.app .ap-allchats .ap-allchats__new { height: 38px; padding: 0 12px; border-radius: 11px; font: 500 13px/18px var(--font-ui); }
+.app .ap-allchats .ap-allchats__new:hover { background: var(--au-soft); }
+.app .ap-allchats .ap-search.ap-allchats__search, .app .ap-allchats .ap-search.ap-allchats__search:is(:hover, :focus-within) { height: 46px; padding: 0 14px; border-radius: 14px; background: var(--au-soft); box-shadow: none; }
+.app .ap-allchats .ap-allchats__search input { height: 42px; color: var(--au-1); font: 400 13px/18px var(--font-ui); }
+
+/* ── Full screen: the chats in a rail of glass at the side ── */
+/* the founder, 24 Dec: the list never squeezes the chat. Its room is a length of its own (--ap-rail, the slide), and the chat gives it only what is left over 628 px. The width of the page is read by the style itself, so it holds in
+   the very frame a window gets narrower, before the panel has heard of it: below 900 px (628 + 272, COLUMN.minWidth in rowWords.ts) the list is pushed out by as much as is missing, and closes from there (narrow.test.ts). */
+@property --ap-rail { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.ap-app[data-surface='page'] { padding-inline-start: min(var(--ap-rail), max(0px, 100vw - 628px)); transition: --ap-rail calc(340ms * var(--au-pace, 1)) var(--au-ease), padding-inline-end calc(340ms * var(--au-pace, 1)) var(--au-ease); }
+html[data-chats-column='open'] .ap-app[data-surface='page'] { --ap-rail: 272px; }
+.ap-app[data-surface='page'] .ap-header { transition: padding calc(340ms * var(--au-pace, 1)) var(--au-ease), margin calc(340ms * var(--au-pace, 1)) var(--au-ease); }
+.ap-chatcol { --from: calc(-100% - 28px); position: fixed; inset-block: 14px; inset-inline-start: 14px; margin-inline-start: min(0px, 100vw - 900px); z-index: 15; display: flex; flex-direction: column; box-sizing: border-box; width: 258px; padding: 10px; border-radius: 24px; background: var(--au-box); box-shadow: var(--au-rim), var(--au-drop); color: var(--au-1); animation: ap-rail calc(340ms * var(--au-pace, 1)) var(--au-ease) both; }
+/* the page a task works on, beside the chat (features/pages/PageBeside.tsx) */
+html[data-page-beside='open'] .ap-app[data-surface='page'] { padding-inline-end: 470px; }
+html[data-page-beside='open'] .ap-app[data-surface='page'] .ap-header { margin-inline-end: -470px; }
+.app .ap-beside { position: fixed; inset-inline-end: 18px; top: 72px; z-index: 1; box-sizing: border-box; width: 438px; height: auto; max-height: min(330px, calc(100vh - 120px)); margin: 0; padding: 0; overflow: hidden; border: 0; border-radius: 16px; outline: none; background: var(--au-soft2); box-shadow: 0 0 0 1.5px var(--accent), 0 30px 60px -26px rgb(0 0 0 / .55); transform-origin: 0 0; cursor: pointer; }
+.ap-beside > img { display: block; width: 100%; height: auto; }
+.ap-beside:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
+[dir='rtl'] .ap-chatcol { --from: calc(100% + 28px); }
+.ap-chatcol[data-leaving] { animation: ap-rail-out calc(340ms * var(--au-pace, 1)) var(--au-ease) both; }
+@keyframes ap-rail { from { transform: translateX(var(--from)); } }
+@keyframes ap-rail-out { to { transform: translateX(var(--from)); } }
+.ap-chatcol[data-still]:not([data-leaving]) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ap-chatcol, .ap-chatcol[data-leaving] { animation: none; } :is(.ap-app[data-surface='page'], .ap-app[data-surface='page'] .ap-header) { transition: none; } }
+.app[data-reduced-motion='true'] :is(.ap-chatcol, .ap-chatcol[data-leaving]) { animation: none; }
+.app[data-reduced-motion='true'] :is(.ap-app, .ap-app .ap-header) { transition: none; }
+.ap-chatcol__head { display: grid; gap: 2px; padding: 0 0 4px; }
+.app .ap-chatcol :is(.ap-chatcol__new, .ap-chatcol__foot .acira-menu-row), .app .ap-chatcol .ap-search.ap-chatcol__search { display: flex; align-items: center; gap: 12px; box-sizing: border-box; width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 0 12px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.app .ap-chatcol :is(.ap-chatcol__new, .ap-chatcol__foot .acira-menu-row):hover, .app .ap-chatcol .ap-search.ap-chatcol__search:is(:hover, :focus-within) { background: var(--au-soft); box-shadow: none; }
+.app .ap-chatcol :is(.ap-chatcol__new, .ap-chatcol__foot) .acira-menu-icon, .app .ap-chatcol .ap-chatcol__search > svg { flex: none; width: 16px; height: 16px; margin: 0; color: var(--au-2); }
+.app .ap-chatcol .ap-chatcol__search input { flex: 1; min-width: 0; height: 38px; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.app .ap-chatcol .ap-chatcol__search input::placeholder { color: var(--au-1); }
+.app .ap-chatcol .ap-chatcol__search:focus-within input::placeholder { color: var(--au-3); }
+.ap-chatcol__list { --ap-edge-gap: 1px; display: flex; flex: 1; flex-direction: column; min-height: 0; margin-inline: -6px; padding-inline: 6px; overflow-y: auto; }
+.ap-chatcol__list > .ap-emptynote { margin: auto 0; padding-bottom: 64px; }
+.ap-chatcol__foot { flex: none; padding: 4px 0 0; }

@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Audit 99 §26.4 (B6): Acira's own pages in the thread. Scoped to .ap-pagecard / .ap-pagesused only.
+   The live page card is the browser's compact card (the saved-file card's look: raised, radius 8, the card ring + soft drop), the picture in a well
+   (radius 6, 16:10), title 13/500, host 12 in tertiary ink, actions as message actions. "Pages Acira used" is a quiet fold like the work log's toggle:
+   rows of title + host in ink, no boxes, no hairlines. */
+.ap-pagesused__count { color: var(--text-3); }
+.ap-pagesused__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.ap-pagesused__row--all { justify-content: flex-start; margin-left: -5px; }
+.ap-pagesused__text { min-width: 0; display: flex; flex-direction: column; }
+.ap-pagesused__title { font: 400 13px/18px var(--font-ui); color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-pagesused__row[data-state="closed"] .ap-pagesused__title { color: var(--text-2); }
+.ap-pagesused__meta { font: 400 12px/16px var(--font-ui); color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-pagesused__actions { display: flex; flex: none; gap: 2px; opacity: .72; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-pagesused__row:hover .ap-pagesused__actions, .ap-pagesused__actions:focus-within { opacity: 1; }
+.ap-pagesused__actions .ap-icon { width: 12px; height: 12px; }

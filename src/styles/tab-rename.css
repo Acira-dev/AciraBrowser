@@ -8,6 +8,8 @@
 }
 .app .tab-name-input::placeholder{color:var(--text-3,var(--muted,currentColor));opacity:.7}
 .app .tab-name-input::selection{background:color-mix(in srgb,var(--accent) 38%,transparent)}
+/* in Dark the words are white: a deeper fill keeps them at 4.5:1 (white on the 38 % wash measured 3.73) */
+.app[data-theme='dark'] .tab-name-input::selection{background:color-mix(in srgb,var(--accent) 50%,#0b0c0e);color:#fff}
 
 /* Strip: the field replaces the title and grows 8px past its text on each side, so the text stays where it was drawn and
    never touches the fill's edge. The title's own fade mask is off while it is a field. */

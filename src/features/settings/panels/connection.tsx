@@ -5,7 +5,7 @@ import { Select, SettingGroup, SettingNote, SettingRow, Switch } from '../contro
 import { native, readable } from '../nativeClient';
 import type { SettingsPanel } from '../panels';
 
-import { t, type MessageId } from '../../../i18n';
+import { currentLocale, t, type MessageId } from '../../../i18n';
 /** Settings › Connection: how Acira reaches the internet: the VPN app (vpn.tsx), the proxy (proxy.tsx), secure DNS (secure-dns.tsx) and Tor (here). */
 function describe(status?: TorUpdateStatus) {
   if (!status) return t('connection.torStatus.reading');
@@ -28,15 +28,14 @@ function Tor() {
     return () => window.clearInterval(timer);
   }, [status, run]);
   const busy = status?.state === 'checking' || status?.state === 'downloading';
-  return <SettingGroup title={t("connection.tor")}>
+  return <SettingGroup title={t("connection.tor")} about={t("connection.checksTheTorProjectOnce2")}>
     <SettingRow id="tor-update" title={t("connection.keepTorUpToDate")} detail={describe(status)}>
       <Switch label={t("connection.keepTorUpToDate")} checked={status?.auto ?? true} disabled={!status} onChange={(auto) => void run({ type: 'tor.update-set', auto })} />
     </SettingRow>
-    <SettingRow id="tor-update-check" title={t("connection.checkForATorUpdate")} detail={status?.lastChecked ? t('connection.torStatus.lastChecked', { date: new Date(status.lastChecked).toLocaleDateString() }) : t('connection.torStatus.notChecked')}>
+    <SettingRow id="tor-update-check" title={t("connection.checkForATorUpdate")} detail={status?.lastChecked ? t('connection.torStatus.lastChecked', { date: new Date(status.lastChecked).toLocaleDateString(currentLocale()) }) : t('connection.torStatus.notChecked')}>
       <button type="button" className="st-button" disabled={!status || busy} onClick={() => void run({ type: 'tor.update-check' })}>{busy ? t('connection.torStatus.checkingButton') : t("connection.checkNow")}</button>
     </SettingRow>
     {problem && <SettingNote>{problem}</SettingNote>}
-    <SettingNote>{t("connection.checksTheTorProjectOnce2")}</SettingNote>
   </SettingGroup>;
 }
 
@@ -79,8 +78,7 @@ function Bridges() {
     }, (failure) => setNote(readable(failure))).finally(() => setBusy(false));
   };
   const modeDetail = mode === 'builtin' ? t('connection.bridges.builtinDetail') : mode === 'custom' ? t('connection.bridges.customDetail') : t('connection.bridges.offDetail');
-  return <SettingGroup title={t('connection.bridges')} fold>
-    <SettingNote>{t('connection.bridges.note')}</SettingNote>
+  return <SettingGroup title={t('connection.bridges')} fold about={t('connection.bridges.note')}>
     <SettingRow id="tor-bridges" title={t('connection.bridges.mode')} detail={modeDetail}>
       <Select label={t('connection.bridges.mode')} value={mode} disabled={!status || busy} onChange={(next) => { setMode(next); setNote(''); }} options={[{ value: 'off', label: t('connection.bridges.off') }, { value: 'builtin', label: t('connection.bridges.builtin') }, { value: 'custom', label: t('connection.bridges.custom') }]} />
     </SettingRow>

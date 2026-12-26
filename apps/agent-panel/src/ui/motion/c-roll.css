@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.ap-roll { display: inline; direction: ltr; unicode-bidi: isolate; white-space: nowrap; } /* the digits are boxes of their own: without this the clock may break after a digit in a narrow panel */
+/* DSNB11 2: the window of a changing digit stands still and clips to its own line box (the line-height of the clock); only what is INSIDE moves (the new digit in .ap-roll__n, the old one drawn by ::before), so nothing ever shows below or above the line */
+.ap-roll__d { position: relative; display: inline-block; vertical-align: top; overflow: hidden; overflow: clip; line-height: inherit; }
+.ap-roll__n { display: block; animation: ap-roll-in var(--c-roll-ms, 0ms) var(--c-roll, linear) both, ap-roll-fade 90ms ease-out both; }
+.ap-roll__d::before { content: attr(data-prev) / ""; position: absolute; left: 0; top: 0; animation: ap-roll-out var(--c-roll-ms, 0ms) var(--c-roll, linear) both; opacity: 0; }
+@keyframes ap-roll-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes ap-roll-out { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-100%); opacity: 0; } }
+@keyframes ap-roll-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ap-roll__n, .ap-roll__d::before { animation: none; } }

@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // field-safety: a view whose page dies is shown again or answered, never left blank with something waiting on it for good.
 // - The question window (desktop/app-dialog.cjs): its renderer dying used to leave the question unanswered, and every later question queued behind it.
 // - The site prompt card (desktop/site-prompt.cjs): the same, for permissions, "Leave this site?" and "Close Acira?".

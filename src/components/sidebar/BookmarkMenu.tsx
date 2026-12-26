@@ -14,7 +14,8 @@ import { copyText } from '../../ui/pageActions';
 import { openWorkspacePage } from '../../ui/workspaceView';
 import { bookmarkRef,bookmarkStep,bookmarkTarget,branchOf,drillPath,folderChildren,folderPages,openAllActions,sortedByName } from '../../ui/bookmarkMenu';
 import { folderTitle } from '../../ui/bookmarkFolderName';
-import { SECTION_NAMES,sidebarWindowId,type SectionId } from '../../ui/sidebarSections';
+import { SECTION_NAMES,requestSidebar,sidebarWindowId,type SectionId } from '../../ui/sidebarSections';
+import { AgentChatRowMenu,AgentChatsSectionMenu } from '../AgentChatRowMenu';
 import { SectionMenu,sectionActions } from './SectionActions';
 import { SizeMenu } from './SizeMenu';
 import { MediaMenu } from './MediaMenu';
@@ -40,6 +41,9 @@ export function BookmarkMenu({state,dispatch,target:ref,row,close,navigate}:{sta
  // The now-playing card's menu: the picture-in-picture switch (components/sidebar/MediaMenu.tsx).
  if(target.kind==='media')return <MediaMenu state={state} dispatch={dispatch} row={row} close={close}/>;
  // A section's own menu (Downloads, History, Reading list, Favorites): Hide this section and Customize sidebar…
+ // R101 W8: a chat row's menu and the Chats section's own menu (components/AgentChatRowMenu.tsx; the rows are ui/agentChatMenu.ts, shared with every other list of chats). Rename is done in the sidebar's row itself.
+ if(target.kind==='chat')return <AgentChatRowMenu chatId={target.chatId} row={row} close={close} renameInRow={chatId=>requestSidebar(sidebarWindowId(state),{kind:'rename-chat',chatId})}/>;
+ if(target.kind==='zone'&&target.section==='chats')return <AgentChatsSectionMenu state={state} dispatch={dispatch} row={row} close={close}/>;
  if(target.kind==='zone'){
   const section=target.section as SectionId;
   // Favorites' free space also holds the switch for the Favorites' tabs in the tab list (off by default since Beta 14: an open Favorite shows only as its tile), so it is found where the Favorites are.

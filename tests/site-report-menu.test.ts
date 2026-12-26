@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { BrowserSnapshot, TabSession } from '../src/runtime/types';
 
 // "Report a problem…" in the Acira menu (src/features/SiteReport.tsx, BrowserMenu.tsx, popup.ts): the form drawn for real, about the site or about
-// Acira, and the menu's height with its new row. SiteReport imports its stylesheets; Node has no CSS loader, so a .css import loads empty here.
+// Acira, and the menu’s height with its new row. SiteReport imports its stylesheets; Node has no CSS loader, so a .css import loads empty here.
 register('data:text/javascript,' + encodeURIComponent("export async function load(url, context, next) { return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context); }"));
 (globalThis as { window?: unknown }).window ??= { acira: { platform: 'win32' } }; // the runtime client and the menu read window.acira at import
 const { SiteReport, sendProblem, sendOutcome } = await import('../src/features/SiteReport');
@@ -24,35 +24,35 @@ test('from the Acira menu on a website: an About switch (this site first), the s
   assert.match(html, /role="radio" aria-checked="true"[^>]*><span>This site<\/span><\/button><button[^>]*role="radio" aria-checked="false"[^>]*><span>Acira<\/span>/);
   assert.doesNotMatch(html, /<svg[^>]*><\/svg><span>This site/, 'words only, no glyph in the switch');
   assert.match(html, /Note \(optional\)/);
-  assert.match(html, /Nothing else: not the page&#x27;s address/);
+  assert.match(html, /Nothing else: not the page’s address/);
 });
 
-test('on an Acira page: no switch, the Acira problems, "Site: None", a note it cannot go without; Send is off until main\'s preview has one', () => {
+test('on an Acira page: no switch, the Acira problems, "Site: None", a note it cannot go without; Send is off until main’s preview has one', () => {
   const html = form(settings, ['app']);
   assert.doesNotMatch(html, /site-report-about|radiogroup/, 'one subject, no switch');
   assert.match(html, /<span class="acira-menu-sub"><bdi>Acira<\/bdi><\/span>/, 'the form says what it is about');
-  for (const label of ["Something doesn&#x27;t work", 'Something looks wrong', 'Crash or freeze', 'Idea or suggestion']) assert.ok(html.includes(label), label);
+  for (const label of ["Something doesn’t work", 'Something looks wrong', 'Crash or freeze', 'Idea or suggestion']) assert.ok(html.includes(label), label);
   for (const label of ['Blocked by mistake', 'Cookie banner or pop-up problem']) assert.ok(!html.includes(label), 'no site problem: ' + label);
   assert.match(html, /<label class="acira-menu-label" for="[^"]+">Note<\/label>/, 'not "(optional)"');
   assert.match(html, /aria-required="true"/);
-  assert.match(html, /placeholder="What happened, or your idea\. Don&#x27;t include personal details\."/);
+  assert.match(html, /placeholder="What happened, or your idea\. Don’t include personal details\."/);
   assert.match(html, />Site<\/[^>]+>[\s\S]{0,200}>None</, 'no site is sent, and the form says so');
   assert.match(html, />Write it above</);
   assert.match(html, /Nothing else: not the sites you visit/);
   assert.match(html, /<button type="button" class="acira-button acira-button-primary" disabled="">Send<\/button>/);
-  assert.deepEqual(choices(html), [["Something doesn&#x27;t work", false], ['Something looks wrong', false], ['Crash or freeze', false], ['Idea or suggestion', false]], 'four problems, none chosen yet');
+  assert.deepEqual(choices(html), [["Something doesn’t work", false], ['Something looks wrong', false], ['Crash or freeze', false], ['Idea or suggestion', false]], 'four problems, none chosen yet');
 });
 
 test('Page information, Protection and the warning page keep the form as it was: the site only, no switch', () => {
   const html = form(site, ['site']);
   assert.doesNotMatch(html, /site-report-about|radiogroup/);
-  assert.deepEqual(choices(html).map(([label]) => label), ['Blocked by mistake', 'Site doesn&#x27;t work', 'Cookie banner or pop-up problem', 'Something else']);
+  assert.deepEqual(choices(html).map(([label]) => label), ['Blocked by mistake', 'Site doesn’t work', 'Cookie banner or pop-up problem', 'Something else']);
 });
 
-// beta.10: a 429 or 503 from the report server, or the app's hourly cap, said "Check your connection and try again", although the connection worked.
+// beta.10: a 429 or 503 from the report server, or the app’s hourly cap, said "Check your connection and try again", although the connection worked.
 test('Send not taken: nothing answered asks to check the connection; a refusal (429, 503, the hourly cap) says to try later', async () => {
-  assert.equal(sendProblem('offline'), "The report couldn't be sent. Check your connection and try again.");
-  assert.equal(sendProblem('later'), "The report couldn't be sent right now. Try again later.");
+  assert.equal(sendProblem('offline'), "The report couldn’t be sent. Check your connection and try again.");
+  assert.equal(sendProblem('later'), "The report couldn’t be sent right now. Try again later.");
   assert.equal(sendProblem(undefined), sendProblem('offline'), 'a refused request in main (a thrown error) is treated as not reaching anyone');
   const { readFileSync } = await import('node:fs');
   const source = readFileSync(new URL('../src/features/SiteReport.tsx', import.meta.url), 'utf8');

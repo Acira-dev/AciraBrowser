@@ -1,0 +1,73 @@
+/* USAGE: the ring at the model chip / menu rows and the compact lines in the model menu. Browser tokens only; nothing repaints a browser part. */
+.us-ring { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; line-height: 0; margin-inline-start: 2px; }
+/* LIMUI1: a hit area a little larger than the drawing (the ring opens the limits card; the rest of the chip still opens the model menu); it changes no layout */
+.us-ring:not([data-inline])::before { content: ''; position: absolute; inset: -3px; }
+.us-ring__svg { display: block; overflow: visible; }
+/* quiet at low use: a thin neutral ring (the track barely there, the arc in the chip's own muted ink) */
+.us-ring__track { stroke: currentColor; opacity: .2; }
+.us-ring__arc { stroke: var(--menu-t2, var(--text-2, currentColor)); transition: stroke-dasharray .3s ease, stroke .2s ease; }
+/* LIMUI1: each arc has its own tone (the AI's outside, the credits inside): caution from about 75 %, warning from 90 %, limit when reached (the closed arc, its tinted track and the small dot) */
+.us-ring__arc[data-tone='caution'] { stroke: var(--acira-caution-ink, var(--warning, currentColor)); }
+.us-ring__arc[data-tone='warning'], .us-ring__arc[data-tone='limit'] { stroke: var(--danger, currentColor); }
+.us-ring__track[data-tone='limit'] { stroke: var(--danger, currentColor); opacity: .25; }
+.us-ring__dot { fill: var(--danger, currentColor); }
+/* a reading that went stale is greyed (the AI's arc only) */
+.us-ring__outer[data-stale] { opacity: .5; }
+/* reduced motion: the arc is drawn at once, no animated fill */
+@media (prefers-reduced-motion: reduce) { .us-ring__arc { transition: none; } }
+[data-reduced-motion='true'] .us-ring__arc { transition: none; }
+/* high contrast / forced colours: the arc keeps its meaning with system colours */
+@media (forced-colors: active) { .us-ring__arc, .us-ring__arc[data-tone] { stroke: CanvasText; } .us-ring__track, .us-ring__track[data-tone] { stroke: GrayText; opacity: 1; } .us-ring__dot { fill: CanvasText; } }
+/* in a chip the ring is a fixed-size part after the name and the chip grows by exactly the ring and its gap (14px + 6px), so the model's name keeps the room it had before the ring existed; the name is still
+   the one part that shrinks, and the Thinking level (flex: none) is never pushed out. Room is only taken from the name when the chip is already at the width its panel allows. */
+.ap-mdl-chip > .us-ring { margin-inline-start: 0; }
+.app .ap-composer__chips .ap-chip[data-model-chip]:has(> .us-ring) { max-width: calc(180px + 20px); }
+/* in a menu row's second line the ring sits after the words, at the text's size */
+.us-ring[data-inline] { margin-inline-start: 6px; vertical-align: -2px; }
+/* the accessible description is read, not seen */
+.us-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* level 1 of the model menu: one compact bar per window under the AI's name (UsageBar, compact) */
+/* one grid for all the lines: the bars start and end at the same place whatever their labels are */
+.us-lines { display: grid; grid-template-columns: minmax(0, max-content) minmax(24px, 1fr) max-content; column-gap: 8px; row-gap: 6px; padding: 2px 8px 8px; min-width: 0; }
+.us-lines > .us-line { grid-column: 1 / -1; }
+.us-line { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.us-lines[data-stale] .us-bar, .us-lines[data-stale] .us-line { opacity: .6; }
+
+/* LEVELS: the usage bar (UsageBar.tsx), ONE component for the model menu (compact) and Settings > Models. A track like the browser's own slider track (4px, radius 2px), the fill in the ink, the caution
+   tone from 80 %, the error tone at 100 %; no new colour. A host sets --us-track / --us-fill / --us-text (Settings does, with the ink tokens). */
+.us-bar { display: flex; flex-direction: column; gap: 6px; min-width: 0; font: 400 12px/16px var(--font-ui); color: var(--us-text, var(--menu-t3, var(--text-3, inherit))); font-variant-numeric: tabular-nums; }
+.us-bar__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.us-bar__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--us-label, var(--menu-t2, var(--text-2, inherit))); }
+/* Design audit A1-20: in the AI picker (the "Your AI" sheet, the New Tab box, the side panel: everything inside .au) the limits' label took 64 % of the bar's own ink, which is 76 % of the page's: about half the ink, 3.4:1 on a light plate. Here it takes the picker's second ink, the solid one the rest of the sheet's second lines have (its themed form --sx-quiet is checked in every look); the numbers keep the third ink. */
+.au .us-bar { --us-label: var(--au-2); }
+.us-bar__num { flex: none; white-space: nowrap; }
+.us-bar__track { display: block; block-size: 4px; border-radius: 2px; overflow: hidden; background: var(--us-track, color-mix(in srgb, currentColor 18%, transparent)); }
+.us-bar__fill { display: block; block-size: 100%; border-radius: 2px; background: var(--us-fill, color-mix(in srgb, currentColor 78%, transparent)); }
+.us-bar[data-tone='caution'] .us-bar__fill { background: var(--acira-caution-ink, var(--warning, currentColor)); }
+.us-bar[data-tone='caution'] .us-bar__num { color: var(--acira-caution-ink, var(--warning, inherit)); }
+.us-bar[data-tone='warning'] .us-bar__fill, .us-bar[data-tone='limit'] .us-bar__fill { background: var(--danger, currentColor); }
+.us-bar[data-tone='warning'] .us-bar__num, .us-bar[data-tone='limit'] .us-bar__num { color: var(--danger, inherit); }
+.us-bar__reset { margin: 0; color: var(--us-muted, var(--menu-t3, var(--text-3, inherit))); }
+/* compact (the model menu): label, bar and number on one line */
+.us-bar--compact { display: grid; grid-template-columns: minmax(0, max-content) minmax(24px, 1fr) max-content; align-items: center; gap: 8px; }
+.us-lines > .us-bar--compact { grid-column: 1 / -1; grid-template-columns: subgrid; }
+.us-bar--compact .us-bar__label { max-inline-size: 11em; }
+@media (forced-colors: active) { .us-bar__track { background: GrayText; } .us-bar__fill { background: CanvasText; } }
+
+/* LIMUI1: the limits card (LimitsCard.tsx), opened from the ring. The material is the browser's own menu material (.acira-panel, painted by the host's float tokens: opaque and frosted, with the reduced-transparency and forced-colour
+   fallbacks); only the size, spacing and the short entrance live here. Browser tokens only, no new colour; the entrance moves opacity and transform only and is gone with reduced motion. */
+.us-card { position: fixed; z-index: 60; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; width: min(280px, calc(100vw - 16px)); padding: 12px; outline: none; font: 400 12px/16px var(--font-ui); color: var(--menu-t2, var(--text-2, inherit)); font-variant-numeric: tabular-nums; animation: us-card-in calc(140ms * var(--motion-scale, 1)) var(--ease-strong, ease-out) both; }
+@keyframes us-card-in { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .us-card { animation: none; } }
+[data-reduced-motion='true'] .us-card { animation: none; }
+.us-card__sec { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.us-card__title { margin: 0; font: 500 12px/16px var(--font-ui); color: var(--menu-t2, var(--text-2, inherit)); }
+.us-card__windows { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.us-card__windows[data-stale] .us-bar { opacity: .6; }
+.us-card__none { margin: 0; color: var(--menu-t3, var(--text-3, inherit)); }
+.us-card__reached { margin: 0; color: var(--danger, inherit); }
+.us-card .acira-menu-sep { margin: 4px 0; }
+.us-card__link { align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; color: var(--link, var(--ed-accentInk, inherit)); cursor: pointer; }
+.us-card__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.us-card__link:focus-visible { border-radius: 4px; outline-offset: 2px; }

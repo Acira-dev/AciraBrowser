@@ -1,0 +1,223 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* R101 UI-2 (spec 105 section 2.3, boards 02-05): the one "Connect your AI" component. Lifted from the design lead's mock-up CSS (105-mockups/_kit/kit.css, `cai-*`),
+   which builds on the browser's real classes and tokens: --menu-line / --menu-hover / --menu-t2 / --menu-t3 (panels.css), --input-fill, --divider, --link,
+   --btn-quiet-* and --btn-danger-ink (buttons.css), the 4 px grid, type tokens 11/12/13/14/15 at 400/500/560 only, one icon set (LineIcon / EditorGlyph / provider marks). */
+
+.cai { position: relative; width: 100%; color: var(--text-1, inherit); --cai-ease-in: cubic-bezier(.23, 1, .32, 1); --cai-ease-out: cubic-bezier(.4, 0, 1, 1); --brand-tone: var(--surface-tone, light); }
+.cai[data-layout='fill'] { height: 100%; }
+/* the host may not carry the browser's bare-element resets (the panel does not load styles.css): the component brings its own */
+.cai-tile, .cai-prow, .cai-back, .cai-link, .cai-more-btn { font: inherit; color: inherit; margin: 0; border: 0; background: none; padding: 0; cursor: default; text-align: inherit; }
+.cai-input { font: inherit; color: inherit; margin: 0; }
+.cai-tile:focus-visible, .cai-prow:focus-visible, .cai-back:focus-visible, .cai-link:focus-visible, .cai-more-btn:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+.cai-stage { position: relative; }
+.cai[data-layout='auto'] .cai-stage[data-measured] { overflow: clip; overflow-clip-margin: 4px; transition: height 200ms var(--cai-ease-in); }
+.cai[data-layout='fill'] .cai-stage { height: 100%; }
+
+/* ---- view push (spec: new view enters translateX(24px)->0 + fade 220 ms expo-out; old exits translateX(-12px) + fade 140 ms; back = mirrored) ---- */
+.cai-view { position: relative; width: 100%; }
+.cai[data-layout='fill'] .cai-view { height: 100%; display: flex; flex-direction: column; }
+.cai-view[data-enter='fwd'] { animation: cai-in-fwd 220ms var(--cai-ease-in) both; }
+.cai-view[data-enter='back'] { animation: cai-in-back 220ms var(--cai-ease-in) both; }
+.cai[data-wide] .cai-view { scroll-margin-block: 24px; } /* A1-04: room round a sign-in that is brought into view on a long page */
+.cai-leaving { position: absolute; top: 0; left: 0; right: 0; pointer-events: none; }
+.cai-leaving[data-dir='fwd'] { animation: cai-out-fwd 140ms var(--cai-ease-out) both; }
+.cai-leaving[data-dir='back'] { animation: cai-out-back 140ms var(--cai-ease-out) both; }
+@keyframes cai-in-fwd { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes cai-in-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes cai-out-fwd { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-12px); } }
+@keyframes cai-out-back { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(12px); } }
+@keyframes cai-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cai-dot { 0%, 100% { opacity: .3; } 33% { opacity: 1; } 66% { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .cai-view[data-enter], .cai-leaving { animation: cai-fade 120ms linear both !important; }
+  .cai[data-layout='auto'] .cai-stage[data-measured] { transition: none; }
+}
+.app[data-reduced-motion='true'] .cai-view[data-enter], .app[data-reduced-motion='true'] .cai-leaving { animation: cai-fade 120ms linear both !important; }
+.app[data-reduced-motion='true'] .cai[data-layout='auto'] .cai-stage[data-measured] { transition: none; }
+
+/* ---- entry (board 05, no AI): one centred unit at the host's optical centre; nothing else ---- */
+.cai-entry { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cai[data-layout='fill'] .cai-view[data-kind='entry'] { justify-content: center; align-items: center; padding-bottom: 10%; }
+.cai-glyph { display: inline-grid; color: var(--text-1); }
+.cai-entry-title { margin-top: 16px; font: 560 15px/22px var(--font-ui); letter-spacing: -.005em; }
+.cai-entry-line { margin-top: 4px; font: 400 13px/20px var(--font-ui); color: var(--menu-t2); text-wrap: pretty; }
+.cai-entry .au-key { margin-top: 20px; min-width: 120px; }
+.cai-brand { display: inline-grid; flex: none; }
+.cai-brand-img { display: block; width: 100%; height: 100%; }
+.cai-brand-img.is-dark { display: none; }
+@container style(--brand-tone: dark) { .cai-brand-img.is-light { display: none; } .cai-brand-img.is-dark { display: block; } }
+
+/* ---- head of a way's own view: back arrow, title; the glyph of the arrow sits on the content's left edge ---- */
+.cai-head { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; column-gap: 8px; height: 40px; margin: 0 0 8px -6px; flex: none; }
+.cai-back { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--btn-quiet-ink); background: transparent; flex: none; transition: background 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.cai-back:hover { background: var(--btn-quiet-fill-hover); color: var(--btn-quiet-ink-hover); }
+.cai-head-title { display: flex; align-items: center; gap: 8px; font: 560 14px/20px var(--font-ui); min-width: 0; }
+.cai-head-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- ways: tiles. 1 column = rows of 56 with a logo strip and a chevron; 2 columns = equal boxes with the short sub ---- */
+.cai-tiles { display: flex; flex-direction: column; gap: 8px; }
+.cai-tiles[data-cols='2'] { display: grid; grid-template-columns: 1fr 1fr; }
+.cai-tile { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 12px; column-gap: 12px; align-items: center; height: 56px; padding: 0 12px 0 8px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--menu-line); box-sizing: border-box; width: 100%; text-align: left; color: inherit; transition: background 120ms cubic-bezier(.2, 0, 0, 1); }
+.cai-tile:hover { background: var(--menu-hover); }
+.cai-tiles[data-cols='2'] .cai-tile { grid-template-columns: 32px minmax(0, 1fr); padding: 0 12px; }
+.cai-tiles[data-cols='2'] .cai-plate { width: 32px; height: 32px; border-radius: 6px; }
+.cai-tiles[data-cols='2'] .cai-plate .ed-editor-icon, .cai-tiles[data-cols='2'] .cai-plate .cai-mark-svg { width: 16px; height: 16px; }
+.cai-tiles[data-cols='2'] .cai-chev, .cai-tiles[data-cols='2'] .cai-logos { display: none; }
+.cai-name { display: block; font: 500 13px/18px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cai-sub { display: block; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cai-tile-text { min-width: 0; }
+.cai-tile .cai-chev, .cai-prow .cai-chev { color: var(--menu-t3); }
+.cai-plate { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 8px; background: rgb(var(--ink) / .045); box-shadow: inset 0 0 0 1px rgb(var(--ink) / .06); color: var(--text-1); flex: none; }
+.cai-plate.sm { width: 28px; height: 28px; border-radius: 6px; }
+.cai-plate .ed-editor-icon, .cai-plate .cai-mark-svg { width: 20px; height: 20px; }
+.cai-plate.sm .ed-editor-icon, .cai-plate.sm .cai-mark-svg { width: 16px; height: 16px; }
+.cai-plate.is-quiet { background: transparent; box-shadow: none; }
+.cai-logos { display: flex; gap: 6px; color: var(--menu-t2); }
+.cai-logos .cai-mark-svg { width: 14px; height: 14px; }
+
+/* ---- lists: found / agents / local rows share one grammar (plate, name + status, ONE same-width button) ---- */
+.cai-group { border-radius: 8px; box-shadow: inset 0 0 0 1px var(--menu-line); }
+.cai-divider { height: 1px; background: var(--divider); flex: none; }
+.cai-grow { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(64px, auto); column-gap: 12px; align-items: center; min-height: 52px; padding: 0 12px 0 10px; box-sizing: border-box; }
+.cai-grow-text { min-width: 0; padding: 8px 0; }
+.cai-sub.is-bad { color: var(--btn-danger-ink); white-space: normal; }
+.cai-sub.is-ok { color: var(--text-1); }
+/* 64 wide in English; a translated word that is longer (Configurar, Utiliser) widens the button instead of being clipped */
+.cai-grow .acira-button { min-width: 64px; padding-inline: 8px; justify-content: center; white-space: nowrap; }
+.cai-grow-state { display: inline-flex; align-items: center; justify-content: center; min-width: 64px; color: var(--accent); }
+
+/* ---- R101 UI-13: a coding agent with limited isolation. A state, not an error: the row says what it is in one calm line (it wraps, nothing is cut), a quiet caution badge (the amber caution tone,
+   the red is for failures only) sits beside the name and opens a small sheet with three plain lines; "Use" asks the same sheet as a confirm. ---- */
+.cai-sub.is-wrap { white-space: normal; overflow: visible; text-overflow: clip; text-wrap: pretty; }
+.cai-nameline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; }
+.cai-nameline .cai-name { flex: 0 1 auto; max-width: 100%; }
+.cai-badge { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 100%; height: 20px; margin: 0; padding: 0 5px 0 7px; border: 0; border-radius: 4px; background: var(--acira-caution-bg, rgb(var(--ink) / .045)); color: var(--acira-caution-ink, var(--text-2)); font: 500 11px/16px var(--font-ui); letter-spacing: 0; white-space: nowrap; cursor: default; }
+.cai-badge:hover { background: color-mix(in srgb, var(--acira-caution-ink, var(--text-2)) 12%, var(--acira-caution-bg, transparent)); }
+.cai-badge:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+.cai-badge-icon { flex: none; opacity: .8; }
+/* the sheet is drawn in the host window's .app layer (a portal), so none of these rules sit under .cai */
+/* (no animation on the scrim: an ancestor of the sheet that animates its opacity would stop the sheet's own backdrop blur) */
+.cai-scrim { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; box-sizing: border-box; padding: 16px; background: transparent; }
+/* A1-10 (design audit, 25 Dec): the sheet lies over the words of the page that opened it and they read through its 90 % plate, between its own lines. A plate over words is solid: the same menu tone
+   laid over the window's own solid colour, and no live blur. */
+.cai-sheet { box-sizing: border-box; width: min(340px, 100%); max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 8px; background: linear-gradient(var(--menu-surface, transparent), var(--menu-surface, transparent)), var(--overlay, var(--surface, Canvas)); color: var(--text-1, CanvasText); box-shadow: var(--menu-rim, 0 0 0 1px rgb(0 0 0 / .08)), var(--menu-e2, var(--shadow-popover, 0 8px 24px rgb(0 0 0 / .18))); -webkit-backdrop-filter: none; backdrop-filter: none; font-family: var(--font-ui); outline: none; animation: cai-sheet-in 180ms cubic-bezier(.23, 1, .32, 1) both; }
+/* B15: no dark layer over the window (the scrim only catches the press outside), and the sheet leaves the way it came, like the Ask first pop-up (ap-pop-out: 140 ms, the same exit curve) */
+@keyframes cai-sheet-out { to { opacity: 0; transform: translateY(4px) scale(.985); } }
+.cai-scrim[data-closing] { pointer-events: none; }
+.cai-scrim[data-closing] .cai-sheet { animation: cai-sheet-out 140ms cubic-bezier(.4, 0, 1, 1) both; }
+@keyframes cai-sheet-in { from { opacity: 0; transform: translateY(4px) scale(.985); } to { opacity: 1; transform: none; } }
+.cai-sheet-title { margin: 0; font: 560 14px/20px var(--font-ui); letter-spacing: -.005em; text-wrap: balance; }
+.cai-sheet-lines { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.cai-sheet-line { margin: 0; font: 400 13px/20px var(--font-ui); color: var(--text-2, inherit); text-wrap: pretty; }
+.cai-sheet-line[data-fact='unverified'] { color: var(--menu-t3, var(--text-3, inherit)); }
+.cai-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.cai-sheet-actions .acira-button { min-width: 88px; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .cai-sheet { animation: cai-fade 120ms linear both; } }
+.app[data-reduced-motion='true'] .cai-sheet { animation: cai-fade 120ms linear both; }
+@media (prefers-reduced-motion: reduce) { .cai-scrim[data-closing] .cai-sheet { animation: cai-fade-out 120ms linear both; } }
+.app[data-reduced-motion='true'] .cai-scrim[data-closing] .cai-sheet { animation: cai-fade-out 120ms linear both; }
+@keyframes cai-fade-out { to { opacity: 0; } }
+.cai-help { margin-top: 12px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); text-wrap: pretty; }
+.cai-link { color: var(--link); text-decoration: none; font: inherit; }
+.cai-link:hover { text-decoration: underline; }
+/* N9: a caption under a bordered list starts where the content INSIDE the boxes starts (the mark: the row's 10 px inset plus the plate's 6), not at the boxes' outer edge */
+.cai-group + .cai-help { padding: 0 24px 0 16px; }
+.cai-group + .cai-foot { padding: 0 12px 0 16px; }
+.cai-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; min-height: 28px; }
+.cai-foot .cai-help { margin-top: 0; }
+.cai-note { margin: 0; padding: 8px 12px 12px 50px; font: 400 12px/16px var(--font-ui); color: var(--text-2); text-wrap: pretty; overflow-wrap: anywhere; }
+.cai-note .acira-button { margin-top: 8px; }
+
+/* ---- the provider list: search, Popular / All providers, scrolls inside the view with a 24 px fade ---- */
+.cai-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/20px var(--font-ui); margin-bottom: 4px; position: relative; flex: none; }
+.cai-search .ed-editor-icon { color: var(--menu-t2); flex: none; }
+.cai-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text-1); font: 400 13px/20px var(--font-ui); padding: 0; }
+.cai-input::placeholder { color: var(--text-placeholder); opacity: 1; }
+.cai-listbox { display: flex; flex-direction: column; min-height: 0; flex: 1 1 auto; }
+/* the list fits what a host of this width has: the setup card's 296 px body (head 48 + search 36 + list 212), the wide Settings page 320 */
+.cai[data-layout='auto'] .cai-listbox { max-height: 212px; }
+.cai[data-layout='auto'][data-wide] .cai-listbox { max-height: 320px; }
+.cai-listbox .scroll-region { flex: 1 1 auto; min-height: 0; --cai-fade: 24px; }
+.cai-listbox .scroll-region[data-overflow-top='true'] { --fade-top: 24px; }
+.cai-listbox .scroll-region[data-overflow-bottom='true'] { --fade-bottom: 24px; }
+.cai-listbox[data-snap] .scroll-region { flex: none; height: var(--cai-snap); }
+.cai-listbox .popup-scroll { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+/* G-10: 24 px inset at each faded edge, so nothing important starts under a fade (the first label at the top, the end of the list at the bottom) */
+.cai-listbox .popup-body-content { padding: 24px 0; }
+.cai-label { padding: 16px 0 8px; font: 500 11px/16px var(--font-ui); color: var(--menu-t3); }
+.cai-label:first-child { padding-top: 0; }
+.cai-prow { display: grid; grid-template-columns: 28px minmax(0, 1fr) 12px; column-gap: 12px; align-items: center; height: 44px; padding: 0 8px; margin: 0 -8px; border-radius: 6px; width: calc(100% + 16px); box-sizing: border-box; text-align: left; color: inherit; transition: background 120ms cubic-bezier(.2, 0, 0, 1); }
+.cai-prow:hover { background: var(--menu-hover); }
+/* the row of a sign-in that still waits: not a button itself, its two keys are (one column: under the words, on their line) */
+.cai-prow.is-waiting { grid-template-columns: 28px minmax(0, 1fr) auto; height: auto; min-height: 44px; padding-block: 4px; }
+.cai-prow.is-waiting:hover { background: transparent; }
+.cai-prow-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+.cai[data-cols='1'] .cai-prow-keys { grid-column: 2 / -1; margin: 8px 0 4px; }
+.cai-prow[data-quiet] { opacity: .7; }
+.cai-prow .cai-check { color: var(--accent); }
+.cai-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 32px 0; color: var(--menu-t2); }
+.cai-empty .ed-editor-icon { width: 20px; height: 20px; opacity: .62; }
+.cai-empty-title { margin-top: 8px; font: 500 13px/18px var(--font-ui); opacity: .64; }
+.cai-empty-line { margin-top: 2px; font: 400 12px/16px var(--font-ui); opacity: .62; }
+
+/* ---- key form: label row, field (the browser's Active border on focus), one help line, a full-width primary ---- */
+.cai-form { display: flex; flex-direction: column; }
+.cai[data-wide] .cai-form, .cai[data-wide] .cai-signin { max-width: 440px; }
+.cai-field-label { display: flex; justify-content: space-between; align-items: baseline; font: 500 12px/16px var(--font-ui); color: var(--menu-t2); margin: 4px 0 6px; }
+.cai-field-label ~ .cai-field-label, .cai-field + .cai-field-label { margin-top: 12px; }
+.cai-field-label .cai-link { color: var(--link); font: 400 12px/16px var(--font-ui); text-decoration: none; }
+.cai-field-label .cai-link:hover { text-decoration: underline; }
+/* the one field (styles/fields.css, which the agent's panel does not load): a step of its own ink, corner 10, no line; it was an opaque plate with corner 6 beside the round ones */
+.cai-field { position: relative; display: flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/20px var(--font-ui); box-sizing: border-box; }
+.cai-field:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+.cai-field.cai-choice { gap: 8px; color: var(--text-1); } /* a field with a list: the choice menu's closed box is the field itself */
+.cai-field.cai-choice[aria-expanded='true'] { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; } /* the focus is in the list then: the line stays on its box */
+.cai-field[data-area] { height: auto; padding: 8px 10px; border-radius: 12px; }
+.cai-input.is-area { height: auto; min-height: 72px; resize: none; padding: 0; line-height: 20px; }
+.cai .cai-field .cai-input.cai-input.cai-input.cai-input:not(.is-area) { height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; outline: 0; } /* the field is the box and wears the ring: Settings' own rules for a bare text input (settings.css, five classes strong) drew a second box and ring in it */
+.cai-field[data-masked] .cai-input { letter-spacing: .06em; color: var(--text-2); }
+.cai-field[aria-invalid='true'] { box-shadow: inset 0 0 0 1px var(--btn-danger-ink); }
+.cai-fhelp { margin-top: 6px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); text-wrap: pretty; }
+.cai-more { margin-top: 12px; }
+.cai-more-btn { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: center; height: 28px; width: 100%; text-align: left; font: 500 12px/16px var(--font-ui); color: var(--menu-t2); }
+.cai-more-btn .cai-chev { transition: transform 200ms var(--cai-ease-in); }
+.cai-more-btn[aria-expanded='true'] .cai-chev { transform: rotate(90deg); }
+.cai-expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 200ms var(--cai-ease-in); }
+.cai-expand[data-open] { grid-template-rows: 1fr; }
+.cai-expand-body { min-height: 0; overflow: hidden; }
+.cai-full { width: 100%; margin-top: 16px; gap: 8px; }
+/* R101 land (founder, 22 Nov: an icon "flying up" beside its text): the icon is centred on the text block, whatever its number of lines; the same rule as the panel's toast (agent-panel r101.css, tests/noticeAlignment.test.ts) */
+.cai-status { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; align-items: center; margin-top: 12px; font: 400 13px/18px var(--font-ui); text-wrap: pretty; }
+.cai-status .cai-check, .cai-status .ed-editor-icon { margin-top: 0; }
+.cai-status.ok .cai-check { color: var(--sx-accent, var(--accent)); }
+.cai-status.bad { color: var(--btn-danger-ink); }
+.cai-status-sub { display: block; font: 400 12px/16px var(--font-ui); color: var(--text-2); margin-top: 2px; }
+
+/* ---- sign-in progress / outcome: the head row of every way, then one left line: two plates joined by three travelling dots, what it waits for, the keys, the quiet link ---- */
+.cai-link-row { display: flex; align-items: center; gap: 12px; }
+.cai-dots { display: flex; gap: 4px; }
+.cai-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--menu-t3); animation: cai-dot 1.2s linear infinite; }
+.cai-dot + .cai-dot { animation-delay: .4s; }
+.cai-dot + .cai-dot + .cai-dot { animation-delay: .8s; }
+.cai-joined { display: inline-grid; place-items: center; width: 24px; color: var(--accent); }
+.cai-joined.is-bad { color: var(--btn-danger-ink); }
+.cai-signin .cai-entry-title { font-size: 14px; line-height: 20px; }
+.cai-coderow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.cai-code { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border-radius: 8px; background: var(--input-fill); font: 500 17px/24px var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.cai-paste { margin-top: 16px; }
+.cai-paste-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cai-paste-row .cai-field { flex: 1 1 128px; min-width: 0; }
+.cai-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.cai-links { margin-top: 8px; }
+.cai-links .cai-link { display: inline-flex; align-items: center; min-height: 28px; }
+/* R101 QA: the fallback is the quiet link of the waiting view (spec 4.4), never full ink next to Open the page again / Cancel */
+.cai .cai-link.cai-elsewhere { font: 400 12px/16px var(--font-ui); color: color-mix(in srgb, currentColor 64%, transparent); }
+.cai .cai-link.cai-elsewhere:hover { color: inherit; }
+
+@media (hover: none) { .cai-tile:hover, .cai-prow:hover { background: transparent; } }
+
+/* R101 FROST: the Connect-your-AI sheet is the browser's own menu material (--menu-surface + --menu-backdrop). Reduce transparency = solid in the browser's own fallback (what .opaque-glass does to its toast); forced colours = system colours.
+   Same fallbacks as the panel's ui/r101-frost.css (agent surfaces only). */
+.app.opaque-glass :is(.cai-sheet) { background: var(--overlay, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .app :is(.cai-sheet) { background: var(--overlay, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (forced-colors: active) { .app :is(.cai-sheet) { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 1px CanvasText; } }

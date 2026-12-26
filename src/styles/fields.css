@@ -1,0 +1,138 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* THE ONE FIELD (INPUTS PLAN, 24 Dec; the founder: "if you feel something is off in any type of input, any type, we should actually fix it"). The model is the Settings search as it already is:
+   32 high, corner 10 (28 high: 8), 13/18 words, the input step of the field's own ink (7 %) with no line, 9 % under the pointer, the field's ink at 78 % for the placeholder; focus is the person's
+   Active border (active-border.css), and where a field cannot wear it, one soft line of the focus colour; an error is a 1.5 px inset ring of the danger colour; disabled keeps the shape at half
+   strength. Every fill is mixed from currentColor, so the page's colour runs through it in light and dark and nothing is a fixed grey. Fields only, no page rules; worst first, as on the sheet.
+   Written selector by selector and ending in a class (tests/costly-selectors.test.mjs). */
+
+/* 1. Find in page: there was no field at all, only words in the bar. The field now holds the glyph and the words, 28 high in the 40 px bar, corner 8; the bar is focused while it is open, so the
+   soft focus line shows it is the place to type; the count and the arrows stay after it. */
+:root:root:root:root .app .find-row { padding-inline: 6px 4px; }
+:root:root:root:root .app .find-row > .find-glyph { position: relative; z-index: 1; flex: none; margin-inline: 8px -24px; pointer-events: none; }
+:root:root:root:root .app .find-row > .find-input { box-sizing: border-box; height: 28px; margin-inline-end: 4px; padding-inline: 32px 8px; border: 0; border-radius: 8px; background-color: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/18px var(--font-ui, inherit); transition: background-color .12s, box-shadow .12s; }
+:root:root:root:root .app .find-row > .find-input:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .find-row > .find-input:focus { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+:root:root:root:root .app .find-row > .find-input::placeholder { color: color-mix(in srgb, currentColor 78%, transparent); opacity: 1; }
+
+/* 2. History, Downloads and Bookmarks search: a solid charcoal slab (39 40 40, light 244 245 245) as soon as colours were on, corner 6, 14 px words (net-crash took the strip behind it away).
+   The one field now; its ring was already the Active border. */
+:root:root:root:root .app .lib-search { border-color: transparent; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); transition: background-color .12s; }
+:root:root:root:root .app .lib-search:hover { border-color: transparent; background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .lib-search > .ab-input { height: 20px; padding: 0; border-radius: 0; background-color: transparent; font: 400 13px/18px var(--font-ui); }
+
+/* 3. The bookmark, workspace and Favorite editors (.bm-edit-input): an opaque fixed grey with a line and corner 6, so in dark it lay as a dark slab on the dark plate, and focus showed only the caret.
+   The one field now (the line kept, transparent, so nothing moves); focus is the soft line, which the Active border's input ring (active-border.css 4b) joins where it applies. */
+:root:root:root:root .app .bm-edit-input { border-color: transparent; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/18px var(--font-ui); transition: background-color .12s, box-shadow .12s; }
+:root:root:root:root .app .bm-edit-input:hover { border-color: transparent; background-color: color-mix(in srgb, currentColor 9%, transparent); }
+/* the editors' focus line is an outline, so after Tab it takes the place of the Active border's keyboard hairline (active-border.css 4b) instead of lying beside it as a second line:
+   one thin line after a click and after Tab, the same as the find field and the letter or emoji (focus check, qa/agent-ui-polish/steps-focus.cjs) */
+:root:root:root:root .app .bm-edit-input:focus { border-color: transparent; box-shadow: none; outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .bm-edit-input[aria-invalid=true] { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+
+/* 4. Settings' own text fields (.st-input, .ab-input): size and fill were right, but focus showed nothing (look.css's background shorthand wiped the Active border's ring; it sets
+   background-color now) and the pointer changed nothing; an error said so only to a border that is not drawn. */
+:root:root:root:root .app :where(.browser-settings) .st-input:hover:not(:focus, :disabled) { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app :where(.browser-settings) .ab-input:hover:not(:focus, :disabled) { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app :where(.browser-settings) .st-input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+:root:root:root:root .app :where(.browser-settings) .ab-input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+:root:root:root:root .app :where(.browser-settings) .sl-input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+
+/* 5. Rename a tab: 24 high, corner 4, an opaque near-black (near-white in light) with a hard 2 px accent outline. Now a step over the row, corner 6, and the soft focus line (it is focused while open).
+   The floating field over an icon-only tab keeps its own solid plate (it lies over other tabs). */
+:root:root:root:root .app .tab-name-input:not(.tab-name-floating) { border-radius: 6px; background-color: color-mix(in srgb, currentColor 9%, transparent); outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* 6. Command search, and the tab and bookmark search: the pop-ups' search rows were 40 or 32 high, corner 8 or 6, with no fill and an inset line. The one field now; their ring is the Active border. */
+:root:root:root:root .app .browser-popup .popup-search { height: 32px; border-color: transparent; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .browser-popup .popup-search:focus-within { outline: none; box-shadow: none; }
+
+/* 7. A website asks (prompt): 36 high, 13.5 px words, a fill of .055 and a line drawn at rest. The one field now, the soft focus line while it has the keyboard. */
+:root:root:root:root .app .dlg-field { height: 32px; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; font-size: 13px; }
+:root:root:root:root .app .dlg-field:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* 8. Report a bug: transparent with a 1 px line, corner 6. The input step with no line, corner 12 for a box of several lines, the soft focus line. */
+:root:root:root:root .app .fb-text { border-color: transparent; border-radius: 12px; background-color: color-mix(in srgb, currentColor 7%, transparent); }
+:root:root:root:root .app .fb-text:focus { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* 9. Insider code: 34 high, corner 6, a line, 14/500. The one field; the code keeps its own spacing, and where it lives does not change (About > Extras). */
+:root:root:root:root .app .ins-input { box-sizing: border-box; height: 32px; border-color: transparent; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); }
+:root:root:root:root .app .ins-input:focus { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+:root:root:root:root .app .ins-input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+
+/* 10. Shortcuts and Passwords search: corner 13 among fields of 10. */
+:root:root:root:root .app :where(.browser-settings) .pw-search { border-radius: 10px; }
+:root:root:root:root .app :where(.browser-settings) .sk-search { border-radius: 10px; }
+
+/* 11. A new profile's name: its placeholder was a fixed grey (155 156 157); the field's own ink at 78 %, and the hover step it lacked. */
+:root:root:root:root .app .sx-field__input::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+/* the step under the pointer is the whole field's, not the words' part of it: laid on the input it was a second plate over the field's own, and beside a password's eye it stopped short with a corner of its own (25 Dec) */
+:root:root:root:root .app .sx-field:hover:not(:focus-within, :has(input:disabled)) { background-color: var(--au-soft2); }
+
+/* 12. Disabled: the same look as a disabled key (buttons.css: the word at 55 % ink in Light and 45 % in Dark on the soft fill at half strength, full opacity: the app's blanket opacity .5 would halve both), keeping the field's shape; nothing answers the pointer. */
+:root:root:root:root .app .bm-edit-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app .ins-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app .fb-text:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app .find-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app .dlg-field-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app :where(.browser-settings) .st-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+:root:root:root:root .app :where(.browser-settings) .ab-input:disabled { opacity: 1; color: var(--btn-disabled-ink); background-color: var(--btn-disabled-fill); cursor: default; }
+
+/* 13. Autofill: the system's tinted fill never replaces the field's own (the colour change is held off), and the words keep the field's ink. */
+:root:root:root:root .app .ab-input:autofill { -webkit-text-fill-color: currentColor; transition: background-color 86400s 0s; }
+:root:root:root:root .app .st-input:autofill { -webkit-text-fill-color: currentColor; transition: background-color 86400s 0s; }
+:root:root:root:root .app .bm-edit-input:autofill { -webkit-text-fill-color: currentColor; transition: background-color 86400s 0s; }
+
+/* 14. The workspace editor's letter or emoji (.ws-cell-char, the label round its input): an opaque fixed fill with corner 4 and a hard 2 px outline on focus, beside a Name that is the one field.
+   Now the one field like Name: the step of the main ink, corner 10, the soft focus line; a typed letter that is the chosen icon keeps its chosen ring at rest, as the glyphs beside it do. */
+:root:root:root:root .app .ws-cell-char { border-radius: 10px; color: var(--text-1, inherit); background-color: color-mix(in srgb, currentColor 7%, transparent); }
+:root:root:root:root .app .ws-cell-char:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .ws-cell-char:focus-within { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* 15. A folder's name and a bookmark's new name in the Bookmarks page (.bm-rename, 28 high): a hard ring and corner 4. The one field at 28 high: corner 8, the step, the soft focus line. */
+:root:root:root:root .app .bm-rename { border-color: transparent; border-radius: 8px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; outline: none; }
+:root:root:root:root .app .bm-rename:focus { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); }
+
+/* 16. The browser's boxes with a list (build 36; since 24 Dec their list is the browser's choice menu too, components/ChoiceSelect.tsx, never the system's): Routines, the workspace cover's, the small
+   one in a transfer's checklist (24 high in its row: corner 6). A provider's in Connect your AI is that form's own field (features/connect-ai/connect-ai.css, the same look). The focus line stays while the list is open. The routine's own name is a title, not a field. */
+:root:root:root:root .app .rt-page .rt-select { height: 32px; gap: 8px; padding: 0 10px; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/18px var(--font-ui); }
+:root:root:root:root .app .rt-page .rt-select:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .rt-page .rt-select:is(:focus, [aria-expanded='true']) { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .rt-page .ab-input:not(.rt-name, textarea) { height: 32px; padding-inline: 10px; border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .rt-page .ab-input:not(.rt-name, textarea):hover { background-color: color-mix(in srgb, currentColor 9%, transparent); box-shadow: none; }
+:root:root:root:root .app .workspace-cover-select { height: 32px; gap: 8px; padding: 0 10px; border-radius: 10px; color: var(--text-1, var(--text-primary)); background-color: color-mix(in srgb, currentColor 7%, transparent); font: 400 13px/18px var(--font-ui); }
+:root:root:root:root .app .workspace-cover-select:hover { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .workspace-cover-select:is(:focus, [aria-expanded='true']) { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .tx-select { border-radius: 6px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .tx-select:hover:not(:disabled) { background-color: color-mix(in srgb, currentColor 9%, transparent); }
+:root:root:root:root .app .tx-select:is([data-focus], :focus, [aria-expanded='true']) { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+
+/* 17. The last fields whose focus was a hard 2 px ring or their own (build 36): the passwords' add and edit fields, the colour codes, and a transfer's code words, number digits and file password.
+   One thin line, as every other field; the step for a fill, corners by height (a 48 high box: 12). A wrong file password keeps its danger ring. */
+:root:root:root:root .app :where(.browser-settings) .pw-field .ab-input:focus { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .ab-input.appearance-hex:focus { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .aura-hex-input { border: 0; border-radius: 6px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .aura-hex-input:focus { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .tx-field:not(.rx-setup-card .tx-field) { border-radius: 12px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .tx-field:is([data-focus], :focus-within) { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .tx-digit { border-radius: 12px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .tx-digit[data-focus] { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .tx-field-in { border-radius: 10px; background-color: color-mix(in srgb, currentColor 7%, transparent); box-shadow: none; }
+:root:root:root:root .app .tx-field-in[data-focus] { outline: 1px solid color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); outline-offset: -1px; }
+:root:root:root:root .app .tx-field-in[data-bad] { box-shadow: inset 0 0 0 1.5px var(--danger, #d4183d); }
+
+/* High contrast: the system draws no box-shadow, so every field whose focus is the soft line keeps a real outline there. */
+@media (forced-colors: active) {
+  :root:root:root:root .app :where(.browser-settings) .pw-field .ab-input:focus, :root:root:root:root .app .ab-input.appearance-hex:focus, :root:root:root:root .app .aura-hex-input:focus, :root:root:root:root .app .tx-field:is([data-focus], :focus-within), :root:root:root:root .app .tx-digit[data-focus], :root:root:root:root .app .tx-field-in[data-focus] { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root:root:root:root .app .rt-page .rt-select:is(:focus, [aria-expanded='true']), :root:root:root:root .app .workspace-cover-select:is(:focus, [aria-expanded='true']), :root:root:root:root .app .tx-select:is([data-focus], :focus, [aria-expanded='true']) { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root:root:root:root .app .find-row > .find-input:focus, :root:root:root:root .app .bm-edit-input:focus, :root:root:root:root .app .bm-rename:focus, :root:root:root:root .app .ws-cell-char:focus-within, :root:root:root:root .app .dlg-field:focus-within, :root:root:root:root .app .fb-text:focus, :root:root:root:root .app .ins-input:focus, :root:root:root:root .app .tab-name-input:not(.tab-name-floating) { outline: 2px solid Highlight; outline-offset: -2px; }
+  :root:root:root:root .app .find-row > .find-input, :root:root:root:root .app .bm-edit-input, :root:root:root:root .app .lib-search, :root:root:root:root .app .dlg-field, :root:root:root:root .app .fb-text, :root:root:root:root .app .ins-input { border: 1px solid CanvasText; }
+}
+
+/* 13. Hint words (the placeholder) at 4.5:1: these fields kept the old grey (the library search 3.54 in Light, the shortcuts search 4.22, the search engine form 4.34); the field's own ink at 78 % and opacity 1, as the others; on the clear dark ground the page's own quiet ink (--sx-quiet, agent-ui/parts.css). */
+:root:root:root:root .app .lib-search > .ab-input::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+:root:root:root:root .app .sk-search > .sk-search-input::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+:root:root:root:root .app :where(.browser-settings) .st-input::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+:root:root:root:root .app :where(.browser-settings) .ab-input::placeholder { color: var(--sx-quiet, color-mix(in srgb, currentColor 78%, transparent)); opacity: 1; }
+
+/* 14. The address bar's hint ("Search or enter address", only while the field is empty: a shown address hides it with data-display and the New Tab box is its own): the flat grey of --text-placeholder was 2.6 to 4.2:1 on Glass. The field's own ink with alpha at 88 %, opacity 1, so it is 4.5:1 or better in Light and Dark and still quieter than a typed address (full ink). */
+:root:root:root:root .app .address-bar .address-field:not([data-display]) > .address-input::placeholder { color: color-mix(in srgb, currentColor 88%, transparent); opacity: 1; }
+

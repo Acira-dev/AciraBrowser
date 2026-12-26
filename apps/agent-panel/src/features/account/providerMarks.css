@@ -1,0 +1,13 @@
+/* The provider marks and the Google button face. The colours here are THEIRS, not Acira's: Google's branding guideline fixes the button (light: white fill, grey stroke, near-black text; dark: near-black
+   fill, grey stroke, near-white text). Nothing else in the panel uses a literal colour; designGuard lists this file as the one exception (RULED 13 Dec 2026, INS6). */
+.ap-prov { display: flex; width: 100%; align-items: center; justify-content: center; gap: 10px; height: 36px; }
+.ap-prov .ap-pmark { display: inline-flex; width: 18px; height: 18px; flex: none; }
+.ap-prov .ap-pmark svg { width: 100%; height: 100%; display: block; }
+.ap-prov[data-provider="github"] .ap-pmark { color: var(--text-1); }
+.ap-prov__last { margin-inline-start: auto; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-prov--google { background: #FFFFFF; border: 1px solid #747775; color: #1F1F1F; }
+.ap-prov--google .ap-prov__last { color: #1F1F1F; }
+.app[data-theme="dark"] .ap-prov--google { background: #131314; border-color: #8E918F; color: #E3E3E3; }
+.app[data-theme="dark"] .ap-prov--google .ap-prov__last { color: #E3E3E3; }
+.ap-acc-or { display: flex; align-items: center; gap: 8px; margin: 2px 0; color: var(--ip-fg-3); font: 400 12px/16px var(--font-ui); }
+.ap-acc-or::before, .ap-acc-or::after { content: ""; flex: 1; height: 1px; background: var(--divider); }

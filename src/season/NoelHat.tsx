@@ -1,4 +1,4 @@
-/** A flat Santa hat on a round profile picture: a red cap with one darker fold, a white band that follows the top of the circle, a white pompom. No gradients, no fur, no shadow (reported 22 Nov).
+/** A flat Santa hat on a round profile picture: a red cap with one darker fold, a white band that follows the top of the circle, a white pompom. No gradients, no fur, no shadow (founder, 22 Nov).
  *  Put it inside a `position: relative` box the size of the picture. Still: nothing animates but its drop-in when the theme turns on (noel.css). */
 export function NoelHat() {
   return <svg className="noel-hat" viewBox="0 0 30 30" aria-hidden="true">

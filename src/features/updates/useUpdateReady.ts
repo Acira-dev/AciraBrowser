@@ -7,7 +7,8 @@ import { noteUpdatePhase } from '../../ui/updatePhase';
 /** What the interface shows of an update: nothing (null) until one is downloading, then its progress (or where it was paused), then the finished
  *  download. Main tells every window when that changes ('update-changed'; during a download about twice a second, only when the percent moved). */
 export interface UpdateView {
-  phase: 'downloading' | 'paused' | 'ready' | 'error';
+  /** 'available' (Beta 15): found, and automatic download is off, so it waits for the person's Download. */
+  phase: 'available' | 'downloading' | 'paused' | 'ready' | 'error';
   version: string;
   /** 0–100. */
   percent: number;
@@ -37,6 +38,11 @@ export const lastResortUrl = (update: UpdateStatus | undefined): string | null =
 
 const view = (update: UpdateStatus | undefined): UpdateView | null => {
   if (!update?.available) return null;
+  // Beta 15 (founder, 6 Nov): with automatic download off a found update waits for a press, and it shows itself where the update stands, not only in Settings.
+  if (update.status === 'available' && update.autoDownload === false) {
+    noteUpdatePhase('available');
+    return { phase: 'available', version: update.available, percent: 0, transferred: null, total: update.total ?? null, speed: null, notes: update.notes || '', prompt: false, pausable: false, failed: false, lastResort: lastResortUrl(update) };
+  }
   // 'error' with an update known: the download stopped (main keeps the version and the bytes) and says so with `interrupted`. A failed look with nothing known stays invisible, as before.
   // The look that main makes before it tries again ('checking', the version and its bytes still held) is the same stopped download: the pill must not go away for it.
   const stopped = update.status === 'error' && update.interrupted === true, retrying = update.status === 'checking' && update.total != null; // main reports interrupted:false while it looks, but the version and its bytes are still held
@@ -140,8 +146,11 @@ export function useUpdateReady(): string | null {
   return current?.phase === 'ready' ? current.version : null;
 }
 
-/** Saves the session, then installs and restarts (main: flush first, then quitAndInstall; the ordinary graceful quit restores the tabs). */
-export const restartToUpdate = () => runtime.service({ type: 'update.install' }).catch(() => undefined);
+/** Saves the session, then installs and restarts (main: flush first, then quitAndInstall; the ordinary graceful quit restores the tabs). Resolves with why it did not,
+ *  in plain words, when a running agent task holds it (14.10, PL-14: the update stays ready), else null. */
+/** Beta 15: the found update's Download (automatic download off), the same request as Settings > Updates' Download. */
+export const downloadUpdate = () => runtime.service({ type: 'update.download' }).catch(() => undefined);
+export const restartToUpdate = (): Promise<string | null> => runtime.service({ type: 'update.install' }).then(result => result.held || null, () => null);
 
 /** Asks main for the one question about this finished download. True for the single window that should show it. */
 export const claimUpdatePrompt = () => runtime.service({ type: 'update.prompt' }).then((result) => result.update?.claimed === true).catch(() => false);

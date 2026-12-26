@@ -2,7 +2,7 @@ import { hashText, randomPick, rotationInterval, rotatePick } from './artworkPic
 import type { NewTabPreferences } from './newTabPreferences';
 
 /**
- * 14.1 (a Discord ask the team called really important): the person's OWN pictures on the New Tab, several of them, cycling.
+ * 14.1 (a Discord ask the founder called really important): the person's OWN pictures on the New Tab, several of them, cycling.
  *
  *   - `only`  "Your images" is the New Tab's collection: the page shows only the person's pictures. "Change artwork" (every new tab, hour or
  *             day) cycles through them; "Only when I press Change" keeps the one chosen; "Another image" goes to another of them.

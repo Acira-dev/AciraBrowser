@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // Removing an extension asks first (Chrome does; one click removed it at once), says its data goes with it, and then deletes that data, as Chrome's
 // uninstall does (Electron's removeExtension only unloads it: a password manager's local data stayed on disk and came back when it was added again).
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs'),os=require('node:os'),{createHash}=require('node:crypto');

@@ -3,12 +3,13 @@ import { useLayoutEffect,type CSSProperties,type RefObject } from 'react';
 import type { TabGroup,TabSession } from '../runtime/types';
 import type { TabStripEntry } from '../ui/tabStripEntries';
 import { tabGroupColor } from '../ui/theme';
+import { t } from '../i18n';
 import type { TabStripDrag } from './TabGroupTray';
 
 type Props={track:RefObject<HTMLDivElement|null>;entries:TabStripEntry[];tabs:TabSession[];groups:TabGroup[];drag:RefObject<TabStripDrag|null>;dragging:string|null;layoutKey:string};
 export function TabGroupSurface({group,count,owns,scopeId,reducedMotion,compact,labelWidth}:{group:TabGroup;count:number;owns:string;scopeId:string;reducedMotion:boolean;compact:boolean;width:number;labelWidth:number}){
  const present=useIsPresent();
- return <motion.div id={`${scopeId}-tray-${group.id}`} style={{width:labelWidth+4,'--group-accent':group.color==='none'?'var(--ed-line)':tabGroupColor(group.color)} as CSSProperties} className={`tab-group-tray ${compact?'compact':''}`} data-group-tray={group.id} data-group-color={group.color} data-group-parent={group.parentGroupId||undefined} data-collapsed={group.collapsed} role="group" aria-label={`${group.name}, ${count} tabs`} aria-owns={owns} inert={!present||undefined} aria-hidden={!present||undefined} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:reducedMotion?0:.5}}} transition={{opacity:{duration:reducedMotion?0:.12}}}/>;
+ return <motion.div id={`${scopeId}-tray-${group.id}`} style={{width:labelWidth+4,'--group-accent':group.color==='none'?'var(--ed-line)':tabGroupColor(group.color)} as CSSProperties} className={`tab-group-tray ${compact?'compact':''}`} data-group-tray={group.id} data-group-color={group.color} data-agent={group.agent?'':undefined}data-group-parent={group.parentGroupId||undefined} data-collapsed={group.collapsed} role="group" aria-label={t('acirasidebar.groupCountTabs',{group:group.name,count})} aria-owns={owns} inert={!present||undefined} aria-hidden={!present||undefined} initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0,transition:{duration:reducedMotion?0:.5}}} transition={{opacity:{duration:reducedMotion?0:.12}}}/>;
 }
 /** One V2 container follows the actual rendered members. It has no independent
  * width animation to outrun tab entry, exit, reorder or interrupted collapse. */

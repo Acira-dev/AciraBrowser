@@ -2,7 +2,7 @@
 // 13.8 (Windows laptop, glitch 6): press an extension side panel's OWN close button (it calls window.close()) and then the extension's toolbar button: the panel never came back and an empty 384 px
 // column stayed. Electron destroys a page's contents when it calls window.close() and takes its view out of the window; the host (extension-side-panel.cjs) never noticed, so the panel stayed
 // "open" (open() answered {reused:true} for it for good) and Acira's card stayed as an empty column. Chromium: ExtensionHost::CloseContents -> Close() runs the close handler the side panel
-// coordinator set (ExtensionSidePanelCoordinator::HandleCloseExtensionSidePanel): the panel is closed, the state is reset, onClosed is dispatched. No Electron: the views are fakes.
+// the team set (ExtensionSidePanelCoordinator::HandleCloseExtensionSidePanel): the panel is closed, the state is reset, onClosed is dispatched. No Electron: the views are fakes.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const {EventEmitter} = require('node:events');

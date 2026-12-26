@@ -19,6 +19,7 @@ export const EDGE_READERS = [
   '.st-amb-top',
   '.app.style-acira::before',
   '.acira-sidebar::after',
+  '.sb-live-glass',   // 14.9: the floating sidebar's glass stops at the frame's bands (--sf-frame-top / --sf-frame-bottom, styles/sidebar-overlay.css)
   '.st-glow',   // 14.1: the site glow's top band is cut with the page's hole while the interface floats over the live page (--sf-mask, styles/sidebar-overlay.css)
 ] as const;
 

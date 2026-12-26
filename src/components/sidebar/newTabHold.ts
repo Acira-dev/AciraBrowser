@@ -2,7 +2,7 @@
  *  the sidebar asks for it (`tab.drop`, before the first old tab) and the answer comes back as the next state. In between, the tab is in the model's
  *  list at the END. The list used to forget that the tab was new on the very next render (its set of known tabs grows in the effect that asks for the
  *  move), so any state that arrived first (the page starting to load, a title, a favicon) drew the row at the bottom for a frame or two, and then
- *  the move arrived and drew it at the top again (Beta 14: the open animation was cut, and flashed at the bottom).
+ *  the move arrived and drew it at the top again (Beta 14 A2: the open animation was cut, and flashed at the bottom).
  *
  *  The hold remembers, for each tab asked to move, the tab it was moved in front of (`anchor`) and when. The tab keeps its place at the top for as long
  *  as the model has it BELOW its anchor, so the moment the move has really happened the hold is over by itself; a hold also ends when the anchor is gone

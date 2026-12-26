@@ -1,0 +1,16 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>third-party frame</title></head>
+<body>
+<!-- Cross-site iframe (origin B) inside the trial page (origin A): its storage and Partitioned cookies are keyed by (B, top-level site A). -->
+<script>
+window.fxf = {
+  seed() { localStorage.setItem('frame-pre', 'f1'); document.cookie = 'frame_plain=1; path=/; max-age=3600'; return 'seeded' },
+  // CHIPS: Partitioned cookie written by script from inside the cross-site frame.
+  chips() { document.cookie = 'chips_c=1; path=/; SameSite=None; Secure; Partitioned; max-age=3600'; return document.cookie },
+  chipsHttp() { return fetch('/set-cookie?n=chips_h&partitioned=1', { credentials: 'include' }).then((r) => r.status) },
+  lsDump() { return JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())) },
+  lsSet() { localStorage.setItem('frame-ls', 'x1'); localStorage.setItem('frame-pre', 'f2'); return 'ok' },
+}
+window.addEventListener('message', (e) => { if (e.data && e.data.fxf) { try { window.parent.postMessage({ reply: e.data.fxf, value: String(window.fxf[e.data.fxf]()) }, '*') } catch (err) { window.parent.postMessage({ reply: e.data.fxf, error: String(err) }, '*') } } })
+</script>
+</body></html>

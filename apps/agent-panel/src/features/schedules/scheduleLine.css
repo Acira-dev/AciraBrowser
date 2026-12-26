@@ -1,0 +1,123 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 14.12 clarity: the chat's schedule line (ScheduleLine.tsx) and the schedule sheet (ScheduleSheet.tsx). Soft glass (the design notes, 22 Dec): flat, no gradient, fills are translucent steps of
+   the ground's ink (card .05, hover .05, pressed .08, input .07, quiet key .09, selected .12), radius by height (32 -> 10, 28 -> 8), the browser's sizes (13/18, help 12/16, 16 px icons).
+   The line sits ON the chat (a card, never glass); the sheet floats (the menu's own glass, .ap-pop). */
+/* one card for the line and its missed row, with room under it before the chat starts (the chat fades under its top edge; text never sits on text) */
+.app .ap-schedline { margin: 0 12px 10px; display: flex; flex-direction: column; gap: 0; border-radius: 10px; background: rgb(var(--ink) / .05); }
+.app .ap-schedline__row { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 2px 0 10px; color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-schedline__icon { flex: none; color: var(--text-1); }
+.app .ap-schedline[data-paused] .ap-schedline__icon { color: var(--text-2); }
+.app .ap-schedline__words { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app .ap-schedline__words b { font-weight: 500; }
+.app .ap-schedline__more { color: var(--text-2); }
+.app .ap-schedline__resume { flex: none; height: 24px; padding: 0 8px; border: 0; border-radius: 8px; box-shadow: none; background: rgb(var(--ink) / .09); color: var(--text-1); font: 500 12px/16px var(--font-ui); }
+.app .ap-schedline__resume:hover { background: rgb(var(--ink) / .12); }
+.app .ap-schedline__missed { position: relative; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 4px 4px 34px; color: var(--text-2); font: 400 12px/16px var(--font-ui); }
+.app .ap-schedline__missedtext { flex: 1; min-width: 0; }
+/* why a press was refused, under the line or the row: it starts where the words above it start (the line has no room of its own: they stood on its round edge), the plan's notice too */
+.app .ap-schedline__refused { padding: 4px 10px 8px; }
+.app .ap-schedline__refused > .ap-schedsheet__problem { margin-inline-start: 24px; }
+/* What a schedule has to say about itself (a missed run, a step that needs the person, why a press was refused) belongs to its words: it starts where they start, with no line between them. In the list that is
+   the row's second line ("Every day at …"). Where a long sentence would stand in a sliver beside its key (German, 320 px), the key goes under it. */
+.app .ap-schedrow ~ .ap-schedline__missed { flex-wrap: wrap; min-height: 28px; padding: 4px 6px 6px 36px; }
+.app .ap-schedrow ~ .ap-schedline__missed > .ap-schedline__missedtext { flex-basis: 150px; }
+.app .ap-schedrow ~ .ap-schedline__refused > .ap-schedsheet__problem { margin-inline-start: 26px; }
+/* What opens from the top line (your chats, this chat's menu, the account's, the schedule's own form) is glass and lies on this line: its words read through theirs. So the line goes to nothing with the chat
+   (ui/look.css has the one rule, ui/stepBack.ts says when) and comes back the same way. Under its OWN menu the row it hangs on stays, with its card; what stands below the row (a missed run, why a press was
+   refused) steps back: the menu lies on it. */
+.app .ap-schedline { transition: opacity calc(240ms * var(--au-pace, 1)) ease-out, background-color calc(240ms * var(--au-pace, 1)) ease-out; }
+.app .ap-schedline > .ap-schedline__row { border-radius: 10px; transition: background-color calc(240ms * var(--au-pace, 1)) ease-out; }
+.app .ap-schedline > :not(.ap-schedline__row) { transition: opacity calc(240ms * var(--au-pace, 1)) ease-out; }
+.app .ap-app[data-head-open] :is(.ap-schedline:not([data-menu]), .ap-schedline[data-menu] > :not(.ap-schedline__row)) { opacity: 0; }
+.app .ap-app[data-head-open] .ap-schedline[data-menu] { background-color: transparent; }
+.app .ap-app[data-head-open] .ap-schedline[data-menu] > .ap-schedline__row { background-color: rgb(var(--ink) / .05); }
+.app .ap-schedmenu { flex: none; }
+.app .ap-schedmenu__btn { width: 28px; height: 28px; border-radius: 8px; }
+.app .ap-schedmenu__btn[aria-expanded='true'] { background: rgb(var(--ink) / .12); }
+.app .ap-schedmenu__menu { width: 220px; }
+.app .ap-schedmenu__menu:not([data-open]) { display: none; }
+.app .ap-schedmenu__menu [data-danger] { color: var(--au-danger); }
+/* a row's menu in the Scheduled list lies over the list's own glass: no blur of its own, and the very plate a chat row's menu has there (ui/look.css, the same tokens): see-through once what lies under it is cut
+   (ui/holeUnder.ts sets data-holed), the solid plate until then. Beside the open chats column too, so it outweighs that column's rules for a menu of the top line */
+@media not (forced-colors: active) {
+  .app.au[data-glass] .au-top.au-top.ap-schedmenu__menu[data-in-list] { --ap-over-if-holed: rgb(var(--ap-raise-ink) / var(--ap-raise)); background: var(--au-box); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html:not([data-ground="frame"]) .app.au[data-glass]:not([data-material='matte'], [data-material='glossy']) .au-top.au-top.ap-schedmenu__menu[data-in-list] { --ap-over-if-holed: linear-gradient(var(--au-glass), var(--au-glass)), var(--au-glass); }
+  .app.au[data-glass] .au-top.au-top.ap-schedmenu__menu[data-in-list][data-holed] { background: var(--ap-over-if-holed); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* the confirmation in the chat after Save ("Scheduled"): a card on the chat, like the mock-up */
+.app .ap-schedsaved { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: rgb(var(--ink) / .05); color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-schedsaved__title { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.app .ap-schedsaved__line { color: var(--text-2); }
+.app .ap-schedsaved__truth { color: var(--text-3); font: 400 12px/16px var(--font-ui); margin-top: 4px; }
+.app .ap-schedsaved__keys { display: flex; gap: 6px; margin-top: 6px; }
+/* flat quiet keys: the .09 step, no outline (the mock-up); the second is the plain quiet key */
+.app .ap-schedsaved__keys button { height: 24px; padding: 0 8px; border: 0; border-radius: 8px; outline: 0; box-shadow: none; -webkit-appearance: none; appearance: none; background: rgb(var(--ink) / .09); color: var(--text-1); font: 500 12px/16px var(--font-ui); cursor: pointer; }
+.app .ap-schedsaved__keys button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.app .ap-schedsaved__keys button + button { background: transparent; }
+.app .ap-schedsaved__keys button:hover { background: rgb(var(--ink) / .12); }
+
+/* the schedule's form (ScheduleEditor), in two places (24 Dec, founder: "it looks cheap"): inside the Chats list (the list turns into it) and out of the chat's schedule line (ScheduleSheet:
+   the line becomes it). Both on the top line menus' glass (.au-top: --au-glass, its rim and blur), never a dark layer over the chat; the house's own day, hours, date and time controls. */
+.app .au-top.ap-schedsheet { min-width: 0; max-width: none; max-height: calc(100vh - 16px); color: var(--au-1, var(--text-1)); font: 400 13px/18px var(--font-ui); }
+.app .ap-schedsheet > .au-top__in { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); padding: 6px 6px 4px; }
+.app .ap-schedsheet__in { overflow-y: auto; overscroll-behavior: contain; } /* a scroller of the registry (ui/scrollers.ts EDGE_FADE): its edges fade, its bar is r101-edges.css's */
+.app .ap-schedform { display: flex; flex-direction: column; gap: 12px; }
+.app .ap-chats-pop .ap-chats-list.ap-schedform-wrap { display: flex; flex-direction: column; gap: 10px; padding: 0 10px 6px; }
+.app .ap-chats-pop .ap-chats-list.ap-schedform-wrap > .au-head { margin: 0 -6px; }
+.app .ap-schedsheet__menu { display: flex; width: 100%; }
+/* Repeat's five segments fit the Chats list's width (340): each as wide as its own word, a little less room around it */
+.app .ap-schedform .acira-seg { max-width: 100%; }
+.app .ap-schedform .acira-seg__one { padding-inline: 7px; }
+.app .ap-schedsheet__menu .ap-menusel__btn { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 6px 10px; border: 0; box-shadow: none; border-radius: 10px; background: rgb(var(--ink) / .07); color: inherit; font: 400 13px/18px var(--font-ui); text-align: start; }
+.app .ap-schedsheet__menu .ap-menusel__btn:hover { background: rgb(var(--ink) / .09); }
+.app .ap-schedsheet__menu .ap-menusel__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* the schedule just saved, as the list comes back: its row is lit for a moment */
+.app .ap-schedrow[data-fresh] { animation: ap-schedfresh calc(1600ms * var(--motion-scale, 1)) ease-out; }
+@keyframes ap-schedfresh { from { background: rgb(var(--ink) / .12); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .app .ap-schedrow[data-fresh] { animation: none; } }
+.app .ap-schedsheet__head { display: flex; align-items: center; gap: 8px; }
+.app .ap-schedsheet__head h3 { flex: 1; margin: 0; font: 600 13px/18px var(--font-ui); }
+.app .ap-schedsheet__field { display: flex; flex-direction: column; gap: 4px; }
+.app .ap-schedsheet__label { color: var(--menu-t2, var(--text-2)); font: 400 12px/16px var(--font-ui); }
+/* the sheet's fields. The same form in the Chats list (RULED 25 Dec 2026, F8) has its text box in schedules.css (.ap-schedform-wrap), once */
+.app .ap-schedsheet input, .app .ap-schedsheet textarea, .app .ap-schedsheet select { box-sizing: border-box; width: 100%; min-height: 32px; padding: 6px 10px; border: 0; border-radius: 10px; background: rgb(var(--ink) / .07); color: inherit; font: 400 13px/18px var(--font-ui); }
+.app .ap-schedsheet textarea { min-height: 56px; resize: vertical; }
+.app .ap-schedsheet :is(input, textarea, select):focus-visible { outline: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--focus-ring-color, var(--accent)) 70%, transparent); } /* the one field's thin line, as in every other box and as the same form in the Chats list: the form opens with its first field in use, in two rings */
+@media (forced-colors: active) { .app .ap-schedsheet :is(input, textarea, select):focus-visible { outline: 2px solid Highlight; outline-offset: -2px; } }
+.app .ap-schedsheet__two { display: flex; gap: 8px; }
+.app .ap-schedsheet__two > * { flex: 1; min-width: 0; }
+.app .ap-schedsheet__help { margin: 0; color: var(--menu-t3, var(--text-3)); font: 400 12px/16px var(--font-ui); }
+.app .ap-schedsheet__problem { margin: 0; color: var(--au-danger); font: 400 12px/16px var(--font-ui); }
+.app .ap-schedsheet__foot { display: flex; align-items: center; gap: 6px; }
+.app .ap-schedsheet__foot .ap-schedsheet__spacer { flex: 1; }
+.app .ap-schedsheet__danger { color: var(--au-danger); }
+.app .ap-schedsheet__confirm { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: rgb(var(--ink) / .05); }
+.app .ap-schedsheet__confirm p { margin: 0; }
+.app .ap-schedsheet__confirm div { display: flex; justify-content: flex-end; gap: 6px; }
+
+/* the Chats list's Scheduled tab: On / Paused groups, the paused row's Resume, the foot (New schedule; Settings one press away) */
+.app .ap-schedgroup { padding: 10px 10px 4px; color: var(--text-3); font: 500 12px/16px var(--font-ui); }
+.app .ap-schedrow { gap: 4px; }
+.app .ap-schedrow .ap-schedline__resume { margin-right: 2px; }
+.app .ap-schedrow[data-off] .ap-chatrow__title { color: var(--text-2); }
+.app .ap-schedfoot { display: flex; align-items: center; gap: 4px; margin-top: 6px; padding: 0 2px; }
+.app .ap-schedfoot__row { flex: 1; display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text-1); font: 400 13px/18px var(--font-ui); text-align: left; }
+.app .ap-schedfoot__row:hover { background: rgb(var(--ink) / .05); }
+
+/* 14.12 clarity B: the credits line opens "What costs credits?"; a waiting message says it waits for the task's end */
+.app .ap-result__factlink { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: rgb(var(--ink) / .3); text-underline-offset: 2px; }
+.app .ap-queue__waits { color: var(--text-3); white-space: nowrap; }
+/* review CL-1 follow-up: a draft Acira's closing left (it waited for a scheduled run): its quiet line goes under the words, in line with them, so the words keep their room */
+.app .ap-queue__row[data-closed] { flex-wrap: wrap; row-gap: 0; padding-bottom: 6px; }
+.app .ap-queue__closed { flex: 1 0 100%; padding-inline-start: 22px; color: var(--text-3); font: 400 12px/16px var(--font-ui); }
+
+/* 14.12 clarity, after the walk: the sheet spans the chat (the popover base caps width and height), the Scheduled row keeps its "…" and Resume on its own line like the chat rows' tools */
+.app .ap-schedrow .ap-chatrow__main { padding-inline-end: 44px; }
+.app .ap-schedrow[data-off] .ap-chatrow__main { padding-inline-end: 116px; }
+.app .ap-schedrow > .ap-schedmenu { position: absolute; inset-inline-end: 6px; top: 50%; translate: 0 -50%; z-index: 1; }
+.app .ap-schedrow > .ap-schedline__resume { position: absolute; inset-inline-end: 40px; top: 50%; translate: 0 -50%; z-index: 1; }
+/* H32 (review): nothing on a scheduled row is cut: the cadence and the "Next: …" line under it wrap instead of ending in "…" (the next line sits in the text column, under the cadence) */
+.app .ap-schedrow .ap-chatrow__meta { white-space: normal; overflow-wrap: anywhere; text-wrap: pretty; }
+.app .ap-schedrow .ap-schedrow__next { grid-column: 2; }
+.app .ap-schedline__missed button { flex: none; height: 24px; padding: 0 8px; border: 0; border-radius: 8px; font: 500 12px/16px var(--font-ui); }

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { CheckMark, CrossMark } from '../CheckMark';
 import { Info, ShieldCheck, Sparkles, SparklesOff } from '../AppIcons';
 import { WorkspaceGlyph } from '../WorkspaceGlyph';
@@ -18,12 +18,16 @@ export type ToastTone = 'error' | 'info' | 'status';
 export type { StatusIcon };
 /** `dismissible`: the toast stays until dismissed (errors, notices). Every toast can be dismissed from the × in its glyph spot. */
 export interface ToastRowModel { key: number | string; text: string; tone?: ToastTone; icon?: StatusIcon; actionLabel?: string; actionKey?: string; dismissible?: boolean;
-  /** Beta 14 (screenshot): a small picture in the leading spot, a second line under the text, a second text action. */ image?: string; detail?: string; actionLabel2?: string }
+  /** Beta 14 R (screenshot): a small picture in the leading spot, a second line under the text, a second text action. */ image?: string; detail?: string; actionLabel2?: string;
+  /** A task's open question (ui/agentChats.ts questionToast): the drawn notice, the agent's question sign on a soft plate, the task's name and what it needs. The app brings the sign: the card knows nothing of the agent. */ ask?: ReactNode }
 
 /* Geometry (keep in step with transient.css). */
 export const TOAST_MIN = 300, TOAST_MAX = 420, TOAST_LINE = 44, TOAST_TWO_LINES = 60, TOAST_GAP = 8, TOAST_PEEK = 10, TOAST_VISIBLE = 3;
+/** M02 (hunt round 2, 23 Dec): a message too long for two lines (a download's long file name) was cut; it takes a third line (the card 16 px taller) before it is ever cut. */
+export const TOAST_THREE_LINES = 76;
 export const PILL_HEIGHT = 32, PILL_GAP = 8, PILL_MAX = 320;
 const LEAD = 36, TRAIL = 8; // padding 12 + icon 16 + gap 8; right padding.
+const TOAST_ASK = 72, LEAD_ASK = 14 + 44 + 14, TRAIL_ASK = 14; // the drawn notice (agent redesign, notification): padding 14 + the 44px plate + gap 14
 const LEAD_PICTURE = 12 + 44 + 10; // padding 12 + the 44px picture + gap 10 (a toast with a picture is always two lines high)
 /** Text width in the toast font (a hidden span, cached, so Inter's features count as they do on screen: canvas ignores them and
  *  the single-storey a is wider); a per-character estimate before fonts are ready or without a document. */
@@ -47,13 +51,19 @@ const actionWidth = (row: ToastRowModel) => (row.actionLabel ? 8 + textWidth(row
 /** A row's natural width and height: one line when the text fits beside its action within 420px, else two (clamped). The
  * × takes no width of its own: it lives in the glyph's spot (founder, 27 Oct). */
 export function toastRowSize(row: ToastRowModel) {
+  if (row.ask) {
+    const text = Math.max(textWidth(row.text, '600 15px Inter, "Segoe UI", sans-serif', 8), textWidth(row.detail ?? '', '400 14px Inter, "Segoe UI", sans-serif', 7));
+    return { width: Math.round(Math.max(TOAST_MIN, Math.min(TOAST_MAX, LEAD_ASK + TRAIL_ASK + (row.actionLabel ? 14 + textWidth(row.actionLabel, '500 14px Inter, "Segoe UI", sans-serif', 8) + 28 : 0) + text + 4))), height: TOAST_ASK };
+  }
   if (row.image) {   // title and detail on two lines beside the picture, the action(s) at the end
     const fixed = LEAD_PICTURE + TRAIL + actionWidth(row), text = Math.max(textWidth(row.text, '500 13px Inter, "Segoe UI", sans-serif'), row.detail ? Math.min(textWidth(row.detail, '400 12px Inter, "Segoe UI", sans-serif'), 300) : 0);   // the detail may take two lines, so its width counts only up to 300
     return { width: Math.round(Math.max(TOAST_MIN, Math.min(TOAST_MAX, fixed + text + 4))), height: TOAST_TWO_LINES };
   }
-  const fixed = LEAD + TRAIL + actionWidth(row), text = textWidth(row.text);
+  // REVIEW H33: 10 px of headroom on one line, so a measuring error (the font's features, a fallback before the font is ready) wraps nothing and cuts nothing
+  const fixed = LEAD + TRAIL + actionWidth(row), text = textWidth(row.text) + 10;
   const width = Math.round(Math.max(TOAST_MIN, Math.min(TOAST_MAX, fixed + text + 4)));
-  return { width, height: fixed + text + 4 > TOAST_MAX ? TOAST_TWO_LINES : TOAST_LINE };
+  const lines = Math.ceil((text + 4) / Math.max(1, TOAST_MAX - fixed));
+  return { width, height: lines >= 3 ? TOAST_THREE_LINES : fixed + text + 4 > TOAST_MAX ? TOAST_TWO_LINES : TOAST_LINE };
 }
 export const pillWidth = (text: string) => Math.round(Math.min(PILL_MAX, 10 + 16 + 8 + textWidth(text, '500 13px Inter, "Segoe UI", sans-serif', 6.9) + 12 + 2));
 
@@ -74,10 +84,18 @@ const glyph = (tone?: ToastTone, icon?: StatusIcon) => {
 /** The toast's leading spot (founder, 27 Oct, like macOS Notification Center): its status glyph at rest; while the pointer is
  * on the card or keyboard focus is inside it, the glyph cross-fades into a close × of the same size in the same place (a
  * 22px round hit area, a soft background under the pointer). Tab reaches the ×; reduced motion swaps at once. */
-export function ToastLead({ tone, icon, onDismiss }: { tone?: ToastTone; icon?: StatusIcon; onDismiss?: () => void }) {
-  return <span className="t-lead">
-    <span className="t-glyph" aria-hidden="true">{glyph(tone, icon)}</span>
+export function ToastLead({ tone, icon, onDismiss, sign }: { tone?: ToastTone; icon?: StatusIcon; onDismiss?: () => void; sign?: ReactNode }) {
+  return <span className={sign ? 't-lead t-lead-ask' : 't-lead'}>
+    <span className="t-glyph" aria-hidden="true">{sign ?? glyph(tone, icon)}</span>
     {onDismiss && <button type="button" className="t-close" aria-label={t("toast.dismiss")} onClick={onDismiss}><CrossMark size={16} /></button>}
+  </span>;
+}
+
+/** The lead of the agent's own notice (the question sign on a soft plate; the × takes the sign's place under the pointer). Its own markup and classes: nothing of the browser's frozen toast parts is styled for it. */
+function AskLead({ sign, onDismiss }: { sign: ReactNode; onDismiss?: () => void }) {
+  return <span className="t-ask-lead">
+    <span className="t-ask-sign" aria-hidden="true">{sign}</span>
+    {onDismiss && <button type="button" className="t-ask-x" aria-label={t("toast.dismiss")} onClick={onDismiss}><CrossMark size={16} /></button>}
   </span>;
 }
 
@@ -93,11 +111,14 @@ export function dismissOnEscape(event: KeyboardEvent<HTMLElement>, onDismiss?: (
   next?.focus({ preventScroll: true });
 }
 
+/** True inside a stack slot that is not the front card: the agent's notice reads it to hide its own × (its key too) while it only peeks. */
+const BehindContext = createContext(false);
+
 /** One toast: 16px icon column (the × on hover), text on the x = 36 edge, one text action (+ its key cap). */
 export function ToastCard({ row, action, onDismiss }: { row: ToastRowModel; action?: ReactNode; onDismiss?: () => void }) {
-  const { height } = toastRowSize(row), text = useRef<HTMLSpanElement>(null);
-  // Beta 14: the icon, the text and the action are one group centred in the card. A message that wraps to two lines is narrowed to its longest line (a Range over its text, like the
-  // the reference design's sample), or its box would fill the card and leave nothing to centre. Measured before the first paint; again when the font arrives.
+  const { height } = toastRowSize(row), text = useRef<HTMLSpanElement>(null), behind = useContext(BehindContext);
+  // Beta 14 AK: the icon, the text and the action are one group centred in the card. A message that wraps to two lines is narrowed to its longest line (a Range over its text, like the
+  // co-founder's sample), or its box would fill the card and leave nothing to centre. Measured before the first paint; again when the font arrives.
   useLayoutEffect(() => {
     const node = text.current; if (!node || row.image || typeof document === 'undefined') return;
     const narrow = () => {
@@ -109,7 +130,12 @@ export function ToastCard({ row, action, onDismiss }: { row: ToastRowModel; acti
     };
     narrow(); void document.fonts?.ready.then(narrow);
   }, [row.text, row.actionLabel, row.actionLabel2, row.image, height]);
-  return <div className="t-toast" data-tone={row.tone} data-lines={height > TOAST_LINE ? 2 : 1} role={row.tone === 'error' ? 'alert' : 'status'} onKeyDown={event => dismissOnEscape(event, onDismiss)}>
+  if (row.ask) return <div className={behind ? "t-toast t-ask t-ask--behind" : "t-toast t-ask"} role="status" onKeyDown={event => dismissOnEscape(event, onDismiss)}>
+    <AskLead sign={row.ask} onDismiss={onDismiss} />
+    <span className="t-body"><span className="t-title t-ask-title" title={row.text} dir={ownTextDirection(row.text)}>{row.text}</span><span className="t-detail t-ask-detail">{row.detail}</span></span>
+    {action}
+  </div>;
+  return <div className="t-toast" data-tone={row.tone} data-lines={height >= TOAST_THREE_LINES ? 3 : height > TOAST_LINE ? 2 : 1} role={row.tone === 'error' ? 'alert' : 'status'} onKeyDown={event => dismissOnEscape(event, onDismiss)}>
     {row.image ? <span className="t-thumb" aria-hidden="true"><img className="t-thumb-img" src={row.image} alt="" draggable={false} /></span> : <ToastLead tone={row.tone} icon={row.icon} onDismiss={onDismiss} />}
     {row.image ? <span className="t-body"><span className="t-title" title={row.text} dir={ownTextDirection(row.text)}>{row.text}</span>{row.detail && <span className="t-detail" title={row.detail} dir={ownTextDirection(row.detail)}>{row.detail}</span>}</span>
       : <span ref={text} className="t-text" title={row.text} dir={ownTextDirection(row.text)}>{row.text}</span>}
@@ -183,15 +209,16 @@ export function ToastStack({ rows, expanded, reducedMotion, render, onHold, clas
       {shown.map((row, index) => {
         const fromFront = shown.length - 1 - index;
         const lift = toastLift(sizes.map(size => size.height), index, expanded, front);
-        // A taller card behind a shorter front one is cropped to the front's height, so every peek is exactly 10px.
+        // A taller card behind a shorter front one is moved down until its own top edge peeks 10px above the front card, and everything from the front card's top down is cut, so nothing shows through it.
         const clip = expanded || !fromFront ? 0 : Math.max(0, sizes[index].height - front);
-        const style = { '--i': fromFront, '--lift': `${-lift}px`, height: sizes[index].height, zIndex: TOAST_VISIBLE - fromFront, ...(clip ? { clipPath: `inset(${clip}px 0 0 0 round 8px)` } : {}) } as CSSProperties;
+        const place = lift - clip; // a taller card is moved down by the part that is taller, so its own top edge is the peek
+        const style = { '--i': fromFront, '--lift': `${-place}px`, height: sizes[index].height, zIndex: TOAST_VISIBLE - fromFront, ...(clip ? { clipPath: `inset(-14px -14px ${front}px -14px)` } : {}) } as CSSProperties;
         return <motion.li key={row.key} className="t-slot" data-front={!fromFront || undefined} style={style}
           initial={reducedMotion || !enter.spring ? { opacity: 0 } : { opacity: 0, y: toastRise, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1, transition: enter.transition }}
           exit={reducedMotion || !exit.spring ? { opacity: 0, transition: exit.transition } : { opacity: 0, y: 8, scale: .98, transition: exit.transition }}>
           {/* Enter/exit move the slot (motion); the stack position is a CSS transform on this inner layer, so the two never
               fight over one transform. */}
-          <div className="t-place">{render(row)}</div>
+          <div className="t-place"><BehindContext.Provider value={!!fromFront && !expanded}>{render(row)}</BehindContext.Provider></div>
         </motion.li>;
       })}
     </AnimatePresence>

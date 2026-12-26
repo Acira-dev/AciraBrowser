@@ -1,7 +1,7 @@
 'use strict';
 // What an extension's toolbar popup did on this computer, written to the local extension trace (ext-trace.cjs: <user data>/logs/extension-windows.log).
 //
-// Why: a Linux user (CachyOS, KDE) reported that the Proton Pass popup opens as a small empty window that is not under its icon, and the packaged
+// Why: a tester on Linux (CachyOS, KDE) reported that the Proton Pass popup opens as a small empty window that is not under its icon, and the packaged
 // app has no debugger to ask why (test-hooks.cjs removes Chromium's DevTools switches). Three different things can look the same from outside, and each
 // needs a different fix, so the log answers them in one run:
 //   1. Did the window system honour the position and size the app asked for? (Wayland does not let an app place or even read a window's position:

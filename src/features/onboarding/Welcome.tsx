@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronDown, Globe2 } from "../../components/AppIcons";
 import { BrandLogo } from "../../components/BrandLogo";
 import { CheckMark } from "../../components/CheckMark";
 import { currentLocale, useT } from "../../i18n";
 import { LOCALES, resolveLocale } from "../../i18n/locales";
+import { runtime } from "../../runtime/client";
 import { VaporText } from "./vapor";
 import "./welcome.css";
 
@@ -22,6 +23,12 @@ const LOCKUP = 0.35,
   HERO = 0.55,
   LEDE = 0.95,
   ACTIONS = 1.05;
+/** The anonymous count's line is true only where the count can be sent and the person has not turned it off (setup can be started again). */
+export const countLineShown = (metrics?: { configured?: boolean; choice?: string | null }) => metrics?.configured === true && metrics.choice !== "off";
+const RISE = [
+  { opacity: 0, filter: "blur(4px)", transform: "translateY(4px)" },
+  { opacity: 1, filter: "blur(0px)", transform: "none" },
+];
 const SWEEP = "linear-gradient(90deg, #000 0 40%, transparent 60% 100%)";
 
 export function Welcome({
@@ -54,9 +61,30 @@ export function Welcome({
     lede = useRef<HTMLParagraphElement>(null),
     actions = useRef<HTMLDivElement>(null),
     note = useRef<HTMLParagraphElement>(null),
+    countLine = useRef<HTMLParagraphElement>(null),
+    mounted = useRef(0),
     ready = useRef(onReady);
   ready.current = onReady;
   useEffect(() => ready.current?.(), []);
+  // The count's line keeps its place, unseen, until main has answered, so nothing moves when it appears. With no count to speak of it leaves that place only while the screen is still empty.
+  const [count, setCount] = useState<"wait" | "shown" | "none">("wait");
+  useEffect(() => {
+    let alive = true;
+    mounted.current = performance.now();
+    const answer = (shown: boolean) => {
+      if (alive) setCount(shown ? "shown" : performance.now() - mounted.current < LOCKUP * 1000 ? "none" : "wait");
+    };
+    runtime.service({ type: "metrics.status" }).then((result) => answer(countLineShown(result.metrics)), () => answer(false));
+    return () => { alive = false; };
+  }, []);
+  useLayoutEffect(() => {
+    if (count !== "shown" || !countLine.current?.animate) return;
+    const late = (performance.now() - mounted.current) / 1000;
+    const animation = reduced
+      ? countLine.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: "backwards" })
+      : countLine.current.animate(RISE, { delay: Math.max(0, ACTIONS + 0.1 - late) * 1000, duration: 450, easing: strong, fill: "backwards" });
+    return () => animation.cancel();
+  }, [count, reduced]);
   useLayoutEffect(() => {
     const animations: Animation[] = [];
     const play = (node: Element | null, frames: Keyframe[], delay: number, duration: number) => {
@@ -76,13 +104,9 @@ export function Welcome({
       LOCKUP,
       0.62,
     );
-    const rise = [
-      { opacity: 0, filter: "blur(4px)", transform: "translateY(4px)" },
-      { opacity: 1, filter: "blur(0px)", transform: "none" },
-    ];
-    play(lede.current, rise, LEDE, 0.45);
-    play(actions.current, rise, ACTIONS, 0.45);
-    play(note.current, rise, ACTIONS + 0.1, 0.45);
+    play(lede.current, RISE, LEDE, 0.45);
+    play(actions.current, RISE, ACTIONS, 0.45);
+    play(note.current, RISE, ACTIONS + 0.1, 0.45);
     return () => animations.forEach((animation) => animation.cancel());
   }, [reduced]);
   return (
@@ -90,14 +114,14 @@ export function Welcome({
       <div ref={root} className="fr-w">
         <div ref={lockup} className="fr-w-lockup">
           <BrandLogo tone={tone === "dark" ? "white" : "color"} />
-          <span className="fr-w-beta">{t("setup.welcome.beta")}</span>
+          <span className="fr-w-beta" data-prism-quiet>{t("setup.welcome.beta")}</span>
         </div>
-        <VaporText as="h1" id="fr-title" className="fr-w-hero" text={t("setup.welcome.hero")} reduced={reduced} delay={HERO} />
+        <VaporText as="h1" id="fr-title" className="fr-w-hero" quiet text={t("setup.welcome.hero")} reduced={reduced} delay={HERO} />
         {/* Each sentence holds together, so the line can only break between them. */}
-        <p ref={lede} className="fr-w-lede">
-          <span>{t("setup.welcome.lede")}</span>
+        <p ref={lede} className="fr-w-lede" data-prism-quiet>
+          {t("setup.welcome.lede").split(/(?<=[.。।])\s*/).filter(Boolean).map((sentence) => <Fragment key={sentence}><span>{sentence}</span> </Fragment>)}
         </p>
-        <div ref={actions} className="fr-w-actions">
+        <div ref={actions} className="fr-w-actions" data-prism-quiet>
           <button className="fr-secondary fr-defaults" type="button" disabled={busy} onClick={onDefaults}>
             {t("setup.welcome.defaults")}
           </button>
@@ -106,8 +130,13 @@ export function Welcome({
             <ArrowRight size={14} />
           </button>
         </div>
+        {count !== "none" && (
+          <p ref={countLine} className="fr-w-note" data-count-line data-prism-quiet style={count === "wait" ? { visibility: "hidden" } : undefined}>
+            {t("setup.welcome.count")}
+          </p>
+        )}
         {onBringOver && (
-          <p ref={note} className="fr-w-note">
+          <p ref={note} className="fr-w-note" data-prism-quiet>
             {t("transfer.setup.linkLead")}{" "}
             <button className="fr-link fr-inline-link" type="button" disabled={busy} onClick={onBringOver}>
               {t("transfer.setup.linkAction")}
@@ -173,7 +202,7 @@ function LanguagePicker({ value, onChange }: { value: string; onChange: (languag
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="fr-w-lang">
+    <div className="fr-w-lang" data-prism-quiet>
       {open && (
         <ul ref={list} className="fr-w-lang-list" role="listbox" aria-label={t("language.title")}>
           {options.map((option) => (

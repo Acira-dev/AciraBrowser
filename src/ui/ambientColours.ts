@@ -137,7 +137,7 @@ export function fallOff(px: number): number {
  *  curve), beyond `dx = h` it is the column's, and nothing in between is brighter than either: no ridge, no blend needed. The mask is the column's fall-off across less a triangle at the corner (a diagonal
  *  gradient in a square as tall as the band, styles/ambient.css): these are its four alphas, at a quarter, a half, three quarters and the whole of the way from the diagonal to the corner, exact along the
  *  window's top row and never over the bar's value on the rows under it. */
-/** D201 (14.6, the crease was circled in a picture): the clamp above has a corner ON THE DIAGONAL dx = h: the head is flat across the sidebar's last stretch and from the diagonal outwards it is the column's fall-off, so the
+/** D201 (14.6, the founder circled the crease): the clamp above has a corner ON THE DIAGONAL dx = h: the head is flat across the sidebar's last stretch and from the diagonal outwards it is the column's fall-off, so the
  *  slope across jumps from 0 to the fall-off's own (about 0.2 level per px) in one step, a Mach line from the page's corner up to the window's top. The triangle is now EASED IN over the first `CORNER_EASE` of the band's
  *  height past the diagonal (a smoothstep on its alphas): the field there is the column's fall-off minus (the column's less the bar's) x smoothstep, so the slope is the fall-off's at the diagonal and 0 at the ease's end,
  *  continuous on both sides, and the value at the edge is still the bar's. The price is a ridge over the bar's value along the ease: at most about 2 % alpha (CORNER_RIDGE) for a band up to 48 px, under 1.5 levels on the brightest page (it grows with the band's height, so the ease is a share of it and no wider).
@@ -163,7 +163,7 @@ export function ambientGradient(stops: AmbientStop[], axis: 'y' | 'x', from: num
   return `linear-gradient(${axis === 'y' ? '180deg' : '90deg'}, ${clean.join(', ')})`;
 }
 
-/** THE FRAME IS ONE COLOUR FIELD (reported 20 Nov, final7 on YouTube: "even these linings"). Each 6 pt margin round the card is lit by the page's own edge on that side, and on a page whose four edges differ
+/** THE FRAME IS ONE COLOUR FIELD (founder, 20 Nov, final7 on YouTube: "even these linings"). Each 6 pt margin round the card is lit by the page's own edge on that side, and on a page whose four edges differ
  *  (a video's glow purple across the top and down the left, the dark right column and foot) each margin read as a band of its own colour beside the bar and the sidebar: slate under a purple bar, dark beside a
  *  purple sidebar. The joins were smooth (withSharedCorner), the bands were not. A margin is now the stretch of field BETWEEN the two surfaces it joins:
  *  (1) its own colours stay within FIELD_CAP levels (as drawn over the frame) of the straight line from the colour at its start to the colour at its end, mixed toward that line as little as it takes; the

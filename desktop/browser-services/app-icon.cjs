@@ -1,5 +1,5 @@
 'use strict';
-// The app icon that can change without a new installer (Beta 14.3). Everything here is pure or takes what it needs as an argument: no Electron, no network of its own, no child process.
+// The app icon that can change without a new installer (Beta 14.3, plan: b143-icon-update-PLAN.md). Everything here is pure or takes what it needs as an argument: no Electron, no network of its own, no child process.
 //
 //   WHAT  Once a day the browser asks for ONE tiny file beside the update feed (update.acirabrowser.com/appicon/index.json, plain GET through the update check's own session: the same user agent, no cookie, no Referer, no
 //         identifier, nothing about the person). If it names a newer icon set the three pictures (Windows 256, Mac 1024, Linux 512, PNG) are fetched, checked and handed to the platform layer (app-icon-apply.cjs), which
@@ -420,7 +420,7 @@ function createAppIcon({ directory, platform = process.platform, running = '', e
       if (answer?.status !== 200 || typeof answer.text !== 'string') { state.lastError = ('HTTP ' + (answer?.status ?? '?')).slice(0, 40); persist(); return status(); }
       state.askedAt = now();
       const read = parseDocument(answer.text);
-      // A document this build refuses is NOT remembered by its tag: a later build, or the team's correction, must be read, not answered "304 unchanged".
+      // A document this build refuses is NOT remembered by its tag: a later build, or the founder's correction, must be read, not answered "304 unchanged".
       if (!read.ok) { state.lastError = 'document: ' + read.reason; persist(); return status(); }
       if (state.seenVersion > 0 && read.doc.version > state.seenVersion + MAX_JUMP) { state.lastError = 'document: version-jump'; persist(); return status(); }
       state.tag = validTag(answer.tag); // the server's own tag for what it holds now: the next look can be answered '304 unchanged'
@@ -483,7 +483,7 @@ function createAppIcon({ directory, platform = process.platform, running = '', e
 
 // ───────────────────────────────────────────────── the person's switch
 
-/** "Seasonal app icon": ON unless the person turned it off (the team's default). One tiny file in the icon folder, `setting.json` {on}; a damaged file is kept aside and reads as the default, one that is there but cannot be read (locked) reads as OFF for now. */
+/** "Seasonal app icon": ON unless the person turned it off (the founder's default). One tiny file in the icon folder, `setting.json` {on}; a damaged file is kept aside and reads as the default, one that is there but cannot be read (locked) reads as OFF for now. */
 function createSetting({ directory, io = fs, now = Date.now, warn = () => {} } = {}) {
   const file = path.join(directory, 'setting.json');
   let cached = null;

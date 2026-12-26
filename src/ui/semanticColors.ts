@@ -1,6 +1,6 @@
 import type { FrameMaterial } from '../runtime/types';
 import { frameColours,frameMaterialOf } from '../runtime/ownColours';
-import { frameStop } from './frameField';
+import { frameStop,glassStop,PAGE_WORDS_DARK,PAGE_WORDS_LIGHT } from './frameField';
 import { compositeColor,contrast,fromOklch,mix,rgb,toOklch } from './colorMath';
 
 export interface AppearanceColorOverrides {glassOpacity?:number;surfaceColor?:string;sidebarColor?:string;tabColor?:string;toolbarColor?:string;/** 14.1 Your colours (runtime/ownColours.ts): read with the finish's own colorPreset/browserTint. */frameGradient?:string[];frameMaterial?:FrameMaterial;colorPreset?:string;browserTint?:string}
@@ -18,12 +18,12 @@ interface FinishSurfaces {
 
 /** What Windows acrylic itself shows under the chrome's veil, whatever the wallpaper: light acrylic runs from mid-grey
  * (over a black desktop) to near-white, dark acrylic from near-black to a dark grey (bible §3.5). */
-const acrylicRange={light:['#7a7a7a','#f6f6f6'],dark:['#161616','#6e6e6e']};
+export const acrylicRange={light:['#7a7a7a','#f6f6f6'],dark:['#161616','#6e6e6e']};
 /** The chrome's glass veil (round 2): the slider's amount, translucent on every finish, raised only as far as the frame's
  * own ink needs to keep its contrast over both ends of the acrylic range (4.5:1 text, 3:1 muted), so nothing goes
  * unreadable at 40%. Light maps 40–100% to a .70–1 veil so light glass still reads light over a dark wallpaper; dark
  * maps it almost one to one. The bottom of the veil is a step thinner, as before. */
-/** Window opacity's see-through end (Beta 14.4; the team, 24 Nov: "just keep the Windows opacity dragging thing ... make just 40% more
+/** Window opacity's see-through end (Beta 14.4; the founder, 24 Nov: "just keep the Windows opacity dragging thing ... make just 40% more
  * glassy ... you just drag it and it actually goes to that glassy thing"). From the default 64 % up, the veil wanted is today's, value for
  * value. Below it the glass shows more, eased in with a smoothstep from 64 % (no kink while dragging) to the full amount at the 40 % end:
  * `alpha` cuts the veil's alpha by `amount`, `light` lets `amount` more light through it (1 - alpha raised by `amount`). The readability
@@ -40,8 +40,13 @@ export function glassWant(opacity:number,dark:boolean){
  const thin=(alpha:number)=>GLASS_END.kind==='alpha'?alpha*(1-e):Math.max(0,1-(1-alpha)*(1+e));
  return {top:thin(top),bottom:thin(bottom)};
 }
-function glassVeil(opacity:number,dark:boolean,surfaces:{color:string;ink:string;min:number}[]){
- if(opacity>=1)return {top:1,bottom:1};
+/** Beta 15, readable (the team, 25 Dec): in DARK on Glass the frame's veil is reckoned as if Window opacity were never under 44 %. The slider keeps its number and everything
+ *  from 44 % up is what it was; from 43 % down the veil stays at 44 %'s. At 40 % even pure white read 4.31:1 on the side chat's plates and 3.9:1 on the sidebar over the brightest
+ *  part of a desktop: four points of veil nobody sees end that. Light is unchanged. */
+export const DARK_GLASS_LEAST=.44;
+function glassVeil(asked:number,dark:boolean,surfaces:{color:string;ink:string;min:number}[]){
+ if(asked>=1)return {top:1,bottom:1};
+ const opacity=dark?Math.max(DARK_GLASS_LEAST,asked):asked;
  const range=acrylicRange[dark?'dark':'light'],{top:wantTop,bottom:wantBottom}=glassWant(opacity,dark);
  const passes=(a:number)=>surfaces.every(s=>range.every(back=>contrast(s.ink,compositeColor(`rgb(${triple(s.color)} / ${a})`,back))>=s.min));
  const floor=(alpha:number)=>{let a=alpha;for(let step=0;step<40&&a<1;step++){if(passes(a))return +a.toFixed(3);a=Math.min(1,a+.025);}return 1;};
@@ -149,7 +154,18 @@ export function semanticColorVariables(base:FinishSurfaces,highContrast=false,re
  // joins the readability floor, so the veil holds the ink and the muted ink on each of them (ui/frameField.ts).
  const ownSettings={colorPreset:base.overrides?.colorPreset,browserTint:base.overrides?.browserTint,frameGradient:base.overrides?.frameGradient,frameMaterial:base.overrides?.frameMaterial} as never;
  const ownStops=base.overrides?.sidebarColor?[]:frameColours(ownSettings).slice(1).map(c=>frameStop(c,base.windowDark??deep));
- const veil=frameMaterialOf(ownSettings)!=='glass'?{top:1,bottom:1}:glassVeil(opacity,base.windowDark??deep,[{color:chrome,ink:chromeInk,min:4.5},{color:chrome,ink:chromeMuted,min:3},{color:sidebar,ink:sidebarInk,min:4.5},{color:sidebar,ink:sidebarMuted,min:3},...ownStops.flatMap(color=>[{color,ink:chromeInk,min:4.5},{color,ink:chromeMuted,min:3}])]);
+ // ONE SURFACE (the founder, 24 Dec: "the whole window, never the pages only"): with a colour source on (your colours, your picture's, a theme's) the frame carries
+ // it, and Acira's own pages lie on that same field with nothing of their own over it (settings/look/PageGround.tsx). So on Glass the veil also holds the
+ // pages' dimmest words (Settings' third ink, ui/frameField.ts PAGE_WORDS_*) on every colour of the field over whatever the window material shows: the frame
+ // moves towards the page, never the page away from the frame, and the colours read clearly instead of the desktop's.
+ const pageWords=frameColours(ownSettings).length?[chrome,...ownStops,...frameColours(ownSettings).map(c=>glassStop(c,base.windowDark??deep))].map(color=>({color,ink:(base.windowDark??deep)?PAGE_WORDS_DARK:PAGE_WORDS_LIGHT,min:4.6})):[];   // the Glass field's own colours (ui/frameField.ts glassStop) too
+ const floorVeil=frameMaterialOf(ownSettings)!=='glass'?{top:1,bottom:1}:glassVeil(opacity,base.windowDark??deep,[{color:chrome,ink:chromeInk,min:4.5},{color:chrome,ink:chromeMuted,min:3},{color:sidebar,ink:sidebarInk,min:4.5},{color:sidebar,ink:sidebarMuted,min:3},...ownStops.flatMap(color=>[{color,ink:chromeInk,min:4.5},{color,ink:chromeMuted,min:3}]),...pageWords]);
+ // ...and the colour reads as the window's, not the desktop's: two thirds of the way from what the slider asks towards solid (64 %: .887 / .847 dark, .9 / .867
+ // light), so the slider still moves it and the desktop still shows through as light and shade, never duller or darker than with no colour (half the way, measured
+ // over a colourful desktop, still let it pull the hue 36 degrees)
+ // light goes further, four fifths (64 %: .94 / .92): the frame comes within a few points of the page's own field there, and it still reads as glass
+ const want=glassWant((base.windowDark??deep)?Math.max(DARK_GLASS_LEAST,opacity):opacity,base.windowDark??deep),colourShare=(base.windowDark??deep)?2/3:.8,colourVeil=(a:number)=>+(a+(1-a)*colourShare).toFixed(5);   // 5 decimals, as the glass rule keeps: a narrow span still moves at each 1 % step
+ const veil=pageWords.length&&opacity<1&&floorVeil.top<1?{top:Math.max(floorVeil.top,colourVeil(want.top)),bottom:Math.max(floorVeil.bottom,colourVeil(want.bottom))}:floorVeil;
  // A toolbar color has its own veil, so it never thickens the frame. One whose tone runs against the window's (a cream
  // toolbar in a dark window) holds at least .86, or the acrylic behind would grey it into mud.
  const windowDark=base.windowDark??deep,toolbarVeil=toolbarSeed?Math.max(glassVeil(opacity,windowDark,[{color:toolbar,ink:toolbarInk,min:4.5},{color:toolbar,ink:toolbarMuted!,min:3}]).top,toolbarDark===windowDark||opacity>=1?0:.86):veil.top;
@@ -260,7 +276,12 @@ export function semanticColorVariables(base:FinishSurfaces,highContrast=false,re
  }
  for(const [name,color]of Object.entries(base.groups)){
   if(name==='--tab-group-none'){result[name]=color;continue;}
-  const glyph=readable(color,[...chromeSurfaces,chromeSelected],3.2);
+  const joint=[...chromeSurfaces,chromeSelected];let glyph=readable(color,joint,3.2);
+  // Beta 15, readable: on a frame that comes out DARK in Light (the seven deep finishes) that list still holds the light window's white open-tab card, which no tab wears on such a
+  // frame (toolbar-controls.css: its open tab is white at .10 on the frame). No colour reads 3.2:1 on a dark frame and on white at once, so the ask ended in white for all nine
+  // groups, along the top and on the open tab, on Glass, Matte and Glossy alike (14.11 too; on the Mac's glass an old rule hid it). Where the ask cannot be met the colour is
+  // asked to read on the frame's own side of the list only. Every look where it could be met keeps its colours to the digit.
+  if(!joint.every(surface=>contrast(glyph,surface)>=3.19)){const frameDark=contrast('#ffffff',chrome)>contrast('#000000',chrome);glyph=readable(color,joint.filter(surface=>(contrast('#ffffff',surface)>contrast('#000000',surface))===frameDark),3.2);}
   result[name]=glyph;result[name.replace('--tab-group-','--selected-tab-group-')]=glyph;
  }
  // The Update pill (update-pill.css) draws an accent on a 13% whisper of itself: the page's on a light toolbar, the frame's on a dark one.

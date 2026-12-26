@@ -30,7 +30,7 @@ test('the rows use the registry ids, their live keys and the shared row anatomy'
   assert.match(switcher, /export const cycleKey = \(id: typeof CYCLE_COMMANDS\[number\]\[0\], written: string\): string \| undefined => shortcutFor\(id, isMac\(\) \? undefined : written\);/);
   assert.match(menu, /list\.length > 1 && CYCLE_COMMANDS\.map/, 'offered only when there is somewhere to go');
   assert.match(menu, /className="acira-menu-row ws-menu-cycle"/);
-  assert.match(menu, /<span className="acira-menu-title">\{label\}<\/span>\{key \? <span className="acira-menu-meta">\{key\}<\/span> : <span \/>\}/, 'the shared row: icon, title, trailing key (or an empty span)');
+  assert.match(menu, /<span className="acira-menu-title">\{label\}<\/span>\{key \? <span className="acira-menu-meta" dir="ltr">\{key\}<\/span> : <span \/>\}/, 'the shared row: icon, title, trailing key (or an empty span)');
   assert.match(menu, /title=\{key \? `\$\{label\} · \$\{key\}` : label\}/, 'a long name that ellipsizes is still readable in the tooltip');
   assert.match(menu, /dispatch\(\{ type: 'workspace\.select', id: target\.id \}\)/);
   // The names already exist in every catalog (Settings › Shortcuts uses them): no new strings.

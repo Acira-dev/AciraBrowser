@@ -9,7 +9,7 @@
 // copy, identical to the live window, so the hand-over from the live window to the still is invisible; only then the blur and the tint ramp in together.
 // Leaving is the exact reverse, and the layer hides once the copy is sharp and transparent again.
 //
-// Where every value comes from (the reference sample, 15 Nov 2026):
+// Where every value comes from (docs/launch/beta14-samples/welcome/HANDOVER.md, section 4; the founder's round 12, 15 Nov 2026):
 //   sigma 48          the glass is ONE true gaussian blur of the window, sigma 48 CSS px (72 device px at 150%): nothing readable shows through and no
 //                     interface edge is traceable. Built as the sample builds it: downsample by 16 in two smooth steps, then three gaussian passes of
 //                     sigma / sqrt(3) each, upsample in two smooth steps.
@@ -31,7 +31,7 @@
 //                     Acira setting, the OS, or animation speed "off") is no ramp at all; animation speed "fast" halves it. On the way out the sharp copy
 //                     fades out over the last 45% (after a delay of 55%), so a page that changed underneath returns without a jump.
 //   Off, and meant to stay off: no veil of the page's mean colour, no contrast flattening, no top-down light, no bloom, NO gradient, vignette, pool, glow
-//   disc or any local shape in or over the frost, ever (the team rejected a dark ellipse behind the text outright: the glass may only show what is
+//   disc or any local shape in or over the frost, ever (the founder rejected a dark ellipse behind the text outright: the glass may only show what is
 //   behind it, softly). Readability comes from the uniform tint and the text's own soft shadow (the welcome's CSS), never from a shape.
 //
 // The fallback (reduced transparency, high contrast, or a window that cannot be captured): popupBackdropSources answers nothing in those cases (and

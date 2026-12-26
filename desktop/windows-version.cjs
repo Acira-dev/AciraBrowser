@@ -11,8 +11,10 @@ const BUILD = Object.freeze({
   WIN11_21H2: 22000,
   /** First build where Electron's backgroundMaterial (DWM system backdrop: acrylic / Mica) exists. Windows 11 22H2. */
   BACKGROUND_MATERIAL: 22621,
-  /** First build whose Settings app honours ms-settings:defaultapps?registeredAppUser=<name>. Windows 11 23H2. */
-  DEFAULT_APPS_DEEP_LINK: 22631,
+  /** First build line whose Settings app honours ms-settings:defaultapps?registeredAppUser=<name>: Windows 11 21H2 and 22H2 with the 2023-04 update, 23H2 and later (Microsoft's
+   * "launch default apps settings"). The build number alone cannot tell the update, so every Windows 11 asks: a PC without it opens the plain Default apps list with the extra
+   * word ignored. (Until 14.8 this was 22631, so a 21H2 / 22H2 PC never got Acira's own page.) */
+  DEFAULT_APPS_DEEP_LINK: 22000,
 });
 
 /** Windows build number from os.release() ("10.0.19045" -> 19045). null when not Windows 10 or later, or unreadable. */
@@ -40,7 +42,7 @@ const atLeast = (build, minimum) => typeof build === 'number' && build >= minimu
 
 /** Windows 11 22H2+ paints a DWM system backdrop (acrylic) behind a window. Anything older keeps the opaque frame colour. */
 const supportsBackgroundMaterial = build => atLeast(build, BUILD.BACKGROUND_MATERIAL);
-/** Windows 11 23H2+ opens Default apps on Acira's own entry; older builds open the plain Default apps page. */
+/** Windows 11 opens Default apps on Acira's own entry; Windows 10 opens the plain Default apps page. */
 const supportsDefaultAppsDeepLink = build => atLeast(build, BUILD.DEFAULT_APPS_DEEP_LINK);
 
 /** "windows-11", "windows-10" or "unsupported" (anything below Windows 10, or not Windows). */

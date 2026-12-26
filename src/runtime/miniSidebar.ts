@@ -28,13 +28,13 @@ type MiniSettings = ShelfSettings & Partial<Pick<Settings, 'addressInSidebar' | 
 export function miniRailOn(settings: MiniSettings | null | undefined, windowUi: Pick<WindowUi, 'view' | 'app'> | null | undefined): boolean {
   if (!settings || sidebarClosedOf(settings) !== 'mini' || !sidebarOn(settings)) return false;
   if (windowUi?.app === true) return false;
-  // Beta 14.0 re-release (18 Nov): Sidebar + address has no Mini. Its closed sidebar is Hidden (the window buttons go with the sidebar and the edge brings both back).
+  // Beta 14.0 re-release (founder, 18 Nov): Sidebar + address has no Mini. Its closed sidebar is Hidden (the window buttons go with the sidebar and the edge brings both back).
   if (addressSidebarOn(settings)) return false;
   const view: WindowView = effectiveView(settings, windowUi);
   return view !== 'seamless' && !sidebarHeldOpenIn(settings, { view, app: windowUi?.app });
 }
 
-/** Beta 14.0 (reported 20 Nov): the sidebar is the Mini rail right now (Mini applies to this window and its sidebar is closed). The rail cannot carry a drag (tabs and Favorites do not lift or reorder in it) and
+/** Beta 14.0 (founder, 20 Nov): the sidebar is the Mini rail right now (Mini applies to this window and its sidebar is closed). The rail cannot carry a drag (tabs and Favorites do not lift or reorder in it) and
  * its right-click menus start with Customize sidebar, which opens the sidebar first (the customizer has no room in 56 px). Read by the sidebar (AciraSidebar.tsx) and by the menus in the popup renderer (App.tsx tab-context). */
 export function miniRailShown(state: { settings: MiniSettings & Partial<Settings>; windowUi: Pick<WindowUi, 'view' | 'app' | 'workspaceOpen' | 'webWorkspaceOpen'>; tabs: readonly Pick<TabSession, 'id' | 'url' | 'contentKind'>[]; activeTabId: string }): boolean {
   if (!state.windowUi || !miniRailOn(state.settings, state.windowUi)) return false;

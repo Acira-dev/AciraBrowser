@@ -1,11 +1,11 @@
 'use strict';
-// Beta 14: the local copy of one profile's points, rank, marks, notes and sent reports, one small file per profile in <userData>/contributor/
+// Beta 14 E3: the local copy of one profile's points, rank, marks, notes and sent reports, one small file per profile in <userData>/contributor/
 // (<profile>.state.json, beside <profile>.key.json). Nothing secret is in it. It is written whole and atomically, read back through the same
 // checks as a server answer (a hand-edited or damaged file can never show a rank that is not a rank), and deleted with the profile.
 const fs = require('node:fs');
 const path = require('node:path');
 const { writeFileAtomic, readJsonFile } = require('../atomic-file.cjs');
-const { normalizeServer, plain } = require('./contributor-model.cjs');
+const { cleanRelease, normalizeServer, plain } = require('./contributor-model.cjs');
 
 const VERSION = 1, SAFE_PROFILE = /^[A-Za-z0-9_.:-]{1,120}$/, ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SENT = 200, MAX_SEEN = 400, MAX_PLAYED = 40;
@@ -15,13 +15,14 @@ const AURA_ID = /^(?:earlyMember|rank:(?:contributor|trusted|insider|founding))$
 const iso = (value) => { const time = typeof value === 'string' ? Date.parse(value) : NaN; return Number.isFinite(time) ? new Date(time).toISOString() : null; };
 
 /** A fresh profile's copy. `earlyMember` is set by the service when the key is made (the mark needs no server check). */
-const blank = () => ({ v: VERSION, earlyMember: false, engaged: false, off: false, server: null, ringRank: null, sent: [], notesSeen: [], aura: { played: [], pending: null }, pointsOwed: 0, pointsCounted: [], inviteOwed: 0, inviteCounted: [], dot: false, thanks: null });
+const blank = () => ({ v: VERSION, earlyMember: false, earlyRelease: null, engaged: false, off: false, server: null, ringRank: null, sent: [], notesSeen: [], aura: { played: [], pending: null }, pointsOwed: 0, pointsCounted: [], inviteOwed: 0, inviteCounted: [], dot: false, thanks: null });
 
 /** Whatever was read, made into a well-formed copy (unknown fields dropped). */
 function clean(raw) {
   const local = blank();
   if (!raw || typeof raw !== 'object' || raw.v !== VERSION) return local;
   local.earlyMember = raw.earlyMember === true;
+  local.earlyRelease = local.earlyMember ? cleanRelease(raw.earlyRelease) : null;
   local.engaged = raw.engaged === true;
   local.off = raw.off === true;
   local.dot = raw.dot === true;

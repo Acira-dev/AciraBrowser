@@ -12,6 +12,7 @@
 //   history   the "All / Last 90 days / Last 30 days" select on the History row; `highlight` rings it (the "Too large" message points at it)
 //   `SelectionPicker` below is the whole S1 body: the summary pill with Change, the always-visible Passwords row, and this list when it is unfolded.
 import { ChevronDown } from 'lucide-react';
+import { Select } from '../../components/ChoiceSelect';
 import { t, type MessageId } from '../../i18n';
 import { defaultSelection, formatCount, formatSize, ROW_ORDER, selectionKind, type Selection } from './sendModel';
 import type { HistoryDays, TransferRow, TransferSummary } from './types';
@@ -42,15 +43,10 @@ export function rowDetail(row: TransferRow, counts: Record<string, number>, size
 const HISTORY: { days: HistoryDays; label: MessageId }[] = [{ days: 0, label: 'transfer.row.historyAll' }, { days: 90, label: 'transfer.row.history90' }, { days: 30, label: 'transfer.row.history30' }];
 export const historyLabel = (days: HistoryDays) => t((HISTORY.find(option => option.days === days) ?? HISTORY[0]).label);
 
-/** The History row's select: a native <select> (its menu is the system's, so it is never clipped by the sheet) drawn as the picture's small field. */
+/** The History row's box: the browser's choice menu (its list lies in the top layer, so it is never clipped by the sheet) in the picture's small field. */
 export function HistorySelect({ days, onChange, highlight = false, disabled = false }: { days: HistoryDays; onChange: (days: HistoryDays) => void; highlight?: boolean; disabled?: boolean }) {
   return (
-    <span className="tx-select" data-focus={highlight ? '' : undefined} data-disabled={disabled ? '' : undefined}>
-      <span aria-hidden="true">{historyLabel(days)}</span><ChevronDown className="tx-select-chev" aria-hidden="true" strokeWidth={1.5} />
-      <select className="tx-select-input" aria-label={t('transfer.row.history')} value={String(days)} disabled={disabled} onChange={event => onChange(Number(event.target.value) as HistoryDays)}>
-        {HISTORY.map(option => <option key={option.days} value={String(option.days)}>{t(option.label)}</option>)}
-      </select>
-    </span>
+    <Select<HistoryDays> className="tx-select" ringed={highlight} disabled={disabled} label={t('transfer.row.history')} value={days} onChange={onChange} options={HISTORY.map(option => ({ value: option.days, label: t(option.label) }))} />
   );
 }
 

@@ -90,9 +90,9 @@ test('the right edge keeps the speed\'s waits: a rest shows after 60ms at every 
     let clock = 1000;
     const controller = real.createEdgeController({ now: () => clock });
     const base = { focused: true, suspended: false, view: 'seamless', vertical: true, docked: false, edges: { top: true, side: true }, holds: { top: false, side: false }, size: { topHeight: 72, sideWidth: 240 }, bounds: win, sidebarSide: 'right', speed, ...extra };
-    // the pointer arrives slowly and rests 6px in from the right edge (not pressing, not fast: the plain rest)
+    // the pointer arrives slowly and rests 4px in from the right edge (not pressing, not fast: the plain rest; 14.9: inside the 6-DIP strip)
     for (let elapsed = 0; elapsed <= 1000; elapsed += 4) {
-      const x = elapsed < 40 ? 1199 - 6 - (40 - elapsed) * 0.1 : 1199 - 6;
+      const x = elapsed < 40 ? 1199 - 4 - (40 - elapsed) * 0.04 : 1199 - 4;   // (14.9: it comes from 5.6 DIPs in, inside the strip from the first sample)
       if (controller.sample({ ...base, point: { x, y: 400 } }).side) return elapsed;
       clock += 4;
     }

@@ -2,7 +2,7 @@
 /**
  * Flattens `:is(list)` at the END of a selector (the rightmost compound), and the nesting form `:is(list) { &::before { … } }`, into one plain selector per member, in every stylesheet of the
  * interface (13.8: all of them; a file can opt out with a first comment `/* @no-flatten-is *\/`). Only the build sees the result; the source keeps its readable lists.
- * First written for a single file; 13.8 applies it to every file, with one more safety rule (below).
+ * Taken from Beta 14's an earlier pass branch (87082b91 / c6af8d2d), where it covered one file; 13.8 applies it to every file, with one more safety rule (below).
  *
  * WHY. Blink sorts every style rule into a bucket by the rightmost compound of its selector: an id, a class, a tag. A rule whose rightmost compound is a `:is()` list of several selectors has
  * nothing to sort it by and goes to the universal bucket, which is matched against EVERY element on EVERY style recalculation. 13.8 had 231 such rules (Chromium's own selector statistics
@@ -14,7 +14,7 @@
  * (2) Specificity: `:is()` takes the specificity of its MOST specific member, so every flattened selector is padded with `:not(.sp)` (an unused class: one class of specificity each) up to the
  * specificity the original had; the cascade order against every other rule is untouched. If a member cannot be padded to it exactly (it differs in ids or element names), the selector is left as written.
  * (3) Validity (13.8): inside `:is()` a member Chromium cannot parse is dropped on its own (a forgiving list); in a plain selector list it would drop the WHOLE rule. So a list with a member that
- * names a pseudo-element or a vendor-prefixed pseudo-class is never split, and a real-app rig checks every flattened selector with CSS.supports() in the real app.
+ * names a pseudo-element or a vendor-prefixed pseudo-class is never split, and qa/smoothness-premium checks every flattened selector with CSS.supports() in the real app.
  */
 const PAD = ':not(.sp)';
 

@@ -1,8 +1,8 @@
 // Founder rule (26 Oct): profile avatars never get a decorative outer ring, anywhere. Keyboard focus rings on the
 // parent control are fine; a ring drawn around the avatar itself is not.
-// The SECOND exception (Beta 14, the team' own recognition brief: "Ring colour by rank around the profile picture, from Contributor up"): a contributor's picture wears
+// The SECOND exception (Beta 14 E4, the founders' own recognition brief: "Ring colour by rank around the profile picture, from Contributor up"): a contributor's picture wears
 // its rank's ring. It is narrow on purpose: no `ring` prop or option anywhere (ProfileAvatar only passes the rank it is given by the contributor store, as `data-rank`), and
-// the only stylesheet that may draw it is src/styles/rank-ring.css, on `.profile-avatar[data-rank]` (its four colours are variables the team set; Early Member has none).
+// the only stylesheet that may draw it is src/styles/rank-ring.css, on `.profile-avatar[data-rank]` (its four colours are variables the founders set; Early Member has none).
 // The ONE exception (R3-02, founder 26 Oct, Round 3): the setup "Name this profile" step draws the chosen profile colour
 // as a border hugging the avatar picture (no gap). It lives in exactly one rule, `.fr-profile .fr-profile-avatar` in
 // src/features/onboarding/onboarding.css, and is driven by `--fr-profile-color` set on `.fr-profile` in steps.tsx.
@@ -32,7 +32,7 @@ test('ProfileAvatar has no ring option: it draws a rank only for the picture tha
   // The one thing it may set is the rank it was handed by the contributor store (src/runtime/feedback.ts): `data-rank`, and only when `showRank` is passed.
   assert.match(source, /data-rank=\{contributorRank \|\| undefined\}/);
   assert.match(source, /useProfileRing\(showRank \? profileId : undefined\)\.rank/);
-  // Beta 14 (14 Nov): the rank ring is on the new tab page's picture ONLY: no other component passes showRank.
+  // Beta 14 E4 (14 Nov): the rank ring is on the new tab page's picture ONLY: no other component passes showRank.
   const callers = [];
   const walk = (dir) => { for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) { const rel = path.join(dir, entry.name); if (entry.isDirectory()) walk(rel); else if (/\.tsx$/.test(rel) && /\bshowRank\b/.test(read(rel))) callers.push(rel.split(path.sep).join('/')); } };
   walk('src');

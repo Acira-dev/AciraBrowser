@@ -1,5 +1,6 @@
 import { useEffect,useLayoutEffect,useRef,useState,type CSSProperties,type FocusEvent,type KeyboardEvent,type PointerEvent,type RefObject,type TransitionEvent } from 'react';
 import type { BrowserStyle,SearchEngine } from '../runtime/types';
+import { addressIdentity, isChatPageUrl, type AddressIdentity } from '../ui/addressIdentity';
 import { urlDisplay } from '../ui/urlDisplay';
 import { glideGuardMs,glideLayout,hiddenPrefixLength,startsGlide,type Glide } from '../ui/addressGlide';
 import '../styles/address-glide.css';
@@ -47,15 +48,19 @@ function paintDisplay(nodes: readonly Text[], a: number, b: number) {
 }
 
 /** The address field (design bible §5.1): left-aligned, no motion on focus. At rest a URL reads as Inter 13 with its
- * registrable domain at full strength and the rest quieter; focusing shows the full address, selected.
+ * registrable domain at full strength and the rest quieter; focusing shows the full address, selected. With the tab's
+ * `title`, a page below a site's front reads `github.com / Pull requests` and the chat page `Acira / <chat title>`
+ * (96 §4.1, ui/addressIdentity.ts); the full address is still what focusing shows.
  *
  * Pointer selection follows Chrome's omnibox (see `addressSelection.ts`): a click selects the whole address; a press
  * and drag on the at-rest text keeps that text (and paints the drag on it) until release, then shows the full address
  * with exactly the dragged characters selected; a double click selects the word under the first press, a triple click
  * everything. Once the field shows the full address, the pointer is left to the browser. */
-export function AddressField({glide, inputRef, value, onChange, onFocus, onBlur, onViewBlur, edited=true, onModifiedEnter, suggestionOpen=false,popupTrigger=false,activeSuggestionId,suggestionListId='address-suggestions',onSuggestionKeyDown,placeholder=t('addressfield.placeholder'),label=t('addressfield.label')}: {
+export function AddressField({glide, title, inputRef, value, onChange, onFocus, onBlur, onViewBlur, edited=true, onModifiedEnter, suggestionOpen=false,popupTrigger=false,activeSuggestionId,suggestionListId='address-suggestions',onSuggestionKeyDown,onBoxKey,describedBy,keyShortcuts,onComposition,multiline=false,placeholder=t('addressfield.placeholder'),label=t('addressfield.label')}: {
+  /** DI-3 the Acira box: its own keys, asked before the suggestion list's (true = handled). */onBoxKey?:(event:KeyboardEvent<HTMLInputElement>)=>boolean;describedBy?:string;keyShortcuts?:string;onComposition?:(start:boolean)=>void;/** R101 UI-14: the New Tab box in Ask Acira: the field is a textarea that grows by lines (Shift+Enter starts a new line); every handler, the blur parking and the suggestion list's keys are this field's own. */multiline?:boolean;
   /** The address text at rest sits in the middle of the field and glides to the left edge while the field is in use (and back): its time and easing (ui/addressGlide.ts). `ms` 0 places it without a glide (Reduce motion, speed Off). Left out: the text stays at the left, as ever. */glide?: Glide;
-  centerWithin?: string; label?: string; placeholder?: string; inputRef: RefObject<HTMLInputElement | null>; value: string; onChange: (value: string, inputType?: string) => void;
+  /** The tab's own title: at rest the field names the page in it (`host / title`, `Acira / chat title`). Left out: the URL as ever. */title?: string;
+  centerWithin?: string; label?: string; placeholder?: string; inputRef: RefObject<HTMLInputElement | HTMLTextAreaElement | null>; value: string; onChange: (value: string, inputType?: string) => void;
   onFocus: () => void; onBlur: (event:FocusEvent<HTMLInputElement>) => void; style: BrowserStyle; reducedMotion: boolean; speed: number;
   /** The interface's view has been without the keyboard for the suggestion list's grace while the field kept its edit (ui/addressEdit.ts): the list closes, nothing else. */onViewBlur?: () => void;
   /** The person has typed in the field (Chromium's user_input_in_progress): only then does a blur of the view keep the field as it is. Left out: always (a field that only ever shows what was typed). */edited?: boolean;
@@ -77,9 +82,12 @@ export function AddressField({glide, inputRef, value, onChange, onFocus, onBlur,
     const guard = window.setTimeout(() => setGlideOn(false), glideGuardMs(glide)); // the end of the transition ends it; this is for a window that never paints
     return () => window.clearTimeout(guard);
   }, [glideOn, wasAligned, glide?.ms]);
-  const display = !focused || holding || glideOn ? urlDisplay(value) : null;
+  // Only the chat page is named in the agent's words (`Acira / <chat title>`); every other page shows the browser's own display, exactly as upstream.
+  const display: AddressIdentity | null = !focused || holding || glideOn ? (isChatPageUrl(value) ? addressIdentity(value, title) : urlDisplay(value)) : null;
+  // Named (a title or the chat page): the shown characters are not the address's, so a press selects the whole address instead of a dragged range.
+  const named = display ? display.title !== undefined || display.brand !== undefined : false;
   // Where the middle is: measured here (the text's width in the field's own font), applied as CSS numbers on the field.
-  const shownKey = display ? display.prefix + display.domain + display.rest + display.insecure : '';
+  const shownKey = display ? display.prefix + display.domain + display.rest + display.insecure + (display.title ?? '') : '';
   useLayoutEffect(() => {
     const field = fieldRef.current, ruler = rulerRef.current, input = inputRef.current;
     if (!glide || !field || !ruler || !input) return;
@@ -114,7 +122,7 @@ export function AddressField({glide, inputRef, value, onChange, onFocus, onBlur,
   useEffect(() => { leftWhileAway.current(); });
   useEffect(() => { const back = () => leftWhileAway.current(); window.addEventListener('focus', back); return () => window.removeEventListener('focus', back); }, []);
   // The full address is shown from its start (the omnibox's way), so the field's text lines up with the shown text the whole glide: a narrow field would scroll to the end of a long address.
-  const fromStart = (input: HTMLInputElement | null | undefined) => { if (glide && input) input.scrollLeft = 0; };
+  const fromStart = (input: HTMLInputElement | HTMLTextAreaElement | null | undefined) => { if (glide && input) input.scrollLeft = 0; };
   const release = () => { held.current = false; measured.current = null; setHolding(false); highlights()?.delete(DRAG_HIGHLIGHT); };
   const finishBlur = (event: FocusEvent<HTMLInputElement>) => { fromStart(inputRef.current); // (the event's currentTarget is gone by the time a parked blur finishes)
     setFocused(false); pointer.current = false; focusClick.current=null; gesture.current={kind:'idle'}; if(held.current)release(); onBlur(event); };
@@ -134,21 +142,26 @@ export function AddressField({glide, inputRef, value, onChange, onFocus, onBlur,
   };
   const hit = (event: PointerEvent<HTMLInputElement>) => measured.current ? hitDisplay(measured.current.edges, event.clientX, measured.current.clipRight) : {caret:0,char:0};
 
+  const Control = (multiline ? 'textarea' : 'input') as 'input';
   return <div ref={fieldRef} className="address-field" data-focused={focused} data-keyboard-focus={focused && keyboard} data-display={display && (!glideOn || holding) ? true : undefined} data-holding={holding || undefined}
     {...(glide ? { 'data-glide': '', 'data-aligned': aligned || undefined, 'data-crossfade': glideOn && !holding && display ? '' : undefined, style: { '--af-ms': glide.ms + 'ms', '--af-ease': glide.ease } as CSSProperties, onTransitionEnd: (event: TransitionEvent) => { if (event.target === event.currentTarget && event.propertyName === '--af-p') setGlideOn(false); } } : {})}>
     {glide && <span ref={rulerRef} className="address-ruler" aria-hidden="true"/>}
-    {display && <span ref={displayRef} className="address-display" aria-hidden="true">
+    {display && <span ref={displayRef} className="address-display" data-identity={display.brand ?? (display.title !== undefined ? 'page' : undefined)} aria-hidden="true">
       {display.insecure && <span className="address-insecure">{t("addressfield.notSecure")}</span>}
       <span data-url-part className="address-quiet">{display.prefix}</span><span data-url-part className="address-domain">{display.domain}</span><span data-url-part className="address-quiet">{display.rest}</span>
+      {display.title !== undefined && <><span className="address-quiet address-sep"> / </span><bdi className="address-quiet address-title">{display.title}</bdi></>}
     </span>}
-    <input data-popup-trigger={popupTrigger||undefined} ref={inputRef} aria-label={label} value={value} placeholder={placeholder}
+    {multiline&&<div className="address-mirror" dir="auto" aria-hidden="true">{value}{String.fromCharCode(0x200b)}</div>}
+    <Control data-popup-trigger={popupTrigger||undefined} ref={inputRef as RefObject<HTMLInputElement>} {...(multiline?{rows:1,className:'nt-cb-text',dir:'auto' as const}:{className:'address-input'})} aria-label={label} value={value} placeholder={placeholder} aria-describedby={describedBy} aria-keyshortcuts={keyShortcuts}
+      onCompositionStart={onComposition?()=>onComposition(true):undefined} onCompositionEnd={onComposition?()=>onComposition(false):undefined}
       role={onSuggestionKeyDown?'combobox':undefined} aria-autocomplete={onSuggestionKeyDown?'list':undefined} aria-expanded={onSuggestionKeyDown?suggestionOpen:undefined} aria-controls={suggestionOpen?suggestionListId:undefined} aria-activedescendant={suggestionOpen?activeSuggestionId:undefined}
       autoComplete="off" spellCheck={false}
       onPointerDown={event => {
         const input = event.currentTarget, el = displayRef.current;
         // The at-rest text is drawn over a transparent input holding the full address: only while it is really drawn
         // (not in forced colours, not on the new-tab page) do the shown characters differ from the input's.
-        const atRest = event.button === 0 && !!el && !held.current && document.activeElement !== input && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && !!addressDisplayMap(input.value);
+        // A named display (`host / title`, `Acira / title`) shows characters the address does not have: a press there is a plain click (the whole address, selected).
+        const atRest = event.button === 0 && !!el && !named && !held.current && document.activeElement !== input && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && !!addressDisplayMap(input.value);
         swallowMouse.current = false;
         if (atRest && el) {
           measured.current = measureDisplay(el);
@@ -186,6 +199,9 @@ export function AddressField({glide, inputRef, value, onChange, onFocus, onBlur,
       onKeyDown={event => {
         if (gesture.current.kind === 'clicked') gesture.current = {kind:'idle'};
         if(event.nativeEvent.isComposing)return;
+        if(multiline&&event.key==='Enter'&&event.shiftKey)return; // a new line in the text, nothing else
+        // DI-3: the Acira box's keys first (Tab cycles its mode, Ctrl+Enter = Agent, Esc = back to its guess, Enter in Ask/Agent starts it).
+        if(onBoxKey?.(event)){event.preventDefault();event.stopPropagation();return;}
         if(!event.altKey&&!event.ctrlKey&&!event.metaKey&&onSuggestionKeyDown?.(event)){event.preventDefault();event.stopPropagation();return;}
         if (event.key !== 'Enter' || !(event.altKey || event.ctrlKey || event.metaKey)) return;
         event.preventDefault(); event.stopPropagation();

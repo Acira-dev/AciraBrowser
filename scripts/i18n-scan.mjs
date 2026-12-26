@@ -22,17 +22,26 @@ const hasWords = text => /[A-Za-zÀ-ɏ぀-ヿ一-鿿]{2}/.test(text);
 const prose = text => hasWords(text) && !/^[a-z0-9_.:/#@-]+$/.test(text) && !/^(https?:|acira:|file:|#|\.|\/)/.test(text) && !/^[A-Z0-9_]+$/.test(text);
 const isText = node => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
 /** Reads as a sentence: a capital, a space, and a full stop, ellipsis, ! or ? at the end ("Reading the saved lists…"). */
-const sentence = text => /^[A-Z][^\n]*\s[^\n]*[a-z0-9)’'][.…!?]$/.test(text) && !/[{}<>=;]/.test(text);
+const sentence = text => /^[A-Z][^\n]*\s[^\n]*[a-z0-9)’'][.…!?]$/.test(text) && !/[{}<=;]/.test(text);
 /** Calls whose string arguments are never shown as they are: the catalog itself, logs, module and DOM lookups. A property's own
  *  name is a key, not text (a map from English labels to ids). */
 const QUIET_CALLS = new Set(['t', 'tr', 'tm', 'translateText', 'require', 'log', 'warn', 'error', 'debug', 'info', 'querySelector', 'querySelectorAll', 'closest', 'matches']);
-const quiet = node => { if ((ts.isPropertyAssignment(node.parent) || ts.isEnumMember(node.parent)) && node.parent.name === node) return true; for (let p = node.parent; p; p = p.parent) { if (ts.isCallExpression(p)) { const callee = ts.isPropertyAccessExpression(p.expression) ? p.expression.name.text : ts.isIdentifier(p.expression) ? p.expression.text : ''; if (QUIET_CALLS.has(callee)) return true; } if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) return true; if (ts.isStatement(p)) return false; } return false; };
+/** Calls into the catalog: only their FIRST argument (the id) is quiet: a parameter of the call is shown text and is held to the rule (an English fragment passed as {site} is still English). */
+const CATALOG_CALLS = new Set(['t', 'tr', 'tm', 'trRich', 'translateText']);
+const quiet = node => { if ((ts.isPropertyAssignment(node.parent) || ts.isEnumMember(node.parent)) && node.parent.name === node) return true; for (let p = node.parent; p; p = p.parent) { if (ts.isCallExpression(p)) { const callee = ts.isPropertyAccessExpression(p.expression) ? p.expression.name.text : ts.isIdentifier(p.expression) ? p.expression.text : ''; if (QUIET_CALLS.has(callee)) { if (!CATALOG_CALLS.has(callee)) return true; const a0 = p.arguments[0]; if (a0 && node.getStart() >= a0.getStart() && node.getEnd() <= a0.getEnd()) return true; } } if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p)) return true; if (ts.isStatement(p)) return false; } return false; };
 const ROWS = new Set(['row', 'renderRow', 'menuRow', 'item']);
+/** 14.10: calls whose first argument a person reads as it is: a toast (controller.toast, origin.toast), a Mac menu command (command). */
+const SPOKEN_CALLS = new Set(['toast', 'command']);
+const calleeName = node => ts.isIdentifier(node.expression) ? node.expression.text : ts.isPropertyAccessExpression(node.expression) ? node.expression.name.text : '';
 /** The literal strings an expression can show: itself, or both branches of a ?: (possibly parenthesised). */
 const literals = node => ts.isParenthesizedExpression(node) ? literals(node.expression) : ts.isConditionalExpression(node) ? [...literals(node.whenTrue), ...literals(node.whenFalse)] : isText(node) ? [node] : [];
 
 /** `sentences`: also flag every sentence-like literal outside the catalog, wherever it sits (a Record of messages, an Error, a fallback). */
-export function scanSource(file, text, { sentences = false } = {}) {
+/** A short phrase of words that is not a code token ("Waiting for you", "nothing sent without your OK"): 2+ words, no code characters, not a lowercase class list. */
+const phrase = text => /^[A-Za-z0-9$%][^\n{}<>=;_\\]*\s[^\n{}<>=;_\\]*$/.test(text) && (text.match(/(?<![\w-])[A-Za-z]{2,}(?![\w-])/g) || []).length >= 2 && !/^[a-z0-9]+(?:[-:][a-z0-9]+)*(?: [a-z0-9]+(?:[-:][a-z0-9]+)*)*$/.test(text) && !/^(?:https?|file|acira|data|blob):/.test(text) && !/^(?:var|calc|min|max|clamp|linear-gradient|radial-gradient|rgba?|hsla?|url|translate\w*|scale|rotate)\(/.test(text);
+/** A template with substitutions that reads as prose: the joined literal parts hold 2+ words separated by a space and are not a CSS class list. */
+const proseTemplate = node => { const parts = [node.head.text, ...node.templateSpans.map(x => x.literal.text)].join(' ').replace(/\s+/g, ' '); return /[A-Za-z]{2,}\s[A-Za-z]{2,}/.test(parts) && !/^[a-z0-9 _:./#-]*$/.test(parts) && !/^(?:https?:|file:|acira:|\.|\/)/.test(node.head.text); };
+export function scanSource(file, text, { sentences = false, phrases = false } = {}) {
   const kind = /\.(tsx|jsx)$/.test(file) ? ts.ScriptKind.TSX : /\.ts$/.test(file) ? ts.ScriptKind.TS : ts.ScriptKind.JS;
   const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
   const lines = text.split(/\r?\n/), found = [];
@@ -42,11 +51,13 @@ export function scanSource(file, text, { sentences = false } = {}) {
     if (reported.has(node)) return;
     reported.add(node);
     const line = source.getLineAndCharacterOfPosition(node.getStart()).line;
-    if (!ignored(line)) found.push({ file, line: line + 1, text: value.replace(/\s+/g, ' ').trim().slice(0, 90) });
+    if (!ignored(line)) found.push({ file, line: line + 1, text: value.replace(/\s+/g, ' ').trim().slice(0, 90), start: node.getStart(), end: node.getEnd() });
   };
   const flagTemplate = node => { if (ts.isTemplateExpression(node) && prose(node.head.text + ' ') && /[A-Za-z]{3}/.test(node.head.text + node.templateSpans.map(x => x.literal.text).join(' '))) add(node, node.getText()); };
   const visit = node => {
     if (sentences && isText(node) && sentence(node.text) && !quiet(node)) add(node, node.text);
+    else if (phrases && isText(node) && phrase(node.text) && !quiet(node) && !ts.isImportDeclaration(node.parent) && !ts.isExportDeclaration(node.parent) && !(ts.isJsxAttribute(node.parent) && !ATTRS.has(node.parent.name.getText()))) add(node, node.text);
+    else if (phrases && ts.isTemplateExpression(node) && !ts.isTaggedTemplateExpression(node.parent) && !quiet(node) && proseTemplate(node)) add(node, node.getText());
     if (ts.isJsxText(node)) {
       const value = node.getText().replace(/&\w+;|&#\d+;/g, ' ').replace(/\s+/g, ' ').trim();
       if (prose(value) && value.length > 1) add(node, value);
@@ -62,6 +73,16 @@ export function scanSource(file, text, { sentences = false } = {}) {
       for (const lit of literals(v)) if (prose(lit.text) && (lit.text.includes(' ') || (/^[A-Z][a-z]+$/.test(lit.text) && lit.text.length > 3))) add(lit, lit.text);
       flagTemplate(v);
       if (ts.isArrayLiteralExpression(v) && ['steps', 'items', 'tips', 'bullets'].includes(node.name.getText())) for (const item of v.elements) for (const lit of literals(item)) if (prose(lit.text) && lit.text.includes(' ')) add(lit, lit.text);
+    } else if (ts.isPropertyAssignment(node) && node.name.getText() === 'buttons' && ts.isArrayLiteralExpression(node.initializer)) {
+      // 14.10: a message box's buttons ("Cancel" in English in every language)
+      for (const item of node.initializer.elements) for (const lit of literals(item)) if (prose(lit.text)) add(lit, lit.text);
+    } else if (ts.isPropertyAssignment(node) && node.name.getText() === 'filters' && ts.isArrayLiteralExpression(node.initializer)) {
+      // 14.10: what a file chooser offers ("Pictures and video"): each filter's name
+      for (const filter of node.initializer.elements) if (ts.isObjectLiteralExpression(filter)) for (const prop of filter.properties) if (ts.isPropertyAssignment(prop) && prop.name.getText() === 'name') for (const lit of literals(prop.initializer)) if (prose(lit.text)) add(lit, lit.text);
+    } else if (ts.isCallExpression(node) && SPOKEN_CALLS.has(calleeName(node)) && node.arguments[0]) {
+      // 14.10: a toast or a Mac menu command: their first argument is shown as it is
+      for (const lit of literals(node.arguments[0])) if (prose(lit.text) && (lit.text.includes(' ') || /^[A-Z][a-z]{3,}/.test(lit.text))) add(lit, lit.text);
+      flagTemplate(node.arguments[0]);
     } else if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && ROWS.has(node.expression.text) && node.arguments[0]) {
       for (const lit of literals(node.arguments[0])) if (prose(lit.text)) add(lit, lit.text);
       flagTemplate(node.arguments[0]);

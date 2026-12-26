@@ -1,5 +1,5 @@
 'use strict';
-// 13.8 exit-cleanup blocker hunt (the packaged Windows check "clear data when Acira closes" failed 2 of 5 runs on a 13.8 candidate, passed every run on 13.7).
+// 13.8 exit-cleanup blocker hunt (the packaged Windows check "clear data when Acira closes" failed 2 of 5 runs on final-2, passed every run on 13.7).
 // Acira's OWN scheduled downloads (filter lists 20 s after start, threat lists at 6 s and 30 s, the site allow-list) go out on the first ordinary profile's session, so for that profile each
 // is a tracked request of its pipeline: the count the exit cleanup waits on (exit-cleanup.cjs waitForQuiescence) and the release check reads before the quit. On a fresh profile they all run in
 // the first minute, some in parallel, with limits of 30 s (filters, allow-list) and 10 minutes (threat lists, each with a second address), so a slow line leaves a request open on the profile
@@ -221,5 +221,7 @@ test('wiring: the schedule asks for the switch before anything is scheduled, eve
   const source = read('desktop/browser-services/background-work.cjs');
   assert.match(source, /\[app, 'before-quit'\], \[app, 'will-quit'\]/, 'before-quit comes first: before any window closes and before will-quit starts the profile cleanup');
   assert.match(source, /before-quit-for-update/);
-  assert.match(read('desktop/main.cjs'), /app\.on\('will-quit',createPrivateShutdown\(/, 'the cleanup starts at will-quit, after before-quit');
+  // in front of it only the agent's wait for saved-item checks, which hands the quit straight to the cleanup unless the agent has been loaded
+  assert.match(read('desktop/main.cjs'), /app\.on\('will-quit',require\('\.\/passwords\/shutdown\.cjs'\)\.createVaultShutdown\(\{active:\(\)=>agenticWorkspace\.loaded\(\),(?:[^{}]|\{[^{}]*\})*?shutdown:createPrivateShutdown\(/, 'the cleanup starts at will-quit, after before-quit');
+  assert.match(read('desktop/passwords/shutdown.cjs'), /return event=>\{\n  if\(drained\|\|!active\(\)\)return shutdown\(event\);/);
 });

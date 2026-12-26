@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Sensitive tile (SensitiveTile.tsx): where a sealed picture would be. Tokens only: the browser's well, its hairline and ink; never black, never a blurred copy of the page. */
+.app .ap-sens { color: var(--ip-fg-2, rgb(var(--ink) / 0.64)); }
+.app .ap-sens > svg { flex: none; }
+
+/* thumb: the Recordings thumbnail's own box (64 x 40, 4px radius), the lock over one short word */
+.app .ap-sens--thumb { flex: none; display: grid; grid-template-rows: 14px 13px; place-content: center; justify-items: center; row-gap: 2px; width: 64px; height: 40px; padding: 0 4px; border-radius: 4px; overflow: hidden; background: var(--ip-well, rgb(var(--ink) / 0.05)); box-shadow: inset 0 0 0 1px var(--ip-line-2, rgb(var(--ink) / 0.12)); }
+.app .ap-sens--thumb .ap-sens__word { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/13px var(--font-ui); }
+
+/* line: Activity and Audit detail, in the place the picture would be */
+.app .ap-sens--line { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px var(--font-ui); }
+
+/* full: the replay's box: the same calm surface at full size */
+.app .ap-sens--full { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; align-self: stretch; justify-self: stretch; padding: 16px 24px; text-align: center; border-radius: 4px; background: var(--ip-well, rgb(var(--ink) / 0.05)); box-shadow: inset 0 0 0 1px var(--ip-line-2, rgb(var(--ink) / 0.12)); }
+.app .ap-sens--full > svg { margin-bottom: 4px; }
+.app .ap-sens--full p { margin: 0; }
+.app .ap-sens--full .ap-sens__title { font: 500 13px/18px var(--font-ui); color: var(--text-1); }
+.app .ap-sens--full .ap-sens__line { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2, rgb(var(--ink) / 0.64)); text-wrap: pretty; }
+.app .ap-sens--full .ap-sens__label { margin-top: 8px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.app .ap-sens--full .acira-button { margin-top: 12px; }

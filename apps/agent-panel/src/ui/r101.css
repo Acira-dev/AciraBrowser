@@ -1,0 +1,69 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Round 101 (UI-3, spec .scratch/council/105-design-spec.md): the side panel frame and empty states, the composer's tray and notices, the posture menu, the
+   permission card, banners and the chats views. Imported last (main.tsx), so these rules win over the older layers; the numbers are the spec's and the
+   browser's tokens (panels.css menu rows, THE divider, --btn-quiet-*), nothing hard-coded. 4px grid (G-3); one rhythm (G-4); never a cut (G-8). */
+
+/* The card's own rim: the browser's (light: a hairline + a whisper of shadow, dark: the inset rim). No outline at rest (S-04, G-11). */
+.app { --ap-rim: var(--shadow-card-light); --ap-enter: cubic-bezier(.23, 1, .32, 1); --ap-exit: cubic-bezier(.4, 0, 1, 1); }
+.app[data-theme="dark"] { --ap-rim: var(--rim-dark); }
+
+/* ── G-10: scroll areas: the one rule is r101-edges.css (the browser's Settings bar for pages, its overlay thumb for menus and lists; registry and driver: ui/scrollers.ts) ── */
+
+/* ── G-8: a menu leaves the way it came (the Popover keeps its node for the exit and marks it [data-closing]) ── */
+@keyframes ap-pop-out { to { opacity: 0; transform: translateY(4px) scale(.98); } }
+.app .ap-pop[data-closing] { animation: ap-pop-out calc(140ms * var(--motion-scale, 1)) var(--ap-exit) both; pointer-events: none; }
+.app[data-reduced-motion="true"] .ap-pop[data-closing] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .app .ap-pop[data-closing] { animation: none; } }
+
+.app .ap-messages { padding-top: 24px; }
+
+/* ── 2.7 "Model changed to X" (E5): a notice between two turns, not a message. THE divider, 8, the line, 8, THE divider; the name at 64 % ── */
+.app .ap-modelnote { display: flex; justify-content: center; margin: -8px 0 -12px; padding: 8px 0; background: var(--divider) center top / 100% 1px no-repeat, var(--divider) center bottom / 100% 1px no-repeat; animation: ap-line-in calc(200ms * var(--motion-scale, 1)) var(--ap-enter) both; }
+.app .ap-modelnote__line { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+.app .ap-modelnote__line .ap-icon { flex: none; color: var(--menu-t3); }
+.app .ap-modelnote__text b { font-weight: 500; color: var(--menu-t2); }
+
+.app .ap-chat__body { position: relative; }
+
+/* ── 2.5 The side panel's head: 44, the chat's name as a chip that opens Chats (left), New chat, More, Close (right, 28 each, 2 apart) ── */
+/* ONE resting look: no plate at rest, ever. The browser's quiet hover fill only on hover or while its menu is open; keyboard focus is a ring, never a fill
+   (a menu that hands focus back to the chip after a mouse choice must not leave a plate behind: the team review, D- vs A- captures) */
+.app .ap-header .ap-chip-wrap { display: inline-flex; min-width: 0; }
+
+
+/* ── 2.11 Toasts (S-41): only the browser's own toast card (.t-toast: its icon, text and one action), above the composer, never over the panel's content; it leaves the way it came ── */
+.app .ap-toast-wrap > .t-toast { gap: 12px; padding: 12px 16px; }
+/* Founder, 22 Nov: "the information icon is literally flying up". The icon slot was pinned to the top of the card (meant for a wrapped text) while the text was still cut to one line by the browser's own rule, so the
+   icon sat above the line. The icon is centred on the card like the browser's own toast, and the text may wrap to two lines instead of being cut ("Use it for new…"). */
+.app .ap-toast-wrap .t-lead { align-self: center; margin-top: 0; }
+/* R101 land (founder: "one core issue, fix it everywhere"): ONE alignment rule for every icon + text notice of the agent UI: the icon is centred on the text block, whatever its number of lines (the panel toast here,
+   the Connect status line in connect-ai.css: tests/noticeAlignment.test.ts holds both). Text wraps (up to four lines, then it ends) and the action stays on one line. */
+.app .ap-toast-wrap > .t-toast .t-text { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-height: 18px; }
+.app .ap-toast-wrap > .t-toast { align-items: center; }
+.app .ap-toast-wrap .toast-action, .app .ap-toast-wrap .t-actions { white-space: nowrap; flex: none; }
+/* in a narrow pane the action takes most of the row and left the text a sliver ("Ollama is / connected / and its / model..."): when the text would get under 120px, the action drops to its own line, on the right */
+.app .ap-toast-wrap > .t-toast[data-has-action] { flex-wrap: wrap; row-gap: 4px; }
+.app .ap-toast-wrap > .t-toast[data-has-action] .t-text { flex: 1 1 120px; }
+.app .ap-toast-wrap .t-actions { margin-left: auto; }
+.app .ap-toast-wrap > .t-toast[data-closing] { animation: ap-toast-out calc(140ms * var(--motion-scale, 1)) var(--ap-exit) both; pointer-events: none; }
+@keyframes ap-toast-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+.app[data-reduced-motion="true"] .ap-toast-wrap > .t-toast[data-closing] { animation: none; }
+
+/* ── 2.7 The thread: it starts 24px under the header (the first message is clear of the 24px top fade, S-22) and ends 28px above the dock (the last action row is clear of the bottom
+   fade, S-73); ONE text edge for every block: a glyph that sits in a 16px column hugs its left edge, so the first ink of the work log, the notes and the answer is on x = 16
+   (K4-9, S-56, S-74, S-77); type tokens only: 560 where it was 600 (S-58, S-61) ── */
+.app .ap-app[data-surface="page"] .ap-messages { padding-top: 24px; }
+/* END1: in the side panel the end of the conversation rests 8px above the start of the bottom fade (28px, r101-edges.css 6): the row of actions under the last answer is completely clear of it */
+.app .ap-coach__icon { justify-self: start; }
+.app :is(.ap-md strong, .ap-md b, .ap-md__h) { font-weight: 560; }
+.app .ap-link__domain { font-size: 12px; }
+/* an approval's screenshot is followed by its caption 8px below it (S-24); every action of the card has the same 12px padding, More included (S-59) */
+.app .ap-approval > .ap-frame { margin-bottom: 8px; }
+
+.app .ap-approval__actions > :is(.ap-approval__more, .ap-approval__yourself) { margin-left: -12px; }
+
+
+/* ── 2.11 The done / needs-you banner (S-08): on the thread's column only, never full-bleed: the same left and right as the thread's text, an Acira line (a 16px glyph
+   column, 12.5/18) with one quiet action at the end, 32 tall ── */
+.app .ap-needs__row { min-height: 32px; font: 400 12.5px/18px var(--font-ui); }
+.app .ap-app[data-surface="page"] :is(.ap-needs, .ap-global) { width: auto; max-width: var(--ap-col); margin: 8px var(--ap-side) 0; padding: 4px 0; box-sizing: border-box; }

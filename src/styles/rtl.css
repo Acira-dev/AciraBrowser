@@ -7,6 +7,10 @@ html[dir='rtl'] .app :is(.browser-settings, .browser-popup, .acira-sidebar, .nt-
   direction: rtl;
 }
 html[dir='rtl'] .app :is(.browser-settings, .browser-popup, .acira-sidebar, .lib, .rw-page, .pvt-page, .address-suggestions) { text-align: start; }
+/* The sheets over a page (sign-in, account, sync, a website's own sign-in) are drawn beside those surfaces, not inside one. */
+html[dir='rtl'] .app .website-auth-dialog { direction: rtl; text-align: start; }
+/* a plain disclosure's arrow points the reading way (settings.css details > summary::before) */
+html[dir='rtl'] .app .browser-settings, html[dir='rtl'] .app .nt-page, html[dir='rtl'] .app .browser-popup { --st-arrow-flip: -1; }
 /* Preserve connected-script shaping rather than Latin display tracking. */
 html:lang(ar) .app :is(h1, h2, h3, button, input, .display-hero, .display-page, .lede) { letter-spacing: normal; }
 
@@ -91,7 +95,19 @@ html[dir='rtl'] .app.style-acira .nt-page .nt-search .address-field input {
    and the compact strip read their direction from the title (dir=auto), so it starts at the right edge and its overflow, its fade and
    its hover marquee are on the left. A title that starts with a Latin letter stays left to right. */
 .app :is(.sb-tab-title, .tab-title, .acira-compact-tab-label)[dir='auto'] { text-align: start; }
+/* 14.9, glitch pass: a sidebar title's words sit in an inline box of their own (the hover marquee moves it). Under `plaintext` (above) the title then had no letters of its own to read a direction
+   from, so its line was laid left to right (the top strip's titles the same way): Arabic titles stood at the far side from their icons and their last letters ran into the fade. dir=auto already reads the direction from the words. */
+html[dir='rtl'] .app :is(.sb-tab-title, .tab-title)[dir='auto'] { unicode-bidi: isolate; }
+/* The "New tab" button is the sidebar's own words: its sheet aligns it left in every language (sidebar.css). */
+html[dir='rtl'] .app.style-acira .acira-sidebar .sb-new-tab { text-align: right; }
 .app.style-acira .acira-sidebar .sb-tab-title:dir(rtl) { -webkit-mask-image: linear-gradient(270deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(270deg, #000 calc(100% - 24px), transparent); }
 .app.style-acira .acira-sidebar .sb-tab-title[data-marquee]:dir(rtl) { -webkit-mask-image: linear-gradient(to left, transparent, #000 12px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to left, transparent, #000 12px, #000 calc(100% - 20px), transparent); }
 .app .tab-strip-container:not(.vertical) .browser-tab > .tab-title:dir(rtl), .app .acira-compact-tab-label:dir(rtl) { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 20px), transparent); }
 .app .tab-strip-container:not(.vertical) .browser-tab > .tab-title[data-marquee]:dir(rtl), .app .acira-compact-tab-label[data-marquee]:dir(rtl) { -webkit-mask-image: linear-gradient(to left, transparent, #000 14px, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to left, transparent, #000 14px, #000 calc(100% - 20px), transparent); }
+
+/* N20 (hunt round 2, 23 Dec; the team's decision): the toolbar mirrors like the rest of the interface. Its row holds no space for the window's own buttons (the sidebar's
+   column or the tab strip above does, and a caption inset is physical padding, which direction does not turn), so it can take the reading direction: Back stands on the right and
+   points right, the actions move to the left. The address itself stays left to right (a URL keeps its order); Reload and the other glyphs keep their drawing. */
+html[dir='rtl'] .app .acira-persistent-toolbar { direction: rtl; }
+html[dir='rtl'] .app .acira-persistent-toolbar .address-field { direction: ltr; }
+html[dir='rtl'] .app .acira-persistent-toolbar .nav-history .toolbar-icon, html[dir='rtl'] .app .acira-persistent-toolbar .nav-history .li-icon { transform: scaleX(-1); }

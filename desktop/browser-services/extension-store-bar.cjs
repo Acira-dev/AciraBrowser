@@ -4,6 +4,9 @@
 // (download, signature check, the normal permission review, load). This module is the main-process side: it decides whether a page may ask,
 // and answers with the profile's own state. Nothing from the page but the ID is trusted; the ID must match the address of the top frame.
 const ID = /^[a-p]{32}$/;
+/** 14.10: the bar's words are drawn in the store page, which has no catalog: they come with every answer, in the interface language (store-bar-preload.cjs). */
+const t = (id, params) => require('./tx.cjs').t(id, params);
+const words = () => ({ add: t('storeBar.add'), added: t('storeBar.added'), adding: t('storeBar.adding'), tryAgain: t('storeBar.tryAgain'), addedNote: t('storeBar.addedNote'), addsNote: t('storeBar.addsNote'), reviewAccess: t('storeBar.reviewAccess'), notAdded: t('storeBar.notAdded'), region: t('storeBar.region'), thisExtension: t('storeBar.thisExtension'), works: t('storeBar.works'), limited: t('storeBar.limited'), unsupported: t('storeBar.unsupported') });
 
 /** The extension ID in a Chrome Web Store detail address, or null. Exact hosts only: look-alike domains never match. */
 function storeExtensionId(address) {
@@ -24,16 +27,16 @@ function createStoreBar({ manager, compat = () => null }) {
   function authorize({ wc, frame, id, privateMode, profileId }) {
     if (!wc || wc.isDestroyed() || !frame || frame !== wc.mainFrame) return 'This request did not come from the store page.';
     if (typeof id !== 'string' || !ID.test(id) || storeExtensionId(frame.url) !== id) return 'This request does not match the store page.';
-    if (privateMode) return 'Extensions are off in private windows.';
-    if (typeof profileId !== 'string' || !profileId) return 'Open the store in an ordinary browsing profile.';
+    if (privateMode) return t('storeBar.offInPrivate');
+    if (typeof profileId !== 'string' || !profileId) return t('storeBar.ordinaryProfile');
     return null;
   }
   function status(input) {
     const refusal = authorize(input);
     if (refusal) return { available: false, reason: refusal };
     let entry = null, supported = false;
-    try { const listed = manager.list(input.profileId); supported = !!listed.supported; entry = listed.extensions.find(item => item.id === input.id) || null; } catch { return { available: false, retry: true, reason: 'Extensions are still starting.' }; }
-    return { available: supported, installed: !!entry, enabled: !!entry && entry.enabled !== false, compat: compat(input.id), reason: supported ? undefined : 'Extensions are not available in this profile.' };
+    try { const listed = manager.list(input.profileId); supported = !!listed.supported; entry = listed.extensions.find(item => item.id === input.id) || null; } catch { return { available: false, retry: true, reason: t('ext.starting'), words: words() }; }
+    return { available: supported, installed: !!entry, enabled: !!entry && entry.enabled !== false, compat: compat(input.id), reason: supported ? undefined : t('storeBar.notInProfile'), words: words() };
   }
   async function install(input) {
     const refusal = authorize(input);
@@ -43,7 +46,7 @@ function createStoreBar({ manager, compat = () => null }) {
       const entry = (result.extensions || []).find(item => item.id === input.id);
       if (result.cancelled) return { ok: false, cancelled: true };
       if (result.error) return { ok: false, error: String(result.error).slice(0, 300) };
-      return entry ? { ok: true, installed: true, upToDate: !!result.upToDate } : { ok: false, error: 'The extension was not added.' };
+      return entry ? { ok: true, installed: true, upToDate: !!result.upToDate } : { ok: false, error: t('storeBar.notAdded') };
     } catch (error) { return { ok: false, error: String(error && error.message || error).slice(0, 300) }; }
   }
   return { status, install, authorize };

@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { installDesignVariables } from './ui/designSystem';
 import { installDisclosureMotion } from './ui/disclosureMotion';
 import { installActiveBorder } from './ui/activeBorder';
-import { initLocale, applyLanguageSetting, t } from './i18n';
+import { initLocale, applyLanguageSetting, t, agentMessagesReady, ensureAgentMessages } from './i18n';
+import { agentSwitchedOn } from './features/settings/agentSwitch';
+import './features/settings/agentUi';
+import { loadAgentUi, registerAgentMessages } from './features/settings/agentUiState';
+registerAgentMessages(agentMessagesReady, ensureAgentMessages);
 import { installWindowFullscreen } from './ui/windowFullscreen';
 import { installWindowActive } from './ui/windowActive';
 import { installInputIdle } from './ui/edgeBreath';
@@ -39,10 +43,10 @@ installVideoGlow();
 void import('./features/metrics/reportSettings').then(({installSettingsReport})=>installSettingsReport()).catch(()=>undefined);// Beta 14 (B8): the two settings that live in the interface are told to the usage count (closed values only)
 if(isWindowView)void import('./runtime/syncBridge').then(({installSyncBridge})=>installSyncBridge()).catch(()=>undefined);// Sync (round 4): answers main's asks for the Favorites and the Customize layouts, only the window's own view and only when main asks (never while sync is off)
 performance.mark('acira-render-begin');
-// The last language used is loaded before the first paint (English needs no wait), so nothing flashes in the wrong language.
+// The last language used is loaded before the first paint (English needs no wait), so nothing flashes in the wrong language. With the agent on, its messages (their own file) come in first too; with it off none is read.
 void initLocale().catch(()=>undefined).then(()=>{ // Every view (the page, menus and popups in the overlay) follows the language setting on its own.
   const watch=(raw:{settings?:{language?:string}}|null)=>{if(raw&&raw.settings)void applyLanguageSetting(raw.settings.language);};
-  window.acira?.subscribe?.(watch as never);void window.acira?.getSnapshot?.().then(watch as never);}).then(()=>import('./App')).then(async({default:App})=>{await import('./allStyles');createRoot(document.getElementById('root')!).render(<React.StrictMode><AppErrorBoundary><App/></AppErrorBoundary></React.StrictMode>);});
+  window.acira?.subscribe?.(watch as never);void window.acira?.getSnapshot?.().then(watch as never);}).then(()=>agentSwitchedOn()?loadAgentUi():undefined).then(()=>import('./App')).then(async({default:App})=>{await import('./allStyles');createRoot(document.getElementById('root')!).render(<React.StrictMode><AppErrorBoundary><App/></AppErrorBoundary></React.StrictMode>);});
 requestAnimationFrame(()=>requestAnimationFrame(()=>performance.mark('acira-first-frame')));
 
 // The study owns its materials in frost-preview.css. The original experience

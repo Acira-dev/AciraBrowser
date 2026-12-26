@@ -32,7 +32,7 @@ export function rankTints(hex: string): string[] {
 export const tipText = (owed: string) => owed.startsWith('rank:') && (RANKS as readonly string[]).includes(owed.slice(5)) ? t(`feedback.note.rank.${owed.slice(5)}` as Parameters<typeof t>[0])
   : /^invite:[1-9]\d{0,6}$/.test(owed) ? t('feedback.note.invitedBubble', { count: Number(owed.slice(7)) }) : /^points:[1-9]\d{0,6}$/.test(owed) ? t('feedback.note.pointsAccepted', { count: Number(owed.slice(7)) }) : markName();   // Beta 14.5: "Your friend joined: +25 points". Beta 14.4: "Your report was accepted: +25 points" (one acceptance, or the total of several that arrived together)
 
-/** Beta 14 on the new tab page (the team's notes 17 Nov, A4): when this profile is owed an aura (a new mark or rank), a small tooltip points up at the profile picture, with the music player's moving glow on
+/** Beta 14 E5 on the new tab page (founder's notes 17 Nov, A4): when this profile is owed an aura (a new mark or rank), a small tooltip points up at the profile picture, with the music player's moving glow on
  *  its border (the same markup and the same drawing, src/ui/useAura.ts, flipped so the waves and the lit edge face the picture). It replaces the aura layer on this page (AuraTrigger.tsx stands down while the tip is up).
  *  It closes on a click, on Esc, or after eight seconds of the window being focused, by the entrance backwards, and then tells main the aura is done (the ring and the quiet dot follow, as at the end of the
  *  layer's aura). Motion reduced: a plain quick fade and a still glow. The glow is the music card's glow code, nothing new is drawn here. */

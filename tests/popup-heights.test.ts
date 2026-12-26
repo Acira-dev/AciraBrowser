@@ -46,7 +46,7 @@ test('every kind trusted over a remembered height has been measured', () => {
 test('the Mac menu estimate includes both supported Tor rows and View/Tabs rows', () => {
   const win = (globalThis as any).window;
   win.acira.platform = 'darwin';
-  try { assert.equal(popupNaturalHeight('menu', snapshot(cases[0].state)), 678); }
+  try { assert.equal(popupNaturalHeight('menu', snapshot(cases[0].state)), 777, 'Beta 15: the Passwords row'); }
   finally { win.acira.platform = 'win32'; }
 });
 
@@ -63,14 +63,32 @@ test('menu density and geometry use the supported platform rows at short heights
   try {
     win.acira.platform='darwin';
     assert.equal(menuDenseFor(state,650,anchor),true,'Mac Tor rows require compact density in the558px drop');
-    assert.equal(popupGeometry('menu',state,{width:900,height:650},anchor).contentHeight,594);
+    assert.equal(popupGeometry('menu',state,{width:900,height:650},anchor).contentHeight,589);
     assert.equal(menuDenseFor(state,600,anchor),true);
-    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,594,'compact Mac includes both Tor rows and View/Tabs');
+    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,589,'compact Mac includes both Tor rows and View/Tabs');
     win.acira.platform='win32';
-    assert.equal(menuDenseFor(state,600,anchor),true,'678px Windows menu needs compact rows in508px');
-    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,594);
-    // The full rows need 770px of window under this anchor (678px of menu: Sidebar mode is a Tabs answer, not a row; the transfer row added 30px); shorter windows take the compact rows.
-    assert.equal(menuDenseFor(state,760,anchor),true);
-    assert.equal(menuDenseFor(state,790,anchor),false);
+    assert.equal(menuDenseFor(state,600,anchor),true,'777px Windows menu needs compact rows in 508px');
+    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,589);
+    // The full rows need 869px of window under this anchor (777px of menu, 39 of them the account's row and its hairline; Beta 15: the Passwords row); shorter windows take the compact rows.
+    assert.equal(menuDenseFor(state,868,anchor),true);
+    assert.equal(popupGeometry('menu',state,{width:900,height:800},anchor).contentHeight,681,'compact rows where those fit');
+    assert.equal(popupGeometry('menu',state,{width:900,height:773},anchor).contentHeight,681);
+    assert.equal(popupGeometry('menu',state,{width:900,height:772},anchor).contentHeight,589,'tight rows only where compact ones would scroll');
+    assert.equal(menuDenseFor(state,869,anchor),false);
   } finally { win.acira.platform='win32'; }
+});
+
+test('the profile menu opens at the height of its account block: signed out, signed in to Acira\'s AI only, signed in, in a private window, and in a build without accounts', async () => {
+  const { accountBlockHeight } = await import('../src/features/accounts/menuBlockHeight');
+  const { NO_ACCOUNT, seedAccountViewForTests } = await import('../src/runtime/account');
+  assert.equal(accountBlockHeight('p1', false), 54, 'before main has answered the way in is what is drawn');
+  seedAccountViewForTests('p1', { ...NO_ACCOUNT, signIn: true });
+  assert.equal(accountBlockHeight('p1', false), 54);
+  seedAccountViewForTests('p1', { ...NO_ACCOUNT, signIn: true, agent: { email: 'ana@example.com' } });
+  assert.equal(accountBlockHeight('p1', false), 84);
+  seedAccountViewForTests('p1', { ...NO_ACCOUNT, signIn: true, signedIn: true, email: 'ana@example.com' });
+  assert.equal(accountBlockHeight('p1', false), 30, 'the key to sign in is gone; Sign out is one row');
+  assert.equal(accountBlockHeight('p1', true), 53);
+  seedAccountViewForTests('p1', NO_ACCOUNT);
+  assert.equal(accountBlockHeight('p1', false), 0);
 });

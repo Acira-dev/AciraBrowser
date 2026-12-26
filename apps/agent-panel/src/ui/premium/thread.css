@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Agent panel, premium pass: the conversation (messages, answers, steps, receipts, errors). Owner: an earlier pass (the plan of the pass). Rules here override the old shared sheets, which nobody edits
+   during the pass; type and plate only from tokens.css (--ap-t-*, --ap-plate*). Every new rule ends in a class. */
+/* The conversation reads as a document with a clear hierarchy: the person's words on their one fill; the work as a quiet label line (WORKED 0:21 ·
+   3 STEPS), opened on demand; the AI's answer open on the sheet, its first paragraph the lede one size up, the rest in the reading size, lists hanging,
+   links in the body ink; then a colophon in the small size (what it read, what Acira checked), then the quiet actions. Turns breathe 20 px apart (ALIGN 14: the declaration is styles.css / page.css, one value on both surfaces). */
+.app .ap-turn { gap: 14px; }
+.app .ap-bubble--user { padding: 10px 14px; }
+.app .ap-bubble--user, .app .ap-bubble--user .ap-bubble__text { font: var(--ap-t-body); }
+.app .ap-bubble--agent .ap-md { font: var(--ap-t-body); }
+.app .ap-bubble--agent .ap-md > p:first-child:not(.ap-md__h) { font: 500 13px/20px var(--font-ui); letter-spacing: -.006em; color: var(--text-1); }
+.app .ap-md :is(strong, b) { font-weight: 600; }
+.app .ap-md :is(ul, ol) { padding-inline-start: 20px; }
+.app .ap-md li::marker { color: var(--text-3); }
+.app .ap-md .ap-link { color: var(--text-1); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 36%, transparent); }
+.app .ap-md .ap-link .ap-link__domain { color: var(--text-3); }
+.app .ap-codeblock { border-radius: 6px; background: rgb(var(--ink) / .05); box-shadow: none; }
+/* the work and the tabs it used: label lines */
+.app .ap-pagesused__count { font-variant-numeric: tabular-nums; }
+.app .ap-step { font: var(--ap-t-meta); }
+/* the colophon */
+.app .ap-result :is(.ap-result__line, .ap-result__check) { font: var(--ap-t-meta); color: var(--text-2); }
+.app .ap-result .at-msg-action { font: var(--ap-t-meta); color: var(--text-3); }
+.app .ap-result .at-msg-action:hover { color: var(--text-1); }
+/* an error: a plate with one way forward */
+.app .ap-endcard { border-radius: 8px; background: var(--ap-plate); box-shadow: var(--ap-plate-shadow); }
+.app .ap-endcard .ap-error__head { font: 560 13px/20px var(--font-ui); }
+/* the answer's byline: the AI's mark and name as a label, the actor at the head of what it wrote */
+.app .ap-byline { display: flex; align-items: center; gap: 6px; margin: 2px 0 -6px; font: var(--ap-t-label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-2); }
+.app .ap-byline > svg { flex: none; color: var(--text-1); }

@@ -10,3 +10,14 @@
 @keyframes page-wait-in { from { opacity: 0; } }
 /* Reduce Motion: the loader stands still (DotMatrix reducedMotion) and simply appears after the same wait. */
 [data-reduced-motion="true"] .page-area > .page-wait { animation: none; }
+/* 14.9, Beta 15: the pages' own ground under the loader (ui/PageLoading.tsx, PageGround inside). It fills the page's area, comes in after a moment and never moves; over the plain surface and the page's card, under the loader, in the page's own rounded corners. */
+.page-area > .page-ground { position: absolute; z-index: 1; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; animation: page-ground-in 520ms ease-out 160ms both; }
+@keyframes page-ground-in { from { opacity: 0; } }
+[data-reduced-motion="true"] .page-area > .page-ground { animation: none; }
+/* Light on a deep frame (Burgundy, Navy, a private window …): the pages lie on a light card there (<html data-page-ground="card">, PageGround). The website's own white card steps back under the wait, so a ground that
+   came in softly left the dark frame open for the first moment: white, dark, light. The light card stands there at once. */
+:root[data-page-ground='card'] .page-area > .page-ground { animation: none; }
+/* Beta 15: while the wait stands on the pages' ground, a website's own surfaces under it step back, as the page area does under Settings (look.css data-page-ground): its card, its pane
+   and the placeholder a website's pane holds (styles.css paints that one var(--surface)), so where PageGround paints nothing (Glass) the window's own ground shows through, exactly as under
+   Settings. Only while the wait is shown (data-m-wait-ground, PageLoading's RootMirror): before the page's first paint, when the page's card wears nothing of its own (page-card-colour.css). */
+:root[data-m-wait-ground] .app.style-acira .browser-body > .page-area > .page-content[data-native], :root[data-m-wait-ground] .app.style-acira .browser-body > .page-area > .page-content[data-native] > .page-pane, :root[data-m-wait-ground] .app.style-acira .browser-body > .page-area > .page-content[data-native] .web-placeholder { background: transparent; }

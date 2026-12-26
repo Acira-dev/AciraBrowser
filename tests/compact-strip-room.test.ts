@@ -172,7 +172,7 @@ test('the toolbar fit sets the floor from its own answer, and the strip folds ex
   assert.match(fs.readFileSync(new URL('../src/components/CompactTabs.css', import.meta.url), 'utf8'), /\.acira-compact-tabs\{[^}]*min-width:124px/);
 });
 
-// 14.8: Top + sidebar, Compact showed ONE of six tabs, with the row's free room standing empty beside the address field: the field's width comes from the whole window, so beside a sidebar the strip
+// 14.8, nav-rows: Top + sidebar, Compact showed ONE of six tabs, with the row's free room standing empty beside the address field: the field's width comes from the whole window, so beside a sidebar the strip
 // was held at its one-tab minimum. A strip with two or more tabs now keeps room for two. The field keeps its width and moves over into the free room, as it already gave way for the first tab.
 /** The Top + sidebar row at window width `width` with a docked sidebar of `side` px (Mac: the traffic lights are over the sidebar, 12px each side of the row); `lead` as measured in the app with the strip folded. */
 function sidebarRow(width: number, side: number, tabs: number, lead = 214, actions = 124) {

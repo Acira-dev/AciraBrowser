@@ -1,5 +1,5 @@
 'use strict';
-// 13.3 (9 Nov 2026). Retry is the person's own click in Acira's Downloads list, but the transfer it starts runs in a website tab
+// review C (overnight 9 Nov 2026). Retry is the person's own click in Acira's Downloads list, but the transfer it starts runs in a website tab
 // (the profile's source tab). The "wants to download several files" rule (a second download from one tab within 10 s) counted it as the page's
 // doing: a Retry soon after the first download of that tab was held behind a question card that sits on the website tab, out of sight while
 // the person is on the Downloads page. The row stayed Paused at 0 KB, with Cancel as the only way out.

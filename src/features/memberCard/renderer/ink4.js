@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Beta 14 member cards: the rank token's own number on its rim. Ported from his seal pack (the reference sample, round r5) the way earlier work ships the member's own seal (a QA rig):
+// Beta 14 member cards: the rank token's own number on its rim. Ported from his seal pack (docs/launch/beta14-samples/seals/src/ink4.js, round r5) the way an earlier pass ships the member's own seal (qa/b14-insider-cert-rig/seals/render-seals.mjs):
 // his renderer, and ONLY the words of the rim legend change, in place (each replaced word centred where his word was). No globals, no test harness; the legend font is the approved stand-in for his Windows-only Bahnschrift.
 // Round 4 engraving layers for the H seal.
 //   E (enamel): debossed grooves filled with black enamel (gold inlay on Founding)
@@ -59,7 +59,7 @@ function ringText(x, S, groups, R, cap, opts = {}) {
     gs.forEach((g, i) => { g.s0 = (opts.centers[i] * Math.PI / 180) * R - g.len / 2; });
     gs.forEach((g, i) => { const n = gs[(i + 1) % gs.length]; let e = g.s0 + g.len, b = n.s0; if (b < e) b += circ; g.sepAt = (e + b) / 2; });
   }
-  { const swap = RELABEL && RELABEL(groups); // earlier work's in-place hook: re-letter the words that changed, each centred where his word was
+  { const swap = RELABEL && RELABEL(groups); // an earlier pass's in-place hook: re-letter the words that changed, each centred where his word was
     if (swap) gs.forEach((g, i) => { if (swap[i] === groups[i]) return; const mid = g.s0 + g.len / 2, chars = [...swap[i]], gl = [];
       for (let j = 0; j < chars.length; j++) { let adv = w(chars[j]); if (j < chars.length - 1) adv += w(chars[j] + chars[j + 1]) - w(chars[j]) - w(chars[j + 1]); gl.push({ c: chars[j], adv: adv + (chars[j] === ' ' ? 0 : track), draw: w(chars[j]) }); }
       g.gl = gl; g.len = gl.reduce((a, b) => a + b.adv, 0); g.s0 = mid - g.len / 2; }); }

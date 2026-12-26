@@ -1,4 +1,4 @@
-// Coordinator native lease required except for --plan. Each case owns one fresh
+// The team native lease required except for --plan. Each case owns one fresh
 // disposable process/profile. This gate covers script assertions, not pixel,
 // caption/anchor or native-speaker acceptance.
 import fs from 'node:fs/promises';

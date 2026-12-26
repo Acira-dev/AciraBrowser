@@ -56,16 +56,16 @@ test('the panel lines: why and how much is here, then when it tries again', () =
   assert.equal(errorLines(updateView(stopped({ retry: { failures: 1, at: Date.now() + 20000 } }))!).when, 'Retrying…', 'under a minute away');
   assert.equal(errorLines(updateView(stopped({ retry: { failures: 5, at: null } }))!).when, 'Acira tries again later');
   assert.match(errorLines(updateView(stopped({ cause: 'other' }))!).what, /^Something went wrong · 16\.1 of 24 MB$/);
-  assert.deepEqual(errorLines(updateView(stopped({ cause: 'file' }))!), { what: "This update couldn't be verified, so it wasn't installed.", when: null }, "a file that failed its check says so in Settings' words");
+  assert.deepEqual(errorLines(updateView(stopped({ cause: 'file' }))!), { what: "This update couldn’t be verified, so it wasn’t installed.", when: null }, "a file that failed its check says so in Settings' words");
   const looking = errorLines(updateView({ ...stopped(), status: 'checking', interrupted: false, cause: null } as UpdateStatus)!);
   assert.deepEqual(looking, { what: '16.1 of 24 MB', when: 'Retrying…' });
   assert.equal(formatRetryIn(1000 + 10 * 60000, 1000), 'Retrying in 10 min');
 });
 
-test('the pill\'s tooltip says which update stopped and when it tries again', () => {
+test('the pill’s tooltip says which update stopped and when it tries again', () => {
   assert.match(errorTip(updateView(stopped())!), /^Update to Acira 0\.1\.0-beta\.14 stopped\nRetrying in 2 min$/);
   assert.match(errorTip(updateView(stopped({ retry: { failures: 5, at: null } }))!), /\nOpen it to try again\.$/);
-  assert.match(errorTip(updateView(stopped({ cause: 'file' }))!), /\nThis update couldn't be verified, so it wasn't installed\.$/);
+  assert.match(errorTip(updateView(stopped({ cause: 'file' }))!), /\nThis update couldn’t be verified, so it wasn’t installed\.$/);
   assert.match(errorTip(updateView({ ...stopped(), status: 'checking', interrupted: false } as UpdateStatus)!), /\nRetrying…$/);
 });
 

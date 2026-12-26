@@ -20,7 +20,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { siteOf } = require('./upload-folders.cjs');
 
-/** What the pop-up offers (one place to change a number the team may want different). */
+/** What the pop-up offers (one place to change a number the founder may want different). */
 const LIMITS = Object.freeze({
   screenshots: 24,                 // pictures in the grid (the clipboard picture comes first and is not counted)
   screenshotDays: 30,              // a screenshot older than this is not "recent"

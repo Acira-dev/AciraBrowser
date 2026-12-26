@@ -1,0 +1,119 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Acira > Model (100 §3.6; audit 99 SET-3, MDLP-1/2/6). Rows are the browser's 48px settings rows on THE divider (full width, no row fill);
+   nothing on this page expands in place: "Add an AI" is a page of its own, the provider list has no inner scroll box, the coding agents are rows like every other connection.
+   A connection = a 28px logo tile, its name and account words, a quiet model button (an `.acira-panel` menu, never a native select), "Default", "...". Tokens only. */
+
+/* the logo tile: 28, radius 6, a whisper of ink with its own hairline; the mark is 16 mono in the first ink */
+.app .ap-conn__logo { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: rgb(var(--ink) / .07); color: var(--text-1); }
+.app .ap-conn__logo .ap-pmark { width: 20px; height: 20px; color: var(--text-1); }
+
+/* ── AI for chat and tasks: one row per connection ── R101 UI-2 review item 2: the connected AIs are ONE framed list in the same row style as the Add-an-AI lists below (ring, radius 8, hairline between rows, 52px rows, 0 12 0 10 inset), and the caption under it starts where the marks start (N9) */
+.app .ap-settings__page .ap-conns:not(:empty) { padding: 6px; border-radius: 20px; background: rgb(var(--ink) / .055); } /* the new design: a soft panel, no ring */
+.app .ap-settings__page .ap-conns + .ap-conns__note { padding: 0 24px 0 16px; }
+.app .ap-settings__page .ap-conns { gap: 2px; margin: 0; list-style: none; }
+.app .ap-settings__page .ap-provider.ap-conn { padding: 0; }
+.app .ap-settings__page .ap-provider.ap-conn + .ap-provider.ap-conn { background: none; }
+.app .ap-settings__page .ap-conn .ap-provider__row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 28px; align-items: center; column-gap: 12px; min-height: 60px; padding: 0 12px; border-radius: 16px; }
+.app .ap-settings__page .ap-conn .ap-provider__head { flex: none; min-width: 0; }
+.app .ap-settings__page .ap-conn .ap-provider__head > strong { display: block; font: 560 15px/20px var(--font-ui); color: var(--text-1); }
+.app .ap-settings__page .ap-conn .ap-provider__head > .ap-muted { display: block; overflow: visible; text-overflow: clip; white-space: normal; text-wrap: pretty; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); }
+/* Design audit of 25 Dec, A3-03: an AI whose sign-in expired says so in the caution ink (one attribute more than the rule above, which greys every second line) */
+.app .ap-settings__page .ap-conn .ap-provider__head > .ap-muted[data-expired] { color: var(--acira-caution-ink, var(--warning, currentColor)); }
+/* Design audit of 25 Dec, A3-51: the "Experimental" mark is a word of the second line's own run (the row writes " · " before it), so it has no gap of its own: the dot had a double gap before it */
+.app .ap-settings__page .ap-conn .ap-provider__exp { margin-left: 0; }
+/* R101 UI-13: a coding agent's row: the name and the quiet "Limited isolation" badge share a line, and the second line wraps (nothing is cut off) */
+.app .ap-settings__page .ap-conn--agent .ap-provider__head > .ap-muted { overflow: visible; text-overflow: clip; white-space: normal; text-wrap: pretty; }
+.app .ap-settings__page .ap-conn--agent .cai-nameline > strong { font: 500 13px/18px var(--font-ui); color: var(--text-1); }
+.app .ap-settings__page .ap-conn .ap-conn__ctl { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.app .ap-settings__page .ap-conn .ap-provider__model { display: flex; justify-content: flex-end; min-width: 0; }
+.app .ap-settings__page .ap-conn .ap-provider__model .ap-field { flex-direction: row; min-height: 0; padding: 0; }
+.app .ap-settings__page .ap-conn .ap-conn__default { min-height: 28px; padding: 0 8px; gap: 0; flex-direction: row; border-radius: 4px; font: 400 12px/16px var(--font-ui); color: var(--menu-t2, var(--text-2)); white-space: nowrap; }
+.app .ap-settings__page .ap-conn .ap-conn__default input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.app .ap-settings__page .ap-conn .ap-conn__default:not(:has(input:checked)):hover { background: var(--btn-quiet-fill-hover, var(--menu-hover)); color: var(--btn-quiet-ink-hover, var(--text-1)); }
+.app .ap-settings__page .ap-conn .ap-conn__default:has(input:focus-visible) { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+.app .ap-settings__page .ap-conn .ap-conn__menu { display: inline-flex; justify-content: flex-end; width: 28px; }
+/* Design audit of 25 Dec, A3-17: what stands under a row begins where the name begins (inner edge 12 + logo 36 + gap 12), one left line per AI; and after an AI's last piece there is more room than
+   anywhere inside it (its bars are 14 apart), so its foot is not read as the next AI's head. An AI that is only a row, and the list's last AI, are as they were. */
+.app .ap-settings__page .ap-provider.ap-conn > :not(.ap-provider__row) { margin: 0 12px 0 60px; }
+.app .ap-settings__page .ap-provider.ap-conn:not(:last-child) > :not(.ap-provider__row):last-child { margin-bottom: 16px; }
+.app .ap-settings__page .ap-conn .ap-conn__form { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 12px; }
+.app .ap-settings__page .ap-conns__add { margin-top: 12px; }
+
+/* the model button: the browser's quiet chip, its menu an `.acira-panel` */
+.app .ap-conn__pick .ap-menusel__btn { height: 28px; padding: 0 8px; gap: 6px; border-radius: 4px; background: transparent; box-shadow: none; color: var(--btn-quiet-ink, var(--text-2)); font: 500 12px/16px var(--font-ui); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-conn__pick .ap-menusel__btn:hover:not(:disabled), .app .ap-conn__pick .ap-menusel__btn[aria-expanded="true"] { background: var(--btn-quiet-fill-hover, var(--menu-hover)); color: var(--btn-quiet-ink-hover, var(--text-1)); }
+.app .ap-conn__pick .ap-menusel__btn .ap-icon { color: var(--menu-t3, var(--text-3)); }
+.app .ap-conn__pick .ap-menusel__value { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* inside a form (checker model, helper, connect): the browser's settings field, 32px, radius 4, --input-fill, no border */
+.app .ap-field .ap-conn__pick { display: flex; }
+.app .ap-field .ap-conn__pick .ap-menusel__btn { width: 100%; height: 32px; justify-content: space-between; padding: 0 8px; border-radius: 4px; background: var(--input-fill, var(--ip-well)); box-shadow: none; color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-field .ap-conn__pick .ap-menusel__btn:hover:not(:disabled) { background: var(--input-fill, var(--ip-well)); }
+
+/* the "..." menu of a connection: the browser's panel material with 30px rows */
+.app .ap-pop.ap-pop--rowmenu { width: 220px; padding: 4px; }
+.app .ap-conn__rename, .app .ap-conn__confirm { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.app .ap-conn__rename input { height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: var(--input-fill, var(--ip-well)); color: var(--text-1); font: 400 13px/18px var(--font-ui); }
+.app .ap-conn__confirm p { margin: 0; font: 400 12.5px/18px var(--font-ui); color: var(--text-2); }
+
+/* ── Advanced: one fold row (the browser's own, SettingsFold) for the checker model, helper model, fallback order, spending limits and Local only ── */
+.app .ap-settings__page .ap-adv__body { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; }
+
+/* a refused key says so as an error, with its next step under the field */
+.app .ap-form__keyhelp { margin: -4px 0 0; font: 400 12px/16px var(--font-ui); }
+.app .ap-field input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--btn-danger-ink, var(--danger)); }
+/* --danger is not defined in the panel, so an error on a Settings page read in the ordinary grey (U3-02): the browser's own danger ink, only on Settings pages */
+.app .ap-settings__page :is(.ap-form__error, .rl-error, .ap-sched__problem, .ap-conn__problem, .ap-vault__problem, .ap-skills__problem, .ap-consent__error, .ap-int__problem, .ap-acc-error) { color: var(--btn-danger-ink, var(--danger)); }
+
+/* ── UX pass FC (U3-09): "Default" is a state, "Make default" is a button; the right-hand columns are the same width on every row ── */
+.app .ap-settings__page .ap-conn .ap-conn__default > span { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 88px; }
+.app .ap-settings__page .ap-conn .ap-conn__default:not(:has(input:checked)) { box-shadow: inset 0 0 0 1px var(--menu-line, var(--line)); color: var(--text-1); }
+.app .ap-settings__page .ap-conn .ap-conn__default:has(input:checked) { color: var(--text-2); cursor: default; }
+.app .ap-settings__page .ap-conn .ap-provider__model { min-width: 160px; }
+.app .ap-settings__page .ap-conn .ap-provider__model .ap-conn__pick { min-width: 0; }
+/* The narrow form (the list under 560 px: the window at about 900). Design audit of 25 Dec, A3-07 + A1-14: three columns for three things, the logo's column as wide as the logo, the "..." menu in the
+   last column at the row's inner edge. The second line runs from the name to that edge: the model at its left (its word under the name), "Default" / "Make default" at its right, and the
+   model's name is the one that gives way, cut with three dots. It stood in the name's column plus an empty one while it could not shrink: 276 px in 212, "Make default" ended outside the list
+   on top of the model's name. The row keeps the wide form's 12 px above and below, so two AIs do not touch. After the rules above on purpose: same weight, the later one counts. */
+@container (max-width: 560px) {
+  .app .ap-settings__page .ap-conn .ap-provider__row { grid-template-columns: 36px minmax(0, 1fr) 28px; row-gap: 4px; padding-block: 12px; }
+  .app .ap-settings__page .ap-conn .ap-conn__ctl { grid-column: 2 / -1; grid-row: 2; justify-content: space-between; }
+  .app .ap-settings__page .ap-conn .ap-provider__model { flex: 0 1 auto; justify-content: flex-start; min-width: 0; }
+  .app .ap-settings__page .ap-conn .ap-provider__model .ap-conn__pick { margin-inline-start: -8px; }
+  .app .ap-settings__page .ap-conn .ap-conn__pick .ap-menusel__btn { min-width: 0; }
+  .app .ap-settings__page .ap-conn .ap-conn__default { flex: none; }
+  .app .ap-settings__page .ap-conn .ap-conn__signin { flex: none; margin-inline-start: auto; }
+}
+/* the heading is not hidden under the sticky Settings search after a connection scrolls the page to its top (U3-07) */
+.app .ap-model { scroll-margin-top: 64px; }
+
+/* inside Advanced the group titles sit one level below the page's own sections (U3-12) */
+.app .ap-adv__body h4.ap-sub--minor { margin: 16px 0 0; font: 500 12.5px/18px var(--font-ui); color: var(--text-2); }
+.app .ap-adv__body h4.ap-sub--minor:first-child { margin-top: 4px; }
+
+/* a link that stands alone is a 24px target; the negative margin keeps the line it sits in as tall as before (UX pass FC) */
+.app .ap-settings__page .ap-form__keyhelp .ap-link-btn { min-height: 24px; margin-block: -4px; }
+
+/* R101 UI-2 (review item 1): the side panel gives the Connect component the thread's gutters, left = right = the token (the thread's own right edge is 6px short only to leave room for its scrollbar; this view has none outside its list) */
+.app .ap-connect-host { height: 100%; box-sizing: border-box; padding: 8px var(--ap-gutter, 16px) 16px; }
+
+/* R101 INT-REAL: "Sign-in details" (an AI plan's last attempts as text, with Copy): the row's own width, the input fill of the browser's fields, scrolls inside itself */
+.app .ap-details { display: flex; flex-direction: column; gap: 8px; padding: 8px 0 4px; }
+.app .ap-details__head { margin: 0; font: 400 12px/17px var(--font-ui); }
+.app .ap-details__text { margin: 0; padding: 8px 10px; max-height: 260px; overflow: auto; border-radius: 6px; background: var(--input-fill, var(--ip-well)); color: var(--text-2); font: 400 12px/17px var(--font-ui); font-variant-numeric: tabular-nums; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+/* which copy of a coding agent's program runs: a path can be long, it wraps anywhere rather than widen the row */
+.app .ap-settings__page .ap-conn .ap-provider__head > .ap-copynote { overflow-wrap: anywhere; }
+
+/* The new design (21 Dec 2026), by the founder's "plain" rules: the ways to add an AI are rows of one soft group, no glyph before a row, the arrow at its end; the headings are 18/600. Only on this page: the connect card elsewhere keeps its own tiles. */
+.app .ap-settings__page .cai-tiles.cai-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 8px; border-radius: 20px; background: rgb(var(--ink) / .055); }
+.app .ap-settings__page .cai-tiles .cai-tile.cai-tile { grid-template-columns: minmax(0, 1fr) auto 16px; height: auto; min-height: 56px; padding: 6px 12px; border-radius: 14px; box-shadow: none; }
+.app .ap-settings__page .cai-tiles .cai-tile:hover { background: rgb(var(--ink) / .06); }
+.app .ap-settings__page .cai-tiles .cai-tile .cai-plate { display: none; }
+.app .ap-settings__page .cai-tiles .cai-tile .cai-chev.cai-chev { display: block; grid-column: 3; }
+.app .ap-settings__page .cai-tiles .cai-logos.cai-logos { display: flex; }
+.app .ap-settings__page .cai-tiles .cai-name { font: 400 15px/21px var(--font-ui); letter-spacing: -.011em; }
+.app .ap-settings__page .cai-tiles .cai-sub { font: 400 13.5px/19px var(--font-ui); }
+.app .ap-settings__page :is(h3, h4, .ap-sub):not(.ap-settings__page > h3) { margin: 32px 0 8px; font: 600 18px/24px var(--font-ui); letter-spacing: -.02em; }
+
+/* Settings > Model > Add an AI (the plain rules, 21 Dec 2026): no picture but real ones, so the start's dot sign is not drawn here; with an AI already connected its "Connect your AI to start" is not the case, so the section's own heading says it and only the line and Connect stay */
+.ap-model__connect .cai-entry > .cai-glyph { display: none; }
+.ap-model__connect[data-has] .cai-entry[data-cai-view='entry'] > .cai-entry-title { display: none; }

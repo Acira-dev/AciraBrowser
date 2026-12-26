@@ -6,8 +6,8 @@ import type {IdentitySide,SyncRequest,SyncResult,SyncView} from '../../runtime/s
 
 export type Keep='mine'|'account';
 
-/** The sheet is the page's exactly while the engine says a choice is needed (both this computer and the account have their own set). Not while the first sync choice is still pending. */
-export const isIdentityChoiceNeeded=(view:SyncView):boolean=>view.available&&view.on&&!view.firstChoice.needed&&view.identityChoice.needed;
+/** The sheet is the page's exactly while the engine says a choice is needed (both this computer and the account have their own set): with sync on or off, because the read right after a sign-in finds it too. Not while the first sync choice is still pending. */
+export const isIdentityChoiceNeeded=(view:SyncView):boolean=>(view.available||view.needsPass===true)&&view.identityChoice.needed&&!(view.on&&view.firstChoice.needed);
 
 export interface IdentityCard{keep:Keep;title:MessageId;icon:'Sparkles'|'ArrowDownToLine';side:IdentitySide;suggested:boolean}
 /** The two cards, this computer's first. The suggested one is the engine's (a card first, then more points). */

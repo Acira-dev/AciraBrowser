@@ -1,5 +1,5 @@
 'use strict';
-// 13.8 item 9, third hand test (a screenshot of build dfce1f41, Proton Pass signed in: "Your vault is empty", the list scroller cutting "Create a folder", and a blank band
+// 13.8 item 9, third hand test (founder's screenshot of build dfce1f41, Proton Pass signed in: "Your vault is empty", the list scroller cutting "Create a folder", and a blank band
 // under it that does not go away). The screenshot measures 886 x 805 px for the popup and 636 px for the page's content: 805 / 636 = 1.266 and 545 / 430 = 1.267, 886 px for 600 DIPs
 // = 1.477 px per DIP: a window of 600 x 545 around a page 430 tall, the very 545 of the trace. dfce1f41 is the first follow-up (7fa85cce); it still holds the older sizing measure that added
 // the height of the page's own scrollers (115 + 430 = 545) and, after the window had grown back three times, the follower gave up for good: the band stayed.

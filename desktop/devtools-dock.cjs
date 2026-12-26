@@ -30,8 +30,10 @@ const motion = require('./page-motion.cjs');
 
 const DIVIDER_PAGE = path.join(__dirname, 'devtools-divider.html'), DIVIDER_PRELOAD = path.join(__dirname, 'devtools-divider-preload.cjs');
 const HOOK_PREFIX = '__acira_devtools__ ';
-const READY_CAP_MS = 2500, SLIDE_CAP_MS = 1400, GLIDE_WAIT_MS = 700, HEAL_MS = 250, HEAL_TRIES = 3, KEY_STEP = 16, KEY_STEP_BIG = 64;
+const FRAME_WAIT_MS = 250, READY_CAP_MS = 2500, SLIDE_CAP_MS = 1400, GLIDE_WAIT_MS = 700, HEAL_MS = 250, HEAL_TRIES = 3, KEY_STEP = 16, KEY_STEP_BIG = 64;
 const ALL_SIDES = ['right', 'bottom', 'left', 'window'];
+/* Asked of the one gate (agent-gate.cjs), which loads nothing of the agent to answer. Where there is no Electron app to ask (this module's own tests) the answer is no. */
+const agentIsOn = () => { try { return require('./agent-gate.cjs').on() === true; } catch { return false; } };
 const TOOLBOX_CAP_MS = 2500;
 const TOOLBOX_URL = /^devtools:\/\/devtools\/bundled\/device_mode_emulation_frame\.html/;
 /** What the front-end asks for when the device toolbar is on while it is undocked (window.open of its own device_mode_emulation_frame page: Chrome shows that page over the tab and puts the inspected page into the hole it reports). */
@@ -42,8 +44,13 @@ const TOOLBOX_PAINTED = `new Promise(resolve=>{const t0=performance.now();const 
 /**
  * Has the front-end drawn its own interface? Its document finishes loading long before: its first frames are a light splash (a white flash in dark mode) while its modules load. It has when its toolbar
  * exists (found through the shadow roots) and two frames have been drawn after that; at the latest after three seconds. Runs in the front-end page, behind the page view that covers it, which is drawn.
+ * 14.10 (a Linux tester: "Inspect takes 3 to 4 seconds"): on Linux the covered view is NOT drawn: no frame ever comes (with throttling on, its document even reads
+ * 'hidden'), so the gate waited out READY_CAP_MS on every open (measured on X11 and Wayland: DevTools covered the page 2.7 s after F12; the Mac 0.2 s). So the
+ * toolbar is looked for on a timer (layout runs without frames), and then two frames are waited for at most FRAME_WAIT_MS: on the Mac they come at once, as
+ * before; on Linux the view is raised without them, and its own background, the surface colour, shows until its first frame, as a DevTools window that is not
+ * shown yet does (markReady).
  */
-const PAINTED = `new Promise(resolve=>{const t0=performance.now();const found=()=>{const stack=[document.documentElement];while(stack.length){const n=stack.pop();if(n.nodeType===1&&n.tagName==='DEVTOOLS-TOOLBAR'&&n.getBoundingClientRect().width>0)return true;if(n.shadowRoot)stack.push(n.shadowRoot);for(const c of (n.children||[]))stack.push(c);}return false;};const twice=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(1)));const step=()=>{if(found()||performance.now()-t0>3000)twice();else requestAnimationFrame(step);};step();})`;
+const PAINTED = `new Promise(resolve=>{const t0=performance.now();const found=()=>{const stack=[document.documentElement];while(stack.length){const n=stack.pop();if(n.nodeType===1&&n.tagName==='DEVTOOLS-TOOLBAR'&&n.getBoundingClientRect().width>0)return true;if(n.shadowRoot)stack.push(n.shadowRoot);for(const c of (n.children||[]))stack.push(c);}return false;};const twice=()=>{setTimeout(()=>resolve(1),${FRAME_WAIT_MS});if(document.visibilityState!=='hidden')requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(1)));};const step=()=>{if(found()||performance.now()-t0>3000)twice();else setTimeout(step,16);};step();})`;
 
 /** Keys a DevTools page did not use go to the browser's shortcuts (F12 closes, new tab and switch tab work from inside DevTools), and the release of Ctrl/Meta: runs in the front-end and in its device toolbox page, where `say` is the page's own reporter. */
 const KEY_FORWARD = `window.addEventListener('keydown',event=>{if(event.defaultPrevented)return;if(!(event.ctrlKey||event.metaKey||event.altKey)&&!/^F\\d+$/.test(event.key))return;const at=event.composedPath&&event.composedPath()[0],typing=!!at&&(at.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName||''));if(typing&&(event.altKey||!(event.ctrlKey||event.metaKey)))return;say('key',{key:event.key,code:event.code,shift:event.shiftKey,control:event.ctrlKey,alt:event.altKey,meta:event.metaKey,repeat:event.repeat});},false);
@@ -442,6 +449,7 @@ function createDevtoolsDock(deps) {
   }
   function begin(rec) {
     if (rec.ready) return; rec.ready = true; clock.cancel?.(rec.readyCap); rec.readyCap = null;
+    try { if (alive(rec.dev?.webContents)) rec.dev.webContents.setBackgroundThrottling?.(true); } catch {}
     rec.status = 'open';
     if (docked(rec.side) && rec.outer && g().clampSize(rec.side, rec.sizes[rec.side], rec.outer) === null) {
       // A pane too small for both is not a DevTools nobody can see: the bottom dock is tried (a narrow pane is often tall), then a window. Chosen by the dock, so never remembered (`rec.auto`).
@@ -487,7 +495,9 @@ function createDevtoolsDock(deps) {
     const page = rec.page;
     // A DevTools Electron manages itself (a window opened the old way) would keep ours empty: it is closed first, before any listener of ours hears it go.
     try { if (page.isDevToolsOpened()) page.closeDevTools(); } catch {}
-    const dev = new WebContentsView({ webPreferences: { session: page.session, spellcheck: false } });
+    // 14.10: not throttled while it loads behind the page. On Linux a covered view is a hidden page, and a hidden page's timers and frames are throttled: the front-end
+    // took about 2.5 s to load there and drew nothing, so every Inspect waited out READY_CAP_MS. Throttling comes back once it is up (begin).
+    const dev = new WebContentsView({ webPreferences: { session: page.session, spellcheck: false, backgroundThrottling: false } });
     dev.setBackgroundColor?.(surface()); rec.dev = dev; rec.devEntry = { view: dev, layoutHold: null };
     const contents = dev.webContents; trackFocus(contents);
     if (docked(rec.side)) { win.contentView.addChildView(dev); makeDivider(rec); placeAll(rec, pageNow(rec)); } else moveToWindow(rec, { show: false });
@@ -580,7 +590,7 @@ function createDevtoolsDock(deps) {
     try { win.contentView.removeChildView(rec.dev); } catch {} if (rec.divider) { try { win.contentView.removeChildView(rec.divider); } catch {} setVisible(rec.divider, false); }
     rec.goal = 0; rec.sliding = false; motion.releaseLayout(rec.devEntry, clock); endDrag(rec);
     const saved = (store.read() || {}).window || {}, bounds = { width: Math.max(480, saved.width || 900), height: Math.max(360, saved.height || 700) };
-    const own = new BaseWindow({ ...bounds, ...(Number.isFinite(saved.x) && Number.isFinite(saved.y) ? { x: saved.x, y: saved.y } : {}), minWidth: 400, minHeight: 300, show: false, title: windowTitle(rec), backgroundColor: surface() });
+    const own = new BaseWindow({ ...bounds, ...(Number.isFinite(saved.x) && Number.isFinite(saved.y) ? { x: saved.x, y: saved.y } : {}), minWidth: 400, minHeight: 300, show: false, ...(agentIsOn()?require('./agent/modules.cjs').appIcon.windowIconOption():{}), title: windowTitle(rec), backgroundColor: surface() });
     rec.win = own; own.contentView.addChildView(rec.dev); fitWindow(rec);
     own.on('resize', () => fitWindow(rec));
     own.on('close', () => { try { if (!dockClosed.has(own)) store.write({ window: own.getBounds() }); } catch {} });
@@ -621,4 +631,4 @@ function createDevtoolsDock(deps) {
   };
 }
 
-module.exports = { createDevtoolsDock, frontendHook, toolboxHook, HOOK_PREFIX, DIVIDER_PAGE, DIVIDER_PRELOAD, TOOLBOX_URL };
+module.exports = { createDevtoolsDock, frontendHook, toolboxHook, PAINTED, READY_CAP_MS, FRAME_WAIT_MS, HOOK_PREFIX, DIVIDER_PAGE, DIVIDER_PRELOAD, TOOLBOX_URL };

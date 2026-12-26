@@ -7,7 +7,7 @@ import type { WelcomePath } from './welcomeContent';
 import { memberCardData } from '../memberCard/useMemberCardData';
 import { certificateTier } from '../feedback/sealNumbers';
 
-/** Beta 14: the pop-up kind `welcome`. It is drawn in the overlay page (a page of its own), so what it is for travels through main like the Insider pop-up's screens do
+/** Beta 14 AL: the pop-up kind `welcome`. It is drawn in the overlay page (a page of its own), so what it is for travels through main like the Insider pop-up's screens do
  * (`insider.flow-set` / `insider.flow-take`, insider-service.cjs): 'welcome' is the one-time Beta 14 welcome, 'reveal' is the same screen starting on the Gift step for an Insider whose
  * pass arrived after the welcome. The mark and the card are the profile's own (its rank, or the Early Member mark): the member card's data, with the Insider's number and month from the signed certificate. */
 export function WelcomePopup({ close, state }: { close: () => void; state: BrowserSnapshot }) {
@@ -21,12 +21,12 @@ export function WelcomePopup({ close, state }: { close: () => void; state: Brows
   // the seal's and the card's close-up (opened from the profile viewer): the Welcome's glass and its own way in and out, with just the one thing on it (Viewer.tsx)
   if (mode === 'seal' || mode === 'card') {
     const kind = view.rank ?? (view.mark ? 'early' : null);
-    return <ViewerWhenKnown what={mode} close={close} speed={state.settings.animationSpeed} reduced={!!state.settings.reducedMotion} seal={kind ? { kind, number: kind === 'insider' || kind === 'founding' ? (insider.member?.number ?? null) : null } : null} card={card} />;
+    return <ViewerWhenKnown what={mode} close={close} speed={state.settings.animationSpeed} reduced={!!state.settings.reducedMotion} seal={kind ? { kind, number: kind === 'insider' || kind === 'founding' ? (insider.member?.number ?? null) : kind === 'early' ? (view.markRelease ?? null) : null } : null} card={card} />;
   }
-  const rank = card?.rank ?? (insider.insider ? (certificateTier(insider.member?.number) ?? 'founding') : 'early');   // a certificate holder wears the Founding Contributor seal (reported 16 Nov 21:40); No. 101 and up is an Insider (public 14.4)
+  const rank = card?.rank ?? (insider.insider ? (certificateTier(insider.member?.number) ?? 'founding') : 'early');   // a certificate holder wears the Founding Contributor seal (founder, 16 Nov 21:40); No. 101 and up is an Insider (public 14.4)
   const path: WelcomePath = rank === 'insider' || rank === 'founding' ? 'insider' : 'early';
   return <Welcome close={close} speed={state.settings.animationSpeed} reduced={!!state.settings.reducedMotion} path={path} activationPending={insider.activation === 'trying'}
-    member={insider.member ? { number: insider.member.number } : null} card={card} mode={mode} onEnd={mode === 'welcome' ? () => void insiderCall({ type: 'insider.welcome-done' }) : undefined} onInsiderShown={() => void insiderCall({ type: 'insider.reveal-seen' })} />;
+    member={insider.member ? { number: insider.member.number } : null} markRelease={view.markRelease ?? null} card={card} mode={mode} onEnd={mode === 'welcome' ? () => void insiderCall({ type: 'insider.welcome-done' }) : undefined} onInsiderShown={() => void insiderCall({ type: 'insider.reveal-seen' })} />;
 }
 
 /** The close-up needs the profile's rank (or mark) and card; the page's view is there when the profile viewer opened it, and if it is not (a view still loading) the close-up waits a moment for it, then closes: it never shows

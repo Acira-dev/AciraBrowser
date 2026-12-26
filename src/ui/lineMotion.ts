@@ -37,7 +37,7 @@ export const linePace = (speed: SpeedName): number => speed === 'off' ? 0 : spee
 export const lineMs = (key: LineTimingKey, speed: SpeedName): number => LINE_MS[key] * linePace(speed);
 
 /** What pressing each icon does. Everything else has no press behaviour: its press is already answered by a popup or a page.
- * (The reason per icon is in the Beta 14 icon inventory, the design notes.) */
+ * (The reason per icon is in the Beta 14 icon inventory, the design notes) */
 export const PRESS_ICONS: ReadonlySet<LineIconName> = new Set<LineIconName>(['back', 'forward', 'home', 'history', 'bookmark', 'downloads', 'new', 'settings', 'prev', 'next']);
 /** The icons that redraw when the pointer rests on them. Chosen for being the ones that invite a click without changing state: "add" and
  * "pin" controls, the tab's close and the sidebar row's "more extensions" button (it opens a list, but its press is answered by that list: the redraw is only an invitation, like the pin). Not the state icons (Reload/Stop, the sidebar toggle, the star: their motion IS the state change),
@@ -48,7 +48,7 @@ export const HOVER_ICONS: ReadonlySet<LineIconName> = new Set<LineIconName>(['ne
 export const HOVER_REST_MS = 140;
 
 /** A control that is still fading in when the pointer reaches it (a tab's x shows as its tab is hovered) is being SEEN for the first time: waiting 140 ms and then
- * redrawing it would hide the x it has just shown and draw it again, a pop (reported 14 Nov). So for such a control the draw starts at once and is its appearance
+ * redrawing it would hide the x it has just shown and draw it again, a pop (founder, 14 Nov). So for such a control the draw starts at once and is its appearance
  * (the strokes draw in while the button fades up); a control that was already shown (the selected tab's x, an x the pointer comes to from its own tab) waits for the
  * pointer to rest and redraws, as the sample does. */
 export const SHOWN_OPACITY = 0.98;

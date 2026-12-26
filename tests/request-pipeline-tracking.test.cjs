@@ -1,5 +1,5 @@
 'use strict';
-// 13.8 exit-cleanup diagnostics. The packaged exit-cleanup check read {"contents":[],"requests":[true],"workers":0} (13.7 1 of 6, a 13.8 candidate 2 of 5): the pipeline (request-pipeline.cjs) counts a request
+// 13.8 exit-cleanup diagnostics. The packaged exit-cleanup check read {"contents":[],"requests":[true],"workers":0} (13.7 1 of 6, final-2 2 of 5): the pipeline (request-pipeline.cjs) counts a request
 // from onBeforeRequest to onCompleted / onErrorOccurred and nothing said WHICH request was still counted. The laptop's kept profiles then showed it was a live threat-list download. Every counted
 // request now has a record (host only, type, method, the web contents it belongs to or none, age, last phase); the cleanup's failure, the profile-cleanup-shutdown record and the check's poll print
 // it. Nothing is dropped from the count: Electron's proxying factory (shell/browser/net/proxying_url_loader_factory.cc) reports an end for every request it removes, so an open request is open.

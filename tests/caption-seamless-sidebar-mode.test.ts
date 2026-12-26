@@ -20,7 +20,7 @@ test('nothing else changed: Full keeps its notch on the left and none on the rig
   assert.equal(captionNotchWanted('win32', true, false, 'right'), false, 'a docked right sidebar has the room (sidebar-right.css)');
   assert.equal(captionNotchWanted('win32', true, true), false);
   for (const platform of ['darwin', 'linux']) for (const side of ['left', 'right'] as const) for (const seamless of [false, true]) assert.equal(captionNotchWanted(platform, true, false, side, seamless), false, `${platform} ${side} seamless=${seamless}`);
-  assert.equal(NOTCH_HEIGHT, 34);
+  assert.equal(NOTCH_HEIGHT, 24);   // 14.9: the slim row (it was 34)
 });
 
 test('the window view asks with the setting, not the Full header: Seamless has no Sidebar-mode header', () => {

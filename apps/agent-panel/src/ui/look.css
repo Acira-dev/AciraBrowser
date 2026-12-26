@@ -1,0 +1,328 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The panel in the founder's design of 21 Dec 2026: the ground (the window's own frame), the head, the chat right on it, the start, and the dock that holds the one box. Loaded after the older sheets; what it replaces is gone from
+   them. The box and everything in it: @browser/features/agent-ui/parts.css and chat/composer.css. */
+
+/* ── the ground. Side pane without a theme: none, the window's frame is seen through it (ui/ground/PaneCover.tsx, whose one layer covers the pane only while a page may lie under it). With a theme: ui/ground/Ground.tsx. Full screen: the page's own
+   canvas, as the chrome paints it. ── */
+.ap-app { position: relative; isolation: isolate; }
+html[data-ground="clear"][data-surface="side"] :is(body, .app.app.app, .app.app .ap-app[data-surface="side"]) { background: transparent; }
+html[data-ground="clear"][data-surface="side"] .app.app { --ap-ground-mean: rgb(var(--frame-bottom-rgb, var(--sidebar-rgb, var(--chrome-rgb)))); }
+html[data-ground="clear"][data-surface="side"] body::after { box-shadow: none; } /* the sidebar has no edge of its own, so the chat has none (ground.css says the same of a theme) */
+/* the pane's foot and sides are the frame now: the box's shadow ends inside the pane (12 px of air), or it would be cut off in a line at the pane's edge */
+html[data-surface="side"] .app.au { --au-drop: 0 0 0 0 transparent; }
+html[data-surface="side"] .app.au[data-theme="light"] { --au-drop: 0 0 0 0 transparent; }
+.ap-cover { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ap-cover__field { position: absolute; }
+
+/* ── the head: the sign, the chat's name, and four quiet buttons ── */
+.app .ap-app .ap-header { height: 58px; min-height: 58px; margin: 0; padding: 0 12px 0 20px; gap: 11px; background: none; box-shadow: none; color: var(--au-1); }
+[dir='rtl'] .app .ap-app .ap-header, .app[dir='rtl'] .ap-app .ap-header { padding: 0 20px 0 12px; }
+.ap-head__name { flex: 1 1 auto; min-width: 0; overflow: hidden; margin: 0; font: 600 13px/18px var(--font-ui); letter-spacing: -.015em; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-app .ap-header .ap-header__nav { gap: 0; margin: 0; }
+.ap-header :is(.ap-icon-btn, .au-ib) { width: 28px; height: 28px; border-radius: 6px; color: var(--au-2); }
+.ap-header :is(.ap-icon-btn, .au-ib):is(:hover, [aria-expanded='true']) { background: var(--au-soft); color: var(--au-1); }
+.ap-header .ap-icon-btn .au-i { width: 16px; height: 16px; }
+.app .ap-app .ap-header { position: relative; z-index: 4; }
+
+/* ── the chat: the box lies over its foot, so the words pass behind the glass; at rest they end above it ── */
+.ap-chat { position: relative; }
+.ap-dock { position: absolute; inset-inline: 0; bottom: 0; z-index: 3; box-sizing: border-box; padding: 0 12px 12px; gap: 8px; pointer-events: none; }
+.ap-dock > * { pointer-events: auto; }
+.app .ap-app .ap-chat:not([data-empty]) .ap-messages { padding-bottom: calc(28px + var(--au-dock, 0px)); }
+.ap-chat__window { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, black 26px); mask-image: linear-gradient(transparent, black 26px); }
+.app .ap-app .ap-chat .ap-messages, .app .ap-app .ap-chat .ap-messages:dir(rtl) { --thread-fade: linear-gradient(to bottom, black calc(100% - var(--au-cut, 0px) - var(--au-fade, 1px)), transparent calc(100% - var(--au-cut, 0px))); }
+/* THE OPEN BOX: at rest the words pass 8 px under the box's edge and fade out there, seen through its glass (Box.tsx --au-cut). While a sheet is open in the box they end 8 px higher, at the edge itself, so no
+   word lies under the open box, in the side chat and in the full chat; the cut rides with the box, because the chat is moved up by what the box grew (Box.tsx). Not while a message flies out of the box
+   or the arrow to the newest words is shown: those have their own cut (below). */
+.app .ap-app .ap-chat[data-dock-over]:not([data-flying]) .ap-messages:not([data-jump]), .app .ap-app .ap-chat[data-dock-over]:not([data-flying]) .ap-messages:not([data-jump]):dir(rtl) { --thread-fade: linear-gradient(to bottom, black calc(100% - var(--au-cut, 0px) - 8px - var(--au-fade, 1px)), transparent calc(100% - var(--au-cut, 0px) - 8px)); }
+.app .ap-jump { bottom: calc(var(--au-dock, 0px) + 14px); }
+/* while the arrow to the newest words is shown the words end above it */
+.app .ap-app .ap-chat .ap-messages[data-jump], .app .ap-app .ap-chat .ap-messages[data-jump]:dir(rtl) { --thread-fade: linear-gradient(to bottom, black calc(100% - var(--au-dock, 0px) - 76px), transparent calc(100% - var(--au-dock, 0px) - 48px)); }
+/* something opened in the box: the chat rides up with the box (Box.tsx), dims and takes no press */
+.ap-chat__body { transition: opacity calc(240ms * var(--au-pace, 1)) ease-out; }
+.ap-chat[data-dock-over] .ap-chat__body { opacity: .42; }
+/* A1-02, A2-10 (design audit, 25 Dec): a new chat has no thread to ride up with the box; its greeting and starters stayed where they were and read through the open sheet at .42 ("News briefing on my topics"
+   under the sheet's own title). So the start of a new chat goes to nothing under an open sheet, on the same fade; a chat with words in it keeps .42 above the box. */
+.ap-chat[data-dock-over][data-empty] .ap-chat__body { opacity: 0; }
+/* A menu of the top line (your chats, this chat's menu, the account's) is glass over the chat, and whatever stays under it prints through the menu's own words: at .42 it did (K7, 24 Dec), and at .14 it
+   still did (24 Dec, the joined app: "Settings 50 x 70" and a message through "Keyboard shortcuts" in the more menu). So under every one of them the chat, the box with the card that stands on it
+   and the line of another chat that waits go to nothing, on the chat's own fade, and come back the same way when the menu closes: one rule for all of them, in the side chat and the full chat.
+   The box's own sheets do not lie on the words and keep .42 (above). What has stepped back is not live either: ui/stepBack.ts */
+.ap-needs { transition: opacity calc(240ms * var(--au-pace, 1)) ease-out; }
+.ap-app[data-head-open] :is(.ap-chat__body, .ap-dock, .ap-needs) { opacity: 0; }
+/* a sheet of the box lies over the thread: a press that no longer meets the box must not meet a key scrolled under it. Under a menu of the top line the thread is inert itself (ui/stepBack.ts) */
+.ap-chat[data-dock-over] .ap-chat__body > .ap-messages-wrap, .ap-chat[data-dock-over] .ap-chat__body > .ap-start { pointer-events: none; }
+
+/* a message on its way from the box into its bubble (chat/sendFly.ts): for that half second the chat is the upper layer and is not faded out over the box, and the box's hint waits until the words have left it */
+.ap-chat[data-flying] > .ap-chat__window { z-index: 4; pointer-events: none; }
+.app .ap-app .ap-chat[data-flying] .ap-messages, .app .ap-app .ap-chat[data-flying] .ap-messages:dir(rtl) { --thread-fade: linear-gradient(black, black); }
+.app .ap-app .ap-chat .ap-bubble--user[data-flying] { isolation: isolate; background: none; box-shadow: none; }
+.ap-bubble--user[data-flying] > .ap-bubble__text { will-change: transform; }
+.ap-bubble--user[data-flying]::before { will-change: transform, opacity; content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--au-bubble); box-shadow: var(--au-bubble-rim); transform-origin: 100% 100%; }
+/* and what comes under it (the working line, the task, a first word of the answer) comes up once the message has arrived (sendFly.ts): under a plan that opens at once "Thinking" was a blink, and a fast answer stood above the
+   message still on its way */
+.ap-turn[data-landing] :is(.ap-live--pending, .ap-run, .ap-bubble--agent) { opacity: 0; }
+.au-field::placeholder { transition: opacity calc(240ms * var(--au-pace, 1)) ease-out; }
+.ap-chat[data-flying] .au-field::placeholder { opacity: 0; transition: none; }
+
+/* the person's words */
+.app .ap-app .ap-chat .ap-bubble--user { width: fit-content; max-width: min(330px, 82%); padding: 7px 12px 8px; border-radius: 16px 16px 5px 16px; background: var(--au-bubble); box-shadow: var(--au-bubble-rim); }
+[dir='rtl'] .ap-chat .ap-bubble--user { border-radius: 16px 16px 16px 5px; }
+.app .ap-app .ap-chat .ap-bubble--user .ap-bubble__text { color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* ── a task in the chat: the line that holds everything it did, and what it does now ── */
+.ap-chat .ap-log { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.app .ap-chat :is(.ap-log__toggle, .ap-pagesused__toggle) { display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-width: 0; min-height: 28px; margin: 0; padding: 4px 0; border: 0; border-radius: 10px; outline: none; background: none; box-shadow: none; color: var(--au-2); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; text-align: start; font-variant-numeric: tabular-nums; }
+.app .ap-chat :is(.ap-log__toggle, .ap-pagesused__toggle) > span { min-width: 0; }
+.app .ap-chat :is(.ap-log__toggle, .ap-pagesused__toggle):hover { color: var(--au-1); }
+.app .ap-chat :is(.ap-log__toggle, .ap-pagesused__toggle):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* one column for every sign of a task (20 px, 13 px of air), so all its words start on one line */
+.app .ap-chat .ap-log__toggle > .ap-log__done { flex: none; margin-inline: 1px; }
+.app .ap-chat .ap-live > .ap-lights { flex: none; margin-inline: 2px; }
+.app .ap-chat .ap-log__chev { flex: none; margin-inline-start: auto; color: var(--au-3); transition: transform calc(300ms * var(--au-pace, 1)) var(--au-ease); }
+.app .ap-chat [aria-expanded='true'] > .ap-log__chev { transform: rotate(90deg); }
+[dir='rtl'] .ap-chat [aria-expanded='false'] > .ap-log__chev { transform: scaleX(-1); }
+.ap-log__checklist { padding: 2px 0 6px; }
+.ap-log__interim { margin: 0; padding: 2px 0 6px; padding-inline-start: 33px; white-space: pre-line; overflow-wrap: anywhere; }
+/* every step: a row with its sign and its words, no line down the side */
+.app .ap-chat ul.ap-log__list { gap: 2px; margin: 0; padding: 0 0 6px 33px; }
+[dir='rtl'] .app .ap-chat ul.ap-log__list { padding: 0 33px 6px 0; }
+.app .ap-chat .ap-log__list::before { content: none; }
+.app.app.app .ap-chat .ap-log__list .ap-step { padding: 4px 0; color: var(--au-2); font: 400 12px/16px var(--font-ui); }
+.app.app.app .ap-chat .ap-log__list .ap-step__icon:not(:empty) { inset-inline: -24px auto; top: 4px; width: 16px; height: 16px; border-radius: 0; background: none; box-shadow: none; color: var(--au-2); }
+/* its words after the AI's own line stand close to it */
+.app.app .ap-chat .ap-bubble--agent + .ap-run { margin-top: 0; }
+/* the rest of what there is to say about the work, inside its line */
+.ap-log__more { display: grid; min-width: 0; }
+.app .ap-chat .ap-log__more .ap-result { margin: 0; padding: 4px 0 6px; padding-inline-start: 33px; }
+/* what it does now: the sign and one sentence, the last line over the box; the clock at its far end */
+.ap-live-group { position: relative; padding-top: 6px; }
+.app .ap-chat .ap-live { display: flex; align-items: center; gap: 13px; min-width: 0; min-height: 28px; padding-inline-end: 64px; color: var(--au-1); }
+.app .ap-chat .ap-live__text { min-width: 0; overflow: hidden; font: 560 13px/18px var(--font-ui); letter-spacing: -.014em; text-overflow: ellipsis; white-space: nowrap; }
+.app .ap-chat .ap-live[data-wrap] .ap-live__text { white-space: normal; }
+.ap-livemeta { position: absolute; inset-inline-end: 0; top: 10px; display: flex; align-items: center; height: 20px; }
+.ap-livemeta__facts { display: inline-flex; align-items: center; gap: 8px; color: var(--au-3); font: 400 13px/20px var(--font-ui); font-variant-numeric: tabular-nums; }
+/* the recording dot's word is said for its first seconds, then the dot alone; which account works and a slow AI's keys have their own rows */
+.app .ap-chat .ap-livemeta .ap-status__rec { gap: 0; }
+.app .ap-chat .ap-livemeta .ap-status__recword { max-width: 0; margin: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width 400ms var(--au-ease), margin 400ms var(--au-ease), opacity 300ms ease; }
+.app .ap-chat .ap-livemeta .ap-status__rec[data-word='on'] > .ap-status__recword { max-width: 12em; margin-inline-start: 6px; opacity: 1; }
+.app .ap-chat .ap-live-group > :is(.ap-livemeta-who, .ap-live__ask) { padding-inline-start: 33px; }
+/* the plan as a live list (Act freely), and in "everything it did" */
+.app .ap-chat .ap-progress { padding: 4px 0; }
+.ap-progress__title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+.ap-progress > ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ap-progress li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; color: var(--au-2); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+.ap-progress li:is([data-status='in_progress'], [data-status='needs_review']) { color: var(--au-1); font-weight: 560; }
+.ap-progress li[data-status='pending'] { color: var(--au-3); }
+.ap-progress__node { display: grid; flex: none; place-items: center; width: 16px; height: 16px; }
+.ap-progress__node[data-kind='pending']::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ap-progress__text { min-width: 0; overflow-wrap: anywhere; }
+/* the quiet line under an answer keeps its Details on the line */
+.app .ap-chat .ap-result__more { display: inline-flex; align-items: center; white-space: nowrap; }
+/* a notice over the chat: the box's own glass without a live blur, its edge and its round corners */
+:root:root:root .app .ap-toast-wrap > .t-toast { border: 0; border-radius: 16px; background: var(--au-glass-solid, var(--au-solid)); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--au-rim), var(--au-drop); color: var(--au-1); }
+.app .ap-app .ap-toast-wrap > .t-toast .t-text, html .app .ap-toast-wrap > .t-toast .t-text { font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
+/* ... and where it has room of its own (its strip over the box, the free space of an empty start) it is the box's glass itself, like the "needs your OK" banner: no grey slab, no shadow. Solid again in a stack, where one lies over another */
+:root:root:root .app .ap-toast-wrap[data-clear]:not([data-stack]) > .t-toast { background: var(--au-glass); box-shadow: none; }
+/* ... and over a PAGE of Settings, where it has no room of its own and nothing moves away for it: while it stands the page's list is cut in its shape (ui/holeUnder.ts), and with that helper's mark it
+   is the same glass. No mark, a stack, a sheet or the drawer over the page: the solid plate. */
+.app.au[data-glass] .ap-toast-wrap[data-page]:not([data-stack]) > .t-toast { --ap-over-if-holed: var(--au-glass); }
+:root:root:root .app .ap-toast-wrap[data-page]:not([data-stack]) > .t-toast[data-holed] { background: var(--au-glass); box-shadow: none; }
+/* an answered plan, opened as a record */
+.au-record { display: grid; min-width: 0; padding: 0 0 8px; }
+
+/* the first-run line, in the box over the words */
+/* the hint steps aside for whatever is opened in the box */
+/* A2-11 (design audit, 25 Dec): "Try again in 54 s" is read while the key waits, so its words are the quiet ink and not the half ink of a key that is off (that read 3.03:1 in Light, 4.24 in Dark) */
+.app .ap-error .au-key.au-key:disabled { color: var(--au-2); }
+.app.app .ap-dock[data-over] .au-box .ap-coach { display: none; }
+.app.app .ap-dock .au-box .ap-coach { padding: 4px 11px 6px; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+
+/* ── the start ── */
+.ap-app .ap-chat[data-empty] .ap-chat__body { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: var(--au-dock, 0px); }
+/* PAY-DARK 2 (23 Dec): with a thread the list (.ap-messages) is the one scroller. The body around it clips: a pixel of overflow (the page pictures under the work line, sized by their width) used to bring up the
+   body's own scrollbar, which made them narrower and shorter, which took the scrollbar away again: a ResizeObserver loop every frame in a split, and the chat gliding 5 px twice a second. */
+.ap-chat:not([data-empty]) .ap-chat__body:has(> .ap-messages-wrap) { overflow-y: clip; }
+/* while the start leaves, only the window around the body cuts: the body rides up with the box, and its own edge cut the top of the question off on the way (24 Dec) */
+.ap-chat[data-rising]:not([data-empty]) .ap-chat__body:has(> .ap-messages-wrap) { overflow: visible; }
+/* 24 Dec 2026 (the founders): the question and its suggestions are one group in the middle of what is free between the head and the box, at every height; the left edge is the box's edge */
+.ap-start { display: flex; flex: none; flex-direction: column; box-sizing: border-box; width: 100%; margin-block: auto; padding: 16px 12px; color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; transition: padding-bottom calc(240ms * var(--au-pace, 1)) var(--au-ease); }
+/* a notice stands above the box (App.tsx ToastHost): where there is too little room for it, the start goes up for the notice's strip, and back once it has gone */
+html[data-toast] .ap-chat[data-empty] .ap-start { padding-bottom: calc(16px + var(--ap-toast-reserve, 0px)); }
+.ap-start > h2 { margin-block: 0 12px; font: 600 22px/28px var(--font-ui); letter-spacing: -.02em; text-align: start; } /* one line (the co-founder's notes, 22 Dec): no break, no balance */
+@media (max-width: 324px) { .ap-start > h2 { font-size: 20px; line-height: 26px; } }
+.ap-start__page { display: flex; align-items: center; gap: 13px; min-width: 0; margin: 2px 0 10px; color: var(--au-2); font: 400 12px/16px var(--font-ui); }
+.ap-start__pic { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--au-soft2) center / cover no-repeat; color: var(--au-2); }
+.ap-start__page > span:nth-child(2) { flex: 0 1 auto; min-width: 0; }
+.ap-start__page > .au-ib { flex: none; width: 30px; height: 30px; margin-inline-start: -5px; }
+.ap-start__page > .au-ib .au-i { width: 15px; height: 15px; }
+.ap-start__page b { display: block; overflow: hidden; color: var(--au-1); font: 560 13px/18px var(--font-ui); text-overflow: ellipsis; white-space: nowrap; }
+.ap-starters { position: relative; display: grid; align-self: flex-start; max-width: calc(100% + 16px); margin: 0 -8px; }
+.ap-starter { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; margin: 0; padding: 8px; border: 0; border-radius: 12px; outline: none; background: none; color: var(--au-1); font: 400 14px/20px var(--font-ui); letter-spacing: -.011em; text-align: start; }
+.ap-starter > svg { flex: none; color: var(--au-2); }
+@media (hover: hover) { .ap-starters:not([data-plate]) .ap-starter:hover { background: var(--au-soft); } } /* one plate goes along with the pointer (ui/followPlate.ts) */
+.ap-starter:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* the one soft plate under the rows of a list */
+.ap-plate { position: absolute; inset-inline: 0; top: 0; z-index: 0; border-radius: 12px; background: var(--au-soft); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+.ap-plate[data-on] { opacity: 1; }
+.ap-plate[data-glide] { transition: opacity 180ms ease, transform calc(300ms * var(--au-pace, 1)) var(--au-ease), height calc(300ms * var(--au-pace, 1)) var(--au-ease); }
+.ap-plate[data-press] { background: var(--au-press); }
+
+/* ── THE SOLID TWINS (25 Dec). A plate that lies over words cannot be glass (the words read through it), and a grey of its own is the slab the founder turned down on 22 Dec. So a solid plate shows exactly
+   what the glass it stands for shows at rest, worked out from the ground it stands on:
+     --ap-flat    the soft glass (parts.css: --au-glass and --au-glass-filter) over --ap-flat-on. Where the pane is see-through (the side chat without a theme, the full chat) the glass has nothing of this
+                  page to filter, and what shows is its veil alone: the black at 16 % in dark (a frame of 38 shows 32, read off the app), the white at 22 % in light. Where a theme's ground is drawn in
+                  this page (html[data-ground=frame]) the filter works on it as well: saturate 1.5, and in dark brightness .5 (with the veil: x .42); in light no lift (THE LIGHT GLASS ON A DRAWN FIELD). A theme's hue stays.
+     --ap-step    the full chat's box at rest, as a solid colour for the Rules sheet there: its 7 % step of the ink over the ground the page stands on (--ap-floor). The box itself stays see-through (THE OPEN BOX)
+   (A plate on a plate, a row's menu or the answer's More menu, is no solid twin: it is see-through, SEE-THROUGH MENUS below.) --ap-floor is the ground the full chat stands on. --au-glass-solid stays
+   what it is for the notice, the unsaved bar, the travelling pill and a menu beside the chats column. ── */
+.app { --ap-floor: var(--au-panel); --ap-raise: 4.5%; --ap-raise-ink: var(--sx-step, var(--ink)); } /* --sx-step: black on the thinnest dark glass, where the house's plates step darker than their ground so that white words keep 4.5:1 (ui/paneInk.ts); this step goes the same way */
+.app[data-theme='light'] { --ap-raise: 2%; --ap-raise-ink: var(--ink); }
+/* The glass's own filter without its blur (the browser's parts.css has the whole one; a test holds the two together): for a plate that is glass again where no live blur may be, a menu of the top line
+   beside the chats column (chats/chats.css) and the bar over unsaved changes (features/rules/rules.css). On a see-through pane it has nothing to work on, as the whole filter has not. */
+.app.au[data-glass] { --ap-glass-still: saturate(1.5) brightness(.5); }
+.app[data-theme='light'].au[data-glass] { --ap-glass-still: saturate(1.5) brightness(1.32); }
+html[data-ground="frame"] .app[data-theme='light'].au[data-glass] { --ap-glass-still: saturate(1.5); }
+html[data-surface="page"] .app { --ap-floor: var(--page-tint, var(--surface-alt, var(--surface))); } /* the full chat's ground as the pane has it (styles.css --ap-ground) ... */
+html[data-surface="page"] .app[data-glass][data-material='glass'] { --ap-floor: rgb(var(--frame-bottom-rgb, var(--sidebar-rgb, var(--chrome-rgb)))); } /* ... but on Glass the page paints nothing and the window's own field runs through it, as through the side chat (PageGround.tsx, ONE SURFACE, 24 Dec): the frame's colour, the clear side chat's too (the top of this sheet) */
+.app .ap-app[data-surface="page"] { --ap-step: color-mix(in srgb, rgb(var(--ink)) 7%, var(--ap-floor)); }
+.app .ap-rules-sheet.ap-sheet { --ap-flat-on: var(--au-panel); }
+.app.au[data-glass] .ap-rules-sheet.ap-sheet { --ap-flat: color-mix(in srgb, rgb(0 0 0 / 1) 16%, var(--ap-flat-on)); }
+.app[data-theme='light'].au[data-glass] .ap-rules-sheet.ap-sheet { --ap-flat: color-mix(in srgb, rgb(255 255 255 / 1) 22%, var(--ap-flat-on)); }
+html[data-ground="frame"] .app.au[data-glass] .ap-rules-sheet.ap-sheet { --ap-flat: color-mix(in srgb, rgb(0 0 0 / 1) 58%, color(from var(--ap-flat-on) srgb calc(1.3935 * r - .3575 * g - .036 * b) calc(-.1065 * r + 1.1425 * g - .036 * b) calc(-.1065 * r - .3575 * g + 1.464 * b))); }
+html[data-ground="frame"] .app[data-theme='light'].au[data-glass] .ap-rules-sheet.ap-sheet { --ap-flat: color-mix(in srgb, rgb(255 255 255 / 1) 22%, color(from var(--ap-flat-on) srgb calc(1.3935 * r - .3575 * g - .036 * b) calc(-.1065 * r + 1.1425 * g - .036 * b) calc(-.1065 * r - .3575 * g + 1.464 * b))); }
+/* THE LIGHT GLASS ON A DRAWN FIELD (25 Dec, after the pictures of the joined app). The light glass lifts what is behind it by 1.32 (parts.css, since 22 Dec, for 4.5:1 over a bright desktop). On a see-through pane
+   it has nothing of this page to lift and the plate takes the pane's tone; but a theme's field drawn in the page it lifted, and a pale tint ended in white: Neon Coast on Matte showed the question card, the
+   Chats list and the More menu pure white on its pink pane. Over a drawn field the light glass has no lift: the field, blurred and saturated as before, under the same white veil, so the plate keeps the
+   theme's tint as on every other look. It is still lighter than its pane (the veil), so the pane's dark words, held at 4.5:1 for the field itself, read at least as well on it. Its solid twin (above) follows. */
+html[data-ground="frame"] .app[data-theme='light'].au[data-glass], html[data-ground="frame"] .app[data-theme='light'].au[data-glass] .ap-app { --au-glass-filter: blur(30px) saturate(1.5); }
+/* SEE-THROUGH MENUS (25 Dec, after the pictures of the joined app). A chat row's menu, its delete question, the answer's More menu and its forms were solid plates in one colour worked out from the pane, and
+   one colour cannot stand for glass where the ground has several: slate on Neon Coast's maroon list, a full maroon plate on its violet list, a black slab on stock Glass over a coloured desktop. They take the
+   ground right where they lie instead: on glass the plate is see-through, the ground under one faint step of the ink (--ap-raise: 4.5 % in dark, about +10; 2 % in light, at most -5; on the thinnest dark glass
+   the step is black, as the house's plates there), and it differs from what is beside it by that step alone. Nothing lies under it: whatever it covers has a hole of its shape while it is open
+   (ui/holeUnder.ts reads --ap-over-if-holed to know the look wants it see-through), so no word and no edge is read through it, wherever the popover lands. No blur: on a see-through page a blur hides nothing. */
+.app.au[data-glass] .ap-pop:is(.ap-chatrow-pop, .ap-pop--more, .ap-pop--form) { --ap-over-if-holed: rgb(var(--ap-raise-ink) / var(--ap-raise)); }
+/* SAFE WHEN IT FAILS: the plate is see-through only with the mark ui/holeUnder.ts sets once what lies under it has been cut out; without the mark (the helper not there, an error, nothing found to cut) it is the solid box */
+.app .ap-pop:is(.ap-chatrow-pop, .ap-pop--more, .ap-pop--form)[data-holed] { --ap-over: var(--ap-over-if-holed); }
+/* ON A PANE THAT IS SEE-THROUGH TO THE DESKTOP (not Matte or Glossy, no theme's field drawn in the page) one step of the ink is next to nothing over the bare thread: in the joined app the answer's menu
+   had no plate one could see (ground 51 53 31, plate 55 54 33), so the thread's words ended at an edge nobody saw. There the answer's More menu and its forms wear the glass's own veil, as the top line's
+   menu does on the same ground. A row's menu lies in its list (the veil) and past the list's foot (the bare ground): it wears the veil twice, so it stands out from both. Still see-through, no blur, one
+   hue with its ground. Matte, Glossy and a theme's drawn field keep the step above. */
+html:not([data-ground="frame"]) .app.au[data-glass]:not([data-material='matte'], [data-material='glossy']) .ap-pop:is(.ap-pop--more, .ap-pop--form) { --ap-over-if-holed: var(--au-glass); }
+html:not([data-ground="frame"]) .app.au[data-glass]:not([data-material='matte'], [data-material='glossy']) .ap-pop.ap-chatrow-pop { --ap-over-if-holed: linear-gradient(var(--au-glass), var(--au-glass)), var(--au-glass); }
+
+/* ── full screen: the same surfaces, wider ── */
+.app .ap-app[data-surface="page"] { --ap-col: 720px; --ap-side: max(24px, calc((100% - var(--ap-col)) / 2)); }
+.app .ap-app[data-surface="page"] .ap-header { height: 64px; min-height: 64px; padding-inline: 24px 18px; }
+.ap-app[data-surface="page"] .ap-dock { padding: 0 var(--ap-side) 22px; }
+.ap-app[data-surface="page"] .au-box { border-radius: 28px; }
+/* FULLCHAT-GLASS (the founder on try 33): the full chat lies on the browser's one ground, PageGround (src/features/newtab/AgentChatGround.tsx), so on it the message box and the
+   chats column are soft-glass steps of the ink over that ground (the box .07, the column .05), in light and dark: no white slab, no drop shadow, no blur of its own (this view is see-through) */
+#root.app .ap-app[data-surface="page"] .au-box { background: rgb(var(--ink) / .07); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+/* A1-02, A2-10 (design audit, 25 Dec): that step has no blur, so whatever lay under an open sheet read through it. THE OPEN BOX (25 Dec, after the pictures of the joined app): it was made solid for that,
+   and one colour cannot stand for glass where the ground has several: on a coloured desktop seen through Glass and on a theme's field the open box was a grey or slate slab. So it keeps the see-through
+   step it has at rest, open and closed (it takes the ground where it lies, and nothing changes colour when a sheet opens), and nothing lies under it instead: the start of a new chat steps back to nothing
+   and a thread's words end at the box's top edge (both at the top of this sheet). */
+#root.app .ap-app[data-surface="page"] .ap-chatcol { background: rgb(var(--ink) / .05); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.ap-app[data-surface="page"] .au-box__in { padding: 12px; }
+.ap-app[data-surface="page"] .au-field { min-height: 44px; padding: 10px 12px 12px; font: 400 13px/18px var(--font-ui); }
+.ap-app[data-surface="page"] .ap-start { padding-inline: var(--ap-side); }
+.ap-app[data-surface="page"] .ap-start > h2 { margin-bottom: 18px; font-size: 32px; line-height: 40px; letter-spacing: -.024em; }
+.ap-app[data-surface="page"] .ap-starters { max-width: calc(100% + 24px); margin: 0 -12px; }
+.ap-app[data-surface="page"] .ap-starter { gap: 12px; min-height: 40px; padding: 10px 12px; }
+.app .ap-app[data-surface="page"] .ap-chat .ap-bubble--user { max-width: min(460px, 72%); padding: 8px 14px 9px; border-radius: 18px 18px 6px 18px; }
+.app .ap-app[data-surface="page"] .ap-chat .ap-bubble--user .ap-bubble__text { font: 400 13px/18px var(--font-ui); }
+
+@media (prefers-reduced-motion: reduce) { .ap-chat__body, .ap-start, .app .ap-chat .ap-log__chev, .app .ap-chat .ap-livemeta .ap-status__recword { transition: none; } }
+.app[data-reduced-motion="true"] :is(.ap-chat__body, .ap-start, .ap-log__chev, .ap-status__recword) { transition: none; }
+/* 22 Dec 2026 (the drawing): a question about money lies over the page it was asked on, large behind the glass of its card (chat/PayStage.tsx). The thread fades under it while it waits. */
+.ap-chat[data-stage] { isolation: isolate; }
+/* B15 (the team, 25 Dec): ONE mask for the picture in every look (Dark, Light, Glass): soft on all four sides, and gone before the box (black to 52 %, clear at 88 %), so no strip of the page lies under or beside the card and the message box never loses its floor under a picture still there. */
+.ap-stage { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity calc(460ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1); -webkit-mask: linear-gradient(to bottom, transparent, black 72px, black 52%, transparent 88%), linear-gradient(to right, transparent, black 72px, black calc(100% - 72px), transparent); mask: linear-gradient(to bottom, transparent, black 72px, black 52%, transparent 88%), linear-gradient(to right, transparent, black 72px, black calc(100% - 72px), transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.ap-stage > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; } /* a picture a few dozen pixels wide, shown large: soft (chat/PayStage.tsx), never the page itself showing through (the design notes, 22 Dec) */
+.ap-stage[data-on] { opacity: 1; }
+/* B15: the chat comes back with the same fade as the picture leaves (chat/PayStage.tsx keeps the picture 500 ms after the answer), not in one frame */
+.ap-chat[data-stage] > .ap-chat__window { transition: opacity calc(460ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1); }
+.ap-chat[data-stage='on'] > .ap-chat__window { opacity: 0; transition: opacity calc(460ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .ap-stage, .ap-chat[data-stage] > .ap-chat__window, .ap-chat[data-stage='on'] > .ap-chat__window { transition: none; } }
+/* 22 Dec 2026 (the drawing): a finished task ends on its result, the page it ended on with two keys (chat/ResultCard.tsx) */
+.ap-result { display: grid; gap: 10px; margin: 12px 0 4px; }
+.ap-result__pic { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; object-fit: cover; object-position: center top; }
+.ap-result__head { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin: 0; }
+.ap-result__head b { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--au-1); font: 600 14px/20px var(--font-ui); letter-spacing: -.011em; text-overflow: ellipsis; white-space: nowrap; }
+.ap-result__head span { flex: none; color: var(--au-2); font: 400 12px/16px var(--font-ui); }
+/* the page a live task works on, in its picture, under the line of what it did (run/WorkLog.tsx) */
+#root.app .ap-chat .ap-result[data-arrives] { animation: none; } /* a result that has just come has its own arrival (chat/rise.ts resultComes): its picture is the one the task worked on, so nothing blinks from empty */
+.ap-log__pics { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 4px 0; } /* with the log's 4: 8 on the scale */
+.ap-log__pic { display: block; width: 100%; aspect-ratio: 16 / 7; border-radius: 12px; object-fit: cover; object-position: left top; }
+.ap-log__pics:not([data-count='1']) .ap-log__pic { aspect-ratio: 4 / 3; }
+.ap-log__links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 6px; padding-inline-start: var(--ap-inset, 0px); color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+.ap-log__earlier { display: grid; gap: 2px; margin: -2px 0 4px; padding: 0; list-style: none; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+.ap-log__earlier li { display: flex; align-items: center; gap: 8px; min-width: 0; padding-inline-start: 2px; }
+.ap-log__earlier li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* no gradients (the co-founder's notes, 22 Dec): the page under a money question stays as it is; the card is on its floor instead (dark rgb(18 19 24 / .78), light white .8), so every line keeps 4.5:1 over any picture */
+.app .ap-chat[data-stage='on'] .au-box { background: linear-gradient(var(--au-glass), var(--au-glass)), var(--au-floor); }
+/* PAY-DARK (the team, 23 Dec 07:35): in dark a white page must not light up half the panel. The picture sits dimmed into the panel's ground under one flat layer of the floor (the look's own tint,
+   no gradient fill) and fades out into the ground before the card; the card is the floor lifted one quiet step, so it reads as soft glass in the look's tint, never pure black. Light is unchanged. */
+.app:not([data-theme='light']) .ap-stage::after { content: ''; position: absolute; inset: 0; background: var(--au-floor); opacity: .74; }
+.app:not([data-theme='light']) .ap-chat[data-stage='on'] .au-box { background: linear-gradient(rgb(255 255 255 / .07), rgb(255 255 255 / .07)), linear-gradient(var(--au-glass), var(--au-glass)), var(--au-floor); }
+/* REVIEW H11 (23 Dec): on Glass it stays glass. The page's soft picture is only a faint tint in the pane (the frame's own glass, the desktop, reads through it), fading out before the card, light and dark;
+   the card is the message box's own soft glass, never a floor or a black plate (the design notes). Matte, Glossy, a theme pack and less transparency keep the solid version above. */
+html[data-ground='clear'] .app[data-glass][data-material='glass'] .ap-stage::after { content: none; }
+html[data-ground='clear'] .app[data-glass][data-material='glass'] .ap-stage > img { opacity: .2; }
+html[data-ground='clear'] .app[data-glass][data-material='glass'] .ap-chat[data-stage='on'] .au-box { background: var(--au-glass); }
+/* floating things that can lie over a busy chat or a page picture stand on the floor under the soft tint (B02 banner, B03 chats list, B04 full-screen menu): no slab, no shadow, no rim; every line 4.5:1 */
+@media not (forced-colors: active) {
+/* REVIEW H08 (24 Dec): every floating menu of the panel (the header's "…", the Chats list, a chat row's menu) is ONE plate, the message box's own glass: the box's Mode, + and AI menus ARE the box,
+   so the top line's menus keep the glass parts.css gives them (.au[data-glass] :is(.au-top.au-top, .ap-chatcol): --au-glass and its blur) and a chat row's menu takes the same tokens (chats/chats.css).
+   Never a near-black slab. With the full-screen rail of chats open they are solid (a third blur); less transparency turns all of them solid (the --au-glass fallback). */
+#root.app .ap-needs.au.ac:not(.ap-waitnote) { box-shadow: none; background: var(--au-glass); } /* the same soft glass as the message box: it stands above the chat, never over its words, so it needs no floor (a floor read as the old slab) */
+}
+/* UX audit (22 Dec 2026): the plan's pencil on the task's own words beside its title, and the quiet Not now under its keys (14.11's presses, the drawing's two keys) */
+.au-plan .au-ask__title:has(> .au-plan__pencil) { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.au-plan__pencil { flex: none; margin: -6px -6px -6px 0; color: var(--au-3); }
+.au-plan__foot { display: flex; justify-content: flex-end; padding: 4px 4px 0; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+/* the chat's name in the header is a button again (it opens your chats, as in 14.11); it looks as before */
+button.ap-head__name { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: default; }
+button.ap-head__name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ap-log__links .au-link { color: var(--au-2); font-weight: 500; }
+/* join 5 (22 Dec 2026): "This task is waiting for your answer" and its New chat are ONE quiet line in the thread's own column, never a block floating over a picture */
+#root.app .ap-needs.ap-waitnote { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 0 8px; margin-inline: 0; background: none; color: var(--au-3); font: 400 12px/16px var(--font-ui); }
+#root.app .ap-waitnote .ap-waitnote__new { color: var(--au-2); font: inherit; font-weight: 500; }
+#root.app .ap-waitnote .ap-waitnote__new:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* join 5: when the browser's toast comes or goes, the box rises or settles on the one curve, never in one frame (the words of the chat already end above where it goes) */
+/* the box's fade under a menu of the top line runs on the chat's clock (--au-pace, as .ap-chat__body above): on the browser's slower Premium pace it took 400 ms where the chat took 240, so the card's words were
+   still there when the menu's rows had come (measured in the joined app, 24 Dec) */
+.app .ap-dock { transition: margin-bottom calc(460ms * var(--motion-scale, 1)) cubic-bezier(.32, .72, 0, 1), opacity calc(240ms * var(--au-pace, 1)) ease-out; }
+@media (prefers-reduced-motion: reduce) { .app .ap-dock { transition: none; } }
+.app[data-reduced-motion='true'] .ap-dock { transition: none; }
+/* the waiting banner keeps the chat's edges: in the side panel the gutter, in full screen the chat's column (the card's margin 0 had it from edge to edge, B02c) */
+#root.app .ap-needs.au.ac:not(.ap-waitnote) { margin: 6px var(--ap-gutter) 0; padding-block: 5px; } /* the same air over and under its row: a card's 0 and 10 left the words 5 px high in the pill */
+#root.app .ap-app[data-surface="page"] .ap-needs.au.ac:not(.ap-waitnote) { box-sizing: border-box; width: auto; max-width: var(--ap-col); margin: 8px max(var(--ap-side), calc((100% - var(--ap-col)) / 2)) 0; }
+/* REVIEW H05 (23 Dec): a heading in an answer keeps its weight even as the answer's first line (the first-paragraph rules of premium/design.css and premium/thread.css skip it) */
+#root.app .ap-md > .ap-md__h { font: 600 13px/18px var(--font-ui); letter-spacing: -.006em; color: inherit; }
+/* REVIEW H05 (batch 3): a real scale over the body's 13: # 16/22, ## 15/20, ### and #### 13/18, all 600 (never 12 px, never the body's own size for the larger two) */
+#root.app .ap-md > .ap-md__h1 { font-size: 16px; line-height: 22px; letter-spacing: -.012em; }
+#root.app .ap-md > .ap-md__h2 { font-size: 15px; line-height: 20px; letter-spacing: -.01em; }
+/* REVIEW H06 (23 Dec): a table in an answer is the code block's soft step (the same well, the same corner), never a solid plate; nothing in it is sticky, so nothing needs a plate of its own.
+   Every cell is one line: a row is as tall as its words, and a table wider than its column scrolls, the cut column fading out (chat/ResultTable.tsx measures it). */
+#root.app .ap-table__scroll { max-height: none; border: 0; border-radius: 6px; background: var(--ip-well); }
+#root.app .ap-table :is(th, td), #root.app .ap-table :is(th, td):first-child { position: static; background: none; white-space: nowrap; min-width: 0; max-width: none; height: auto; }
+#root.app .ap-table td { padding: 7px 10px; }
+/* REVIEW H36 (23 Dec): a top-line menu whose leave has played out stays unseen until its owner removes it or it opens again (ui/topMenu.ts data-gone) */
+.au-top[data-gone] { visibility: hidden; }
+/* C2 (PLAN 3, 23 Dec): the AI's key in the box carries its short name like the mode key (12/16, the same plate and height); past about 10 letters it ends in "…"; in a narrow row that is busy (a task working,
+   Take over showing) only its mark stays, as the mode keeps only its sign there (chat/composer.css) */
+#root.app .ap-aibtn > .au-tb__word { max-width: 10ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 380px) { #root.app .ap-composer__row[data-busy] .ap-aibtn > .au-tb__word { display: none; } }
+
+/* B15: the one curve and the one length for everything in the agent that opens (agent-ui/motion.ts EZ; ui/Unfold.tsx UNFOLD_MS): "Details", "Show more", "Why", the lists of Settings. Pinned together by ui/unfold.test.tsx. */
+.app { --au-ez: cubic-bezier(.32, .72, 0, 1); --au-ms: 240ms; }
+.ap-unfold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows calc(var(--au-ms) * var(--motion-scale, 1)) var(--au-ez); }
+.ap-unfold[data-open] { grid-template-rows: 1fr; }
+.ap-unfold__in { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) { .ap-unfold { transition: none; } }
+.app[data-reduced-motion='true'] .ap-unfold { transition: none; }
+
+/* B15: the chips of an old chat (how careful, which AI) draw nothing while its own choice is read back from the core (state/careWait.ts); the fade-in when it has arrived is played by useCareFade (agent-ui curve and length), not by a CSS transition: one measured in the real run did not start. The place stays */
+.ap-mode[data-care='wait'], .ap-aibtn[data-care='wait'] { opacity: 0; }

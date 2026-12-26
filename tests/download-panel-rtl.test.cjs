@@ -1,5 +1,5 @@
 'use strict';
-// 13.3 (9 Nov 2026). In a right-to-left interface (Arabic) the downloads popup's row is a grid whose last column (room for the action buttons) is on the LEFT, but the buttons were placed
+// review C (9 Nov 2026). In a right-to-left interface (Arabic) the downloads popup's row is a grid whose last column (room for the action buttons) is on the LEFT, but the buttons were placed
 // with `right: 8px`, so they sat over the file icon and the start of the name (measured in the real app: 16 px over the icon, 28 px over the name of a running download, 56 px of a finished one on hover).
 const test = require('node:test');
 const assert = require('node:assert/strict');

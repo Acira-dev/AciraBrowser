@@ -1,7 +1,9 @@
+import { Segmented } from '../../../components/Segmented';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { runtime } from '../../../runtime/client';
 import type { AntiTrackingChoice, AntiTrackingStatus, SafeBrowsingStatus } from '../../../runtime/nativeNetwork';
 import { Select, SettingGroup, SettingNote, SettingRow, Switch } from '../controls';
+import { usePlace } from '../look/Look';
 import type { SettingsPanel, SettingsPanelProps } from '../panels';
 import { isMac } from '../../../ui/platform';
 
@@ -10,7 +12,7 @@ import { t, translateText } from '../../../i18n';
 
 const message = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : t('connection.error.generic'));
 
-export function AntiTracking({ disabled, fold, children }: { disabled: boolean; fold?: boolean; /** Beta 14.4: Send Global Privacy Control, the same kind of choice, in this group */ children?: ReactNode }) {
+export function AntiTracking({ disabled, fold, children, part }: { disabled: boolean; fold?: boolean; /** Beta 14.4: Send Global Privacy Control, the same kind of choice, in this group */ children?: ReactNode; /** The switches alone, or the fingerprint choice alone (Protection puts them in two places). */ part?: 'switches' | 'fingerprint' }) {
   const [status, setStatus] = useState<AntiTrackingStatus>();
   const [problem, setProblem] = useState('');
   useEffect(() => {
@@ -25,6 +27,7 @@ export function AntiTracking({ disabled, fold, children }: { disabled: boolean; 
   const settings = status?.settings;
   return (
     <SettingGroup title={t("antiTracking.antiTracking")} fold={fold} foldDetail={fold ? t('settings.antiTrackingFoldDetail') : undefined}>
+      {part !== 'fingerprint' && <>
       <SettingRow id="anti-cname" title={t("privacy.blockHiddenTrackers")} detail={status ? translateText(status.notes.cname) : t('antiTracking.cnameDetail')}>
         <Switch label={t("antiTracking.blockTrackersHiddenBehindA")} checked={settings?.cnameUncloaking ?? true} disabled={disabled || !settings} onChange={(next) => void change({ cnameUncloaking: next })} />
       </SettingRow>
@@ -37,10 +40,14 @@ export function AntiTracking({ disabled, fold, children }: { disabled: boolean; 
       <SettingRow id="anti-amp" title={t("privacy.openOriginalPagesInsteadOf")} detail={t('antiTracking.ampDetail')}>
         <Switch label={t("privacy.openOriginalPagesInsteadOf")} checked={settings?.deAmp ?? true} disabled={disabled || !settings} onChange={(next) => void change({ deAmp: next })} />
       </SettingRow>
+      </>}
+      {part !== 'switches' && <>
       <SettingRow id="anti-fingerprint" title={t("privacy.fingerprintProtection")} detail={status ? translateText(status.notes.fingerprint) : t('antiTracking.fingerprintDetail')}>
-        <Select label={t("privacy.fingerprintProtection")} value={settings?.fingerprint ?? 'standard'} disabled={disabled || !settings} onChange={(next) => void change({ fingerprint: next })} options={[{ value: 'off', label: t('antiTracking.fingerprintOff') }, { value: 'standard', label: t("antiTracking.standard") }, { value: 'strict', label: t("antiTracking.strictCanBreakSites") }]} />
+        {/* as drawn: Off, Standard or Strict, three words (Strict's note says it can break sites) */}
+        <Segmented<'off' | 'standard' | 'strict'> label={t("privacy.fingerprintProtection")} value={settings?.fingerprint ?? 'standard'} off={disabled || !settings ? ['off', 'standard', 'strict'] : undefined} onChange={(next) => void change({ fingerprint: next })} options={[['off', t('antiTracking.fingerprintOff')], ['standard', t("antiTracking.standard")], ['strict', t("antiTracking.strict")]] as const} />
       </SettingRow>
       {settings?.fingerprint === 'strict' && <SettingNote>{t("antiTracking.strictAlsoReportsGenericGraphics")}</SettingNote>}
+      </>}
       {problem && <SettingNote>{problem}</SettingNote>}
     {children}
     </SettingGroup>
@@ -89,6 +96,7 @@ export function PhishingProtection({ disabled, bare }: { disabled: boolean; bare
 }
 
 export function PhishingLists({ disabled, children, after, fold }: { disabled: boolean; children?: ReactNode; /** rows after the scam-page row (Safe Browsing with your own key) */ after?: ReactNode; fold?: boolean }) {
+  const inBox = usePlace() === 'hero'; // the lists' long words wait behind the row's i there
   const [status, setStatus] = useState<AntiTrackingStatus>();
   const [problem, setProblem] = useState('');
   useEffect(() => {
@@ -103,17 +111,16 @@ export function PhishingLists({ disabled, children, after, fold }: { disabled: b
   return (
     <SettingGroup title={t("settings.scamsGroup")} fold={fold} foldDetail={fold ? t('settings.phishingFoldDetail') : undefined}>
       {children}
-      <SettingRow id="page-warnings" title={t("privacy.warnAboutScamPages")} detail={isMac() ? t('antiTracking.pageWarningsDetailMac') : t('antiTracking.pageWarningsDetail')}>
+      <SettingRow id="page-warnings" title={t("privacy.warnAboutScamPages")} detail={(isMac() ? t('antiTracking.pageWarningsDetailMac') : t('antiTracking.pageWarningsDetail')) + ' ' + t("antiTracking.usesThreePublicListsDownloaded")}>
         <Switch label={t("privacy.warnAboutScamPages")} checked={status?.settings.pageWarnings ?? true} disabled={disabled || !status} onChange={(next) => void changePage(next)} />
       </SettingRow>
       {problem && <SettingNote>{problem}</SettingNote>}
       {after}
-      <SettingNote>{t("antiTracking.usesThreePublicListsDownloaded")}</SettingNote>
     </SettingGroup>
   );
 }
 
-/** "Passkeys and security keys" (28 Oct): off for everyone until they turn it on. Reads and writes the `passkeys` choice through `antitracking.set`; the passkey guard
+/** "Passkeys and security keys" (28 Oct; Beta 15: on for Windows until the person turns it off). Reads and writes the `passkeys` choice through `antitracking.set`; the passkey guard
  * in every web frame asks the main process at each call, so turning it off applies to open pages at once. Pages loaded while it was off carry a Permissions-Policy
  * header denying passkeys (the engine's own backstop), so turning it on reaches them after a reload: the note says so. */
 export function Passkeys({ disabled }: { disabled: boolean }) {
@@ -162,7 +169,7 @@ export function SafeBrowsing({ disabled, bare }: { disabled: boolean; bare?: boo
     : t('protection.phishing.listDownloading');
   return (
     bare ? <>
-      <SettingRow id="safe-browsing-key" title={t("privacy.safeBrowsingWithYourOwn")} detail={detail} stacked>
+      <SettingRow id="safe-browsing-key" title={t("privacy.safeBrowsingWithYourOwn")} detail={`${detail} ${t("antiTracking.anExtraForPeopleWho")}`} stacked>
         {status?.hasKey ? (
           <button type="button" className="st-button" disabled={disabled || busy} onClick={() => void run({ type: 'safebrowsing.clear-key' })}>{t("antiTracking.removeKey")}</button>
         ) : (
@@ -173,9 +180,8 @@ export function SafeBrowsing({ disabled, bare }: { disabled: boolean; bare?: boo
         )}
       </SettingRow>
       {problem && <SettingNote>{problem}</SettingNote>}
-      <SettingNote>{t("antiTracking.anExtraForPeopleWho")}</SettingNote>
     </> : <SettingGroup title={t("antiTracking.googleSafeBrowsingOptional")} fold>
-      <SettingRow id="safe-browsing-key" title={t("privacy.safeBrowsingWithYourOwn")} detail={detail} stacked>
+      <SettingRow id="safe-browsing-key" title={t("privacy.safeBrowsingWithYourOwn")} detail={`${detail} ${t("antiTracking.anExtraForPeopleWho")}`} stacked>
         {status?.hasKey ? (
           <button type="button" className="st-button" disabled={disabled || busy} onClick={() => void run({ type: 'safebrowsing.clear-key' })}>{t("antiTracking.removeKey")}</button>
         ) : (
@@ -186,7 +192,6 @@ export function SafeBrowsing({ disabled, bare }: { disabled: boolean; bare?: boo
         )}
       </SettingRow>
       {problem && <SettingNote>{problem}</SettingNote>}
-      <SettingNote>{t("antiTracking.anExtraForPeopleWho")}</SettingNote>
     </SettingGroup>
   );
 }

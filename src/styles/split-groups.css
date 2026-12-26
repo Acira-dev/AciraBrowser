@@ -27,6 +27,7 @@
 .app .split-group-parent.tab-flow[data-drop]{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
 .app .split-group-icons{display:inline-flex;align-items:center;gap:3px;margin-left:auto;padding-right:3px}
 .app .split-group-icons>:is(img,svg){width:14px;height:14px;border-radius:3px;object-fit:contain}
+.app .split-group-icons[data-narrow-only]{display:none} /* REVIEW H26: the sidebar header's members, shown only at Narrow with the agent's look (agent-soft-look.css) */
 @media(forced-colors:active){.app .split-group-parent{border:1px solid CanvasText}.app .split-group-parent[data-active]{border-color:Highlight}}
 /* R3-79: the whole split takes a dragged tab (its chip, any member, the gap between two): the members tint, a 2px accent bar marks the slot. */
 .app :is(.tab-flow,.sb-tab)[data-split-hover]{background:color-mix(in srgb,var(--accent) 9%,transparent);border-radius:var(--geometry-materialRadius,8px)}

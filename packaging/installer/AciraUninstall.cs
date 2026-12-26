@@ -2,7 +2,7 @@
 // NSIS uninstaller runs silently. Registered as the UninstallString (Settings > Apps); QuietUninstallString stays the real one.
 // - Silent runs (/S, e.g. the updater removing the previous version) are passed straight to the real uninstaller with the
 //   same command line and exit code; no window.
-// - Beta 14 (the plan): after "Remove", and only while usage sharing is on, a second card asks "Why are you removing Acira?" with seven one-tap reasons and Skip, in the 12 languages
+// - Beta 14 (brief B): after "Remove", and only while usage sharing is on, a second card asks "Why are you removing Acira?" with seven one-tap reasons and Skip, in the 12 languages
 //   Acira ships. A tap runs the real uninstaller with /ACIRA_REASON=<word> (acira-installer.nsh un.AcUsageUninstalled puts it in its one message); Skip, or no card at all (sharing off,
 //   a QA build, a silent run), runs it as before. The card does no network work and reads only the first bytes of metrics.json. Escape goes back to the question.
 // - The window runs from a copy in %TEMP% so the install folder (and this file) can be removed.

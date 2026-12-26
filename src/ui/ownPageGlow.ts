@@ -29,7 +29,7 @@ export function ownPageGlowColour(accent: string | undefined): string | undefine
   return tone ? glowHex(tone) : undefined;
 }
 
-/** 14.1 (reported 21 Nov: "the tab's outline red while the light from the sidebar is blue"; "some sites have no tint and don't colour the folder"): ONE colour per site.
+/** 14.1 (tester, 21 Nov: "the tab's outline red while the light from the sidebar is blue"; "some sites have no tint and don't colour the folder"): ONE colour per site.
  *  The colour main's engine gave the tab (`tab.siteColor`: its theme-color, else its flat top edge, else its icon, else the page's own colour; desktop/site-colour.cjs) is the
  *  site's colour for the row's ring and its top tab, the folder and the frame's glow alike. The ring and the folder used to read the icon on their own (another reading,
  *  another colour for a site with a theme-color or a many-coloured icon). The icon's own reading now only stands in while main has not read the tab (a tab not shown yet

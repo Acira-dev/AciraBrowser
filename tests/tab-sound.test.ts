@@ -105,7 +105,8 @@ test('R4-30: mute stays one click away: the muted button, and Mute tab in the ta
   assert.match(read('src/App.tsx'),/\{tabSound\(t\) && <SoundToggle sound=\{tabSound\(t\)!\} className="tab-audio"/,'14.6: a playing tab has the button too (the bars morph into it), a muted one keeps it');
   assert.match(read('src/App.tsx'),/context\.muted \? tr\("app\.unmuteTab"\) : tr\("app\.muteTab"\)/,'the right-click menu still mutes and unmutes');
   assert.match(read('src/components/CompactTabs.tsx'),/sound&&!tab\.pinned&&<SoundToggle/);
-  assert.match(read('src/components/sidebar/AciraSidebar.tsx'),/sound&&<SoundToggle sound=\{sound\} className="sb-tab-sound-toggle"/);
+  assert.match(read('src/components/sidebar/AciraSidebar.tsx'),/sound&&!agentOwned&&<SoundToggle sound=\{sound\} className="sb-tab-sound-toggle"/);
+  assert.match(read('src/components/sidebar/AciraSidebar.tsx'),/agentOwned=agent!==undefined\|\|agentPages\.pages\.includes\(tab\.id\);/,'only a tab the agent holds goes without it: none while the agent is off');
 });
 
 test('R4-38: the badge on a site icon is bare square dots on a hard-edged cut-out: no box, no border, no rounded corners',()=>{
@@ -171,7 +172,7 @@ test('Muted: the new string is in every catalog',()=>{
   for(const code of ['en','ar','de','es','fr','hi','it','ja','ko','pt-BR','ru','tr','zh-CN'])assert.ok(JSON.parse(read(`src/i18n/${code}.json`))['tabsound.muted'],code);
 });
 
-// ── 14.7 (battery): the sound bars take 10 steps a second (src/ui/soundLoop.ts) ────────────────────────────────────
+// ── 14.7 (battery, the founder's choice): the sound bars take 10 steps a second (src/ui/soundLoop.ts) ────────────────────────────────────
 
 /** A window with a screen at `hz` and timers that fire up to 4 ms late: runs the loop in virtual time. */
 function screen(hz:number){
@@ -227,6 +228,6 @@ test('bars that cross-fade are painted on every beat until they land; a hidden w
 
 test('only the sound bars use that loop; every other light keeps the shared one',()=>{
   const dot=read('src/components/DotMatrix.tsx');
-  assert.match(dot,/const enter = preset === 'audio' \? \(\) => soundLoop\.join\(t => \{ paint\(t\); return !settled; \}, !settled\) : \(\) => join\(paint\);/);
-  assert.equal((dot.match(/join\(paint\)/g)??[]).length,1,'every way in goes through that choice');
+  assert.match(dot,/const enter = preset === 'audio' \? \(\) => soundLoop\.join\(t => \{ paint\(t\); return !settled; \}, !settled\) : \(\) => join\(paint, shape \? gapMs : GAP_MS\);/);
+  assert.equal((dot.match(/join\(paint[,)]/g)??[]).length,2,'the shared loop is joined from two places only: a still shape on its own gap, and that choice');
 });

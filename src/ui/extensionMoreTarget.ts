@@ -1,5 +1,5 @@
 /**
- * Beta 14: what the "more extensions" list is about. A popup may only carry a tab id across to its own renderer, so the button that opens it leaves the list here just
+ * Beta 14 AD2: what the "more extensions" list is about. A popup may only carry a tab id across to its own renderer, so the button that opens it leaves the list here just
  * before (the same hand-off the workspace popups and the Edit favorite popover use: ui/workspaceTargetStore.ts). The interface and the popup layer are two pages of one origin and
  * share this storage. It is read, never consumed by a render (the popup renders more than once), and it goes stale after two minutes. No imports: the popup geometry reads it for the height.
  */

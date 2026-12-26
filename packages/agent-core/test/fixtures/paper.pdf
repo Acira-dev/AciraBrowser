@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Title (Acira Fixture Paper) /Producer (acira fixture) >>
+endobj
+5 0 obj
+<< /Length 161 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Acira Fixture Paper) Tj T* (Abstract: The quick brown fox jumps over the lazy dog.) Tj T* (Keywords: browser, agent, pdf.) Tj T* ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 139 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Section 2: Results) Tj T* (The measured value is 42.7 percent.) Tj T* (Second paragraph of results.) Tj T* ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 135 >>
+stream
+BT /F1 14 Tf 72 720 Td 18 TL (Section 3: Conclusion) Tj T* (Acira reads PDFs.) Tj T* (The secret marker is PAGE-THREE-MARKER.) Tj T* ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 9 0 R >>
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000128 00000 n 
+0000000198 00000 n 
+0000000274 00000 n 
+0000000486 00000 n 
+0000000612 00000 n 
+0000000802 00000 n 
+0000000928 00000 n 
+0000001114 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R /Info 4 0 R >>
+startxref
+1241
+%%EOF

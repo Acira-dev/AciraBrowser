@@ -1,0 +1,11 @@
+/* The themes' display faces (templates/faces.ts): one per theme, for its own name only, each named for its theme; each SIL OFL 1.1, its licence beside it in faces/ and its
+   source in THIRD_PARTY_NOTICES.md. A declared face is fetched only when text is drawn in it, so none of these loads at start. Variable faces declare their weight range; the
+   static ones only the weight that is shipped. */
+@font-face{font-family:'Acira Theme Neon Coast';font-style:normal;font-weight:400;font-display:swap;src:url('./faces/instrumentserif.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Rain Neon';font-style:normal;font-weight:500;font-display:swap;src:url('./faces/ibmplexsanscondensed.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Gilded Wilds';font-style:normal;font-weight:400 800;font-display:swap;src:url('./faces/ebgaramond.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Quiet Overgrowth';font-style:normal;font-weight:200 800;font-display:swap;src:url('./faces/newsreader.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Signal Teal';font-style:normal;font-weight:400;font-display:swap;src:url('./faces/ibmplexmono.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Windfield';font-style:normal;font-weight:500;font-display:swap;src:url('./faces/shipporimincho.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Halftone Loop';font-style:normal;font-weight:100 900;font-display:swap;src:url('./faces/librefranklin.woff2') format('woff2');}
+@font-face{font-family:'Acira Theme Megalight';font-style:normal;font-weight:300 700;font-display:swap;src:url('./faces/spacegrotesk.woff2') format('woff2');}

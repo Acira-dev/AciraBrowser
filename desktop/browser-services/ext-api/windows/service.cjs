@@ -18,6 +18,7 @@ const ERR = Object.freeze({
   noLastFocused: 'No last-focused window',
   notFound: id => `No window with id: ${id}.`,
   tabNotFound: id => `No tab with id: ${id}.`,
+  tabStays: 'This tab cannot be moved to another window.',   // Acira's own: a payment or sign-in tab, which the browser does not move either
   invalidState: 'Invalid value for state',
   invalidType: 'Invalid value for type',
   invalidBounds: 'Invalid value for bounds. Bounds must be at least 50% within visible screen space.',
@@ -140,8 +141,9 @@ function prepareUrl(raw, extensionId) {
  * @param store   the engine's tab/window store (EventEmitter: 'window-added'; tabs, windows, tabToWindow, getTabById, lastFocusedWindowId) or null
  * @param tabsOf  async (event, window) -> the Tab objects of that window (the live tabs.query handler: the same scrubbing as chrome.tabs)
  * @param send    (eventName, ...args) -> deliver to every extension that listens
+ * @param stays   (webContents) -> true for the page of a tab that never leaves its window (a payment or sign-in tab: src/runtime/personPages.ts)
  */
-function createWindowsService({host = null, store = null, tabsOf = async () => [], send = () => {}, timers = {setTimeout, clearTimeout}, log = () => {}} = {}) {
+function createWindowsService({host = null, store = null, tabsOf = async () => [], stays = () => false, send = () => {}, timers = {setTimeout, clearTimeout}, log = () => {}} = {}) {
   const tracked = new Map();       // window -> {off(), id, kind, announced}
   const activation = new Map();    // window -> sequence (bigger = more recently active)
   let sequence = 0, focusedId = NONE, noneTimer = null, disposed = false;
@@ -239,6 +241,7 @@ function createWindowsService({host = null, store = null, tabsOf = async () => [
       // tabId: the tab moves into the new window only for a tabbed window or an empty popup (Chromium). Acira moves a tab between windows the
       // way its own "Move to new window" does: the address opens in the new window and the old tab closes (the page is loaded again).
       if (moving && (kind === 'normal' || urls.length === 0)) {
+        if (stays(moving)) throw new Error(ERR.tabStays);
         let address = null;
         try { address = prepareUrl(String(moving.getURL()), extensionId); } catch { address = null; }   // an internal page opens as the new window's start page
         if (address) urls.push(address);

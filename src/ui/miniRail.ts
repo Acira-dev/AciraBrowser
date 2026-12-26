@@ -2,7 +2,7 @@ import { RAIL_HIDDEN, layoutCentre } from './miniGeometry';
 import { useSyncExternalStore } from 'react';
 import { edgeActiveTab, miniFloat, miniRelease, miniStill } from './chromeEdge';
 import { motionSpeed } from './sharedMotion';
-import { bentRamp, lightShare, selectedFade, stayFadeEnd, stayFloor, stayRise, type Disc, type Glider } from './miniDockGlide';
+import { bentRamp, lightShare, onPageClock, pageWipe, selectedFade, stayFadeEnd, stayFloor, stayRise, type Disc, type Glider } from './miniDockGlide';
 import { MOVING_ATTR } from './miniDockMove';
 import { MINI_DOCK_DONE, holdDockDone } from './miniDockDirection';
 import { REFIT_EVENT } from './sidebarMorph';
@@ -11,7 +11,7 @@ import { MINI_RAIL_WIDTH, miniRailOn } from '../runtime/miniSidebar';
 import { DWELL, GRACE, LEEWAY, LOCKOUT, MIN_VISIBLE, PREPARE_AHEAD, REST_MS, REST_PX, RETURN_MS, X_GUARD, closeDue, dwellFor, onRail as pointerOnRail, restStart, stillDue, type MiniSpeed } from './miniIntent';
 import type { Settings, WindowUi } from '../runtime/types';
 
-/* B14 Mini sidebar (AJ; ported from the approved sample, the reference sample, round 6: same structure, names and numbers). When the sidebar is closed it stays as a 56px
+/* B14 Mini sidebar (AJ; ported from the approved sample, docs/launch/beta14-samples/minisidebar/code/miniRail.ts, round 6: same structure, names and numbers). When the sidebar is closed it stays as a 56px
  * rail beside the page; resting the pointer on the rail opens the whole sidebar over the page (the hover peek's float, chromeEdge.ts),
  * leaving it closes it again. This is the intent half: pointer samples in, 'rail' | 'open' | 'closing' out. The rail is part of the
  * interface (not over the page), so the interface sees the pointer itself; main only floats the interface when asked. */
@@ -87,7 +87,7 @@ const railRight = () => MINI_RAIL;
 const openRight = () => width + MINI_SHIFT + LEEWAY;
 
 /** Something in the sidebar that keeps it open whatever the pointer does: a rename or address field with focus, a drag that started in it,
- * keyboard focus inside it (F6 / Tab). (Menus and pop-ups from the sidebar live in the overlay view: not done yet.) */
+ * keyboard focus inside it (F6 / Tab). (Menus and pop-ups from the sidebar live in the overlay view: TODO, listed in NOTES.md.) */
 function held(): boolean {
   if (holdDrag || popupHold) return true;
   const active = document.activeElement as HTMLElement | null;
@@ -95,7 +95,7 @@ function held(): boolean {
   return !!document.querySelector('.acira-sidebar [data-renaming], .acira-sidebar .sb-tab input');
 }
 
-/** The hover float (rest on the rail, a click on its empty space) is HIDDEN (reported 17 Nov 01:35: "when I'm hovering it, it's not that good at all, especially the colours and the icons, the glow is faster than the sidebar; hide it, fix it
+/** The hover float (rest on the rail, a click on its empty space) is HIDDEN (founder, 17 Nov 01:35: "when I'm hovering it, it's not that good at all, especially the colours and the icons, the glow is faster than the sidebar; hide it, fix it
  * later"). With this off the rail stays a rail under the pointer: it never opens by hover, rest or click, the sidebar opens only by its button, the shortcut or the menu (the dock's slide, miniRail.css `data-mini-dock`), and the pointer
  * over a rail item shows that tab's preview card (railTip). Everything the float needs stays in place behind this one switch. */
 export const MINI_HOVER_FLOAT = false;
@@ -139,7 +139,7 @@ function step(): void {
     restSince = since;
     const rested = t - since;
     const under = document.elementFromPoint(last.x, last.y), overFavorites = !!under?.closest?.('.sb-mini-favs');
-    // Round 5 (reported: switching must be instant and never bring the float): a rest on an icon (a tab, a folder, a Favorite, a button) is
+    // Round 5 (founder: switching must be instant and never bring the float): a rest on an icon (a tab, a folder, a Favorite, a button) is
     // usually the moment before a click, so it waits DWELL_ITEM; a rest on the rail's empty space opens as before. The page is pictured
     // only just before the open (never for a rest that ends in a click), so a switch never pays for a snapshot.
     const overItem = !!under?.closest?.(TIP_ITEMS + ',button');
@@ -195,7 +195,7 @@ function railTip(x: number, y: number, target: EventTarget | null): void {
   if (!title || !tab) { hideTip(); return; }
   const box = (item.matches('.sb-mini-fav') ? item : item).getBoundingClientRect(), mid = box.top + box.height / 2;
   tipEl = item; tipTab = tab;
-  // A site's icon shows that tab's PREVIEW card (reported 17 Nov 01:35: "the only thing that will help is to actually see the preview of the site"): the tab card the docked sidebar's rows show (main decides its kind: a page's
+  // A site's icon shows that tab's PREVIEW card (founder, 17 Nov 01:35: "the only thing that will help is to actually see the preview of the site"): the tab card the docked sidebar's rows show (main decides its kind: a page's
   // picture, or just its name for Acira's own pages), beside the rail from the sidebar's edge, centred on the icon's row. Folders, the New tab row and the footer keep their one-line name.
   if (item.matches('.sb-tab[data-tab-id]') || (item.matches('.sb-mini-fav') && item.dataset.tabId)) {
     void runtime.browserCommand({ type: 'tab-card', tabId: tab, action: 'hover', anchor: { x: side === 'right' ? Math.round(window.innerWidth - MINI_RAIL) : 0, y: Math.round(box.top), width: MINI_RAIL, height: Math.round(box.height) }, side: side === 'right' ? 'left' : 'right', floor: 0 }).catch(() => {});
@@ -204,7 +204,7 @@ function railTip(x: number, y: number, target: EventTarget | null): void {
   // The card goes 6px right of the anchor and 4px above its top: an anchor the rail's width, 24px tall, centred on the item.
   void runtime.browserCommand({ type: 'tab-card', tabId: tab, action: 'hover', anchor: { x: side === 'right' ? Math.round(window.innerWidth - MINI_RAIL) : 0, y: Math.round(mid - 12 + 4), width: MINI_RAIL, height: 24 }, side: side === 'right' ? 'left' : 'right', floor: 0, label: { title: title.slice(0, 300), host: '', tip: true } }).catch(() => {});
 }
-/* Round 5 (reported: closing a folder in the rail sent its icons sliding right and out of the rail). The list's fold leaves a fading copy of
+/* Round 5 (founder: closing a folder in the rail sent its icons sliding right and out of the rail). The list's fold leaves a fading copy of
  * each row that goes (.sb-flip-ghost, outside the folder), at the row's own x: in the rail a folder's tabs stand 21px left of that (on the
  * axis), so the copies appeared 21px right and shrank around the full row's centre. In the rail the copies of folder tabs take the same
  * 21px and shrink around the icon's axis: they fade and shrink in place, the reverse of the open. */
@@ -266,7 +266,7 @@ const onClick = (event: MouseEvent) => {
   if (now() - openedAt < X_GUARD && !moved) { event.preventDefault(); event.stopPropagation(); trace('x-guard'); }
 };
 
-/* The dock switch on the left (miniRail.css, the block at the end of the file). Full <-> Mini inside a layout switch is ONE live sidebar for the whole switch: the float's own open <-> close geometry and fades
+/* The dock switch on the left (an earlier pass; miniRail.css, the block at the end of the file). Full <-> Mini inside a layout switch is ONE live sidebar for the whole switch: the float's own open <-> close geometry and fades
  * (the rules that say `data-mini=open` and `data-mini=closing`), on the page's spring. The aside is given the float's phase attribute straight on the element (React's phase stays `rail`, so nothing that reads it moves: the toolbar's
  * padding, the float's shade), plus `data-mini-dock-st` (`out` | `in`) which scopes the dock's own rules. The phase goes to its second value at the transition's `ready`, and everything is given back when the transition has
  * finished (the root's `data-mini-dock` goes). The picture's edge is a pseudo-element animation (CSS) which starts at `ready`; the live transitions start one frame after it, so they are moved on by that frame (their `currentTime`):
@@ -338,6 +338,13 @@ function clockStart(own: Animation): number | null {
  * collapse. Opening, main's page waits and stands with the pictures (0 to 8 ms behind them): the favorites take no lead there (with the sidebar's edge's lead they ran 24 to 32 ms ahead of the page and came out from under it cut). A time, not a
  * length: the same at every width. */
 const COLLAPSE_CONTENT_LEAD_MS = 20;
+/** D197 part 3: opening on the LEFT beside a website, main's page waits OPEN_LEAD_FRAMES (2.5 display frames, desktop/page-motion.cjs) before it moves, and the Favorites took no wait. Against main's commanded edge at each frame's time
+ * (real frames, 7 Dec, 240) the third column's plate stood 1 to 5 px past it in 9 to 11 frames of a take; main's view itself is not in the interface's frames, so how far that holds on the screen is not measured here. The Favorites now
+ * wait as the page does (2.5 frames of this Mac's 120 Hz, 21 ms; 0 such frames after): they trail main's page by its own wait whatever the screen's order, and stay on the compositor, so they keep their smoothness. (A page the interface
+ * draws: holdOnPageClock instead. On the right the Favorites travel inside the drawer, on its clock: dockLead.) */
+const PAGE_OPEN_WAIT_MS = 21;
+/** D197 part 3, the closing beside a website: the soft mask that holds a fading Favorite inside what main's page has not covered runs this much further ahead of the page's curve than the rest of the glide (see glideFavorites). */
+const PAGE_CLOSE_EXTRA_MS = 24;
 /** The clock everything that rides the sidebar's edge runs on in a dock switch, as ms ahead of the frame's pictures. On the LEFT the sidebar's picture stands still and a window uncovers it, so its edge may run ahead of the page's (the page
  * covers what is under it): EXPAND_LEAD_MS on an expand, none on a collapse (the page is ahead there and covers it). On the RIGHT the picture is a drawer: the rail is the sidebar's page-side 56 px, so the whole picture travels with the edge,
  * and whatever of it is ahead of the page's edge is covered WITH its contents (real frames, 19 Nov, take b6r: the first favorite, the New tab row's plus and the tabs' icons cut in half for three frames of an expand; on a collapse the page
@@ -405,7 +412,7 @@ function columnFade(icon: DOMRect, column: DOMRect, below: boolean): string | nu
   const at = (y: number) => `${Math.round((y - icon.top + 400) * 10) / 10}px`;
   return `linear-gradient(#000 ${at(column.bottom - 22)}, transparent ${at(column.bottom)})`;
 }
-/** Favorites in a dock switch: each one is ONE thing that travels (reported 18 Nov, real frames at 150 %: "W" stood twice, the rail's column fading in beside the grid's row fading out). The grid's own icons glide between their
+/** Favorites in a dock switch: each one is ONE thing that travels (founder, 18 Nov, real frames at 150 %: "W" stood twice, the rail's column fading in beside the grid's row fading out). The grid's own icons glide between their
  * place in the grid and their twin's place in the rail's column (a transform on the sidebar's clock and curve, the size going to the column's 16 px), each tile's own plate fades in the first 30 % of a collapse (the last 30 % of an expand), and a
  * favorite the column has no room for fades whole in that same part. The column itself is hidden for the whole switch (miniRail.css) and is what shows from the frame after the last, where grid and column stand at the same place. */
 /** What stands for a Favorite's icon in the grid and in the rail's column: its site icon, or its letter when it has none (D189). */
@@ -457,7 +464,14 @@ function glideFavorites(el: HTMLElement, direction: 'out' | 'in', own: Animation
     moves.push({ icon, tile, dx, dy, size, from: fromPlate, to: toPlate, fade: columnFade(to, room, fadeBelow), current });
   }
   const aside = el.getBoundingClientRect(), right = document.documentElement.dataset.sidebarSide === 'right', travel = Math.max(1, w - MINI_RAIL);
-  // D152 (reported 23 Nov: "the one which is highlighted in the favorites also glitches", and on an expand "how the background of the icons show"): each favorite's PLATE travels with its icon, one piece from its tile's
+  // (the room between the sidebar and the page's card in the open form, read with the rest before any animation starts: the page's edge stands that far beyond the sidebar's on the page's clock)
+  const page = document.querySelector<HTMLElement>('.browser-body > .page-area')?.getBoundingClientRect();
+  const pageGap = !out && page && page.width ? Math.max(0, right ? aside.left - page.right : page.left - aside.right) : 0;
+  // D197 part 3, the closing: where the card's edge stands at the switch's two ends (the page area is laid out in the rail's form already: its edge there; the open form's is the same room beyond the open sidebar's edge)
+  const railEdge = out && page && page.width ? (right ? page.right : page.left) : null, railRoom = railEdge === null ? 0 : right ? aside.right - MINI_RAIL - railEdge : railEdge - aside.left - MINI_RAIL;
+  const openEdge = railEdge === null ? null : right ? aside.right - w - railRoom : aside.left + w + railRoom;
+  const besideSite = !!document.querySelector('.browser-body > .page-area > .page-content[data-native]');
+  // D152 (founder, 23 Nov: "the one which is highlighted in the favorites also glitches", and on an expand "how the background of the icons show"): each favorite's PLATE travels with its icon, one piece from its tile's
   // place, size, corner and colour to its place in the rail (the open Favorite's to the marker's tile there, the others' to the rail's bare place, so theirs fades with the motion), on the icon's clock and curve. It used to
   // fade where the tile stood over the first 30 % of a collapse (and come back there over the last 30 % of an expand) while the icon travelled on alone, and the rail's highlight then appeared at the landing in one frame.
   // The tile's own background is held clear for the switch: the travelling plate is it. The plates are drawn under the icons (first in the grid, the icons carry transforms), and go in the task the switch ends in.
@@ -476,7 +490,7 @@ function glideFavorites(el: HTMLElement, direction: 'out' | 'in', own: Animation
   grid.prepend(plates);
   for (const [ghost, from, to] of made2) run(ghost, plateFrames(from, to), SPRING_EASE);
   for (const [ghost, from, to] of made2) run(ghost, plateTravel(from, to), SPRING_EASE);
-  // D189 (reported 24 Nov, the Christmas theme on: the Favorites' tiles looked glitchy): a Favorite's tile can wear a layer of its own over its colour, the theme's frost (season/NoelFx `.noel-fx`,
+  // D189 (founder, 24 Nov, his recording, the Christmas theme on: "for favorite tabs the ones are glitchy"): a Favorite's tile can wear a layer of its own over its colour, the theme's frost (season/NoelFx `.noel-fx`,
   // the tile's child). The tile's colour and shadow were held clear and carried by the plate, the frost was neither: it stayed at the cell as an empty frosted box (cut by the rail's narrowing edge, still drawn behind
   // the first icons until the switch ended), the plate under the travelling icon showed nothing, and on an expand the frost stood at the cell from the first frame beside the plate under the icon: two boxes. Now the
   // tile's own frost is held off at the cell for the switch and a copy rides in the plate, scaled with it, going out as the plate takes the rail's bare place (the rail draws no frost), on the plate's clock and curve.
@@ -502,7 +516,7 @@ function glideFavorites(el: HTMLElement, direction: 'out' | 'in', own: Animation
     // the last Favorite the column shows lies in the column's fade (more below): its icon takes that fade on with the motion, so it lands looking as the column shows it (it went from whole to faded in one frame)
     if (fade) run(icon, [{ WebkitMaskImage: fade, maskImage: fade, WebkitMaskPosition: '0px -200px', maskPosition: '0px -200px', WebkitMaskSize: '100% 1000px', maskSize: '100% 1000px', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' } as Keyframe, { WebkitMaskImage: fade, maskImage: fade, WebkitMaskPosition: '0px -400px', maskPosition: '0px -400px', WebkitMaskSize: '100% 1000px', maskSize: '100% 1000px', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat' } as Keyframe], SPRING_EASE);
   }
-  // A favorite the column has no room for fades where it stands, and is GONE before anything reaches it (reported 19 Nov, Narrow and Wide: at Wide the fourth column's icons glide across two cells whose own icons were still fading; at Narrow the
+  // A favorite the column has no room for fades where it stands, and is GONE before anything reaches it (founder, 19 Nov, Narrow and Wide: at Wide the fourth column's icons glide across two cells whose own icons were still fading; at Narrow the
   // sidebar's edge cut a tile that was still there). Its fade ends at the earliest of: 20 % of the time (what Standard always had; there one favorite, the one under the rail's fourth slot, now goes 6 ms sooner, the rest as before), the moment a gliding icon first touches its icon, the moment the
   // travelling edge reaches the tile (the page's edge: the favorites are on its clock, COLLAPSE_CONTENT_LEAD_MS). Both moments are read from the layout as it is (any width, any number of columns), then turned into time on the spring
   // (miniDockGlide.ts `stayFadeEnd`, where the whole glide is written down as rules of the grid).
@@ -513,11 +527,19 @@ function glideFavorites(el: HTMLElement, direction: 'out' | 'in', own: Animation
       const edge = right ? (box.left - aside.left) / travel : (aside.right - box.right) / travel;     // the part of the travel after which the sidebar's edge is at the tile
       // (never under STAY_MIN_MS: at Fast the 20 % was three frames, a blink: D152)
       run(tile, [{ opacity: shown }, { opacity: 0, offset: stayFadeEnd(icon, gliders, edge, stayFloor(dur)) }, { opacity: 0 }], 'linear');
+      // ...and held inside what the card has not covered yet (miniDockGlide.ts pageWipe). On the card's curve, COLLAPSE_CONTENT_LEAD_MS ahead as everything here; beside a website PAGE_CLOSE_EXTRA_MS more, since a mask is drawn by the
+      // interface thread and main's page does not wait on a closing (it stood 10 to 24 ms ahead of the pictures). Only a tile the card's edge passes on its way.
+      if (openEdge !== null && railEdge !== null && (right ? box.left < railEdge : box.right > railEdge)) {
+        const wipe = tile.animate(pageWipe(box, openEdge, railEdge, right), { duration: dur, easing: SPRING_EASE, delay: -(lead + (besideSite ? PAGE_CLOSE_EXTRA_MS : 0)), fill: 'both' });
+        onClock(wipe, own); made.push(wipe);
+      }
       continue;
     }
-    // D172 (reported 24 Nov): an expand brought it back over the last 20 % of the TIME, when the move had already landed (the spring is at 99.7 % of the travel then): "they should come in with the move". Now it rises on
+    // D172 (founder, 24 Nov): an expand brought it back over the last 20 % of the TIME, when the move had already landed (the spring is at 99.7 % of the travel then): "they should come in with the move". Now it rises on
     // the move's own spring, from where the opening edge begins to uncover its tile (and every gliding icon and travelling plate has passed it) to where the move lands (miniDockGlide.ts `stayRise`). Still one opacity animation a tile.
-    const inner = right ? (aside.right - MINI_RAIL - box.right) / travel : (box.left - aside.left - MINI_RAIL) / travel;     // the part of the travel after which the opening edge is at the tile's inner side
+    // D197 (founder, 6 Dec, his circles: the third column's tiles cut by a straight edge while the panel widens): from where the PAGE's edge has passed the whole tile, not where the sidebar's edge reaches its near side. The
+    // sidebar's edge runs ahead of the page's (EXPAND_LEAD_MS) and the page covers what is between them, so a tile that rose as the sidebar's edge reached it rose half under the page: wiped by the page's edge.
+    const inner = right ? (aside.right - MINI_RAIL - box.left - pageGap) / travel : (box.right + pageGap - aside.left - MINI_RAIL) / travel;
     const [from, to] = stayRise(icon, gliders, inner, stayFloor(dur), { x: box.left, y: box.top, w: box.width, h: box.height }, paths);
     const rise = tile.animate([{ opacity: 0 }, { opacity: 0, offset: from }, { opacity: shown, offset: to }, { opacity: shown }], { duration: dur, easing: SPRING_EASE, delay: -lead, fill: 'both' });
     onClock(rise, own);
@@ -578,7 +600,7 @@ function prepareRowPlate(el: HTMLElement, direction: 'out' | 'in', lead: number)
   const glow = look.getPropertyValue('--tg-lit').trim(), wash = glow ? look.getPropertyValue('--tg-wash-c').trim() : '';
   const lit = look.getPropertyValue('--sb-current').trim(), litShadow = glow || look.getPropertyValue('--sb-current-shadow').trim() || 'none', tile = markTile(line, mark), tileShadow = mark?.boxShadow || 'none';
   if (!lit || !tile) return () => [];
-  // (reported 23 Nov: "the background of the icon selected did kinda disappear". In light the row's white card goes to the rail's grey tile, so its fill passes the sidebar's own grey on the way (zero contrast), and the card's
+  // (founder, 23 Nov: "the background of the icon selected did kinda disappear". In light the row's white card goes to the rail's grey tile, so its fill passes the sidebar's own grey on the way (zero contrast), and the card's
   // ring and shadow went at the half, the same moment: hidden stills, every light cell, the open tab's highlight at 10 to 18 % of even the rail's tile for two frames, then back. The card keeps its ring and shadow until 70 % of
   // the way, past the crossing, and they go over the rest.)
   const dur = 480 * (motionSpeed() === 'fast' ? .5 : 1), frames: Keyframe[] = [{ backgroundColor: lit, boxShadow: litShadow }, { boxShadow: litShadow, offset: ROW_EDGE_HOLD }, { backgroundColor: tile, boxShadow: tileShadow }];
@@ -594,6 +616,11 @@ function prepareRowPlate(el: HTMLElement, direction: 'out' | 'in', lead: number)
     if (shape.cut) dockRing = row;
     if (shape.ring) run(row, shape.ring, '::before');
     if (shape.snow && shape.cut) run(shape.snow, shape.cut);
+    for (const [control, cut] of rowControls(row)) {
+      control.style.clipPath = CONTROL_CUT; run(control, cut);
+      const item = made[made.length - 1], clear = (): void => { if (control.style.clipPath === CONTROL_CUT) control.style.clipPath = ''; };
+      item.addEventListener('finish', clear); item.addEventListener('cancel', clear);
+    }
     line?.setAttribute('data-dock-row', '');
     return made;
   };
@@ -616,6 +643,16 @@ function rowShape(row: HTMLElement): { ring: Keyframe[] | null; snow: HTMLElemen
   const cut: Keyframe[] = [{ '--dock-cut-l': '0px', '--dock-cut-r': '0px', '--dock-cut-y': '0px' }, { '--dock-cut-l': `${left}px`, '--dock-cut-r': `${right}px`, '--dock-cut-y': `${edge}px` }];
   const ring: Keyframe[] = [{ ...cut[0], opacity: 1 }, { opacity: 0, offset: ROW_EDGE_HOLD }, { ...cut[1], opacity: 0 }];
   return { ring: on ? ring : null, snow: row.querySelector<HTMLElement>(':scope > .noel-fx'), cut };
+}
+/** 14.10: the open row's own buttons at its end (Close, a sound or pin action) stood at the whole row's place from an expand's first frame, outside the card still growing out of the rail's tile (the close mark floated
+ * right of the card for some 70 ms), and stayed whole over the card's shrinking end in a collapse. Each is cut by the card's right edge on the card's clock: its own `--dock-cut-r` (miniRail.css registers it) is the card's
+ * right cut (rowShape) less the room between the button and the row's end, read through an inline clip-path for the switch only. */
+const CONTROL_CUT = 'inset(-4px var(--dock-cut-r) -4px -4px)';
+function rowControls(row: HTMLElement): [HTMLElement, Keyframe[]][] {
+  const w = row.offsetWidth, folder = row.matches('.sb-group:not([data-collapsed]) .sb-group-members>.sb-tab');
+  if (!w) return [];
+  const left = folder ? 1 : -6, right = w - left - (folder ? 26 : 40), end = row.getBoundingClientRect().right;
+  return [...row.querySelectorAll<HTMLElement>(':scope > :is(.sb-tab-close,.sb-tab-action)')].map(control => [control, [{ '--dock-cut-r': '0px' }, { '--dock-cut-r': `${right - (end - control.getBoundingClientRect().right)}px` }]]);
 }
 /** D172 (item 1): the sidebar's texts in a dock switch (titles, group names, section labels and lines, the New tab label, the foot, the folders' chevrons and rails). Their CSS fades were written for the float
  * (40 ms after the clip starts, over --mini-text-in), but in a dock switch the style changes at the commit and the motion starts 60-90 ms later, at ready: at the first moving frame of an expand they stood whole
@@ -674,7 +711,8 @@ function dockGo(el: HTMLElement, to: string, own: Animation | null, lead = 0, li
   // (today's build: the expand's texts are drawn as the line draws them, by their own CSS fade; their fade on the clock (from 0 on the spring) added per-frame work at the full profile: left 312, 12 takes, late 21 -> 27; it comes back with tomorrow's update)
   const texts = direction === 'in' ? [] : keptTexts(el, collapseTexts); collapseTexts = new Map();
   lights.push(...glideLights(el, direction, w, own, lead));
-  lights.push(...glideFavorites(el, direction, own, direction === 'out' ? COLLAPSE_CONTENT_LEAD_MS : 0, w));
+  const besideSite = direction === 'in' && document.documentElement.dataset.pageFollow === undefined && document.documentElement.dataset.sidebarSide !== 'right' && !!document.querySelector('.browser-body > .page-area > .page-content[data-native]');
+  lights.push(...glideFavorites(el, direction, own, direction === 'out' ? COLLAPSE_CONTENT_LEAD_MS : besideSite ? -PAGE_OPEN_WAIT_MS : 0, w));
   lights.push(...rowPlate(own));
   lights.push(...fadeTexts(texts, direction, own, 0));
   if (direction === 'out') lights.push(...glideList(el, own, lead));
@@ -682,9 +720,24 @@ function dockGo(el: HTMLElement, to: string, own: Animation | null, lead = 0, li
   const now = (): number => (own ? (Number(own.currentTime) || 0) + lead : 0);
   if (own && now() > 0.5) for (const item of mine) item.currentTime = now();
   if (own) requestAnimationFrame(() => { const at = now(); if (at > 0.5) for (const item of mine) if (item.playState !== 'finished') item.currentTime = at; });
+  if (document.documentElement.dataset.pageFollow !== undefined) holdOnPageClock([...lights, ...mine]);
   return lights;
 }
-/** Toolbar controls in a dock switch (D44, the team, 18 Nov, real frames at 150 %: Home drawn on the field's own button, the profile button on the overflow chevron). When the sidebar narrows the toolbar has room for more controls and adds
+/** The sidebar's pictures in a dock switch: its own, its drawer on the right, and its lights' (miniRail.css), whatever piece of the picture the rule animates. */
+const SIDEBAR_PICTURE = /^::view-transition-(?:group|image-pair|old|new)\((?:acira-sidebar|acira-amb-[a-z-]+)\)$/;
+/** D197 part 3 (miniDockGlide.ts onPageClock): beside a page the interface draws, the page's card moves on the MAIN thread and reaches the screen two to three frames after what the compositor runs on its own (real frames, 7 Dec,
+ * 240, 4 takes: the card drawn where the main thread had it 25 to 35 ms before, the Favorites 10 to 15 ms). With the page standing over the sidebar in a Mini switch (miniRail.css, D197), whatever of the sidebar ran ahead of
+ * it was cut by the card's straight edge: on the left the third column's plates and icons as they glide out, on the right the drawer's page side with its first column (before D197 the same lead showed as a band over the card).
+ * Every animation of the switch inside the sidebar (the pictures, the lights, the Favorites, the carried transitions) takes the main thread's clock with it, so all of it is drawn in the frames the card is drawn in: one clock. */
+function holdOnPageClock(items: Animation[]): void {
+  const pictures = document.getAnimations().filter(item => SIDEBAR_PICTURE.test((item.effect as KeyframeEffect | null)?.pseudoElement || ''));
+  for (const item of new Set([...items, ...pictures])) {
+    const effect = item.effect;
+    if (!(effect instanceof KeyframeEffect)) continue;
+    try { effect.setKeyframes(onPageClock(effect.getKeyframes().map(({ computedOffset: _, ...frame }) => frame as Keyframe), true)); } catch { /* an effect the engine will not take back as it gave it: left on its own clock */ }
+  }
+}
+/** Toolbar controls in a dock switch (D44, founder, 18 Nov, real frames at 150 %: Home drawn on the field's own button, the profile button on the overflow chevron). When the sidebar narrows the toolbar has room for more controls and adds
  * them a frame AFTER the switch has begun (it measures its new width first), so they are in no picture of the transition: they showed at once, inside the toolbar's own gliding picture, over neighbours still travelling to their new places
  * (hidden dump of the groups at 150 %: no group for Home, tab overview, profile, focus). The controls that are on screen when the switch begins are left as they are; one that turns up later is held invisible until 70 % of the switch's time (the spring
  * is at 97 % of its travel then, every neighbour in its place) and fades in over the rest (holdLateControls, below). */
@@ -831,7 +884,7 @@ export function miniEnable(on: boolean, el: HTMLElement | null, w: number, fromD
   if (on) {
     // Ctrl+Shift+E from the docked sidebar: it stands open where it is and closes into the rail like a float leaving (the page grows under it).
     // While a layout switch's view transition plays (the toggle, the shortcut), the docked sidebar slides away over the rail (miniRail.css, `data-mini-dock`) in step with the page, as the normal sidebar does: the rail is
-    // there from the first frame and the interface stays UNDER the page, so nothing floats, no open sidebar closes into the rail afterwards and no placeholder shows over the page (the team's 23:38 recording: the page
+    // there from the first frame and the interface stays UNDER the page, so nothing floats, no open sidebar closes into the rail afterwards and no placeholder shows over the page (the founder's 23:38 recording: the page
     // dimmed for 5 frames, the rail's icons only came after the slide). The pointer must move on before the float opens again, as after any close.
     if (fromDock && document.documentElement.dataset.modeSwitch === 'layout') { lockUntil = now() + LOCKOUT; dockClose(el); }
     else if (fromDock) { miniFloat(true); setPhase('open'); openedAt = now() - MIN_VISIBLE; requestAnimationFrame(() => requestAnimationFrame(() => close('undock'))); }
@@ -864,7 +917,7 @@ function railOff(toDock: boolean): void {
 }
 /** QA */
 (globalThis as unknown as { __mini?: unknown }).__mini = { open, close: () => close('qa'), phase: () => phase, hold: (on: boolean) => { qaHold = on; } };
-/** Beta 14.0 (reported 20 Nov): Customize sidebar asked for from the rail. The customizer is drawn in the sidebar, which the rail clips to 56 px, so the sidebar is opened first (the rail's own expand: sidebarPatch(true))
+/** Beta 14.0 (founder, 20 Nov): Customize sidebar asked for from the rail. The customizer is drawn in the sidebar, which the rail clips to 56 px, so the sidebar is opened first (the rail's own expand: sidebarPatch(true))
  * and the customizer comes in once the dock switch has landed: the list is never swapped for the customizer in the middle of the dock's glide. `then` runs at the latest after `cap` ms. */
 export function afterMiniDock(then: () => void, cap = 1200): void {
   const start = performance.now(); let frames = 0;
@@ -877,10 +930,10 @@ export function afterMiniDock(then: () => void, cap = 1200): void {
   };
   requestAnimationFrame(tick);
 }
-/** Mini in this window (setting Mini, a sidebar in this layout, not Seamless, not held open): App gives the page card its rounded corners beside the rail, as beside the docked sidebar (the team, round 3: the junction was square at the top and bottom). */
+/** Mini in this window (setting Mini, a sidebar in this layout, not Seamless, not held open): App gives the page card its rounded corners beside the rail, as beside the docked sidebar (founder, round 3: the junction was square at the top and bottom). */
 export const miniRailFor = (settings: Partial<Settings>, windowUi: Pick<WindowUi, 'view' | 'app'> | null | undefined): boolean => miniRailOn(settings, windowUi);
 
-/* Round 5 (the team): in the rail the active tab is marked by one short vertical line in the site's colour, at the rail's left edge; there
+/* Round 5 (founder): in the rail the active tab is marked by one short vertical line in the site's colour, at the rail's left edge; there
  * is no tile behind the active icon any more. The line is one element: it slides to the newly active tab and its colour cross-fades
  * (miniRail.css .sb-mini-line). Its colour is the tab's own site colour (--site, the colour the tab glow already derives from the favicon,
  * set on the row when the favicon has one); a monochrome logo (GitHub, X, Wikipedia) gets a neutral grey. The CSS lifts or deepens it for
@@ -974,7 +1027,7 @@ function placeLineNow(aside: HTMLElement): void {
   if (first) { line.dataset.placed = ''; void line.offsetWidth; line.style.transition = ''; }
 }
 
-/* Round 5 (the team, dark screenshot): a dark monochrome favicon (GitHub's black cat) disappears on the dark rail and leaves what looks
+/* Round 5 (founder, dark screenshot): a dark monochrome favicon (GitHub's black cat) disappears on the dark rail and leaves what looks
  * like an empty slot. Round 6 (the light plates read as stickers): two kinds, read once per image from its pixels (opaque pixels: mean
  * luminance and colour, and how much of the square they cover):
  *  - 'glyph': a dark mark on a transparent ground (GitHub's cat, Vercel's disc): shown inverted, a light mark on the dark rail;

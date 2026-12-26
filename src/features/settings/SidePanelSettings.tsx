@@ -7,8 +7,8 @@ import { sitesOf } from '../../ui/sidePanelSites';
 import { openSettings } from '../../ui/settingsView';
 import { t } from '../../i18n';
 
-/** Settings › Tabs › Side panel sites (Beta 14, brief section AF): the pinned sites (reorder, reset a site's width, remove), how long a closed site keeps running, whether it closes when the person switches tabs or Favorites (14.3), and the shortcuts link.
- *  Nothing is drawn for a profile with no pinned site but the note and the two choices; the sites themselves are the profile's (runtime/sidePanelSites.ts). */
+/** Settings › Tabs › Side panel sites (Beta 14, brief section AF): the pinned sites (reorder, reset a site's width, remove), how long a closed site keeps running, whether it closes when the person switches tabs or Favorites (14.3) or clicks outside it (14.9), and the shortcuts link.
+ *  Nothing is drawn for a profile with no pinned site but the note and the three choices; the sites themselves are the profile's (runtime/sidePanelSites.ts). */
 const KEEP: { value: string; label: () => string }[] = [
   { value: '5', label: () => t('sidepanel.keep5') }, { value: '15', label: () => t('sidepanel.keep15') }, { value: '60', label: () => t('sidepanel.keep60') }, { value: '0', label: () => t('sidepanel.keepUntilClose') },
 ];
@@ -18,14 +18,17 @@ export function SidePanelSettings({ state, dispatch }: SettingsPanelProps) {
   const sites = sitesOf(state);
   const keep = String(keepMinutes(state.settings.sidePanelKeepMinutes ?? SIDE_PANEL_KEEP_DEFAULT));
   return (
-    <SettingGroup title={t('sidepanel.settingsTitle')} id="side-panel-sites" fold foldDetail={t('settings.sidePanelFoldDetail')}>
-      <SettingNote>{t('sidepanel.settingsDetail')}</SettingNote>
+    <SettingGroup title={t('sidepanel.settingsTitle')} id="side-panel-sites" fold foldDetail={t('settings.sidePanelFoldDetail')} about={t('sidepanel.settingsDetail')}>
       <SettingRow id="side-panel-keep" title={t('sidepanel.keepTitle')} detail={t('sidepanel.keepDetail')}>
         <Select<string> label={t('sidepanel.keepTitle')} value={keep} onChange={(value) => dispatch({ type: 'settings.update', patch: { sidePanelKeepMinutes: Number(value) } })} options={KEEP.map((choice) => ({ value: choice.value, label: choice.label() }))} />
       </SettingRow>
       {/* 14.3 (a member's ask): off by default, the panel stays open across tabs as it always did */}
       <SettingRow id="side-panel-close-on-switch" title={t('sidepanel.closeOnSwitchTitle')} detail={t('sidepanel.closeOnSwitchDetail')}>
         <Switch label={t('sidepanel.closeOnSwitchTitle')} checked={state.settings.sidePanelCloseOnSwitch === true} onChange={(next) => dispatch({ type: 'settings.update', patch: { sidePanelCloseOnSwitch: next } })} />
+      </SettingRow>
+      {/* 14.9 (a member's ask): off by default, as since 14.6 the panel stays beside the page until its ×, its icon or Esc */}
+      <SettingRow id="side-panel-close-outside" title={t('sidepanel.closeOutsideTitle')} detail={t('sidepanel.closeOutsideDetail')}>
+        <Switch label={t('sidepanel.closeOutsideTitle')} checked={state.settings.sidePanelCloseOnOutside === true} onChange={(next) => dispatch({ type: 'settings.update', patch: { sidePanelCloseOnOutside: next } })} />
       </SettingRow>
       {sites.map((site, index) => {
         const width = siteWidth(site), own = width !== SIDE_PANEL_DEFAULT_WIDTH;

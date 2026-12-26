@@ -1,5 +1,5 @@
 // @ts-nocheck
-// Beta 14 member cards. Ported from the team-approved sample pack (the reference sample, round r19, 15 Nov 2026).
+// Beta 14 member cards. Ported from the founder-approved sample pack (docs/launch/beta14-samples/cards/src/cards16.js, round r19, 15 Nov 2026).
 // His drawing values are kept as they were; what changed is only what the app needs: no test harness, the member's own name, month and number
 // in place of the sample's, assets and fonts from the app bundle (never the network), and no code for cards that do not ship.
 // r16: (1) Trusted = flipped a, with the identity block re-placed on the card grid (three options);
@@ -92,7 +92,7 @@ export function stripeHolo() {
 }
 // r19: tokens follow the RANK. Insider (black card) = the original holo compass seal (INSIDER, No. 0001);
 // Founding (white card) = the black seal (FOUNDING CONTRIBUTOR), platinum-toned as on r17's black card, No. 0003.
-// r19b (the team correction): tokens stay with their card DESIGN, lettered for the new rank (the r18 re-lettered seals):
+// r19b (founder correction): tokens stay with their card DESIGN, lettered for the new rank (the r18 re-lettered seals):
 // black token (INSIDER, No. 0001) on the black Insider card; holo compass (FOUNDING, No. 0003) on the white Founding card.
 let FOIL_IMGS = null;
 const ld = (src) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = src; });

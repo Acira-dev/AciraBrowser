@@ -2,7 +2,7 @@ import {useEffect,useSyncExternalStore} from 'react';
 
 /* Sync, the interface's side (the Sync group of Settings > Account). Like account.ts, the interface holds nothing of its own: it asks main over the SAME bridge function (window.acira.feedback) with a typed
    `sync.*` message and shows what main's `view` says. The answer is read from the `sync` bag of the reply ({sync:{ok,error,view}}); a flat reply is accepted too. Every request names the profile its page was
-   opened for (main refuses one that is not the window's active profile). The engine ships OFF: until its view says `available`, nothing about sync is drawn, and while the person's switch is off nothing but the
+   opened for (main refuses one that is not the window's active profile). The engine ships on (password sync excepted); until its view says `available`, nothing about sync is drawn, and while the person's switch is off nothing but the
    switch itself (and a plain state question) is ever sent. No secret, key or token passes through here. */
 
 /** The account quota the server starts with (desktop/sync/sync-service.cjs STORAGE_LIMIT): the limit of the storage line when the view gives none. */
@@ -16,6 +16,7 @@ export interface SyncSection{
  /** True: off until the person turns this row on, never part of the first choice (saved passwords). */optIn?:boolean;
 }
 export interface SyncView{
+ /** Signed in, but the profile holds no Insider pass: sync is not offered here (and only the identity choice can still be asked). */needsPass?:boolean;
  /** False while sync is not offered in this build or profile, or nobody is signed in: then no Sync group is drawn at all. */available:boolean;
  /** The person's switch for this profile (off until they turn it on). */on:boolean;
  lastSyncAt:number|null;
@@ -63,6 +64,7 @@ function readIdentityChoice(raw:unknown):IdentityChoice{
 
 /** Reads the engine's view into the shape the page uses. Anything that is not an available view reads as "not offered", so a half-understood answer never draws a half page. */
 export function readSyncView(raw:unknown):SyncView{
+ if(isRecord(raw)&&raw.available===false&&raw.needsPass===true)return {...NO_SYNC,needsPass:true,identityChoice:readIdentityChoice(raw.identityChoice)};
  if(!isRecord(raw)||raw.available!==true)return NO_SYNC;
  const sections:Record<string,SyncSection>={};
  if(isRecord(raw.sections))for(const [name,value] of Object.entries(raw.sections)){

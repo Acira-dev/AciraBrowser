@@ -1,5 +1,4 @@
-import { ChoiceCards } from './ChoiceCards';
-import { RailMini } from './SidebarSizeRow';
+import { Segmented } from '../../components/Segmented';
 import { SettingCrossLink, SettingRow } from './controls';
 import { closedBlock, closedChoiceAvailable, type ClosedBlock } from './layoutAvailability';
 import { sidebarClosedOf, type SidebarClosed } from '../../runtime/miniSidebar';
@@ -7,7 +6,7 @@ import type { BrowserAction, BrowserSnapshot } from '../../runtime/types';
 import { chooseSidebarClosed } from '../../ui/sidebarClosedChoice';
 import { t, type MessageId } from '../../i18n';
 
-/** Beta 14, Settings › Tabs › Sidebar › "When the sidebar is closed": Mini (a slim column of icons beside the page that opens over it when pointed at) or Hidden (nothing on screen; the sidebar
+/** Beta 14 AJ, Settings › Tabs › Sidebar › "When the sidebar is closed": Mini (a slim column of icons beside the page that opens over it when pointed at) or Hidden (nothing on screen; the sidebar
  * comes back from the window's edge, Beta 14 T's "Show the hidden sidebar when the mouse touches"). Two pictures drawn like the Sidebar size cards (SidebarSizeRow.tsx: the rail with its column, the same
  * window with none), so they take the live theme and mirror with the sidebar on the right. The line under the row says what the chosen card does.
  * The row is always there. Where a choice cannot work in this setup (settings/layoutAvailability.ts, the rules the window itself uses) its card is dimmed and cannot be chosen, and a line under the cards
@@ -23,13 +22,9 @@ export function SidebarClosedRow({ state, dispatch }: { state: BrowserSnapshot; 
   const value = sidebarClosedOf(s), block = closedBlock(s, state.windowUi);
   const reason = block === 'none' ? null : REASON[block];
   return <>
-    <SettingRow id="sidebar-closed" title={t('sidebar.closedTitle')} detail={t(value === 'mini' ? 'sidebar.closedMiniDetail' : 'sidebar.closedHiddenDetail')} stacked>
-      <ChoiceCards<SidebarClosed> label={t('sidebar.closedTitle')} value={value} columns={4}
-        onChange={(next) => chooseSidebarClosed(state, dispatch, next)}
-        options={[
-          { value: 'mini', label: t('sidebar.closedMini'), art: <RailMini />, disabled: !closedChoiceAvailable(block, 'mini') },
-          { value: 'hidden', label: t('sidebar.closedHidden'), art: <RailMini column={false} />, disabled: !closedChoiceAvailable(block, 'hidden') },
-        ]} />
+    <SettingRow id="sidebar-closed" title={t('sidebar.closedTitle')} detail={t(value === 'mini' ? 'sidebar.closedMiniDetail' : 'sidebar.closedHiddenDetail')}>
+      <Segmented<SidebarClosed> label={t('sidebar.closedTitle')} value={value} off={(['mini', 'hidden'] as const).filter((choice) => !closedChoiceAvailable(block, choice))} onChange={(next) => chooseSidebarClosed(state, dispatch, next)}
+        options={[['mini', t('sidebar.closedMini')], ['hidden', t('sidebar.closedHidden')]] as const} />
     </SettingRow>
     {reason && <SettingCrossLink id="closed-reason" to={reason.to} section={reason.section} title={t(reason.title)} detail={t(reason.text)} />}
   </>;

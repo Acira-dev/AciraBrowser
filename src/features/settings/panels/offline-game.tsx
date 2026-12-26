@@ -6,7 +6,7 @@ import { useFeedbackView } from '../../../runtime/feedback';
 import { openInsider } from '../../insider/insiderFlow';
 import { t } from '../../../i18n';
 
-/** Beta 14.4 (the team): in 13.11 the Insider code was entered in About › Extras, below the Offline game, and people were told to look there. This row is in the
+/** Beta 14.4 (the founder): in 13.11 the Insider code was entered in About › Extras, below the Offline game, and people were told to look there. This row is in the
  *  same place and opens the 14 line's own code flow, the one the profile menu's "Enter Insider code" opens (insiderFlow.ts openInsider('code')): no field of its own,
  *  no second request, nothing kept here. Shown where that menu row is (the programme is offered to this profile); a profile that already has a pass is told so. */
 export function InsiderCodeRow() {

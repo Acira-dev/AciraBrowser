@@ -1,0 +1,24 @@
+/* R101 RA-4: free text (the person's words, a model's answer, a site's title) is laid out by its own direction. The text carries dir="auto" (first strong letter, per paragraph, list,
+   table cell and title); this file is what that needs around it. The app's own chrome follows the interface language and is not mirrored here: the browser mirrors its frame only for an
+   interface language that is right-to-left, and the panel's document takes that dir the same way (i18n/direction.ts). */
+
+/* text of a person or a model starts at the start of ITS direction */
+.app :is(.ap-bubble__text, .ap-md p, .ap-md li, .ap-md blockquote, .ap-md__h, .ap-md th, .ap-md td, .ap-queue__text, .ap-approval__says, .ap-approval__quote) { text-align: start; }
+/* a bare number or a symbol-only cell inherits the table's direction; numbers read left-to-right inside a right-to-left line */
+.app .ap-md table:dir(rtl) :is(th, td) { text-align: start; }
+.app :is(.ap-md, .ap-bubble__text) :is(.ap-code, code) { unicode-bidi: isolate; direction: ltr; text-align: left; }
+.app .ap-link__domain { unicode-bidi: isolate; }
+.app .ap-link { unicode-bidi: isolate; }
+.app .ap-approval__quote { unicode-bidi: isolate; }
+
+/* the user's own bubble keeps the end of the interface (a right-to-left reader's end is the left); the words inside it start where THEIR language starts */
+.app .ap-bubble--user .ap-bubble__text { text-align: start; }
+
+/* a one-line title that is cut by width fades at the end of ITS direction (the same 24px fade as the browser's own rows, mirrored for right-to-left text) */
+.app :is(.ap-chatrow__title, .rp-title, .lib-title, .ap-chats-btn > span:first-child, .ap-queue__text):dir(rtl) {
+  -webkit-mask-image: linear-gradient(270deg, black calc(100% - 24px), transparent);
+  mask-image: linear-gradient(270deg, black calc(100% - 24px), transparent);
+  text-overflow: clip;
+}
+/* the plan card's task line and the live line keep their own order when the words are right-to-left */
+/* the composer: typing in Arabic or Hebrew right-aligns while the first strong letter says so; an empty box and its placeholder follow the interface */

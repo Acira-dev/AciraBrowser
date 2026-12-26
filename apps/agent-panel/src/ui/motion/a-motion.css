@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* MOTION-A (rows 2, 3, 4). Our colours, sizes and radii stay; only the motion is added. Springs arrive as variables from a-motion.ts (the browser's own table, scaled by
+   its Fast / Premium / Off); every rule is off under prefers-reduced-motion and the browser's Off. */
+
+/* the browser's press.up spring (0.21 s, bounce .3: src/ui/motionTokens.ts, sampled by src/ui/springs.ts springEasing) as the panel-wide default; the Composer overrides both from the live Fast / Premium / Off setting */
+:root { --a-up-ms: calc(238ms * var(--motion-scale, 1)); --a-up-ease: linear(0, 0.001 0.62%, 0.006 1.59%, 0.0174 2.75%, 0.0361 4.05%, 0.0629 5.48%, 0.0975 7%, 0.1397 8.62%, 0.1886 10.33%, 0.2431 12.11%, 0.3022 13.96%, 0.3645 15.87%, 0.4287 17.85%, 0.4936 19.89%, 0.5577 21.98%, 0.6201 24.13%, 0.6798 26.33%, 0.736 28.57%, 0.7879 30.86%, 0.8351 33.2%, 0.8772 35.58%, 0.9142 38%, 0.946 40.47%, 0.9728 42.97%, 0.9947 45.51%, 1.012 48.09%, 1.0253 50.7%, 1.0348 53.35%, 1.0412 56.04%, 1.0447 58.76%, 1.046 61.51%, 1.0454 64.29%, 1.0434 67.11%, 1.0403 69.95%, 1.0365 72.83%, 1.0323 75.74%, 1.0279 78.67%, 1.0235 81.64%, 1.0193 84.63%, 1.0154 87.65%, 1.0119 90.7%, 1.0088 93.77%, 1.0061 96.87%, 1); }
+
+/* row 3: the live line's words roll up and out, the new ones in from below (a wrapper: the shimmer itself is the browser's, untouched) */
+.a-roll { position: relative; display: block; min-width: 0; overflow: hidden; }
+.a-roll__out { position: absolute; inset: 0 auto auto 0; max-width: 100%; pointer-events: none; }
+/* 14.10 (an earlier pass): the words are an inline span, which never draws an ellipsis: the block around them cut a long line mid-word. The block ends it with "..." (a busy line that wraps: design.css) */
+.a-roll__in { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* row 4: a finished step's tick draws itself in one stroke (the last path of the shield-check glyph) */
+@keyframes a-tick { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+.a-tick path:last-of-type { stroke-dasharray: 12; stroke-dashoffset: 0; animation: a-tick calc(260ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+/* and the rows of a log that just opened arrive 40 ms apart, six rows deep at most (the list carries data-opening for its first moments only: a step that arrives live is never delayed) */
+.ap-log__list[data-opening] > .ap-step { animation-duration: calc(90ms * var(--motion-scale, 1)); }
+.ap-log__list[data-opening] > .ap-step:nth-child(2) { animation-delay: calc(40ms * var(--motion-scale, 1)); }
+.ap-log__list[data-opening] > .ap-step:nth-child(3) { animation-delay: calc(80ms * var(--motion-scale, 1)); }
+.ap-log__list[data-opening] > .ap-step:nth-child(4) { animation-delay: calc(120ms * var(--motion-scale, 1)); }
+.ap-log__list[data-opening] > .ap-step:nth-child(5) { animation-delay: calc(160ms * var(--motion-scale, 1)); }
+.ap-log__list[data-opening] > .ap-step:nth-child(n+6) { animation-delay: calc(200ms * var(--motion-scale, 1)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .a-tick path:last-of-type { animation: none; }
+  .ap-log__list[data-opening] > .ap-step { animation-delay: 0ms !important; }
+}
+.app[data-reduced-motion="true"] .a-tick path:last-of-type { animation: none; }
+.app[data-reduced-motion="true"] .ap-log__list[data-opening] > .ap-step { animation-delay: 0ms !important; }
+
+/* row 16: toggles. The knob slides on the press.up spring and stretches very slightly mid-travel (scaleX 1.15, no liquid shape). The state is untouched: the switch is drawn from aria-pressed / :checked,
+   so the knob and aria-checked can never disagree; only the motion is added. The stretch plays on a real toggle (pointer over the switch, or keyboard focus), never when the page first draws. */
+@keyframes a-sw-stretch-a { 0%, 100% { scale: 1 1; } 45% { scale: 1.15 1; } }
+@keyframes a-sw-stretch-b { 0%, 100% { scale: 1 1; } 45% { scale: 1.15 1; } }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox'][role='switch']::after { transition: transform var(--a-up-ms, 0ms) var(--a-up-ease, linear); }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox'][role='switch']:is(:hover, :focus-visible)::after { animation: a-sw-stretch-a calc(220ms * var(--motion-scale, 1)) cubic-bezier(.4, 0, .2, 1); }
+.app.style-acira .ap-settings .browser-settings.settings-acira .ap-check > input[type='checkbox'][role='switch']:checked:is(:hover, :focus-visible)::after { animation-name: a-sw-stretch-b; }
+
+/* row 21: an empty note's lines fade in one after another, once (opacity only, 40 ms apart) */
+@keyframes a-empty-in { from { opacity: 0; } }
+.ap-emptynote > * { animation: a-empty-in calc(150ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+.ap-emptynote > :nth-child(2) { animation-delay: calc(40ms * var(--motion-scale, 1)); }
+.ap-emptynote > :nth-child(3) { animation-delay: calc(80ms * var(--motion-scale, 1)); }
+.ap-emptynote > :nth-child(n+4) { animation-delay: calc(120ms * var(--motion-scale, 1)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app .ap-check > input[type='checkbox'][role='switch']::after { transition-duration: 0ms !important; animation: none !important; }
+  .ap-emptynote > * { animation: none; }
+}
+.app[data-reduced-motion="true"] .ap-check > input[type='checkbox'][role='switch']::after { transition-duration: 0ms !important; animation: none !important; }
+.app[data-reduced-motion="true"] .ap-emptynote > * { animation: none; }
+

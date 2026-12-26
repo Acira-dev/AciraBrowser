@@ -1,7 +1,9 @@
+import { toastTitle } from '../ui/toastTitle';
 import { useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Trash2, X } from '../components/AppIcons';
 import { SiteIdentityIcon } from '../components/SiteIdentityIcon';
 import type { BrowserAction, BrowserSnapshot, HistoryVisit } from '../runtime/types';
+import { PageGround } from './settings/look/PageGround';
 import { bookmarkContext, openPage, savedPageIdentity } from '../ui/pageActions';
 import { useSiteIcons } from '../ui/siteIcons';
 import { useT } from '../i18n';
@@ -58,7 +60,7 @@ export function BrowserHistory({ state, dispatch, onNavigate }: { state: Browser
     return <div className="lib-row" key={item.id}>
       <button className="lib-open" data-lib-stop title={`${title} · ${item.url}`} onClick={event => openPage(event, item.url, dispatch, onNavigate)} onAuxClick={event => openPage(event, item.url, dispatch, onNavigate)}
         onContextMenu={event => bookmarkContext(event, item.url, state)}
-        onKeyDown={event => { if (event.key === 'Delete') { event.preventDefault(); removeVisits([item], t('history.removed', { title })); } }}>
+        onKeyDown={event => { if (event.key === 'Delete') { event.preventDefault(); removeVisits([item], t('history.removed', { title: toastTitle(title) })); } }}>
         <SiteIdentityIcon url={item.url} favicon={savedPageIdentity(item.url, state).favicon || siteIcon(item.url)} size={16} className="lib-site" />
         <span className="lib-text"><span className="lib-title">{title}</span><span className="lib-host">{pageHost(item.url)}</span></span>
       </button>
@@ -66,12 +68,12 @@ export function BrowserHistory({ state, dispatch, onNavigate }: { state: Browser
         <time className="lib-time">{item.shown}</time>
         <span className="lib-actions">
           <button type="button" className="lib-icon" aria-label={t('history.openNewTabAria', { title })} title={t('history.openNewTab')} onClick={() => dispatch({ type: 'tab.new', url: item.url })}><ArrowUpRight size={14} /></button>
-          <button type="button" className="lib-icon" data-danger aria-label={t('history.removeAria', { title })} title={t('history.remove')} onClick={() => removeVisits([item], t('history.removed', { title }))}><X size={14} /></button>
+          <button type="button" className="lib-icon" data-danger aria-label={t('history.removeAria', { title })} title={t('history.remove')} onClick={() => removeVisits([item], t('history.removed', { title: toastTitle(title) }))}><X size={14} /></button>
         </span>
       </span>
     </div>;
   };
-  return <LibraryPage title={t('history.title')} description={t('history.description')}
+  return <div className="sx-on-ground sx-on-ground--fill"><PageGround state={state} /><LibraryPage title={t('history.title')} description={t('history.description')}
     count={visits.length ? `${t('plural.visits', { count: visits.length })} · ${t('plural.sites', { count: sites })}` : undefined}
     search={{ label: t('history.search'), placeholder: t('history.search'), value: query, onChange: setQuery, inputRef: historySearch }} notice={notice} onDismissNotice={dismiss}>
     {!query && <OtherComputersCards computers={otherComputers} onOpen={url => dispatch({ type: 'tab.new', url })} />}
@@ -85,5 +87,5 @@ export function BrowserHistory({ state, dispatch, onNavigate }: { state: Browser
       : query
         ? <LibraryEmpty title={t('history.noMatchTitle')} text={t('history.noMatchText', { query: query.trim() })}><button type="button" className="acira-button acira-button-secondary" onClick={() => { setQuery(''); historySearch.current?.focus({ preventScroll: true }); }}>{t('lib.clearSearch')}</button></LibraryEmpty>
         : <LibraryEmpty title={t('history.emptyTitle')} text={t('history.emptyText')} />}
-  </LibraryPage>;
+  </LibraryPage></div>;
 }

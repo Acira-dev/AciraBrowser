@@ -9,7 +9,7 @@ const page = fs.readFileSync(new URL('../src/features/newtab/NewTabPage.tsx', im
 const css = fs.readFileSync(new URL('../src/styles/new-tab-page.css', import.meta.url), 'utf8');
 
 test('the caption lines take their direction from their words and their side from the interface', () => {
-  assert.match(page, /<span className="nt-credit-title" dir="auto"><bdi>\{title\}<\/bdi><\/span>/);
+  assert.match(page, /<span className="nt-credit-title" dir="auto"( style=\{face\})?><bdi>\{title\}<\/bdi><\/span>/);   // (a theme's credit draws its name in the theme's face)
   assert.match(page, /<span className="nt-credit-meta" dir="auto">/);
   assert.match(css, /html\[dir='rtl'\] :is\(\.nt-credit-title, \.nt-credit-meta\) \{ text-align: right; \}/);
 });

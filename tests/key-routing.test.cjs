@@ -12,7 +12,10 @@ const down = (key, mods = {}, extra = {}) => ({type: 'keyDown', key, code: extra
 const route = (platform, input, options = {}) => preHandleKeyboardEvent({input, command: resolveDefaultShortcut(input, platform), platform, ...options});
 
 test('the reserved commands are Chromium\'s IsReservedCommandOrKey list, nothing more', () => {
-  assert.deepEqual([...RESERVED].sort(), ['close-tab', 'close-window', 'cycle-tab', 'new-tab', 'new-window', 'private-window', 'quit', 'restore', 'tab-switcher']);
+  // plus the agent's kill switch, a command that does not exist until the agent is turned on (the next lines: with it off the chord is nothing, so the page gets it as ever)
+  assert.deepEqual([...RESERVED].sort(), ['agent-pause', 'close-tab', 'close-window', 'cycle-tab', 'new-tab', 'new-window', 'private-window', 'quit', 'restore', 'tab-switcher']);
+  for (const [platform, mods] of [['win32', {control: true, shift: true}], ['linux', {control: true, shift: true}], ['darwin', {meta: true, shift: true}]])
+    assert.equal(resolveDefaultShortcut(down('F9', mods, {code: 'F9'}), platform), null, platform);
   for (const action of RESERVED) assert.equal(isReservedCommand({action}), true, action);
   for (const action of ['address', 'find', 'palette', 'reload', 'bookmark', 'history', 'downloads', 'select-tab', 'move-tab', 'fullscreen', 'zoom', 'print', 'devtools', 'settings', 'switch-workspace', 'workspace'])
     assert.equal(isReservedCommand({action}), false, action);
@@ -154,7 +157,7 @@ test('macOS: a key that is also an application-menu accelerator stays the browse
   assert.equal(matchesMenuAccelerator(null, cmd('r'), shortcutKey), false, 'Windows and Linux have no menu');
 });
 
-// 14.1 (reported 21 Nov, Windows): "Ctrl+Shift+E doesn't work in Seamless". On Windows the key resolves to the sidebar toggle in either case and follows
+// 14.1 (tester, 21 Nov, Windows): "Ctrl+Shift+E doesn't work in Seamless". On Windows the key resolves to the sidebar toggle in either case and follows
 // Chromium's routing like every unreserved browser key: the page sees it first and the toggle runs when the page leaves it. The Seamless fault was the edge
 // switch's (tests/edge-reveal.test.cjs, "side switch off").
 test('Windows: Ctrl+Shift+E is the sidebar toggle, run once the page leaves the key unhandled', () => {

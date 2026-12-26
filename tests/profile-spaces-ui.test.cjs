@@ -36,7 +36,8 @@ test('the tab layout stays what it is when another profile comes on screen in th
 
 test('Settings › Profiles offers the choice with two or more profiles, and always while profiles are spaces', () => {
   const manager = src('src/features/accounts/ProfileManager.tsx');
-  assert.match(manager, /if \(count < 2 && value === "workspaces"\) return null;/);
+  // try 34 (the founder: "it disappears out of nowhere"): once shown it stays for the visit, so choosing In separate windows with one profile no longer takes it away under the pointer
+  assert.match(manager, /const shown = useRef\(false\);\n  if \(count >= 2 \|\| value === "profiles"\) shown\.current = true;\n  if \(!shown\.current\) return null;/);
   // 6 Nov: the row is the segmented control "Open profiles: In this window · In separate windows" (profileModel.tsx), which writes the same setting.
   assert.match(manager, /<OpenProfilesControl state=\{state\} dispatch=\{dispatch\} \/>/);
   assert.match(src('src/features/accounts/profileModel.tsx'), /next === openProfilesValue\(settings\) \? null : \{ type: "settings\.update", patch: \{ spaces: next \} \}/);
@@ -46,22 +47,21 @@ test('Settings › Profiles offers the choice with two or more profiles, and alw
 });
 
 test('Settings › Profiles: with profiles as spaces another profile says Switch and switches here; otherwise Open, in its own window', () => {
-  const manager = src('src/features/accounts/ProfileManager.tsx');
-  assert.match(manager, /spaces \? \(\s*<button type="button" className="st-button" onClick=\{\(\) => dispatch\(\{ type: "browser\.profile\.select", id: profile\.id, here: true \}\)\}>\s*\{t\("profiles\.switch"\)\}/);
-  assert.match(manager, /<button type="button" className="st-button" onClick=\{\(\) => selectProfile\(dispatch, profile\.id\)\}>\s*\{t\("profiles\.open"\)\}/, 'Open stays as it is with workspaces');
-  assert.match(manager, /spaces=\{state\.settings\.spaces === "profiles"\}/);
+  const front = src('src/features/accounts/ProfileFront.tsx'), manager = src('src/features/accounts/ProfileManager.tsx');
+  assert.match(front, /onClick=\{\(\) => \(spaces \? dispatch\(\{ type: "browser\.profile\.select", id: profile\.id, here: true \}\) : selectProfile\(dispatch, profile\.id\)\)\}>\{spaces \? t\("profiles\.switch"\) : t\("profiles\.signIn\.elsewhere\.open", \{ name: profile\.name \}\)\}/);
+  assert.match(manager, /spaces = state\.settings\.spaces === "profiles"/); assert.match(manager, /<ProfileFront [^>]*spaces=\{spaces\}/);
 });
 
 test('profiles as spaces: a profile added in Settings opens its space in this window, after its colour is applied', () => {
   // QA #11: adding "Dana" left the space on screen where it was.
   const manager = src('src/features/accounts/ProfileManager.tsx');
-  assert.match(manager, /if \(created\.color\.toLowerCase\(\) !== wait\.color\.toLowerCase\(\)\) setProfileColor\(dispatch, created\.id, wait\.color\);\s*\/\/[^\n]*\n\s*if \(spaces\) dispatch\(\{ type: "browser\.profile\.select", id: created\.id, here: true \}\);/);
-  assert.match(manager, /<CreateProfile state=\{state\} profiles=\{profiles\} dispatch=\{dispatch\} intentKey=\{tab \? settingsViewKey\(tab\) : ""\} spaces=\{state\.settings\.spaces === "profiles"\} \/>/);
+  assert.match(manager, /if \(created\.color\.toLowerCase\(\) !== wait\.color\.toLowerCase\(\)\) setProfileColor\(dispatch, created\.id, wait\.color\);\s*setFront\(created\.id\);[^\n]*\n\s*\/\/[^\n]*\n\s*if \(spaces\) dispatch\(\{ type: "browser\.profile\.select", id: created\.id, here: true \}\);/);
+  assert.match(manager, /<NewProfile state=\{state\} profiles=\{profiles\} dispatch=\{dispatch\} spaces=\{spaces\} signIn=/);
 });
 
 test('profiles as spaces: another profile on screen takes the last space\'s toasts with it, before the newest toast is added (QA #8)', () => {
   const app = src('src/App.tsx');
-  assert.match(app, /const toastSpace = profilesAsSpaces\(state\) \? state\.activeBrowserProfileId : '';\s*const toastState = useToasts\(state\.toast, state\.closedTabs, toastSpace\)/, 'with workspaces no row has a profile: nothing changes');
+  assert.match(app, /const toastSpace = profilesAsSpaces\(state\) \? state\.activeBrowserProfileId : '';\s*(?:const agentRoom = useRef\(false\);\s*)?const toastState = useToasts\(state\.toast, state\.closedTabs, toastSpace, state\.activeWorkspaceId(?:, agentShowsQuestions\([^;]*?\))?\)/, 'with workspaces no row has a profile: nothing changes'); // 22 Dec 2026: the one more argument says whether the agent shows its questions itself (AgentChatNotices)
   assert.match(app, /useEffect\(\(\) => setToastAnnouncement\(''\), \[toastSpace\]\);/, 'nor does the screen-reader line keep the last space\'s toast (QA final pass)');
   const drop = app.indexOf('useEffect(() => { const gone = otherSpaceToasts(current.current, space); if (!gone.length) return; dismiss(...gone); current.current = current.current.filter(row => !gone.includes(row.key)); }, [space]);');
   assert.ok(drop > 0, 'the drop');

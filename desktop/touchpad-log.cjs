@@ -2,7 +2,8 @@
 // A local recording of a touchpad swipe stream, so a person on Windows or Linux whose swipe misbehaves can send us a real one (the golden files for
 // tests/touchpad-phases.test.cjs come from these). OFF unless ACIRA_TOUCHPAD_LOG=1 is in the environment; never in a private window. It writes one JSON
 // line per event to touchpad-log.jsonl in the user data folder, and nothing leaves the computer. Numbers only, no page data:
-//   {k:'h', ...}              once: the system (platform, architecture, Electron and Chromium versions, display size and scale, whether the setting is on)
+//   {k:'h', ...}              once: the system (platform, architecture, Electron and Chromium versions, display size, scale and refresh rate (hz, 14.11: Windows reports a
+//                             precision touchpad once per display frame), whether the setting is on)
 //   {k:'w', t, s, dx, dy, m, d, wd, z}  a wheel event: time (ms since the first line), s 'p' page or 'i' sidebar, deltas in DIP, m 1 when Shift/Ctrl/Alt/Meta is held, d deltaMode, wd the DOM's wheelDeltaX and z the page zoom (Windows' touchpad signature)
 //   {k:'m', t, s, type}       a lift or scroll marker Chromium reported: gestureFlingStart, gestureFlingCancel or gestureScrollEnd (nothing else)
 //   {k:'e', t, e, ...}        what the swipe did: start, armed, list, select, commit (direction, steps), cancel
@@ -38,7 +39,7 @@ function createTouchpadLog({file, fs, now = () => Date.now(), header = () => ({}
       try { facts = header() || {}; } catch { /* the header is only a convenience */ }
       out = JSON.stringify(clean({k: 'h', v: 1, platform: typeof facts.platform === 'string' ? facts.platform.slice(0, 12) : undefined, arch: typeof facts.arch === 'string' ? facts.arch.slice(0, 12) : undefined,
         electron: typeof facts.electron === 'string' ? facts.electron.slice(0, 24) : undefined, chrome: typeof facts.chrome === 'string' ? facts.chrome.slice(0, 24) : undefined,
-        dw: number(facts.displayWidth), dh: number(facts.displayHeight), scale: number(facts.scale), setting: facts.setting === true})) + '\n' + out;
+        dw: number(facts.displayWidth), dh: number(facts.displayHeight), scale: number(facts.scale), hz: number(facts.hz), setting: facts.setting === true})) + '\n' + out;
     }
     try { if (sync) fs.appendFileSync(file, out); else fs.appendFile(file, out, () => {}); } catch { /* a log that cannot be written is silently dropped */ }
   }

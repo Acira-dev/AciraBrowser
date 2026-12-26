@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the aura's whole motion as one pure function of time. Nothing here knows about Electron or the page: `createTimeline` is given a clock reading
+// Beta 14 E5: the aura's whole motion as one pure function of time. Nothing here knows about Electron or the page: `createTimeline` is given a clock reading
 // with every call and answers where the glow is (`p`, 0 = drawn back into the profile button, 1 = fully out) and how much of the ring is closed (`r`). The aura's
 // page (aura-page.cjs) contains THIS function's own source and runs it every frame; main runs the same function to know when the aura is over; the tests and the
 // prototype rig call it with a made-up clock. So the three can never disagree, and a frame can be asked for at any time (stepped, without waiting for the real one).

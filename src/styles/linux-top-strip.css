@@ -1,0 +1,17 @@
+/* Linux (14.9): the strip that holds only the window buttons (ui/linuxTopStrip.ts). It is Seamless's floating top bar for a shell that carries data-strip. */
+:root[data-platform=linux] .app .browser-root > .browser-shell[data-strip][data-seamless='shown'] { -webkit-app-region: drag; }
+/* Seamless + address: the strip over the page holds only the buttons. The toolbar's rows are the sidebar's address block (address-in-sidebar.css, .addr-side while the sidebar is out), never a toolbar drawn over the page. */
+:root[data-platform=linux] .app .browser-root:not(.addr-side) > .browser-shell[data-strip='seamless'][data-seamless='shown'] > :is(.browser-toolbar, .acira-bookmarks-row) { visibility: hidden; }
+/* Wayland, the sidebar docked on the right: the strip's trigger zone (the window's first 8 px) must send pointer events, and a drag area sends none (found on real Linux, 14.9: sway and mutter's Wayland never brought the buttons out there). The header over the page column
+   (6 px, a drag row since 13.5) and the sidebar's top room (its drag strip and the band above the address block) do not drag on that pointer source, as no floating bar does (window-caption.css). */
+:root[data-platform=linux][data-pointer-from-events][data-sidebar-side=right] .app .browser-root.addr-side > .browser-shell,
+:root[data-platform=linux][data-pointer-from-events][data-sidebar-side=right] .app .browser-root.addr-side .browser-shell > .acira-persistent-toolbar::before,
+:root[data-platform=linux][data-pointer-from-events][data-sidebar-side=right] .app.style-acira > .ed-rail.acira-sidebar.is-expanded::before { -webkit-app-region: no-drag !important; }
+
+/* THE ADDRESS BLOCK STANDS STILL while the strip comes or goes (real Linux, filmed at 90 frames a second: the block blinked for one frame as the strip came out). In Sidebar + address the toolbar IS the sidebar's address block, a child of the
+   shell, laid over the sidebar. A top reveal that names the shell (acira-edge-shell, seamless.css) put the block into the slab's picture (it dimmed with the slab's fade-in), and the sidebar-mode rules for the block's own picture
+   (address-in-sidebar.css: slide in with the sidebar, out with it) ran too, for a reveal in which the sidebar does not move. So: in a top-only reveal (data-edge-top, no data-edge-side) the block keeps ONE name in both states
+   (the shell's toolbar stays, as in seamless.css `data-edge-toolbar=stays`), its old picture is not shown and its new picture does not animate: it is the same picture, where it was. */
+:root[data-mode-switch='edge'][data-edge-toolbar='slab']:not([data-fr-finale]) .app.style-acira:not(:has(>.setup-dialog)) .browser-shell[data-strip][data-seamless='shown'] > .browser-toolbar.acira-persistent-toolbar { view-transition-name: acira-toolbar !important; }   /* (the setup guard of R4-50 is in the selector: nothing is named while setup is up; it outranks seamless.css's own naming rule for the toolbar by its two attributes) */
+:root:root:root:root[data-mode-switch='edge'][data-edge-top]:not([data-edge-side]):has(.browser-shell[data-sbmode])::view-transition-old(acira-toolbar) { animation: none !important; opacity: 0 !important; }
+:root:root:root:root[data-mode-switch='edge'][data-edge-top]:not([data-edge-side]):has(.browser-shell[data-sbmode])::view-transition-new(acira-toolbar) { animation: none !important; opacity: 1 !important; }

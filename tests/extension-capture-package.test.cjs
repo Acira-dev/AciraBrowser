@@ -104,6 +104,7 @@ test('offscreen package: one document per extension; a non-capture reason asks f
   let documents = 0;
   const calls = [];
   const world = extensionWorld(MANIFEST, {worker: true, answer: (name, args) => {
+    if (name === 'i18n.payload') return null;   // a worker asks for the interface language once at start (ext-api/locale-renderer.cjs): not part of this
     calls.push(name);
     if (name === 'offscreen.hasDocument') return documents > 0;
     if (name === 'offscreen.createDocument') { documents++; return undefined; }

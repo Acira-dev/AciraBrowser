@@ -1,5 +1,5 @@
 'use strict';
-// The signed address list (the public launch plan): where each of Acira's services is.
+// The signed address list (public launch plan, Part 13 and FULL-PLAN-2 Part 3): where each of Acira's services is.
 //
 //   get(service)       the address in use RIGHT NOW. Always answers at once: the built-in list (endpoints-defaults.gen.cjs, made from packaging/endpoints.services.json) until a signed
 //                      file has been accepted, then the accepted file's entry. Nothing ever waits for a fetch.
@@ -13,7 +13,7 @@
 //   TEST PROFILE       (ACIRA_BROWSER_TEST_DATA) never fetches and never reads a saved file: get() answers only with the ACIRA_* variable that QA names for that service.
 //   REFRESH ON FAILURE a call that fails with a connection error, a 404 or a 410 asks for the list once (never more than once in 10 minutes); when that service's address changed the call is
 //                      tried once more on the new address (withRefresh below, the helper every client uses).
-// With no public key shipped (endpoints-keys.cjs is empty until the team makes the key pairs) nothing fetched could be trusted, so nothing is fetched at all and the built-in list is used.
+// With no public key shipped (endpoints-keys.cjs is empty until the founders make the key pairs) nothing fetched could be trusted, so nothing is fetched at all and the built-in list is used.
 // Never in the list: the update feed, the Insider update feed, any key, the address of this file. Those stay built in.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { writeFileAtomic } = require('../atomic-file.cjs');

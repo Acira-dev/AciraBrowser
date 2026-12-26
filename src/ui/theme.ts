@@ -5,7 +5,9 @@ import { contrast,fromOklch,luminance,mix,rgb,toOklch } from './colorMath';
 import { designTokens } from './designSystem';
 import { semanticColorVariables,type AppearanceColorOverrides } from './semanticColors';
 import { OWN_FINISH } from '../runtime/ownColours';
+import { frameInkFloors } from './readableFloor';
 import { frameFieldTokens,OWN_DARK_C,OWN_DARK_L,OWN_LIGHT_C,OWN_LIGHT_L } from './frameField';
+import { pageInkTokens } from './pageInk';
 export { contrast,luminance,mix,rgb } from './colorMath';
 export function readableAccent(accent:string,surface:string,dark:boolean,minimum=3){let result=accent;for(let i=0;i<10&&contrast(result,surface)<minimum;i++)result=mix(result,dark?'#ffffff':'#000000',.8);return result;}
 /** Readable neutral foreground; custom tint never becomes an icon color. */
@@ -62,7 +64,7 @@ function mixOklab(tint:string,base:string,amount:number){
  const a=c1*Math.cos(h1)*amount+c2*Math.cos(h2)*k,b=c1*Math.sin(h1)*amount+c2*Math.sin(h2)*k;
  return fromOklch(l1*amount+l2*k,Math.hypot(a,b),Math.atan2(b,a));
 }
-export function themeTokens(s:Settings&{frameTint?:string;windowFinish?:WindowFinish;systemAccent?:string},dark:boolean,highContrast=false):Record<string,string>{return memo(`t|${dark}|${highContrast}|${JSON.stringify(s)}`,()=>computeThemeTokens(s,dark,highContrast));}
+export function themeTokens(s:Settings&{frameTint?:string;windowFinish?:WindowFinish;systemAccent?:string},dark:boolean,highContrast=false):Record<string,string>{return memo(`t|${dark}|${highContrast}|${JSON.stringify(s)}`,()=>{const t=computeThemeTokens(s,dark,highContrast);/* READABLE (24 Dec): the least share of the frame's ink that reads in this look (ui/readableFloor.ts) */return {...t,...frameInkFloors(t,dark)};});}
 function computeThemeTokens(s:Settings&{frameTint?:string;windowFinish?:WindowFinish;systemAccent?:string},dark:boolean,highContrast=false):Record<string,string>{
  const interfaceScale=[80,90,100,110,125,150].includes(s.interfaceScale)?s.interfaceScale/100:1;
  return {...studyFinish(s,dark,highContrast,Boolean(s.reducedTransparency)),'--interface-scale':String(interfaceScale)};
@@ -195,6 +197,8 @@ function computeStudyFinish(s:Pick<Settings,'colorPreset'|'browserTint'|'accentC
   '--rim':deep?'#ffffff14':'#ffffffcc',
   ...semantic,
   ...(own&&!forced?frameFieldTokens({...s,colorPreset:s.colorPreset,browserTint:s.browserTint} as never,dark):{}),
+  // the quiet ink of Acira's own pages, held at 4.5:1 on this look's own ground (ui/pageInk.ts)
+  ...pageInkTokens({settings:s as Partial<Settings>,dark:deep,windowFinish:s.windowFinish,surface:tone.sheet,chrome,ink:semantic['--text-primary'],veilTop:Number(semantic['--chrome-veil-top']),veilBottom:Number(semantic['--chrome-veil-bottom']),reduced:reducedTransparency||highContrast,meanings:{danger:semantic['--danger'],warning:semantic['--warning'],success:semantic['--success'],link:semantic['--link']}}),
   '--mac-glass-color':macGlass,'--mac-glass-density':`${macDensity*100}%`,
   '--mac-light-ink':'20 21 24','--mac-light-sheet':macLightSheet,'--mac-light-sheet-rgb':triple(macLightSheet),'--mac-light-accent':macLightAccent,'--mac-light-accent-soft':macLightSoft,'--mac-light-accent-ink':readableAccent(macLightAccent,macLightSoft,false,6),...macGroupColors,
  };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createInitialState, persistedSnapshot, reduceBrowser, restoreSnapshot } from '../src/runtime/core';
 import { resolveLocale } from '../src/i18n/locales';
 
-// 13.5 (hunt-e 5): a saved window with a null or wrong-typed entry in a list, or a tab whose address is not text, threw while it was read
+// 13.5 (review 5): a saved window with a null or wrong-typed entry in a list, or a tab whose address is not text, threw while it was read
 // ("Cannot read properties of null", "input.trim is not a function") and Acira showed "A saved window could not be read" and quit. Such
 // entries are dropped or coerced and every good tab is kept. Tabs that share an id (a buggy writer) are all kept too, each with its own id.
 const good = () => {

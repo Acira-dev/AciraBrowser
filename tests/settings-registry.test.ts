@@ -23,7 +23,7 @@ test('registry entries are well formed and unique', () => {
 
 test('individual controls rank first for the requirement examples', () => {
   assert.equal(top('opacity')[0], 'glass-opacity');
-  assert.equal(top('transparency')[0], 'glass-opacity'); // Beta 14.4: the team's own example; Reduce transparency follows
+  assert.equal(top('transparency')[0], 'glass-opacity'); // Beta 14.4: the founder's own example; Reduce transparency follows
   assert.equal(top('transparency')[1], 'reduce-transparency');
   assert.deepEqual(top('artwork').slice(0, 2), ['newtab-artwork', 'newtab-art']);
   assert.equal(top('zoom')[0], 'page-zoom');

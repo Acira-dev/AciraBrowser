@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The Before -> After table of a rule-change card (R101 W-RULES C). One grid for the whole table so the columns line up from row to row (name | before | arrow | after); each row is
+   separated by THE divider (it fades at both ends). What goes away is struck through in the lighter ink (--menu-t3), what comes is in full ink; a row that lets Acira do more is in the caution ink
+   (--acira-caution-ink, the colour of the Rules warning lines). Tokens only; the scope chips are the agent view's one segmented control (`ap-seg`). */
+.app .rc-scope { align-self: center; flex: none; max-width: 100%; }
+.app .rl-change .ap-card__head { flex-wrap: wrap; row-gap: 8px; } /* C31: in a longer language the chips are wider than the card's room beside the title: they drop under it instead of running off the card's edge */
+.app .rc-scope > button { height: 24px; padding: 0 8px; border: 0; font: var(--ap-t-meta); font-weight: 500; cursor: default; }
+.app .rc-scope > button:disabled { opacity: 1; }
+
+.app .rc-table { display: grid; grid-template-columns: auto 12px minmax(0, 1fr); column-gap: 8px; align-items: baseline; margin: 4px 0 0; }
+.app .rc-head, .app .rc-row { display: contents; }
+.app .rc-head > span { padding-bottom: 4px; font: var(--ap-t-meta); color: var(--menu-t3); }
+.app .rc-row::before { content: ''; grid-column: 1 / -1; height: 8px; }
+.app .rc-row > * { padding-bottom: 8px; }
+.app .rc-head__what { display: none; } /* premium: the rule's name is the label of its own row (it spans the table), so the first column has no header */
+.app .rc-what { grid-column: 1 / -1; padding-bottom: 4px; }
+.app .rc-what { min-width: 0; overflow-wrap: anywhere; font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+.app .rc-before, .app .rc-after { min-width: 0; overflow-wrap: anywhere; } /* C31: a long host in the Before / After (an allow-list) wraps in its own column; the first column keeps 6.5 em and never shrinks to one letter per line */
+.app .rc-before { text-decoration: line-through; text-decoration-color: rgb(var(--ink) / .35); font: var(--ap-t-ui); color: var(--menu-t3); }
+.app .rc-arrow { justify-self: center; font: var(--ap-t-ui); color: var(--menu-t3); }
+[dir='rtl'] .rc-arrow { display: inline-block; transform: scaleX(-1); }
+.app .rc-hint { margin: 0; font: var(--ap-t-meta); }
+.app .rc-foot { justify-content: flex-end; }
+.app .rc-after { font: var(--ap-t-ui); font-weight: 500; color: var(--text-1); }
+.app .rc-row[data-loosens] .rc-after { color: var(--acira-caution-ink); }
+
+.app .rc-locked { display: flex; align-items: flex-start; gap: 8px; margin: 0; font: var(--ap-t-meta); color: var(--menu-t3); }
+.app .rc-locked > svg { flex: none; margin-top: 2px; }
+.app .rc-loosens { margin: 0; }
+.app .rc-done { display: flex; flex-direction: column; gap: 4px; }
+.app .rc-done > p { margin: 0; }
+.app .rc-done__what { font: var(--ap-t-meta); }

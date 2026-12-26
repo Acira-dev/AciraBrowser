@@ -39,6 +39,9 @@ export async function revealSetting(scope: HTMLElement, entry: SettingsEntry, re
   for (let node: HTMLElement | null = target; node && node !== scope; node = node.parentElement) {
     if (node instanceof HTMLDetailsElement) { opened ||= !node.open; node.open = true; }
   }
+  // 14.11: the hit is a folded group itself (SettingGroup fold, e.g. Account › What to sync): it opens, as a row inside it would.
+  const fold = target.querySelector<HTMLDetailsElement>(':scope > details.st-fold-details');
+  if (fold) { opened ||= !fold.open; fold.open = true; }
   // A fold that has just opened grows over a short transition: scrolling now would aim at a row that is still on its way down.
   if (opened) await settled(target);
   // Inside the Settings page's own scroller only (D177): scrollIntoView also lifted the boxes around it, the interface's root included.
@@ -46,7 +49,7 @@ export async function revealSetting(scope: HTMLElement, entry: SettingsEntry, re
   const focusTarget = () => {
     const control = target!.matches(focusable) ? target! : target!.querySelector<HTMLElement>(focusable);
     if (control) control.focus({ preventScroll: true });
-    else {
+    if (!control || !target!.contains(document.activeElement)) { // none, or one that cannot take it (its group is off): the row itself has the keyboard, so its words are read
       target!.tabIndex = -1;
       target!.focus({ preventScroll: true });
     }

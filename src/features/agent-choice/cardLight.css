@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* R101 W-RULES A: the card light (cardLight.tsx), in the side panel's composer, the chat page's and the New Tab box's controls row. A 28px square like its neighbours (the + button), the browser's own tokens,
+ * no fill at rest: hover is the browser's quiet hover. What the states look like:
+ *   lit (data-on)       full ink: a plan card comes first (under Ask first it cannot be turned off: aria-disabled, no hover)
+ *   dim                 the quiet ink (--menu-t3): no card; a click asks for one for this message
+ *   forced / free_on    lit by the person (data-on); a second click withdraws it
+ *   free (data-struck)  Act freely: the same glyph struck through, quiet; a click plans this message first
+ *   read_only           dim and not clickable
+ * A state change is a quick colour / opacity cross-fade (no layout moves: the box and its 16px glyph are fixed). */
+.cl-light { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 4px; background: none; box-shadow: none; color: var(--menu-t3, var(--text-3)); cursor: default; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 140ms cubic-bezier(.2, 0, 0, 1), opacity 140ms cubic-bezier(.2, 0, 0, 1); }
+.cl-light[data-on] { color: var(--text-1, var(--text-primary)); }
+.cl-light[data-state=read_only] { opacity: .55; }
+.cl-light:not([aria-disabled=true]):hover { background: var(--menu-hover, var(--ip-well)); color: var(--text-1, var(--text-primary)); }
+.cl-light:not([aria-disabled=true]):active { transform: scale(.96); transition: transform 60ms cubic-bezier(.2, 0, 0, 1); }
+.cl-light:focus-visible { outline: 2px solid var(--nt-ring, var(--focus-ring-color, var(--accent))); outline-offset: -2px; }
+.cl-glyph { display: block; width: 16px; height: 16px; flex: none; }
+/* the dot: present while a plan card will come (lit, forced, free_on), absent otherwise; it carries a cut-out ring so it stays clear of the glyph's lines */
+.cl-cut, .cl-strike, .cl-dot, .cl-dotcut { opacity: 0; transition: opacity 140ms cubic-bezier(.2, 0, 0, 1); }
+.cl-light[data-struck] :is(.cl-cut, .cl-strike) { opacity: 1; }
+.cl-light[data-on] :is(.cl-dot, .cl-dotcut) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .cl-light, .cl-cut, .cl-strike, .cl-dot, .cl-dotcut { transition: none; } }
+.app[data-reduced-motion='true'] :is(.cl-light, .cl-cut, .cl-strike, .cl-dot, .cl-dotcut) { transition: none; }

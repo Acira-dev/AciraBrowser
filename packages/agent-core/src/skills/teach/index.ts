@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export { TeachRecorder, TEACH_BINDING, TEACH_WORLD } from './recorder'
+export type { TeachRecorderOptions } from './recorder'
+export { StepBuilder, sensitivityOf } from './steps'
+export { buildRecorderScript } from './page-script'
+export { applyEdits, classOfStep, convertSteps, deriveRules, finalize, previewPrompt, summarizeRules, viewOf } from './converter'
+export type { DraftModel, FinalSkill, ModelStep } from './converter'
+export { DISCLOSURE, INDICATOR_LABEL, TeachError, TeachService } from './service'
+export { OBSERVER_CDP_EVENTS, OBSERVER_CDP_METHODS, OBSERVER_LEASE_OWNER, TeachObserver, acquireObserverTransport } from './observer'
+export type { ObserverSink } from './observer'
+export type { TeachDeps, TeachHost, TeachState, TeachStatus } from './service'
+export type { DraftEdits, DraftParam, DraftStep, RecordedStep, SkillDraftView, StopReason, ValueMode } from './types'

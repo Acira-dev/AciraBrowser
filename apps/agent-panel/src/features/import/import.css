@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Import (other browsers, password files, cards) as settings groups (90 §11): group heading 13/500, rows and
+   one control right, guides behind the browser's disclosure; success = words, failure = danger words. Tokens only. */
+.ap-import { display: flex; flex-direction: column; gap: 8px; }
+.ap-import__block { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding-top: 12px; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-import__block:first-child { padding-top: 0; background: none; }
+.ap-import__h { margin: 0; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-import__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-import__select { min-width: 160px; flex: 1; }
+.ap-import__ok { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-import__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+.ap-import__first { gap: 10px; }
+
+.ap-import__guide { width: 100%; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-import__guide > summary { font: 400 12.5px/18px var(--font-ui); padding: 4px 0; }
+.ap-import__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ap-import__address { user-select: all; padding: 1px 6px; border-radius: 4px; background: var(--input-fill); font: 400 12px/18px var(--font-mono); }
+.ap-import__steps { display: flex; flex-direction: column; gap: 4px; }
+/* 1, 2, 3 (the panel's list reset takes a list's own numbers away): the numbers start on the edge, every line of the words stands 20 px in, clear of a 10; the start side, so right to left too */
+.ap-app .ap-import__steps { margin: 6px 0; counter-reset: ap-step; } /* the air too: the same reset is heavier than a rule of one class */
+.ap-app .ap-import__steps > li { position: relative; padding-inline-start: 20px; counter-increment: ap-step; }
+.ap-app .ap-import__steps > li::before { content: counter(ap-step); position: absolute; inset-inline-start: 0; font-variant-numeric: tabular-nums; }
+.ap-import__safety { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }

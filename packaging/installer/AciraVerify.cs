@@ -10,6 +10,9 @@
 //   acira-verify.exe icon               an executable's path on stdin. Its own icon as a base64 PNG (the shell's ExtractAssociatedIcon).
 //   acira-verify.exe signature          a file's path on stdin. "valid" or "invalid" (WinVerifyTrust), then the signer's simple name, then
 //                                     its full subject (VPN apps; Acira's own updates once Acira is signed).
+//   acira-verify.exe dpapi    base64 blobs on stdin, one per line. Windows DPAPI Unprotect for the CURRENT USER ONLY (never the machine scope, no extra entropy), for browser data the
+//                                     person chose to import (Chrome's Local State key). One base64 plaintext per input line on stdout, or "!" for a blob Windows refused. Nothing else is ever
+//                                     written: no error text, no log, no file, no registry, no network. Acira asks only after the person pressed Import (desktop/windows-helper.cjs authorizeImport).
 // The typed password exists only inside this process and is wiped from memory after the check; it is never written anywhere.
 // Hello goes through IUserConsentVerifierInterop::RequestVerificationForWindowAsync with Acira's window, as Chrome does, so the prompt
 // is parented to Acira and appears in front of it. Windows 10 builds without that interface use UserConsentVerifier.RequestVerificationAsync
@@ -21,6 +24,7 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text;
@@ -355,6 +359,56 @@ static class FileIcon {
   }
 }
 
+static class Dpapi {
+  const int MaxInputBytes = 64 * 1024 * 1024;   // base64 text of all blobs together
+  const int MaxLines = 60000;
+  const int MaxBlobBytes = 4 * 1024 * 1024;
+  /** DPAPI Unprotect, CurrentUser scope, for each base64 line on standard input. One output line per input line: the base64 plaintext, or "!". The answer never carries error text. */
+  public static int Unprotect() {
+    byte[] raw;
+    try {
+      Stream input = Console.OpenStandardInput();
+      MemoryStream bytes = new MemoryStream();
+      byte[] chunk = new byte[64 * 1024];
+      int read;
+      while ((read = input.Read(chunk, 0, chunk.Length)) > 0) {
+        bytes.Write(chunk, 0, read);
+        if (bytes.Length > MaxInputBytes) return 3;
+      }
+      raw = bytes.ToArray();
+    } catch { return 1; }
+    string[] lines = new UTF8Encoding(false).GetString(raw).Split('\n');
+    Array.Clear(raw, 0, raw.Length);
+    int count = lines.Length;
+    while (count > 0 && lines[count - 1].Trim().Length == 0) count--;   // the trailing newline
+    if (count > MaxLines) return 3;
+    StringBuilder answer = new StringBuilder();
+    for (int i = 0; i < count; i++) {
+      string result = "!";
+      byte[] plain = null;
+      try {
+        string line = lines[i].Trim();
+        if (line.Length > 0 && line.Length <= MaxBlobBytes * 4 / 3 + 4) {
+          byte[] blob = Convert.FromBase64String(line);
+          plain = ProtectedData.Unprotect(blob, null, DataProtectionScope.CurrentUser);
+          result = plain.Length > 0 ? Convert.ToBase64String(plain) : "!";   // an empty plaintext would be a blank line: say "nothing" the same way as a refusal
+        }
+      } catch { result = "!"; }
+      finally { if (plain != null) Array.Clear(plain, 0, plain.Length); }
+      answer.Append(result);
+      answer.Append('\n');
+    }
+    try {
+      byte[] outBytes = new UTF8Encoding(false).GetBytes(answer.ToString());
+      Stream output = Console.OpenStandardOutput();
+      output.Write(outBytes, 0, outBytes.Length);
+      output.Flush();
+      Array.Clear(outBytes, 0, outBytes.Length);
+    } catch { return 1; }
+    return 0;
+  }
+}
+
 static class AciraVerify {
   // MTA for the WinRT calls (completion arrives on a pool thread; nothing here pumps messages). The password prompt gets its own STA
   // thread, the apartment Windows' dialogs expect.
@@ -379,6 +433,7 @@ static class AciraVerify {
       }
       if (command == "icon") return FileIcon.Write(Io.ReadInput(2048));
       if (command == "signature") { Signature.Write(Io.ReadInput(2048)); return 0; }
+      if (command == "dpapi") return Dpapi.Unprotect();
       return 2;
     } catch {
       Io.WriteLine("error");

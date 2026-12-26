@@ -1,0 +1,96 @@
+{
+ "name": "neon-coast",
+ "title": "Neon Coast",
+ "version": 1,
+ "appearance": "dark",
+ "image": {
+  "file": "image.jpg",
+  "rigFile": "work/rig-image.jpg"
+ },
+ "newTab": {
+  "artStyle": "full"
+ },
+ "settings": {
+  "appearance": "dark",
+  "colorPreset": "Own",
+  "browserTint": "#2b457d",
+  "accentColor": "#f556c6",
+  "ownColours": [
+   "#2b457d",
+   "#3e4972",
+   "#846474"
+  ],
+  "frameGradient": [
+   "#3e4972",
+   "#846474"
+  ],
+  "frameMaterial": "matte",
+  "frameGlow": false,
+  "activeBorder": "lit-edge"
+ },
+ "light": {
+  "sun": "#ffc6b3",
+  "gold": "#ffdecd",
+  "rose": "#f556c6",
+  "sky": "#adc3ff",
+  "deep": "#080b10",
+  "bodyA": "#2b457d",
+  "bodyB": "#846474"
+ },
+ "side": {
+  "light": [
+   {
+    "at": 0.32,
+    "colour": "#565d7b",
+    "strength": 0.14
+   },
+   {
+    "at": 0.56,
+    "colour": "#655971",
+    "strength": 0.14
+   },
+   {
+    "at": 0.68,
+    "colour": "#8f6d64",
+    "strength": 0.4
+   },
+   {
+    "at": 0.78,
+    "colour": "#271f24",
+    "strength": 0.08
+   }
+  ],
+  "sky": 0.04,
+  "shadow": 0.4,
+  "foot": 0.52
+ },
+ "rows": {
+  "tint": 0.32,
+  "top": 0.07,
+  "shade": 0.26,
+  "bloom": 0.3,
+  "bloomRose": 0.15,
+  "glow": 0.26,
+  "glowSun": 0.3,
+  "rimAngle": 297,
+  "hoverBloom": 0.13,
+  "sheen": 0.3,
+  "lampAt": [
+   1.0,
+   0.68
+  ]
+ },
+ "tiles": {
+  "bloom": 0.28,
+  "hover": 0.2,
+  "rimAngle": 322,
+  "lampAt": [
+   1.0,
+   1.0
+  ]
+ },
+ "ring": {
+  "highlightAt": 108
+ },
+ "grain": true
+}

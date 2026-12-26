@@ -1,5 +1,5 @@
 'use strict';
-// 13.5. A download running when Acira quits (Cmd+Q, Quit, Install now) used to come back Interrupted with Retry from zero:
+// 13.5, review C A and C. A download running when Acira quits (Cmd+Q, Quit, Install now) used to come back Interrupted with Retry from zero:
 // Chromium cancels what is still running as the browser shuts down, and a cancel deletes the partial file. A crash never got that far and left the
 // partial, which the journal resumes. keepForQuit (called by main at will-quit, when the quit is certain) leaves the bytes under a second name beside
 // the file, and the next start puts them back. And an interruption Chromium is not resuming by itself (a full disk) says so with the failure toast.

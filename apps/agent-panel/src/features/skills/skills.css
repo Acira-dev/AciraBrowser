@@ -1,0 +1,112 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Skills, the ready-made tasks and Save as skill (90-target-design.md §11): rows, never cards; the quiet
+   actions show on hover/focus; one secondary "Teach by showing"; zero ink buttons. Tokens only (designGuard). */
+.ap-skills { display: flex; flex-direction: column; gap: 8px; }
+.ap-skills__lead { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-skills__small { font-size: 12px; line-height: 16px; }
+/* failure = danger words; success = plain words (toasts carry most of them) */
+.ap-skills__problem, .ap-skillform__error { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+.ap-skills__note, .ap-skills__saved { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+
+/* My skills: one row per skill on THE divider */
+.ap-skills__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-skills__item { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; min-height: 48px; }
+.ap-skills__item:first-child { background: none; }
+.ap-skills__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font: 500 13px/19px var(--font-ui); }
+.ap-skills__meta { flex: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-skills__meta .ap-muted { color: inherit; }
+.ap-skills__tag { color: inherit; }
+.ap-skills__tag::after { content: ' · '; }
+.ap-skills__task { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); white-space: pre-wrap; word-break: break-word; }
+.ap-skills__rules { margin: 0; padding-left: 16px; color: var(--ip-fg-3); }
+.ap-skills__tools { gap: 2px; margin: 4px 0 0 -8px; }
+.ap-skills__form textarea, .ap-skillform textarea { width: 100%; padding: 8px 12px; border: 1px solid transparent; border-radius: 6px; background: var(--input-fill); font: 400 13px/19px var(--font-ui); color: var(--text-1); resize: vertical; }
+.ap-skills__saveform { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* The gallery: filters, groups, rows */
+.ap-skills__filters { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.ap-skills__filters > input { flex: 1 1 auto; min-width: 0; }
+.ap-skills__filters > select { flex: none; }
+.ap-skills__group { display: flex; flex-direction: column; gap: 0; }
+.ap-skills__grouphead { margin: 16px 0 2px; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-skills__grouphead .ap-muted { font-weight: 400; font-size: 12px; color: var(--ip-fg-3); }
+.ap-skills__cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-skillcard { display: flex; flex-direction: column; }
+.ap-skillcard:first-child { background: none; }
+.ap-skillcard__row { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 12px; align-items: center; min-height: 48px; padding: 6px 0; }
+.ap-skillcard__glyph { color: var(--ip-fg-2); }
+.ap-skillcard__main { display: flex; flex-direction: column; min-width: 0; cursor: pointer; border-radius: 4px; }
+.ap-skillcard__main:focus-visible { outline: 2px solid var(--focus-ring, var(--ed-accentInk)); outline-offset: 2px; }
+.ap-skillcard__title { font: 500 13px/19px var(--font-ui); color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the one line of words wraps (at most two lines) rather than ellipsizing */
+.ap-skillcard__tag { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-skillcard__safety { color: inherit; }
+
+/* quiet actions: hidden until the row is hovered or focused (and while its form is open) */
+/* the tools are the row's third column, so the one line of words ends where they begin and nothing is ever drawn over text; Tab reaches them while they are still quiet, and focus-within shows them */
+.ap-skillcard__tools { display: flex; align-items: center; gap: 2px; opacity: 0; pointer-events: none; transition: opacity 120ms var(--ease-ui, ease); }
+.ap-skillcard:is(:hover, :focus-within, [data-open]) .ap-skillcard__tools { pointer-events: auto; }
+.ap-skillcard:is(:hover, :focus-within, [data-open]) .ap-skillcard__tools { opacity: 1; }
+@media (hover: none) { .ap-skillcard__tools { opacity: 1; } }
+.ap-skillcard__tools .acira-button, .ap-skills__tools .acira-button { height: 24px; padding: 0 8px; font: 500 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-skillcard__tools .acira-button:hover:not(:disabled), .ap-skills__tools .acira-button:hover:not(:disabled) { color: var(--text-1); }
+.ap-skills__tools .acira-button-danger { color: var(--danger); }
+.ap-skillform { margin: 0 0 12px 28px; display: flex; flex-direction: column; gap: 8px; }
+/* what the skill may do stands beside its name, and under it, whole, where both do not fit: at a 900 window it was cut off by the card's edge and pressed the name into one word a line (design audit A4-03) */
+#root.app .ap-skillform > .ap-card__head { flex-wrap: wrap; column-gap: 8px; }
+#root.app .ap-skillform > .ap-card__head > .ap-pill::before { content: none; } /* the "· " of a word in a run (settings/settings.css); this one is a chip of its own */
+.ap-skillform__small { margin: 0; font-size: 12px; color: var(--ip-fg-3); }
+.ap-skillform__rules { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ip-fg-2); }
+
+/* The empty chat: three quiet rows and one link */
+.ap-skills--empty { gap: 4px; margin-top: 8px; }
+.ap-skills__emptyhead { margin: 0; font: 500 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-skills__cards--compact .ap-skillcard__row { min-height: 40px; }
+.ap-skills__more { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--link, var(--ed-accentInk)); font: 400 12px/16px var(--font-ui); }
+.ap-skills__more:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Teach Acira: one row (title, one line, a secondary button) */
+.ap-teach { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 12px; }
+.ap-teach__row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.ap-teach__head { display: flex; flex-direction: column; gap: 0; min-width: 0; font: 500 13px/19px var(--font-ui); }
+.ap-teach__head strong { font-weight: 500; }
+.ap-teach__head .ap-muted { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-teach__row > .acira-button { flex: none; }
+.ap-teach__small { margin: 0; font-size: 12px; line-height: 16px; color: var(--ip-fg-3); }
+.ap-teach__more > summary { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-teach__more > p { margin: 4px 0 0; }
+.ap-teach--live { padding: 12px 0; }
+.ap-teach__live { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; }
+.ap-teach__livetext { display: flex; flex-direction: column; gap: 2px; font: 500 13px/19px var(--font-ui); }
+.ap-teach__livetext .ap-muted { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-teach__dot { display: grid; place-items: center; width: 16px; height: 19px; color: var(--text-1); }
+.ap-teach--review { gap: 10px; }
+.ap-teach__steps { list-style: decimal; margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
+.ap-teach__step { display: flex; flex-direction: column; gap: 4px; }
+.ap-teach__step[data-removed] { color: var(--text-disabled); }
+.ap-teach__steprow { display: flex; gap: 6px; align-items: center; }
+.ap-teach__text { flex: 1; min-width: 0; }
+.ap-teach__badges { flex-wrap: wrap; gap: 4px; }
+.ap-teach__value { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px 0 4px 12px; }
+.ap-teach__value::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-teach__link { border: 0; background: none; padding: 0; color: var(--link, var(--ed-accentInk)); font-size: 12px; }
+.ap-teach__link:hover { text-decoration: underline; }
+.ap-teach__box { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px 0 4px 12px; }
+.ap-teach__box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-teach__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+
+/* Skill sharing */
+.ap-skills__import { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.ap-skills__review pre { margin: 0; }
+.ap-skills__review [data-warn] { color: var(--acira-caution-ink); }
+.ap-skills__pack { margin-top: 6px; align-self: stretch; }
+.ap-skills__packform { display: flex; gap: 6px; }
+.ap-skills__packform input { flex: 1; min-width: 0; }
+.ap-skills__packlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-skills__packitem { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 44px; padding: 6px 0; }
+.ap-skills__packitem:first-child { background: none; }
+
+/* 90 r2 review: the hovered row takes the hover fill; its tools sit on that fill at the right and the text runs under them */
+.ap-skillcard { --skill-row-fill: color-mix(in srgb, rgb(var(--ink)) 4.5%, var(--ed-chrome, var(--surface-shell))); }
+.ap-skillcard__row { margin: 0 -8px; padding: 6px 8px; border-radius: 6px; }
+.ap-skillcard:is(:hover, :focus-within, [data-open]) .ap-skillcard__row { background: var(--skill-row-fill); }

@@ -182,7 +182,7 @@ test('a tab a page opened outlives that page and leaves no dead entry behind whe
   const handler = main.slice(at, main.indexOf('mainWindow.contentView.addChildView(view,1);', at));
   // a view whose contents are gone has no webContents: the entry must leave `pages` at once, before anything walks them (closing the window does)
   assert.ok(handler.includes('removePageView(entry);pages.delete(tab.id);'), 'the page entry is dropped when its contents are destroyed');
-  // remove: a page closing its own tab removes it even when pinned (Beta 14 keeps a pinned tab only on the person's close: src/runtime/pinnedClose.ts)
+  // remove: a page closing its own tab removes it even when pinned (Beta 14 P keeps a pinned tab only on the person's close: src/runtime/pinnedClose.ts)
   assert.ok(handler.includes("dispatch({type:'tab.close',id:tab.id,remove:true})"), 'and the tab leaves the strip');
   assert.ok(handler.includes('entry.closing'), 'a close the browser itself is running is left to closePage');
 });
@@ -230,7 +230,7 @@ test('open in front: main.cjs passes the setting to both window-open handlers (t
   assert.ok(main.includes("background:details.disposition==='background-tab'&&state.settings.openTabsInFront!==true"), 'a pop-up\'s links follow it too');
 });
 
-// 14.7: the ways a portal's PDF still did nothing in 14.6.
+// 14.7 (an earlier pass): the ways a portal's PDF still did nothing in 14.6.
 const {blobOrigin, tabMayOpenBlob, routeFromPopup, popupShowsNothing} = require('../desktop/window-open-policy.cjs');
 
 test('a blob: address names the site it belongs to; nothing else has one', () => {
@@ -269,4 +269,19 @@ test('a pop-up that only handed over a download shows nothing; one that shows an
   assert.equal(popupShowsNothing({url: 'about:blank', frames: 2, hasContent: false}), false, 'a frame written into it');
   assert.equal(popupShowsNothing({url: 'https://portal.example.edu/receipt', frames: 1}), false, 'a page of the portal that also downloads');
   assert.equal(popupShowsNothing({url: 'blob:https://portal.example.edu/6a1d', frames: 3}), false);
+});
+
+test('14.10: a window opened by a page an agent run holds becomes a tab BEHIND the person\'s tab (it took their view and closed the agent side panel)', () => {
+  const {routeWindowOpen} = require('../desktop/window-open-policy.cjs');
+  const popup = routeWindowOpen({url: 'https://probe.test/popup/child', disposition: 'new-window', features: 'width=420,height=300'}, {agentHeld: true});
+  assert.deepEqual([popup.route, popup.background], ['tab', true]);
+  const blank = routeWindowOpen({url: 'https://probe.test/next', disposition: 'foreground-tab', features: ''}, {agentHeld: true});
+  assert.equal(blank.background, true);
+  const opener = routeWindowOpen({url: 'https://probe.test/next', disposition: 'new-window', features: ''}, {agentHeld: true});
+  assert.equal(opener.background, true);
+  // the person's own pages are as before
+  assert.deepEqual([routeWindowOpen({url: 'https://probe.test/popup/child', disposition: 'new-window', features: 'width=420,height=300'}).route], ['popup']);
+  assert.equal(routeWindowOpen({url: 'https://probe.test/next', disposition: 'foreground-tab', features: ''}).background, false);
+  // a private tab's pop-up stays a pop-up window, agent or not
+  assert.equal(routeWindowOpen({url: 'https://probe.test/popup/child', disposition: 'new-window', features: 'width=420,height=300'}, {agentHeld: true, privateTab: true}).route, 'popup');
 });

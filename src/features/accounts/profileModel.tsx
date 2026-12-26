@@ -31,9 +31,9 @@ export function ProfileAvatar({
   picture?: string | null;
   size?: number;
   className?: string;
-  /** Beta 14: the profile this picture is. */
+  /** Beta 14 E4: the profile this picture is. */
   profileId?: string;
-  /** Beta 14 (decided 14 Nov): the rank's ring is on the new tab page's picture ONLY. Only that picture passes this; the toolbar button, the sidebar row and every panel stay plain. When it is set and the
+  /** Beta 14 E4 (decided 14 Nov): the rank's ring is on the new tab page's picture ONLY. Only that picture passes this; the toolbar button, the sidebar row and every panel stay plain. When it is set and the
    * profile is a contributor (Contributor rank and up) the picture wears its rank's ring; Early Member has none. */
   showRank?: boolean;
 }) {

@@ -81,7 +81,7 @@ export function MenuFormFlyout({ title, children, disabled = false, icon }: {
           else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         }
       }}>
-      <div className="menu-form-material" aria-hidden="true"><canvas ref={canvas}/><div className="menu-form-tint"/></div>
+      <div className="menu-form-material" aria-hidden="true"><canvas ref={canvas} className="menu-form-canvas"/><div className="menu-form-tint"/></div>
       <header className="menu-form-heading"><h2>{title}</h2><button type="button" className="menu-form-close" aria-label={t('app.closeMenu')} onClick={() => close()}><X size={16}/></button></header>
       <div className="menu-form-body">{children(() => close())}</div>
     </div>, host)}

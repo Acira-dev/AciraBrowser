@@ -61,7 +61,7 @@ export function WorkspaceMenu({ state, dispatch, close, mode }: { state: Browser
   if (sidebar) return <div className="ws-menu" role="menu" aria-label={t('workspaces.panel')}>
     {canNew && <><button type="button" role="menuitem" className="acira-menu-row" data-workspace-new onClick={makeOne}><Plus className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t(spaces ? 'profiles.add' : 'workspaces.new')}</span><span /></button><hr className="acira-menu-sep" /></>}
     <button type="button" role="menuitem" className="acira-menu-row" onClick={() => { close(); void runtime.browserCommand({ type: 'ui', tabId: state.activeTabId, action: 'customize-sidebar' }); }}><SlidersHorizontal className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t('sidebarcustomize.customizeSidebar')}</span><span /></button>
-    {/* Beta 14: the Tabs layout as a row of icons, the same choice as the main menu's Tabs row. */}
+    {/* Beta 14 K2: the Tabs layout as a row of icons, the same choice as the main menu's Tabs row. */}
     <hr className="acira-menu-sep" /><TabsLayoutRow state={state} dispatch={dispatch} close={close} />
   </div>;
   return <div ref={root} className="ws-menu" role="menu" aria-label={t('workspaces.panel')}>
@@ -69,14 +69,14 @@ export function WorkspaceMenu({ state, dispatch, close, mode }: { state: Browser
     {mode === 'list' && <>
       <div className="ws-menu-head" role="presentation">
         <span className="ws-menu-head-title">{spaces ? t('profiles.panel') : t('workspaces.panel')}</span>
-        {!spaces && <span className="acira-menu-sub">{t('workspaces.panelScope', { profile: profile?.name ?? '' })}</span>}
+        {!spaces && <span className="acira-menu-sub">{t('workspaces.profileSection') /* REVIEW H03: the one sentence, as the profile menu says it */}</span>}
       </div>
       {list.map((workspace, index) => {
         const open = workspace.id === state.activeWorkspaceId, key = workspaceKey(index), color = shownColor(state, workspace);
         return <button key={workspace.id} type="button" role="menuitemradio" aria-checked={open} className="acira-menu-row acira-menu-row-identity" onClick={() => { if (!open) dispatch({ type: 'workspace.select', id: workspace.id }); close(); }}>
           <span className="acira-menu-icon ws-menu-glyph" data-colored={color ? '' : undefined} style={color ? { '--ws-color': color } as CSSProperties : undefined}>{spaces && !workspacePlaying(state, workspace.id) ? <SpaceIdentity state={state} workspace={workspace} /> : <WorkspacePlaybackGlyph workspace={workspace} playing={workspacePlaying(state, workspace.id)} reducedMotion={state.settings.reducedMotion} />}{color && <i className="sb-ws-rail" aria-hidden="true" />}{workspace.secured && <i className="ws-lock-badge" aria-hidden="true"><LockKeyhole size={9} /></i>}</span>
           <span className="acira-menu-title">{nameIn(state, workspace)}<span className="acira-menu-sub">{sub(workspace.id)}</span></span>
-          <span className="ws-menu-trail">{key && <span className="acira-menu-meta">{key}</span>}<span className="ws-menu-mark">{open && <Check className="acira-menu-check" size={16} />}</span></span>
+          <span className="ws-menu-trail">{key && <span className="acira-menu-meta" dir="ltr">{key}</span>}<span className="ws-menu-mark">{open && <Check className="acira-menu-check" size={16} />}</span></span>
         </button>;
       })}
       {(list.length > 1 || list.length < MAX_WORKSPACES) && <hr className="acira-menu-sep" />}
@@ -85,7 +85,7 @@ export function WorkspaceMenu({ state, dispatch, close, mode }: { state: Browser
         // Keys sit at the row's end like every menu key (no check column here): longer names keep their room and ellipsize, the tooltip says it all.
         const Icon = direction > 0 ? ArrowRight : ArrowLeft, key = cycleKey(id, written), label = commandLabel(id, english, spaces);
         return <button key={id} type="button" role="menuitem" className="acira-menu-row ws-menu-cycle" data-workspace-cycle={id} title={key ? `${label} · ${key}` : label} onClick={() => { const target = cycledWorkspace(state, direction); if (target) dispatch({ type: 'workspace.select', id: target.id }); close(); }}>
-          <Icon className="acira-menu-icon" size={16} /><span className="acira-menu-title">{label}</span>{key ? <span className="acira-menu-meta">{key}</span> : <span />}
+          <Icon className="acira-menu-icon" size={16} /><span className="acira-menu-title">{label}</span>{key ? <span className="acira-menu-meta" dir="ltr">{key}</span> : <span />}
         </button>;
       })}
       {spaces && <button type="button" role="menuitem" className="acira-menu-row" onClick={() => { openSettings(state, dispatch, { section: 'Profiles', intent: 'add-profile' }); close(); }}><Plus className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t('profiles.add')}</span><span /></button>}
@@ -122,7 +122,10 @@ export function WorkspaceMenu({ state, dispatch, close, mode }: { state: Browser
         <p>{t('workspaces.deleteConfirm', { count: pages, name: shownName(subject) })}</p>
         <div><button type="button" className="acira-button" onClick={() => setConfirming(false)}>{t('dialog.cancel')}</button><button type="button" className="acira-button acira-button-danger" data-autofocus autoFocus onClick={remove}>{t('workspaces.deleteShort')}</button></div>
       </div>
-      : <button type="button" role="menuitem" className="acira-menu-row acira-menu-row-danger" disabled={!subject || list.length < 2} onClick={remove}><Trash2 className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t('workspaces.delete')}</span><span /></button>}
+      : (list.length < 2
+        /* REVIEW H04: greyed, never gone, and it says why */
+        ? <button type="button" role="menuitem" className="acira-menu-row acira-menu-row-danger acira-menu-row-identity ws-menu-delete-only" disabled><Trash2 className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t('workspaces.delete')}<span className="acira-menu-sub">{t('workspaces.deleteOnlyOne')}</span></span><span /></button>
+        : <button type="button" role="menuitem" className="acira-menu-row acira-menu-row-danger" disabled={!subject} onClick={remove}><Trash2 className="acira-menu-icon" size={16} /><span className="acira-menu-title">{t('workspaces.delete')}</span><span /></button>)}
     {mode === 'list' && !spaces && <>
       <hr className="acira-menu-sep" />
       <button type="button" role="menuitem" className="acira-menu-row acira-menu-row-identity" onClick={() => { openSettings(state, dispatch, { section: 'Profiles' }); close(); }}>

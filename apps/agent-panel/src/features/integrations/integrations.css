@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Integrations (accounts, chat channels, platforms, registry) as settings rows (90 §11): name 13/500 + state
+   words 12 fg-3, quiet actions right, forms in place; the in-chat nudge is one Acira line. No boxes, no tiles. Tokens only. */
+.ap-int { display: flex; flex-direction: column; gap: 8px; }
+.ap-int__lead, .ap-int__small { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-int__h { margin: 16px 0 2px; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-int__problem, .ap-nudge__problem { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--danger); }
+/* Payments look: a plan's limit is no error: the quiet second ink, never danger red (the team, 24 Dec) */
+.ap-int__limit { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-int__cards { display: flex; flex-direction: column; }
+.ap-int__card { display: flex; flex-direction: column; gap: 6px; min-height: 48px; padding: 8px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-int__card:first-child, .ap-int__small + .ap-int__card { background: none; } /* the first card has no line over it, also where a note stands before it: the line ran right under its words (design audit A4-08) */
+.ap-int__card[data-state="needs_reauth"] .ap-int__who .ap-muted { color: var(--ed-accentInk); }
+.ap-int__head { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
+.ap-int__head > .ap-row { gap: 2px; }
+.ap-int__who { display: flex; flex-direction: column; min-width: 0; flex: 1 1 160px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-int__who > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-int__row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ap-int__form, .ap-int__fields, .ap-int__apps { display: flex; flex-direction: column; gap: 8px; }
+.ap-int__modes { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-int__modes legend { padding: 0; font: 500 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-int__grid { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 300px; overflow: auto; }
+.ap-int__tile { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 44px; padding: 4px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-int__tile:first-child { background: none; }
+.ap-int__tile[data-connected] .ap-int__tilebody { color: var(--text-2); }
+.ap-int__tilebody { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.ap-int__tilebody > strong { font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.ap-int__links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ap-int__connectors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ap-int__connector { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.ap-int__connector:first-child { background: none; }
+.ap-int__cmd { margin: 0; padding: 8px 10px; border-radius: 4px; background: var(--input-fill); font: 400 12px/18px var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.ap-int__code { margin: 0; font: 500 20px/1.2 var(--font-mono); letter-spacing: .18em; user-select: all; font-variant-numeric: tabular-nums; }
+.ap-int__pair { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.ap-int__steps { margin: 0; display: flex; flex-direction: column; gap: 3px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+/* 1, 2, 3 (the panel's list reset takes a list's own numbers away): the numbers start on the edge, every line of the words stands 20 px in, clear of a 10; the start side, so right to left too */
+.ap-app .ap-int__steps { counter-reset: ap-step; }
+.ap-app .ap-int__steps > li { position: relative; padding-inline-start: 20px; counter-increment: ap-step; }
+.ap-app .ap-int__steps > li::before { content: counter(ap-step); position: absolute; inset-inline-start: 0; font-variant-numeric: tabular-nums; }
+.ap-int__link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--link, var(--ed-accentInk)); font: 400 12px/16px var(--font-ui); }
+.ap-int__link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.ap-int__inline { flex-direction: row; align-items: center; gap: 6px; }
+.ap-int__tools ul { margin: 4px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.ap-int__tools summary { font-size: 12px; }
+/* the in-chat nudge: one Acira line with its actions */
+
+
+.ap-int__share { position: relative; flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 0 0 12px; }
+.ap-int__share::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; border-radius: 1px; background: rgb(var(--ink) / .14); -webkit-mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); mask-image: linear-gradient(to bottom, transparent, black min(12px, 30%), black calc(100% - min(12px, 30%)), transparent); pointer-events: none; }
+.ap-int__problembox { display: flex; flex-direction: column; gap: 6px; }

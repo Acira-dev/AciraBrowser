@@ -70,7 +70,7 @@ export function ProfileSuggestions({ state, dispatch }: Props) {
   };
 
   return (
-    <SettingGroup title={t("profiles.suggest.title")} id="profile-suggestions">
+    <SettingGroup title={t("profiles.suggest.title")} id="profile-suggestions" fold foldValue={found.list.length === 1 ? `${found.list[0]!.name} · ${found.list[0]!.browser}` : String(found.list.length)}>
       <p className="pm-suggest-note">{t("profiles.suggest.note")}</p>
       {found.list.map((source) => {
         const run = runs[source.id];
@@ -86,7 +86,7 @@ export function ProfileSuggestions({ state, dispatch }: Props) {
           <div className="st-row st-profile pm-row pm-suggest" key={source.id} data-state={run?.status}>
             <span className="pm-suggest-face">
               <ProfileAvatar
-                size={32}
+                size={40}
                 picture={source.picture}
                 name={source.name}
                 color={source.color || source.fillColor || GRAPHITE}

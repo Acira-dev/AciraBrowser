@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 
-// 13.3 (9 Nov 2026). A long file name is shown in two pieces (the head gives way with an ellipsis, the tail never disappears). The two pieces are flex items, and
+// review C (9 Nov 2026). A long file name is shown in two pieces (the head gives way with an ellipsis, the tail never disappears). The two pieces are flex items, and
 // a flex item drops the space at its edge, so "Quarterly report.pdf", cut between "Quarterly " and "report.pdf", read "Quarterlyreport.pdf" on the Downloads page and in the popup.
 // The cut is made on the 10th (or 7th) character from the end, so any name with a space there is hit. White space is kept in both pieces.
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');

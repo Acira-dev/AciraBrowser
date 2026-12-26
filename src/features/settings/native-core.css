@@ -21,6 +21,9 @@
   & .nc-engine > :last-child { justify-self: end; }
   & .nc-engine:first-of-type { background: none; }
   & .nc-engine .nc-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--st-muted); }
+  /* H45: the question before the default engine goes, in its own row under it (Cancel first, Remove) */
+  & .nc-engine > .nc-engine-ask { grid-column: 1 / -1; justify-self: stretch; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 0 10px; }
+  & .nc-engine-ask__text { flex: 1 1 220px; min-width: 0; }
   & .nc-permission { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 70px auto; align-items: center; gap: 12px; min-height: 40px; background: var(--menu-sep) center top / 100% 1px no-repeat; }
   & .nc-permission:first-of-type { background: none; }
   & .nc-permission .nc-mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

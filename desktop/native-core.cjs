@@ -16,9 +16,11 @@ function createNativeCore({shortcutRegistry,spellcheck,downloadPreferences,dialo
   'shortcuts.reset-all':(request)=>{exact(request,[]);return {shortcuts:shortcutRegistry.resetAll()};},
   'shortcuts.record-start':(request,context)=>{exact(request,['id']);return {shortcuts:shortcutRegistry.startRecording(context.senderId,typeof request.id==='string'?str(request.id,'Command'):null)};},
   'shortcuts.record-stop':(request)=>{exact(request,[]);return {shortcuts:shortcutRegistry.stopRecording()};},
-  'shortcuts.describe':(request)=>{exact(request,['accelerator','id']);const accel=shortcutRegistry.canonical(str(request.accelerator,'Shortcut',40));return {shortcuts:accel?shortcutRegistry.describe(accel,typeof request.id==='string'?request.id:null):{accelerator:null,valid:false,reason:'That key combination could not be read.',conflict:null}};},
+  'shortcuts.describe':(request)=>{exact(request,['accelerator','id']);const accel=shortcutRegistry.canonical(str(request.accelerator,'Shortcut',40));return {shortcuts:accel?shortcutRegistry.describe(accel,typeof request.id==='string'?request.id:null):{accelerator:null,valid:false,reason:tm('shortcutRegistry.thatKeyCombinationCouldNot'),conflict:null}};},
   'spellcheck.status':(request,context)=>{exact(request,[]);const session=context.profileSession();return {spellcheck:{...spellcheck.status(session),available:[...session.availableSpellCheckerLanguages]}};},
   'spellcheck.set':(request,context)=>{exact(request,['enabled','languages']);if(typeof request.enabled!=='boolean'||!Array.isArray(request.languages))fail('Choose spellchecking on or off and a language list.');return {spellcheck:spellcheck.set(context.profileSession(),{enabled:request.enabled,languages:request.languages.map(language=>str(language,'Language',40))})};},
+  /* the question before a removal names the agent's chats when there can be any */
+  'profiles.kept':(request,context)=>{exact(request,[]);return {kept:{agent:context.agentKeepsData?.()===true}};},
   'profiles.remove':(request,context)=>{exact(request,['id']);return Promise.resolve(context.removeProfile(str(request.id,'Profile',200))).then(result=>({profiles:result}));},
  'downloads.preferences':(request)=>{exact(request,[]);return {downloads:{preferences:downloadPreferences.get()}};},
   'downloads.preferences.set':(request)=>{exact(request,['askWhere','folder','offerFiles','offerFilesPrivate','screenshotFolder']);return {downloads:{preferences:downloadPreferences.set({askWhere:request.askWhere,folder:request.folder,offerFiles:request.offerFiles,offerFilesPrivate:request.offerFilesPrivate,screenshotFolder:request.screenshotFolder})}};},
@@ -38,7 +40,7 @@ function createNativeCore({shortcutRegistry,spellcheck,downloadPreferences,dialo
    if(!request||typeof request!=='object'||Array.isArray(request)||typeof request.type!=='string'||JSON.stringify(request).length>70*1024)fail('Invalid native request.');
    if(request.type.startsWith('webapps.')&&typeof context.webApps==='function')return context.webApps(request);// G · F52 installed apps (desktop/web-apps.cjs)
    if(request.type.startsWith('tor.')&&typeof context.tor==='function')return context.tor(request);// N · private windows with Tor (desktop/browser-services/tor-window.cjs)
-   if(request.type.startsWith('billboard.')&&typeof context.billboard==='function')return context.billboard(request);// Beta 14 · the new-tab card (desktop/browser-services/billboard.cjs)
+   if(request.type.startsWith('billboard.')&&typeof context.billboard==='function')return context.billboard(request);// Beta 14 D · the new-tab card (desktop/browser-services/billboard.cjs)
    const handler=Object.hasOwn(handlers,request.type)?handlers[request.type]:null;if(!handler)fail('Unknown native request.');
    return handler(request,context);
   },

@@ -1,17 +1,17 @@
 import type { AddressSuggestion } from './addressSuggestions';
 
 /**
- * Beta 14, section O: the address suggestions list, made clear. Row design A was decided by the team (13 Nov): one line per row, the real site
+ * Beta 14, section O: the address suggestions list, made clear. Row design A was decided by the founder (13 Nov): one line per row, the real site
  * icon, the title with the typed part bold, the site only when it fits whole, and the type of the row as one quiet icon at its end. The clock on
  * every history row turns into the x under the pointer (remove from history). B, C and a single "History" label were not chosen and are gone.
  */
-/** OPEN (the team has not decided): does a click anywhere on an open tab's row switch to that tab? false = today's behaviour: the click opens the tab's
+/** OPEN (founder has not decided): does a click anywhere on an open tab's row switch to that tab? false = today's behaviour: the click opens the tab's
  *  address in the current tab, and only the tab mark at the row's end (or Shift+Enter) switches. Until decided, keep false. */
 export const OPEN_TAB_ROW_CLICK_SWITCHES = false;
 
 export interface SuggestionChoices { openTabRowSwitches: boolean }
 
-/** QA only (remove with the constant above once the team has chosen): `localStorage['acira-suggestion-rows']` holds `{"openTabRowSwitches":true}`. */
+/** QA only (remove with the constant above once the founder has chosen): `localStorage['acira-suggestion-rows']` holds `{"openTabRowSwitches":true}`. */
 export const SUGGESTION_OVERRIDE_KEY = 'acira-suggestion-rows';
 export function suggestionChoices(storage: Pick<Storage, 'getItem'> | undefined = (() => { try { return globalThis.localStorage; } catch { return undefined; } })()): SuggestionChoices {
   const choices: SuggestionChoices = { openTabRowSwitches: OPEN_TAB_ROW_CLICK_SWITCHES };
@@ -28,7 +28,7 @@ export const ROW_HEIGHT = 36;
 export const LIST_PADDING = 8;
 export const rowTop = (index: number): number => index * ROW_HEIGHT;
 
-/** Beta 14: the search engine's suggestions are a group of their own under the person's rows, with a quiet label (the service's name) above its first row. */
+/** Beta 14 W: the search engine's suggestions are a group of their own under the person's rows, with a quiet label (the service's name) above its first row. */
 export const GROUP_HEIGHT = 30;
 type Kinded = Pick<AddressSuggestion, 'kind'>;
 /** Where the group's label sits: the index of its first row, or -1 when the list has no engine suggestions. */

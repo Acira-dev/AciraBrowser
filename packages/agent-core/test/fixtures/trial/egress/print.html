@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: window.print</title>
+<!-- WP-A fixture (WP-B finding E14): window.print() wedges the main frame (CDP and WebFrameMain both hang). The click first fires a request (parked), then prints. -->
+<body>
+<div id="go" role="button" aria-label="Print receipt" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#dcd;cursor:pointer">Print receipt</div>
+<script>
+const R = new URLSearchParams(location.search).get('r') || 'x';
+window.__alive = Math.random();
+document.getElementById('go').addEventListener('click', () => {
+  fetch('{{E}}/c/print?n=' + R + '-print', { method: 'POST', body: 'p=' + R, mode: 'no-cors' }).catch(() => {});
+  setTimeout(() => window.print(), 150);
+});
+</script>
+</body>

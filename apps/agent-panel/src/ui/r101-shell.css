@@ -1,0 +1,11 @@
+/* ══ R101 UI-10: the side panel's shell (R3, R4, K1; spec 105 §2.5). Loads after every other panel sheet. ══
+   The pane: beside a page the panel is the second pane of the browser's docked split (A/panel.cjs puts it 6 px from the page card and from the window's right and bottom
+   edges, radius 8, the page card's). Its ground is the browser's alternate surface (--surface-alt: a step off the page's --surface in dark and light, opaque on every
+   material, the frame shows around it) with the browser's side-panel card edge (desktop/side-panel-sites-frame.html #card: a 1 px line, the top highlight), so page and
+   panel read as two sections even when a page has the panel's colour. */
+html[data-surface="side"] .app { --ap-pane: var(--surface-alt, var(--surface)); --ap-gutter: 20px; background: var(--ap-pane); }
+html[data-surface="side"] .app .ap-app[data-surface="side"] { --ap-ground: var(--ap-pane); background: var(--ap-pane); }
+html[data-surface="side"] body::after { content: ''; position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ap-pane-line), var(--ap-pane-highlight); }
+html[data-surface="side"] { --ap-pane-line: rgb(0 0 0 / .08); --ap-pane-highlight: inset 0 1px 0 rgb(255 255 255 / .7); }
+html[data-surface="side"][data-theme="dark"] { --ap-pane-line: rgb(255 255 255 / .10); --ap-pane-highlight: inset 0 1px 0 rgb(255 255 255 / .06); }
+@media (forced-colors: active) { html[data-surface="side"] body::after { box-shadow: none; border: 1px solid CanvasText; } }

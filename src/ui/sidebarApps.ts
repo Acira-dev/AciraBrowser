@@ -1,3 +1,4 @@
+import { toastTitle } from './toastTitle';
 import {useSyncExternalStore} from 'react';
 import type {BrowserAction} from '../runtime/types';
 import {favoriteTabOf} from '../runtime/favoriteTabs';
@@ -90,7 +91,7 @@ export function removeSidebarAppWithUndo(profile:string,privateMode:boolean,id:s
  let token:string|undefined='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
  if(privateMode)token=undefined;else try{localStorage.setItem(UNDO_KEY,JSON.stringify([...removedApps().slice(-7),{token,profile,app,index,at:Date.now()}]));}catch{token=undefined;}
  removeSidebarApp(profile,privateMode,id);
- return {type:'toast',text:`${app.title||appHost(app.url)} removed from Favorites`,...(token?{action:{label:t("toast.undo"),command:{type:'favorite.restore',token}}}:{})};
+ return {type:'toast',text:t('acirasidebar.titleRemovedFromFavorites',{title:toastTitle(app.title||appHost(app.url))}),...(token?{action:{label:t("toast.undo"),command:{type:'favorite.restore',token}}}:{})};
 }
 export function restoreSidebarApp(token:string,restored?:(appId:string,tabIds:string[])=>void):boolean{
  const list=removedApps(),entry=list.find(item=>item.token===token);if(!entry)return false;

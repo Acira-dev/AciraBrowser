@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hidden file inputs and drop zones</title>
+<style>
+  body { font: 14px sans-serif; margin: 16px; }
+  .hidden { display: none; }
+  .invisible { opacity: 0; position: absolute; width: 1px; height: 1px; overflow: hidden; }
+  .card { border: 1px solid #ccc; padding: 12px; margin: 12px 0; max-width: 520px; }
+  .btn { display: inline-block; padding: 6px 12px; background: #eee; border: 1px solid #999; cursor: pointer; }
+  #dz { border: 2px dashed #888; padding: 28px; text-align: center; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Apply for the role</h1>
+
+<div class="card" id="card-label">
+  <h2>Resume</h2>
+  <!-- 1. display:none input behind a <label for> -->
+  <input type="file" id="resume-input" class="hidden">
+  <label for="resume-input" class="btn" id="resume-label">Choose a resume file</label>
+  <span id="resume-name">no file</span>
+</div>
+
+<div class="card" id="card-button">
+  <h2>Photo</h2>
+  <!-- 2. styled button that calls input.click(); the real input is opacity-0 inside the same container -->
+  <button type="button" id="photo-btn" class="btn" onclick="document.getElementById('photo-input').click()">Upload photo</button>
+  <input type="file" id="photo-input" class="invisible" accept="image/*">
+  <span id="photo-name">no photo</span>
+</div>
+
+<div class="card" id="card-drop">
+  <h2>Attachments</h2>
+  <!-- 3. drop zone, no file input anywhere near it -->
+  <div id="dz" role="button" tabindex="0" aria-label="Drop files here to attach">Drag files here</div>
+  <ul id="dropped"></ul>
+</div>
+
+<div class="card" id="card-dynamic">
+  <h2>Import</h2>
+  <!-- 4. no file input in the DOM at all: the click makes one in script and opens its picker -->
+  <button type="button" id="import-btn" class="btn" onclick="(function(){var i=document.createElement('input');i.type='file';i.onchange=function(){window.__dynamic=i.files[0]&&i.files[0].name};i.click()})()">Import from computer</button>
+  <span id="dyn-name"></span>
+</div>
+
+<div class="card" id="card-decoy">
+  <h2>Cover note</h2>
+  <label for="note">Note</label> <input type="text" id="note" aria-label="Cover note">
+</div>
+
+<script>
+  window.__changes = [];
+  function wire(id, out) {
+    document.getElementById(id).addEventListener('change', function (e) {
+      var names = Array.prototype.map.call(e.target.files, function (f) { return f.name; });
+      window.__changes.push(id + ':' + names.join(','));
+      document.getElementById(out).textContent = names.join(', ') || 'none';
+    });
+  }
+  wire('resume-input', 'resume-name');
+  wire('photo-input', 'photo-name');
+  var dz = document.getElementById('dz');
+  dz.addEventListener('dragenter', function (e) { e.preventDefault(); });
+  dz.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.__dropped = null;
+  dz.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var names = Array.prototype.map.call(e.dataTransfer.files, function (f) { return f.name + ':' + f.size; });
+    window.__dropped = names;
+    document.getElementById('dropped').innerHTML = names.map(function (n) { return '<li>' + n + '</li>'; }).join('');
+  });
+</script>
+</body>
+</html>

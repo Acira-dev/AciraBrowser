@@ -22,7 +22,8 @@ test('Escape skips setup from a focused radio, checkbox or switch, and stays wit
 });
 
 test('a profile whose stored name is longer than the form allows can still have its colour or photo saved', () => {
-  const manager = fs.readFileSync(path.join(__dirname, '..', 'src', 'features', 'accounts', 'ProfileManager.tsx'), 'utf8');
-  assert.match(manager, /const nameValid = name\.trim\(\)\.length > 0 && \(name\.trim\(\)\.length <= PROFILE_NAME_MAX \|\| name\.trim\(\) === profile\.name\);/);
-  assert.match(manager, /const valid = nameValid && initialValid && emailValid;/);
+  // 14.12: the profile's editor lives in ProfileFront.tsx (the people of this computer in front)
+  const manager = fs.readFileSync(path.join(__dirname, '..', 'src', 'features', 'accounts', 'ProfileFront.tsx'), 'utf8');
+  assert.match(manager, /nameValid = name\.trim\(\)\.length > 0 && \(name\.trim\(\)\.length <= PROFILE_NAME_MAX \|\| name\.trim\(\) === profile\.name\),/);
+  assert.match(manager, /valid = nameValid && initialValid && emailValid;/);
 });

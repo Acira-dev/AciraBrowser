@@ -1,5 +1,5 @@
 'use strict';
-// 13.8, a hand test (Mac): "when I'm in Seamless mode and I press on an extension, the top bar or sidebar I'm working in should stay there, even though I
+// 13.8, the founder's hand test (Mac): "when I'm in Seamless mode and I press on an extension, the top bar or sidebar I'm working in should stay there, even though I
 // opened the extension." The popup is a window of its own that takes the keyboard, so the browser window was deactivated and the edge controller hid the bar under the
 // open popup (edge-reveal.cjs: "Window deactivation hides at once, unless something holds the edge open"); a popup that is a view of the window (Wayland) leaves the
 // focus alone but the pointer goes down into it and the grace runs out. desktop/edge-popup-hold.cjs holds the edge a popup was opened from for as long as it is open.
@@ -248,7 +248,7 @@ test('opened with no bar showing (a shortcut or action.openPopup while the bar i
   assert.deepEqual(c.hold.holds(), {top: false, side: false});
 });
 
-// ---- the edge controller with the hold (the reported sequence), on a fake clock
+// ---- the edge controller with the hold (the founder's sequence), on a fake clock
 
 const WIN = {x: 100, y: 50, width: 1200, height: 800};
 const at = (x, y) => ({x: WIN.x + x, y: WIN.y + y});
@@ -262,7 +262,7 @@ function seamless(extra = {}) {
   return {controller, clock, sample, run};
 }
 
-test('the reported sequence, a popup window (macOS, Windows, X11): the bar is up, the button is pressed, the popup takes the keyboard. Before: the bar went at once. Now: it stays for as long as the popup is open and goes by the normal rules after it', () => {
+test('the founder\'s sequence, a popup window (macOS, Windows, X11): the bar is up, the button is pressed, the popup takes the keyboard. Before: the bar went at once. Now: it stays for as long as the popup is open and goes by the normal rules after it', () => {
   // before (3731e2a4): holds are only what the interface sends, and the interface's own hold ended with its focus
   const before = seamless();
   assert.equal(before.run(600, {point: at(500, 3)}).top, true, 'the pointer at the top edge brings the bar');

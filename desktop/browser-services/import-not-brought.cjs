@@ -1,5 +1,5 @@
 'use strict';
-// What an import leaves behind, said in the import screen before and after it runs (Beta 14: "say plainly what could not be brought").
+// What an import leaves behind, said in the import screen before and after it runs (Beta 14 J: "say plainly what could not be brought").
 // The main process only names each item: [{id, count?}]. The interface words it in the person's language (import.not.<id>), so
 // nothing here is a sentence. Two kinds: what a browser keeps for itself and Acira has no version of (always listed for that
 // browser), and what this particular profile did not give (counted: tabs that are not web pages, tabs over the limit, entries

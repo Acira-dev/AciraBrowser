@@ -1,0 +1,10 @@
+/* Settings > Acira's agent, while on: the agent's pages as rows. One row shape for the whole list: the text on the start side, the button on the other, never the button under the text
+ * (Settings' own rows wrap at a narrow page; these keep one shape at 900 px and below, the text takes the room and breaks its own lines). */
+.bs-page .ag-rows .st-row { flex-wrap: nowrap !important; align-items: center; } /* !important: a container rule of Settings wraps every row at a narrow page */
+.bs-page .ag-rows .st-copy { min-width: 0; flex: 1 1 auto; }
+.bs-page .ag-rows .st-control { flex: 0 0 auto; }
+.bs-page .ag-rows { margin-top: 32px; }
+/* The line under the title is two lines tall on this page whichever words it holds: the off words are one line and the on words wrap at 900 px, and the switch under the pointer must not move when it flips. */
+.bs-page > .st-lede[data-agent-lede] { min-height: 40px; }
+/* The one line under the switch (the policy file is missing, or it was just switched off): the same room above it as below; Settings' own "p { margin: 0 }" had taken it away. */
+.bs-page > .sx-line { margin: 12px 12px 0; }

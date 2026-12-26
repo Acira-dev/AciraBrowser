@@ -12,14 +12,14 @@ import { useMiniPhase } from '../../ui/miniRail';
 /**
  * The side panel sites' icons (Beta 14, brief section AF), small real site icons in the sidebar's bottom row beside the profile and the four small icons, separated by a little
  * space; when they do not fit they wrap into one thin row just above it (sidebar.css: the footer wraps upward). Same size and treatment as the row's icons, the sites' own
- * icons, never tinted. Nothing at all is drawn until the first site is pinned (the team's clutter rule); after that a "+" ends the row while there is room.
+ * icons, never tinted. Nothing at all is drawn until the first site is pinned (the founder's clutter rule); after that a "+" ends the row while there is room.
  * A click opens the site's panel (the same icon again closes it, another icon switches it), a right click offers Remove, dragging orders them. Marks: an unread dot and the
  * sound mark, from main (ui/sidePanelSites.ts). Hover names the site.
  */
 const DRAG = 'application/x-acira-side-panel-site';
 
 /** `rail`: the Shelf's narrow rail draws them as a column above the profile (no "+": the rail keeps to the sites).
- *  `toolbar`: the top-tabs layout has no sidebar, so the icons are at the right end of the toolbar's actions (the plan), as the toolbar's own icon buttons: a group the toolbar fit
+ *  `toolbar`: the top-tabs layout has no sidebar, so the icons are at the right end of the toolbar's actions (brief AF), as the toolbar's own icon buttons: a group the toolbar fit
  *  (ui/toolbarFit.ts, the "sites" item) takes off the end one at a time, the "+" first; each slot carries `data-slot`, each site `data-site-id`, and the ones that leave are rows of the » menu.
  *  `mini` (14.3, D154): the sidebar is the Mini rail (or floats open from it). The row is the open sidebar's; the rail had nothing in its place (miniRail.css hid it with the rows that have no
  *  rail form), so the sites could not be reached from the rail at all. The rail draws them as the Shelf's rail does: one column on the rail's axis, above the profile, no "+". The column is the

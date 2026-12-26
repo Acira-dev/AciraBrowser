@@ -433,7 +433,17 @@ function rendererRuntime(ctx){
   }
  }
  const report=(message,error)=>{try{console.error(message,error);}catch(e){}};
- const api=Object.freeze({extensionId,manifest,isWorker,has,available,
+ /** What the interface language means for this context ({ui, messages, patches, predefined}, desktop/browser-services/extension-locale.cjs), or null while there is no answer. A page asks once, synchronously (a service
+  *  worker cannot: its preload has no synchronous question to the main process, and trying one stops the worker from starting); a worker asks asynchronously the first time this is called and answers from it later. */
+ let localeAnswer=null,localeAsked=false;
+ const locale=()=>{
+  if(localeAnswer||localeAsked)return localeAnswer;
+  localeAsked=true;
+  if(!isWorker)try{const value=typeof electron.i18nPayload==='function'?electron.i18nPayload():null;if(value&&typeof value==='object')localeAnswer=value;}catch(e){localeAnswer=null;}
+  else try{Promise.resolve(call('i18n.payload')()).then(value=>{if(value&&typeof value==='object')localeAnswer=value;},()=>{});}catch(e){}
+  return localeAnswer;
+ };
+ const api=Object.freeze({extensionId,manifest,isWorker,has,available,locale,
   /** True in a private session that runs this extension ("Allow in private tabs"): the extension is allowed in incognito. */
   incognito:ctx.incognito===true,
   /** True when this extension's "Allow access to file URLs" switch is on (extension-file-access.cjs): chrome.extension.isAllowedFileSchemeAccess answers it. */

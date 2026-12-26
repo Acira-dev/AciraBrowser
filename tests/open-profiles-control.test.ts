@@ -86,11 +86,12 @@ test('the profile menu shows Open profiles with two or more profiles, and while 
   assert.doesNotMatch(html(createElement(ProfileSwitcher, { state: windowOf({ profiles: 3, privateWindow: true }), profileId: 'profile-private', dispatch: noop, close: noop })), /Open profiles/, 'a private window holds only its own profile');
 });
 
-test('Settings › Profiles has Open profiles at the top, above Your profiles, with two or more profiles or while they are spaces', () => {
+test('Settings › Profiles leads with this window\'s profile and its account; Open profiles follows the list, with two or more profiles or while they are spaces', () => {
   const page = (state: BrowserSnapshot) => html(createElement(ProfileManager, { state, dispatch: noop }));
   const two = page(windowOf({ profiles: 2 }));
   assert.ok(two.includes('data-setting="profile-spaces"'), 'the row keeps its settings id');
-  assert.ok(two.indexOf('Open profiles') > -1 && two.indexOf('Open profiles') < two.indexOf('Your profiles'), 'the row comes before the profile list');
+  assert.ok(two.indexOf('data-setting="profile-list"') > -1 && two.indexOf('data-setting="profile-list"') < two.indexOf('Open profiles'), 'the people in front, then how they open');
+  assert.equal((two.match(/class="sx-ring__one"/g) ?? []).length, 3, 'both profiles and New profile stand beside each other'); assert.match(two, /<button[^>]*aria-checked="true"[^>]*data-id="profile-personal"/, 'this window\'s own is the one in the middle');
   assert.match(two, /Each profile has its own window, with workspaces inside it\./);
   const spaces = page(windowOf({ profiles: 1, spaces: 'profiles' }));
   assert.match(spaces, /Open profiles/);
@@ -100,11 +101,11 @@ test('Settings › Profiles has Open profiles at the top, above Your profiles, w
 });
 
 test('the add-profile form carries the same control while there is one profile, and there is no question window anywhere', () => {
-  const manager = read('../src/features/accounts/ProfileManager.tsx');
-  const form = manager.slice(manager.indexOf('function CreateProfile'));
-  assert.match(form, /profiles\.length === 1 && \(\s*<div className="pm-field pm-open"[^>]*>\s*<span>\{t\("profiles\.openProfiles"\)\}<\/span>\s*<OpenProfilesControl state=\{state\} dispatch=\{dispatch\} \/>/, 'inside the form, only while there is one profile');
-  assert.ok(form.indexOf('<Swatches') < form.indexOf('OpenProfilesControl') && form.indexOf('OpenProfilesControl') < form.indexOf('className="pm-actions"'), 'after the colours, before the buttons');
-  assert.match(form, /createProfile\(dispatch, name\.trim\(\)\);\s*dismiss\(\);/, 'Create is the same one step as before: no question');
+  const manager = read('../src/features/accounts/ProfileManager.tsx') + read('../src/features/accounts/ProfileFront.tsx');
+  const form = manager.slice(manager.indexOf('function NewProfile'));
+  assert.match(form, /profiles\.length === 1 && <div className="sx-act"[^>]*>\s*<span[^>]*>\{t\("profiles\.openProfiles"\)\}<\/span>\s*<OpenProfilesControl state=\{state\} dispatch=\{dispatch\} \/>/, 'inside the form, only while there is one profile');
+  assert.ok(form.indexOf('<Colours') < form.indexOf('OpenProfilesControl') && form.indexOf('OpenProfilesControl') < form.lastIndexOf('className="au-keys"'), 'after the colours, before the buttons');
+  assert.match(form, /createProfile\(dispatch, name\.trim\(\)\);\s*onClose\(\{ name/, 'Create is the same one step as before: no question');
   assert.doesNotMatch(manager, /askOpening|profile-opening|showMessageBox/);
   for (const path of ['../desktop/main.cjs', '../desktop/validation.cjs', '../src/runtime/types.ts', '../src/features/accounts/profileModel.tsx', '../src/features/accounts/ProfileSwitcher.tsx']) {
     assert.doesNotMatch(read(path), /profile-opening|askOpening|askProfileOpening|profiles\.opening/, `${path} has no trace of the question window`);
@@ -178,8 +179,8 @@ test('menu heights hold the new rows: the sidebar menu (120 measured), the works
   assert.equal(height('workspace-context', rig, { mode: 'sidebar' }), 120, 'New workspace…, a divider, Customize sidebar, a divider and the Tabs layout row (81 before Beta 14 added that row; 120 measured in the real app on 13 Nov)');
   assert.equal(height('workspace-context', windowOf({ workspaceCount: MAX_WORKSPACES }), { mode: 'sidebar' }), 81, 'Customize sidebar and the Tabs layout row (42 for Customize sidebar alone before Beta 14)');
   assert.equal(height('workspace-context', rig, { mode: 'context', workspaceId: 'workspace-default' }) - height('workspace-context', windowOf({ workspaceCount: MAX_WORKSPACES }), { mode: 'context', workspaceId: 'workspace-default' }), 39, 'New workspace… and its divider on top, until the limit');
-  assert.equal(height('profile', rig), 497, 'Open profiles adds a divider and its 70px block (measured 497)');
-  assert.equal(height('profile', windowOf({ profiles: 1, workspaceCount: 3 })), 497 - 79 - 2 * 44, 'one profile: no Open profiles block');
+  assert.equal(height('profile', rig), 543, 'Open profiles adds a divider and its 70px block (measured 543)');
+  assert.equal(height('profile', windowOf({ profiles: 1, workspaceCount: 3 })), 543 - 79, 'one profile: no Open profiles block; the faces stand in one line, so two more add nothing');
   const strip = (state: BrowserSnapshot) => height('strip-context', state);
   assert.equal(strip(windowOf({ workspaceCount: 1 })) - strip(windowOf({ workspaceCount: MAX_WORKSPACES })), 39, 'New workspace… and its divider, until the limit');
 });

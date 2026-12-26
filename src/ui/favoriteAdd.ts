@@ -1,3 +1,4 @@
+import { toastTitle } from './toastTitle';
 import type { BrowserAction, TabSession } from '../runtime/types';
 import { favoriteTabOf } from '../runtime/favoriteTabs';
 import { addSidebarApp, appHost, moveSidebarApp, normalizeAppUrl, readSidebarApps, SIDEBAR_APPS_MAX, setSidebarAppsHidden, updateSidebarApp, type SidebarApp } from './sidebarApps';
@@ -87,8 +88,8 @@ export function addFavorite(input: FavoriteInput): FavoriteResult {
 export function favoriteToast(result: FavoriteResult, existingToo = true): BrowserAction | null {
   if (result.plan.kind === 'refuse') return { type: 'toast', text: result.plan.message, tone: 'error' };
   if (!result.app) return null;
-  if (result.added) return { type: 'toast', text: t('acirasidebar.titleAddedToFavorites', { title: result.app.title }) };
-  return existingToo ? { type: 'toast', text: t('acirasidebar.titleIsAlreadyInFavorites', { title: result.app.title }) } : null;
+  if (result.added) return { type: 'toast', text: t('acirasidebar.titleAddedToFavorites', { title: toastTitle(result.app.title) }) };
+  return existingToo ? { type: 'toast', text: t('acirasidebar.titleIsAlreadyInFavorites', { title: toastTitle(result.app.title) }) } : null;
 }
 
 /** A favorite that was made without an icon (an import, a dropped link, the old new-tab shortcuts, a typed address) takes the first

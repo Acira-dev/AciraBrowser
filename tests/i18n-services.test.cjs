@@ -49,8 +49,13 @@ test('the analytics row names every host Acira contacts on its own, and its Goog
  const lists=catalog('en')['privacy.listsDetail'];for(const host of new Set(filters))assert.ok(lists.includes(host),'Update lists automatically does not name '+host);assert.doesNotMatch(lists,/raw\.githubusercontent\.com/);
  // The Anonymous usage tooltip no longer says the server is empty
  assert.doesNotMatch(catalog('en')['help.usage'],/empty|When configured/);
+ // 24 Dec 2026: the backup addresses, the list of themes and the backup of the reviewed sites were asked by Acira but not named. Read from the code, so a new address has to be named in every language.
+ const {SCRIPTLET_SOURCE}=require('../desktop/browser-services/filter-updates.cjs'),ours=url=>{const host=hostOf(url);return host.endsWith('.supabase.co')?'supabase.co':host;};
+ const named=new Set([...require('../desktop/browser-services/filter-updates.cjs').SOURCES,SCRIPTLET_SOURCE].flatMap(item=>[item.url,...(item.mirrors||[])]).concat(require('../desktop/browser-services/threat-lists.cjs').SOURCES.flatMap(item=>item.urls),require('../desktop/theme-packs.cjs').BUILT_IN_BASE,require('../desktop/browser-services/endpoints-defaults.gen.cjs').DEFAULTS.siteAllowlist).map(ours));
+ assert.ok(named.size>=9,[...named].join(' '));for(const host of ['curbengh.github.io','ublockorigin.pages.dev','cdn.jsdelivr.net','supabase.co'])assert.ok(named.has(host),host);
  // Every language: the new sentences exist, the Pull requests line names github.com, the Google line is in the language and the listed hosts survive translation
  for(const locale of LOCALES){use(locale);const detail=protectionSummary(summaryInput({metrics:{enabled:false}})).rows.find(item=>item.id==='telemetry').detail;
+  for(const host of named)assert.ok(detail.includes(host),`${locale}: the analytics row does not name ${host}`);
   assert.match(detail,/github\.com/,locale);assert.match(detail,/update\.acirabrowser\.com/,locale);assert.match(detail,/pgl\.yoyo\.org/,locale);assert.doesNotMatch(detail,/\bprotection\.telemetry\./,locale);}
 });
 test('page warnings and threat pages follow the language and carry the brand and domain',()=>{

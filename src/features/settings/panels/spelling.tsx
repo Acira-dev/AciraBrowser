@@ -25,7 +25,7 @@ function Spelling() {
   return (
     <>
       <SettingGroup>
-        <SettingRow id="spellcheck-enabled" title={t("nativeCore.checkSpelling")} detail={t("spelling.checkDetail")}>
+        <SettingRow id="spellcheck-enabled" title={t("nativeCore.checkSpelling")} say={t("spelling.checkedHere")} detail={`${t("spelling.checkDetail")} ${status.privateMode ? t("spelling.thisPrivateWindowUsesThe") : t("spelling.thisChoiceBelongsToThe")} ${t("spelling.addWords")}`}>
           <Switch checked={enabled} label={t("nativeCore.checkSpelling")} onChange={(next) => apply(next, status.languageMode === 'system' ? [] : languages.length ? languages : ['en-US'])} />
         </SettingRow>
         {status.languageMode === 'selected' && (
@@ -42,7 +42,6 @@ function Spelling() {
         )}
       </SettingGroup>
       {error && <p className="nc-message" data-bad role="alert">{error}</p>}
-      <SettingNote>{status.privateMode ? t("spelling.thisPrivateWindowUsesThe") : t("spelling.thisChoiceBelongsToThe")} {t("spelling.addWords")}</SettingNote>
     </>
   );
 }

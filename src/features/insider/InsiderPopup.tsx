@@ -11,7 +11,7 @@ import type {InsiderFlow} from './insiderFlow';
 import {ActivateSheet,memberLines,revealOf} from './InsiderSheets';
 import './insider.css';
 
-/** Beta 14, the Insider pop-up: the welcome's steps (welcome, what is new, "We've got something for you", the person's seal, their card), "Are you an Insider?" (for an invite's code only), the reveal, the invites and the person's own seal. EVERY screen here is a PLAIN PLACEHOLDER: the look of the welcome and of the
+/** Beta 14 AH, the Insider pop-up: the welcome's steps (welcome, what is new, "We've got something for you", the person's seal, their card), "Are you an Insider?" (for an invite's code only), the reveal, the invites and the person's own seal. EVERY screen here is a PLAIN PLACEHOLDER: the look of the welcome and of the
  * Insider steps is still being designed, so nothing is invented beyond the design system's own pieces (the pop-up glass, buttons, the field, the seals). What is decided and built is the behaviour: the order, the
  * one-time rule, the calm lines for each answer, never a pop-up for an error, "Not now" ends the flow. */
 
@@ -31,8 +31,9 @@ function CodeScreen({ onOk, onNotNow }: { onOk: () => void; onNotNow: () => void
   const submit = async () => {
     if (busy || !text.trim()) return;
     setBusy(true); setLine('');
-    const result = await insiderCall({ type: 'insider.redeem', code: text });
-    setBusy(false);
+    // 14.10: a call that throws (the window closing mid-call, a store error) gives the offline line and frees the field, as an unanswered call does; it used to stay disabled
+    let result: InsiderResult;
+    try { result = await insiderCall({ type: 'insider.redeem', code: text }); } catch { result = { result: 'offline' } as InsiderResult; } finally { setBusy(false); }
     if (result.result === 'ok') { onOk(); return; }
     setLine(resultLine(result));
   };
@@ -62,7 +63,7 @@ function SealShow({ kind, title, lines, number = null }: { kind: SealKind; title
   </div>;
 }
 
-/** The reveal after a code was accepted. The team decision (16 Nov 21:40): a certificate holder wears the Founding Contributor seal; since the public 14.4 that is so for No. 1 to 100, and No. 101 and up is an Insider and wears the Insider seal
+/** The reveal after a code was accepted. Founder decision (16 Nov 21:40): a certificate holder wears the Founding Contributor seal; since the public 14.4 that is so for No. 1 to 100, and No. 101 and up is an Insider and wears the Insider seal
  * ("You're an Insider"): the certificate's number decides (revealOf), and the seal carries that number on its rim. */
 function Reveal() {
   const view = useFeedbackView('insider'), member = view.insider.member;
@@ -84,8 +85,8 @@ function Invites() {
   const make = async () => {
     if (busy) return;
     setBusy(true); setProblem(''); setCopied('');
-    const result = await insiderCall({ type: 'insider.invite' });
-    setBusy(false);
+    let result: InsiderResult;
+    try { result = await insiderCall({ type: 'insider.invite' }); } catch { result = { result: 'offline' } as InsiderResult; } finally { setBusy(false); }
     if (result.result === 'ok' && result.code) { setMade(result.code); void load(); void feedbackAct({ type: 'feedback.state' }); return; }
     // 'closed': the server's own invites switch is shut (none_left with `closed`): the member's codes are all still theirs, so the calm line says invites are not open, not that none are left
     setProblem(result.result === 'none_left' ? t('insider.invites.noneLeft') : result.result === 'closed' ? t('insider.invites.closed') : t('insider.invites.problem'));

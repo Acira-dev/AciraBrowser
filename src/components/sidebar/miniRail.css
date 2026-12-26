@@ -1,4 +1,4 @@
-/* B14 Mini sidebar (sample, round 2; research_notes/beta14_explainer/minisidebar/PROPOSAL.md + the team notes 14 Nov).
+/* B14 Mini sidebar (sample, round 2; research_notes/beta14_explainer/minisidebar/PROPOSAL.md + founder notes 14 Nov).
    The rail is a designed surface on one centre axis (x 28 of 56): every icon 16px, in a 40 x 32 tile (8px each side), on the sidebar's
    32px row rhythm; sections separated by space only; a folder's open tabs sit on a quiet tinted backing in the folder's colour; Favorites
    are one scrollable column on the same axis and rhythm. Underneath it is still the real sidebar laid out at full width, so opening needs
@@ -34,8 +34,8 @@
  transform:translateX(calc(56px - 100%));
  background:color-mix(in srgb,var(--mini-fill) 0%,transparent);-webkit-backdrop-filter:blur(0px) saturate(1);backdrop-filter:blur(0px) saturate(1);
  box-shadow:.67px 0 0 transparent,0 10px 30px -8px transparent,0 2px 8px -2px transparent}
-/* The team, 16 Nov 21:46: the float must look as the old hover reveal did (it superseded round 5's darker frost, .92). The fill and the saturation are FITTED to the old edge reveal's measured colours over three flat pages (orange-red, white,
-   blue; a QA rig, README "The float's material"): the reveal's surface is the page under a translucent veil (dark about 64 % of (20 18 24), light about 68 % of (241 242 246)), not saturated. */
+/* Founder, 16 Nov 21:46: the float must look as the old hover reveal did (it superseded round 5's darker frost, .92). The fill and the saturation are FITTED to the old edge reveal's measured colours over three flat pages (orange-red, white,
+   blue; qa/b14-mini/snip/reveal-vs-mini.js, README "The float's material"): the reveal's surface is the page under a translucent veil (dark about 64 % of (20 18 24), light about 68 % of (241 242 246)), not saturated. */
 .app.style-acira[data-chrome=dark]>.sb-mini-shade{--mini-fill:rgb(20 18 24/.64)}
 .app.style-acira>.sb-mini-shade[data-mini=open]{transform:none;
  background:var(--mini-fill);-webkit-backdrop-filter:blur(var(--frost-blur,32px)) saturate(1);backdrop-filter:blur(var(--frost-blur,32px)) saturate(1);
@@ -112,7 +112,7 @@
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .sb-group::before{transition:opacity var(--mini-d) ease-in}
 /* Round 5: the rail's offset is the translate property, apart from the list's own fold/FLIP transforms: a folder opening in the rail shows
    its icons in place under the folder icon (they used to start at the row's x and jump 21px when the fold's transform ended). */
-/* Round 6 (reported: "every icon on the one axis, whatever its depth"): the shift is the row's own indent (the members' --sb-group-indent:
+/* Round 6 (founder: "every icon on the one axis, whatever its depth"): the shift is the row's own indent (the members' --sb-group-indent:
    21px at the top level, 20.67px inside a nested folder at 150%), not a constant; a folder inside a folder takes back its own margin
    (21.33px at 150%, groupNest.css), so its folder icon and its tabs land on the axis too. Indentation exists only in the open sidebar. */
 .app.style-acira .acira-sidebar.is-mini{--mini-ng-dx:21px}
@@ -152,7 +152,7 @@
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] :is(.sb-bookmark,.sb-folder)::after{transition:opacity var(--mini-d) ease-in}
 .app.style-acira[data-chrome=dark] .acira-sidebar.is-mini .sb-zone-body{--mini-bm-back:rgb(255 255 255 / .05);--mini-bm-rim:rgb(255 255 255 / .08)}
 
-/* 14.0.1, a split in the rail (reported 20 Nov: "when I'm splitting the view and then going to the mini bar ... not visually appealing": its card was cut by the rail's edge, the
+/* 14.0.1, a split in the rail (founder, 20 Nov: "when I'm splitting the view and then going to the mini bar ... not visually appealing": its card was cut by the rail's edge, the
    header's "Split" read "Sp" and the panes' icons stood 18px right of the axis, half past the edge). In the rail a split is ONE joined plate on the axis: the rail's 40px tile width (window x 8..48, nothing past
    the edge), 10px corners, a quiet fill and the split card's own 1px line (strong while the split is on screen); inside it the split glyph on top (its title, its count and a folded split's icons fade with the rail's text), then the panes' icons
    stacked on the axis. The active pane is marked inside the plate: the rail's active marker fits it 4px in (.sb-mini-line[data-in-split], as it fits an open folder's backing), and a hover is the same
@@ -201,7 +201,7 @@
 /* Favorites: one column on the axis, the tabs' size and rhythm (16px icon, 40 x 32 tile, 32px), no tile at rest. It fills the band the full
    grid takes (so nothing below moves when the sidebar opens): its first icon is level with the toolbar's buttons; five show, and the
    cut edge fades when more are hidden. The wheel over it scrolls it a row at a time and never opens the sidebar or scrolls the tabs. Opening dissolves
-   the column and resolves the grid in place (a cross-fade on the clip's curve; it was a blur(6px) vapor until 17 Nov: the team's recording showed the blurred icons for 4 frames, and a real-window take at 60 fps reproduced them exactly: the column blurring out over the grid blurring in); both are real, nothing is swapped at the end. */
+   the column and resolves the grid in place (a cross-fade on the clip's curve; it was a blur(6px) vapor until 17 Nov: the founder's recording showed the blurred icons for 4 frames, and a real-window take at 60 fps reproduced them exactly: the column blurring out over the grid blurring in); both are real, nothing is swapped at the end. */
 .app.style-acira .acira-sidebar .sb-mini-favs{display:none}
 .app.style-acira .acira-sidebar.is-mini .sb-mini-favs{display:block;position:absolute;left:-6px;top:11px;width:56px;height:var(--mini-favs-h,160px);z-index:2;overflow-y:auto;overflow-x:hidden;
  scrollbar-width:none;overscroll-behavior:contain;scroll-snap-type:y mandatory;-webkit-app-region:no-drag}
@@ -220,7 +220,7 @@
 .app.style-acira .acira-sidebar.is-mini[data-mini=open] .sb-mini-favs{opacity:0;pointer-events:none;transition:opacity var(--mini-d) var(--mini-open)}
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .sb-mini-favs{pointer-events:none;transition:opacity var(--mini-d) var(--mini-close)}
 
-/* D175 (reported 24 Nov: "I expanded my favorite tabs ... when I press this sidebar to minimize it ... it sticks as if it's still expanded"): the Favorites panel (the stack grown open, FavoritesPanel.tsx) and
+/* D175 (founder, 24 Nov: "I expanded my favorite tabs ... when I press this sidebar to minimize it ... it sticks as if it's still expanded"): the Favorites panel (the stack grown open, FavoritesPanel.tsx) and
    the push it gives the rows below it (favorites-stack.css, data-fav-panel: the rows translate down by --sb-panel-push) were never told about the rail. In the rail the panel's surface stood behind the
    column (a lighter rounded box) and every row stood --sb-panel-push lower than in a rail that never had the panel, while the rail's marker is placed from the rows' layout: its tile sat that much above
    its tab, under the New tab "+" (and so after every tab selection). In the rail's form (not docked, not open) the panel (and its shade) is folded: hidden and out of reach, the rows home, the list unclipped at rest; so the
@@ -271,7 +271,7 @@
 :root[data-mode-switch=layout]:has(.acira-sidebar.is-mini)::view-transition-new(acira-sidebar){animation:none;opacity:1;mix-blend-mode:normal}
 :root[data-mode-switch=layout]:has(.acira-sidebar.is-mini)::view-transition-group(acira-sidebar){animation:none}
 
-/* The hover float moves the toolbar row aside, as the old Seamless reveal did (reported 17 Nov 00:22: the float covered back / forward / reload and the address field stood still): the row's controls start at the float's
+/* The hover float moves the toolbar row aside, as the old Seamless reveal did (founder, 17 Nov 00:22: the float covered back / forward / reload and the address field stood still): the row's controls start at the float's
    right edge (the docked sidebar's own place for them: 240 less the rail's 56 of padding, the row itself stays at the rail's edge) and the row narrows, on the float's own clock (--mini-d, the float's open and close curves), the page
    untouched. The rail's own padding (the traffic lights' 30pt on macOS, left side) is what the row has at rest and goes back to it as the float closes. The sidebar on the right: the row's right end moves in. Docked, the row is
    the normal sidebar's and none of this applies (data-m-mini is gone). */
@@ -282,7 +282,7 @@
 :root:root:root:root:root:root[data-m-mini=open][data-m-rail~=mini]:not([data-m-rail~=minidocked]):not([data-sidebar-side=right]) .app.style-acira .browser-shell.acira-shell .acira-persistent-toolbar{padding-left:calc(var(--frame-rail-width,240px) - var(--sidebar-rail,56px))}
 :root:root:root:root:root:root[data-m-mini=open][data-m-rail~=mini]:not([data-m-rail~=minidocked])[data-sidebar-side=right] .app.style-acira .browser-shell.acira-shell .acira-persistent-toolbar{padding-right:calc(var(--frame-rail-width,240px) - var(--sidebar-rail,56px))}
 
-/* The dock and the undock WITHOUT the hover float (the toggle, the shortcut, the menu): the team (16 Nov 22:05) saw the sidebar snap while the page glided (the rules above kept the sidebar one live picture with no motion of
+/* The dock and the undock WITHOUT the hover float (the toggle, the shortcut, the menu): the founder (16 Nov 22:05) saw the sidebar snap while the page glided (the rules above kept the sidebar one live picture with no motion of
    its own, and the docked state has no clip, so it stood at its full width on the first frame). The rail now GROWS into the sidebar on the page's own clock (480 ms x pace, the normal slide's 33-point curve): the docked sidebar's
    picture stays where it is and is revealed from the rail's 56px to its full width (clip-path), its page-side edge on the page card's edge on every frame (measured 0.00 px apart), so the rail's icons stay put and the rows
    unfold to their right: no icon leaves and comes back (a sliding sidebar showed its text over the rail's icons while they cross-faded). The undock is the exact reverse (the clip closes to 56px). The rail's own picture lies on
@@ -293,21 +293,21 @@
    bare transform slide ran on the compositor and started 8 ms after the page's one close in four (the edge 10px behind). client.ts sets data-mini-dock to 'in' (rail to docked) or 'out' (docked to rail) after the update
    (from the rail only: a hover float that is open already shows the sidebar) and the transition clears it when it ends (sharedMotion.ts). miniRail.ts takes an undock inside the transition straight to the rail: nothing floats. */
 @keyframes mini-vt-rail-out{0%,3%{opacity:1}18%,100%{opacity:0}}
-/* r7 (the team, light strip: "Ne", "Re", "Bo" left at the rail's edge): the rail's rows and veil and the docked picture's left 56px cross over on 12-30% of the slide (they were 40-60%): the label starts that stand in those 56px (x 38 to 56) are gone before the page edge reaches them (it is at x 110 at 28% and at 56 only at 65%) */
+/* r7 (founder, light strip: "Ne", "Re", "Bo" left at the rail's edge): the rail's rows and veil and the docked picture's left 56px cross over on 12-30% of the slide (they were 40-60%): the label starts that stand in those 56px (x 38 to 56) are gone before the page edge reaches them (it is at x 110 at 28% and at 56 only at 65%) */
 @keyframes mini-vt-rail-in{0%,12%{opacity:0}30%,100%{opacity:1}}
 @property --mini-feather{syntax:'<length>';inherits:false;initial-value:0px}
 @property --mini-left{syntax:'<number>';inherits:false;initial-value:0}
 @property --mini-text{syntax:'<number>';inherits:false;initial-value:1}
-/* The ghost (the team's strip: a faint tile 3px left of the R for a few frames): the docked picture's icons and the rail's stand 3px apart, and both are drawn while the rail's picture fades. The picture that is behind the rail's rows (the docked one) fades its left 56px out on the clock the rail's rows come in on (and the other way round on a dock): a cross-fade of the two icon sets, never both drawn. */
+/* The ghost (founder's strip: a faint tile 3px left of the R for a few frames): the docked picture's icons and the rail's stand 3px apart, and both are drawn while the rail's picture fades. The picture that is behind the rail's rows (the docked one) fades its left 56px out on the clock the rail's rows come in on (and the other way round on a dock): a cross-fade of the two icon sets, never both drawn. */
 @keyframes mini-dock-left-out{0%,12%{--mini-left:0}30%,100%{--mini-left:1}}
 @keyframes mini-dock-left-in{0%,3%{--mini-left:1}18%,100%{--mini-left:0}}
-/* Full <-> Mini (the team's 06:20 strip: "New ta", "Re", "Boo", "Bookm" cut mid-word by the wipe): the clip's edge is a SOFT edge. The picture is masked to the clip's own width (mask-size, animated with the clip) with its last 36px fading out (the gradient is in the pseudo's own rule, not in the keyframes: a var() in keyframes is read before the animations, and the feather's width is an animated registered property), so a label fades as the edge reaches it
+/* Full <-> Mini (founder's 06:20 strip: "New ta", "Re", "Boo", "Bookm" cut mid-word by the wipe): the clip's edge is a SOFT edge. The picture is masked to the clip's own width (mask-size, animated with the clip) with its last 36px fading out (the gradient is in the pseudo's own rule, not in the keyframes: a var() in keyframes is read before the animations, and the feather's width is an animated registered property), so a label fades as the edge reaches it
    instead of being cut; the feather closes to nothing over the last fifth of the time (the sidebar's right-hand controls, the rows' ends, are drawn plain when it lands) and opens over the first fifth of a close. */
 @keyframes mini-dock-reveal{from{clip-path:inset(0 calc(100% - 56px) 0 0);-webkit-mask-size:56px 100%,100% 100%;outline-offset:.01px}to{clip-path:inset(0 0 0 0);-webkit-mask-size:100% 100%,100% 100%;outline-offset:0}}
 @keyframes mini-dock-feather-in{0%,80%{--mini-feather:96px}100%{--mini-feather:0px}}
 @keyframes mini-dock-conceal{from{clip-path:inset(0 0 0 0);-webkit-mask-size:100% 100%,100% 100%;outline-offset:0}to{clip-path:inset(0 calc(100% - 56px) 0 0);-webkit-mask-size:56px 100%,100% 100%;outline-offset:.01px}}
 @keyframes mini-dock-feather-out{0%,100%{--mini-feather:0px}}
-/* r7 (the team's rule: no letter cut by the moving edge in ANY frame): on an undock everything of the docked picture beyond the rail's 56px fades by the CLOCK, not by the edge's place: 30% of the slide (144ms x pace: the edge first covers a label, 'Bookmarks' at x 110, at 28%), expo-out; the frame's two pictures cross-fade on the SAME 144ms and curve in an undock (rule below, the frame's own is 240ms x --motion-scale, transient.css) so the docked picture's alpha (--mini-text) and the new frame's (which brings the column's glass veil back, see the uncarved root picture below) add up to one: no letter is under the edge, the soft edge is no longer needed. */
+/* r7 (founder's rule: no letter cut by the moving edge in ANY frame): on an undock everything of the docked picture beyond the rail's 56px fades by the CLOCK, not by the edge's place: 30% of the slide (144ms x pace: the edge first covers a label, 'Bookmarks' at x 110, at 28%), expo-out; the frame's two pictures cross-fade on the SAME 144ms and curve in an undock (rule below, the frame's own is 240ms x --motion-scale, transient.css) so the docked picture's alpha (--mini-text) and the new frame's (which brings the column's glass veil back, see the uncarved root picture below) add up to one: no letter is under the edge, the soft edge is no longer needed. */
 @keyframes mini-dock-text-out{from{--mini-text:1}to{--mini-text:0}}
 @keyframes mini-dock-slide-in-right{from{transform:translateX(calc(100% - 56px));outline-offset:.01px}to{transform:none;outline-offset:0}}
 @keyframes mini-dock-slide-out-right{from{transform:translateX(calc(0px - var(--mini-dock-dx,0px)));outline-offset:0}to{transform:translateX(calc(100% - 56px - var(--mini-dock-dx,0px)));outline-offset:.01px}}
@@ -322,14 +322,14 @@
 :root[data-mini-dock=out] .app.style-acira .acira-sidebar.is-mini>:not(.st-glow-rail){animation:calc(480ms * var(--motion-pace, 1)) linear both mini-vt-rail-in}
 /* r6: the rail's glass veil (the layout switch's own, view-morph.css: the aside's ::after while a switch plays over live glass) comes in on the rows' window too. The docked picture under it keeps its left 56px opaque until 40% and fades them out to 60% (the mask above): the two pictures add (plus-lighter, a cross-fade's sum), so two complementary alphas are one veil, and a veil that was full from the first frame stacked on the docked picture's own one (alpha 222 against 164 settled on the light look: the washed-out column of motion-matrix's strip) */
 :root[data-mini-dock=out] .app.style-acira>.ed-rail.acira-sidebar.is-mini::after{animation:calc(480ms * var(--motion-pace, 1)) linear both mini-vt-rail-in}
-/* r6 (the team, light strip 13:15, frame 151: "RR", two R tiles overlapping): the docked picture's icons stand 6px (--mini-dock-dx) from the rail's, and both were drawn while one faded and the other came in. ONE icon now: the rail's rows (live) start on the docked
+/* r6 (founder, light strip 13:15, frame 151: "RR", two R tiles overlapping): the docked picture's icons stand 6px (--mini-dock-dx) from the rail's, and both were drawn while one faded and the other came in. ONE icon now: the rail's rows (live) start on the docked
    icons' place and glide the 6px to their own over the rest of the time; on a dock the old rail picture (a snapshot: its box moves) glides the 6px to the docked icons' place while it fades. On the right the sidebar slides, its icons are 190px apart, nothing to align. */
 @keyframes mini-vt-rail-glide{0%,30%{translate:calc(0px - var(--mini-dock-dx,0px)) 0}100%{translate:0 0}}
 @keyframes mini-vt-rail-glide-away{0%,3%{translate:0 0}18%,100%{translate:calc(0px - var(--mini-dock-dx,0px)) 0}}
 :root:not([data-sidebar-side=right])[data-mini-dock=out] .app.style-acira .acira-sidebar.is-mini>:is(.sb-sections-wrap,.sb-foot){animation:calc(480ms * var(--motion-pace, 1)) linear both mini-vt-rail-in,calc(480ms * var(--motion-pace, 1)) cubic-bezier(.3,0,.2,1) both mini-vt-rail-glide}
-/* r6 (the team, same strip, frames 153-157: a dark bar right of the R): the active marker (.sb-mini-line, its 3px bar flush with the rail's right edge) came back as soon as the glide ended, while the page edge was still some px from the rail's: it fades in (160ms, its own transition) when the undock has landed, never mid-slide */
+/* r6 (founder, same strip, frames 153-157: a dark bar right of the R): the active marker (.sb-mini-line, its 3px bar flush with the rail's right edge) came back as soon as the glide ended, while the page edge was still some px from the rail's: it fades in (160ms, its own transition) when the undock has landed, never mid-slide */
 :root[data-mini-dock=out] .app.style-acira .acira-sidebar.is-mini:not([data-mini-dock-st]) .sb-mini-line{opacity:0!important;transition:none!important}
-/* F5 (the reference design's note: "a grey strip on the left when closing"; measured in real windows, Premium, dark, 100 and 150 %): the rail stands 6px in from the window's edge (translate:6px above), so the layout switch's veil on it (view-morph.css, the aside's ::after at z -2, left:0)
+/* F5 (co-founder's note: "a grey strip on the left when closing"; measured in real windows, Premium, dark, 100 and 150 %): the rail stands 6px in from the window's edge (translate:6px above), so the layout switch's veil on it (view-morph.css, the aside's ::after at z -2, left:0)
    starts 6px short of the edge, and the frame's own veil is carved off the column while the switch plays: the window's material showed in that strip, 16 to 17 levels lighter than the rail from +125 ms of a collapse to the end of the transition (about +475 ms), and for the first 60 ms of an expand (the old picture is the rail). The veil of the CLOSED rail
    now starts at the box's left edge less 6px (the clip above already lets 6px past the box show), so the picture of the rail, old or new, carries its veil from x 0; it is the same element, and the same fade, as before, and nothing is painted at rest (the switch's attributes only). Left side only: on the right the rail's own page-side strip measured 1 to 2 levels from the rail's (nothing to fix). */
 html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=layout][data-desktop-material=ready]:not([data-edge-float]):not([data-sidebar-overlay]):not([data-sidebar-side=right]) .app.style-acira:not(.native-layer)>.ed-rail.is-expanded:not(.is-peek).is-mini:not(.is-mini-docked)::after{left:-6px}
@@ -353,14 +353,14 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .sb-foot::after{transition:opacity var(--mini-d) var(--mini-open)}
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .sb-foot::after{transition:opacity var(--mini-d) var(--mini-close)}
 
-/* Round 5 (the team): the active tab in the rail. No tile behind its icon any more (a very faint tile on hover only, as for every icon);
+/* Round 5 (founder): the active tab in the rail. No tile behind its icon any more (a very faint tile on hover only, as for every icon);
    the one marker is a short vertical line in the site's colour at the rail's left edge: 3 x 18px, flush with the window's edge (square on
    that side), its two corners toward the icons fully rounded (radius 3 = its width), inside the clip, centred on the active icon. One element: it slides to the newly active tab and cross-fades its colour
    (200ms, the house curve); nothing else moves between tabs (the sidebar's flying card is off in the rail, AciraSidebar useCardGlide).
    Colour: the tab's site colour (--site, the tab glow's favicon colour), lightness clamped for contrast on the rail and chroma capped so
    it stays calm; a monochrome logo gets a neutral grey. It fades out as the sidebar opens (the open sidebar is the normal one). */
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab[aria-current=true]::after{background:transparent;box-shadow:none}
-/* Round 6 (the team chose V-a, 14 Nov: "I like this style"): the active tab in the rail is the site-coloured line on the rail's right edge
+/* Round 6 (founder chose V-a, 14 Nov: "I like this style"): the active tab in the rail is the site-coloured line on the rail's right edge
    plus a soft tile tinted with the site's colour behind its icon, one element (line and tile move and cross-fade together). The other
    variants (dimmed icons, neutral tile) and their flag are gone. */
 .app.style-acira .acira-sidebar .sb-mini-line{--mark-tile:color-mix(in oklab,var(--line-c) 15%,transparent)}
@@ -393,18 +393,18 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 :root[data-site-color=off] .app.style-acira .acira-sidebar .sb-mini-line{--line-c:rgb(0 0 0/.5)}
 :root[data-site-color=off] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-mini-line{--line-c:rgb(255 255 255/.62)}
 .app.style-acira .acira-sidebar .sb-mini-line[data-hidden],.app.style-acira .acira-sidebar.is-mini:not([data-mini=rail]) .sb-mini-line,.app.style-acira .acira-sidebar.is-mini[data-mini-moving] .sb-mini-line{opacity:0}
-/* Round 6 (reported: the light plates read as stickers). Dark favicons in the dark rail (miniRail.ts markDarkIcons): a dark mark on a clear
+/* Round 6 (founder: the light plates read as stickers). Dark favicons in the dark rail (miniRail.ts markDarkIcons): a dark mark on a clear
    ground ('glyph') is drawn as its light negative, so it reads like the rail's own glyphs; a dark filled square ('tile') keeps its look
    with a hairline light edge on its own rounded corners, so the square holds its shape. No plate. Open, the normal sidebar's look. */
 .app.style-acira[data-chrome=dark] .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving]) .site-identity-icon[data-dark-icon]{transition:filter var(--mini-d,280ms) cubic-bezier(.4,0,.2,1),box-shadow var(--mini-d,280ms) cubic-bezier(.4,0,.2,1)}
 .app.style-acira[data-chrome=dark] .acira-sidebar.is-mini:not([data-mini=open]) .site-identity-icon[data-dark-icon=glyph]{filter:invert(.88)}
 .app.style-acira[data-chrome=dark] .acira-sidebar.is-mini:not([data-mini=open]) .site-identity-icon[data-dark-icon=tile]{box-shadow:0 0 0 .67px rgb(255 255 255/.22)}
 
-/* Round 5 (the team): hover inside an open folder fits inside the folder's backing (backing 30px at x 13..43; tile 26 x 28 at 15..41, 2px in
+/* Round 5 (founder): hover inside an open folder fits inside the folder's backing (backing 30px at x 13..43; tile 26 x 28 at 15..41, 2px in
    all round, radius 7 = the backing's 9 less the inset). Outside folders the tile stays 40 x 32 on the axis. */
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group:not([data-collapsed]):has(>.sb-group-members>:is(.sb-tab,.sb-group)) :is(.sb-group-header)::before,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group:not([data-collapsed]):has(>.sb-group-members>:is(.sb-tab,.sb-group))  .sb-group-members>.sb-tab::after{left:1px;width:26px;top:2px;bottom:2px;border-radius:7px}
 /* D152: a folder row's card insets 2 px top and bottom in the rail; its top and bottom now move with the card's other edges (sb-tab::after transitions above), not in the first frame */
-/* Round 5 (the team): no focus outline in the rail (it was cut by the rail's edge). A pointer focus shows nothing; real keyboard focus
+/* Round 5 (founder): no focus outline in the rail (it was cut by the rail's edge). A pointer focus shows nothing; real keyboard focus
    (Tab, arrows, F6: miniRail.ts sets data-mini-kb, a pointer press clears it) shows the hover tile, a little stronger. */
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-new-tab:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-new-tab:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-header:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-header:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-zone-toggle:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-zone-toggle:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-foot-profile:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-foot-profile:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-mini-fav:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-mini-fav:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-mini-keep:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-mini-keep:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-bookmark:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-bookmark:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-folder:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-folder:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab-main:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab-main:focus,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-header-add:focus-visible,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-header-add:focus{outline:none!important}
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open])[data-mini-kb] :is(.sb-new-tab,.sb-group-header,.sb-zone-toggle,.sb-foot-profile):focus-within::before,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open])[data-mini-kb] .sb-tab:focus-within::after{background:rgb(var(--ink) / .1)}
@@ -416,10 +416,10 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
    (active window, dark). At rest the box is not drawn at all; it appears with the open, already transparent, so nothing pops. */
 .app.style-acira>.sb-mini-shade:not([data-mini=open]):not([data-mini=closing]){visibility:hidden;-webkit-backdrop-filter:none;backdrop-filter:none}
 
-/* Full <-> Mini, final round (reported: the rail follows the site colour ALL the time, from the toolbar's own source; the wash must not leave and come back as the sidebar docks and undocks, 06:20 strip). The sidebar's three wash layers
+/* Full <-> Mini, final round (founder: the rail follows the site colour ALL the time, from the toolbar's own source; the wash must not leave and come back as the sidebar docks and undocks, 06:20 strip). The sidebar's three wash layers
    (siteGlowEngine paints them like every other wash layer) stand INSIDE the aside in every state, the rail too (AciraSidebar.tsx): a dock or an undock never unmounts them, and as the aside is the `acira-sidebar` picture they travel with it. In the
    rail the layer is translated back by the width less the rail so its edge light is the RAIL's edge (the aside stands 6px in from the window's edge in the rail: 240 - 50 = 190), docked it is where it always was. The layer does NOT travel between the two
-   (reported 17 Nov 20:16: the plate gliding 190px and swinging 24px past its edge, then settling, read as a card sliding to and fro, worse on rapid toggles, not as light): each state's place is final and the change of place is instant, hidden by what
+   (founder, 17 Nov 20:16: the plate gliding 190px and swinging 24px past its edge, then settling, read as a card sliding to and fro, worse on rapid toggles, not as light): each state's place is final and the change of place is instant, hidden by what
    the transition already does around it. During a dock or an undock the layers of the LIVE picture arrive over the first quarter (an animation from opacity 0 to the engine's own, which an animation beats): the light of the old picture (a snapshot: the
    rail's light, which fades out with it, or the docked light, which the clip conceals) goes as the live one comes, so there is no gap and no second light at any frame. `!important` on the transition because the engine writes an inline `transition` (opacity) on
    its layers that would swallow the rule's, so the engine's opacity fade is repeated here; translate has none. */
@@ -437,7 +437,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 /* Beta 14 active border (styles/active-border.css) draws a tab's ring on the row's ::before at the row's own box. The rail has no ring (the active tab is the line and a tile, the tile is the row's ::after here),
    so the ring waits invisible in the rail and while it closes, and shows as in the normal sidebar when it is open. */
 /* The ring of a site with a colour is drawn by active-border.css at (0,11,1) (`:root:not([data-site-color=off]) ... .sb-tab[data-glow][aria-current=true]:not(...)::before {opacity:1}`), which outranks this
-   rule, so a coloured active tab (Google, Dribbble: every site that is not a grey logo) showed its whole 222px ring in the rail, cut by the page card (the team's 19:14 picture "box and a blue bar"; earlier work's
+   rule, so a coloured active tab (Google, Dribbble: every site that is not a grey logo) showed its whole 222px ring in the rail, cut by the page card (founder's 19:14 picture "box and a blue bar"; an earlier pass's
    "wide second pill"). A grey site has no data-glow, which is why the first repro did not see it. Important, so no ring state of the row can show in the rail or while it closes. */
 :root:root .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-tab:not([data-dock-ring])::before{opacity:0!important}
 /* 14.8: the ring and the theme's snow are cut to the open row's card while a switch moves it (miniRail.ts rowShape animates the three lengths; the mark is on the row for the switch alone) */
@@ -447,7 +447,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini .sb-tab[data-dock-ring]::before{clip-path:inset(var(--dock-cut-y) var(--dock-cut-r) var(--dock-cut-y) var(--dock-cut-l) round 8px)}
 .app.style-acira .acira-sidebar.is-mini .sb-tab[data-dock-ring]>.noel-fx{clip-path:inset(-16px var(--dock-cut-r) -16px var(--dock-cut-l))}
 
-/* ===== Sidebar on the RIGHT (Beta 14; the sample did not test it). The mirror is physical, as everywhere (styles/sidebar-right.css, memory sidebar-right-mirror-design):
+/* ===== Sidebar on the RIGHT (Beta 14 AJ; the sample did not test it). The mirror is physical, as everywhere (styles/sidebar-right.css, memory sidebar-right-mirror-design):
    the sidebar's rows keep their icon on the left, so the rail is still the sidebar's LEFT 56px, and on the right that is its page-side edge. The sidebar's column (56px) sits at the window's
    right edge and the sidebar (laid out at full width) overflows to the right, past the window; the clip shows its left 56px, exactly as on the left. Opening slides the sidebar to its place
    (its left edge travels from the rail's left edge to its own width from the window's edge) while the clip grows to the right: the window-side edge of the visible part never moves
@@ -465,7 +465,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 :root[data-sidebar-side=right] .app.style-acira .acira-sidebar .sb-mini-line::after{right:auto;left:-8px;border-radius:0 3px 3px 0}
 /* the sidebar's resize handle is not drawn in the float */
 
-/* Ambient mode (Beta 14: the page's edge colours as light in the sidebar and the toolbar). Docked, the sidebar's light layer lives inside it, anchored to its page-side edge; clipped to the rail it would show
+/* Ambient mode (Beta 14 F6: the page's edge colours as light in the sidebar and the toolbar). Docked, the sidebar's light layer lives inside it, anchored to its page-side edge; clipped to the rail it would show
    nothing while the toolbar beside it carries the light at its strongest, a step at the junction. In Mini the layer stands outside the clip, as wide as the sidebar, with its page-side edge at the RAIL's edge
    at rest (translated back by the width less the rail) and at the sidebar's own edge when it floats open: it travels with the clip's edge on the clip's curve and time, so the light is the same one field in the
    rail, in the float and docked, and at the junction rail and toolbar are one surface. */
@@ -499,7 +499,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini.is-mini-docked .sb-folder[data-level="0"][aria-expanded=true]::after,.app.style-acira .acira-sidebar.is-mini.is-mini-docked .sb-bookmark[data-level]:not([data-level="0"])::after,.app.style-acira .acira-sidebar.is-mini.is-mini-docked .sb-folder[data-level]:not([data-level="0"])::after{content:none!important}
 .app.style-acira .acira-sidebar.is-mini.is-mini-docked .sb-foot::after{content:none!important}
 
-/* Rows that had no rail form (the team's Insider build, 16 Nov: the workspace title and row, the Now Playing card, the pinned extensions and side panel rows were drawn at full width and cut by the page
+/* Rows that had no rail form (founder's Insider build, 16 Nov: the workspace title and row, the Now Playing card, the pinned extensions and side panel rows were drawn at full width and cut by the page
    card). Each is the Mini form the proposal gives it (PROPOSAL.md section 3): the workspace's icon alone on the axis (the title line's glyph; with profiles as spaces there is no title and the
    footer's profile button is the space), the Now Playing artwork alone as a tile on the axis, and the rows of buttons (workspace switcher, extension buttons, side panel sites: the toolbar has the first two
    and the bottom bar's other buttons are hidden in the rail the same way) hidden until the clip opens. They fade with the text (same lists, same timing as the rules above) and never slide. */
@@ -522,7 +522,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .np-list{margin:-12px 0 -14px -14px;padding:12px 0 14px 14px}
 .app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .np-list{transition:margin var(--mini-d) var(--mini-open),padding var(--mini-d) var(--mini-open)}
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .np-list{transition:margin var(--mini-d) var(--mini-close),padding var(--mini-d) var(--mini-close)}
-/* Final round, items 2 and 3 (reported 03:13 "not integrated", 01:34 "a small media player in the rail"): the closed rail's Now Playing tile is a piece of the rail's glass and a small player, not a pasted thumbnail.
+/* Final round, items 2 and 3 (founder 03:13 "not integrated", 01:34 "a small media player in the rail"): the closed rail's Now Playing tile is a piece of the rail's glass and a small player, not a pasted thumbnail.
    The artwork (32px, on the axis) stands in a 40 x 40 glass tile, the same footprint as the active tab's tile (.sb-mini-line::before, 40 x 32) and drawn the same way (a wash of the track's own colour over the rail, a 1px ring in the sidebar's line colour);
    a thin ring round the tile is the track's progress (--np-pos, the same number as the open card's bar; none for a live stream); a track that plays tints the tile a little stronger in its own colour (a glow outside it would be cut square by the card's clip); and the play / pause button sits on the tile's corner
    like the site's icon on the open card's artwork (a 16px disc, the card's own glyph). All of it is the rail's: it fades out with the text as the sidebar opens, back in as it closes, and a docked sidebar at rest matches none of these rules. */
@@ -533,7 +533,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .np-wrap[data-playing] .np-art::before{background:color-mix(in oklab,var(--np-c1) 24%,rgb(var(--ink) / .07))}
 .app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .np-art::before{opacity:0;transition:opacity var(--mini-text-out) ease-in}
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .np-art::before{transition:opacity var(--mini-text-in) ease-out}
-/* The glow (reported 17 Nov: "drop the ring; the soft glow coming from the artwork, as the full card has"): the card's OWN glow element (`.np-glow` > `.np-dim`, now-playing.css), shown in the rail as a soft light
+/* The glow (founder, 17 Nov: "drop the ring; the soft glow coming from the artwork, as the full card has"): the card's OWN glow element (`.np-glow` > `.np-dim`, now-playing.css), shown in the rail as a soft light
    round the tile, drawn from the card's own palette tokens (--np-c1..c4: the artwork's colours, eased 900 ms when the track changes) with the card's rules: it takes the playing light, sinks when paused (the card's pause
    sink, 1 s), is laid normally and a little softer in the light look (the card's `plus-lighter` is for the dark one) and quieter when the track has no artwork. The waves (canvases) are the open card's; in the rail
    the light is a still one (nothing is painted or scheduled while the sidebar is a rail). It stays inside the rail: the list leaves it room above and below the tile and the rail's clip cuts it at the page's edge; it fades out with the text as
@@ -560,7 +560,7 @@ html:is([data-material=acrylic],[data-material=vibrancy]):root[data-mode-switch=
 .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .np-rail-play :where(.np-ic) path.li-rest,.app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .np-rail-play :where(.np-ic) path.li-rest,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .np-rail-play :where(.np-ic) path.li-p,.app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .np-rail-play :where(.np-ic) path.li-p{stroke-width:2.2}
 .app.style-acira .acira-sidebar.is-mini:where(:not(.is-mini-docked),[data-mini-moving])[data-mini=open] .np-rail-play{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--mini-text-out) ease-in,visibility 0s linear var(--mini-text-out)}
 .app.style-acira .acira-sidebar.is-mini[data-mini=closing] .np-rail-play{transition:opacity var(--mini-text-in) ease-out}
-/* Right-to-left (the team follow-up, 17 Nov: "the Mini rail in right-to-left languages shows no rows at all"): the sidebar reads right-to-left inside the physically placed frame (rtl.css), so every row's icon stood at the far end of the
+/* Right-to-left (founder follow-up, 17 Nov: "the Mini rail in right-to-left languages shows no rows at all"): the sidebar reads right-to-left inside the physically placed frame (rtl.css), so every row's icon stood at the far end of the
    240px sidebar, outside the rail's clip (the rail is the sidebar's LEFT 56px, on both sides), and the rail was empty. The rail is laid out left-to-right, as the rail's own geometry is (its axis, tiles, line and tile are all physical):
    the sidebar's direction is the frame's while it is only a rail. Open or docked it is the reading direction again (the docked picture of a dock is the normal sidebar's, the rail's picture the rail's). */
 html[dir=rtl] .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]){direction:ltr}
@@ -574,7 +574,7 @@ html[dir=rtl] .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]){dire
    and starts the toolbar at the page's corner; the rail is 56pt wide, so its toolbar keeps the rest of the 86pt corner (30pt) and the third light no longer sits on the sidebar button (found checking
    the fullscreen rail, 16 Nov: 9pt of overlap in windowed and fullscreen alike). Left side only (on the right the lights stand over the toolbar, which keeps the whole corner), and not for a docked
    Mini sidebar, whose 240pt carries them as the normal sidebar's do. */
-/* Final round, item 4 (reported 03:23): with the Shelf (tabs on top) and the Mini rail, the tab row stands beside the 56pt rail, so its first control (the sidebar button) sat at 56pt: under the green light (the lights end at 72pt) at
+/* Final round, item 4 (founder 03:23): with the Shelf (tabs on top) and the Mini rail, the tab row stands beside the 56pt rail, so its first control (the sidebar button) sat at 56pt: under the green light (the lights end at 72pt) at
    100 % and 125 %. The row keeps the rest of the 86pt corner as the toolbar does (30pt), left side on macOS; docked, the shelf sidebar's 240pt carries the lights. */
 :root:root:root:root[data-platform=darwin][data-m-rail~=mini][data-m-rail~=shelf]:not([data-m-rail~=minidocked]):not([data-sidebar-side=right]) .app.style-acira .browser-shell.acira-shell .titlebar.acira-tab-row{padding-left:calc(var(--mac-caption-space,86px) - 56px)}
 /* Final round, item 4 (Windows, the same rule on the other side): the caption buttons stand over the window's top-right 138 DIP. The sidebar on the right, docked, carries them (sidebar-right.css zeroes the toolbar's room and the sidebar keeps a 40 DIP strip at
@@ -584,7 +584,7 @@ html[dir=rtl] .app.style-acira .acira-sidebar.is-mini:not([data-mini=open]){dire
 :root:root:root[data-platform=linux][data-sidebar-side=right][data-m-rail~=mini]:not([data-m-rail~=minidocked]) .app.style-acira:not(.native-layer){--caption-width:max(0px,calc(var(--geometry-caption,138px) - 56px))}
 :root:root:root:root[data-platform=darwin][data-m-rail~=mini]:not([data-m-rail~=minidocked]):not([data-sidebar-side=right]) .app.style-acira .side-tabs .browser-shell.acira-shell .acira-persistent-toolbar,:root:root:root:root[data-platform=darwin][data-m-rail~=mini]:not([data-m-rail~=minidocked]):not([data-sidebar-side=right]) .app.style-acira .browser-shell.acira-shell:is([data-layout=compact],[data-layout=focus]) .acira-persistent-toolbar{padding-left:calc(var(--mac-caption-space,86px) - 56px)}
 
-/* ===== Full -> Mini on the left (18 Nov 2026): ONE surface whose width changes (reported: "one interface, not multiple interfaces put together").
+/* ===== Full -> Mini on the left (an earlier pass, 18 Nov 2026): ONE surface whose width changes (founder: "one interface, not multiple interfaces put together").
    The collapse used to be a view transition of two pictures: the OLD docked sidebar clipped to the rail, a NEW rail with its own veil and wash, the frame's veil carved at 240 and the old opaque page card: four stacked bands with hard edges
    (D12), a lighter slab between rail and page (D20), a wash that jumped (D11). Now at every frame of the switch there is exactly one sidebar: the LIVE sidebar, in the float's own open form (the docked sidebar, pixel for pixel), shrinking to the rail
    (the float's close geometry, its tiles, labels, icon glide and wash, all live transitions of the one element: the rules above that say [data-mini=closing]).
@@ -619,7 +619,14 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 :root:root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-old(acira-sidebar){display:none}
 :root:root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-new(acira-sidebar){z-index:1;opacity:1;mix-blend-mode:normal;-webkit-mask-image:none;transform:none;animation:calc(480ms * var(--motion-pace,1)) linear calc(-1 * var(--mini-lead,0ms)) both mini-edge-in}
 :root:root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-old(acira-page){display:none}
+/* D197 (founder, 6 Dec, his circles on a strip with colour in the frame: a band of another shade travelling beside the sidebar, and the third column's tiles cut by a straight edge). The sidebar's edge runs ahead of the page's on purpose
+   (EXPAND_LEAD_MS, miniRail.ts), and a website's page covers that lead: main's view is above the whole interface. A page the interface draws itself (New Tab, Settings, the Library, a loading or error card) is a group of this transition,
+   and it stood UNDER the sidebar's: the lead showed over it, the sidebar's veil over the card as a band with straight sides, the tiles still travelling cut by the sidebar's edge. While a Mini switch plays, the page's groups stand over the
+   sidebar's, as main's view does; both ways, either side. (A website's page is left as it was: main's view covers its card.) */
+:root:root:root[data-mode-switch=layout][data-mini-dock]:not(:has(.browser-body>.page-area>.page-content[data-native]))::view-transition-group(acira-page),:root:root:root[data-mode-switch=layout][data-mini-dock]:not(:has(.browser-body>.page-area>.page-content[data-native]))::view-transition-group(acira-page-content),:root:root:root[data-mode-switch=layout][data-mini-dock]:not(:has(.browser-body>.page-area>.page-content[data-native]))::view-transition-group(acira-page-split){z-index:2}
 :root[data-mode-switch=layout][data-mini-dock]::view-transition-image-pair(root){clip-path:none!important}
+/* LAYOUT-GLITCHES (the founder on try 34: Sidebar + top bar, collapsed to the Mini rail, Focus on or off: "this 1 second that glitches a little, like the colors"; from the open sidebar it is right). Over glass with the desktop material ready, a layout switch cuts the sidebar's column out of the frame's picture (view-morph.css and sidebar-right.css, the image pair's clip), because an open sidebar paints its own veil there. D103 kept the collapsed Mini rail out of the column's carve but not out of this clip: the rail paints no veil, so for the whole switch (about 0.5 s) its column showed the bare glass, the rail's colour gone and back (stock and themes; own colours already keep the whole picture, own-colours.css). The collapsed rail (the root's mirror: mini, not minidocked) with no dock switch of its own keeps the frame's whole picture, as D103 keeps its veil. */
+:root[data-mode-switch=layout][data-m-rail~=mini]:not([data-m-rail~=minidocked]):not([data-mini-dock])::view-transition-image-pair(root){clip-path:none!important}
 /* the Ambient light inside the docked sidebar rides the edge (its light is brightest at the page-side edge): at the rail's place first, at its own when the sidebar has opened; part of the sidebar's picture, not a group of its own, and it does not grow from nothing */
 :root:root[data-mini-dock=in] .app.style-acira>.ed-rail.acira-sidebar>.st-amb-side{view-transition-name:none!important}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]>.st-amb-side{animation:none!important;translate:0 0;transition:none}
@@ -654,14 +661,14 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
    the rail's strip (62 px, from the window's edge less the 6 px the rail stands in): so every pixel has one veil, and nothing is cut at the moving edge. */
 :root:root:root[data-mode-switch=layout][data-mini-dock]::view-transition-old(root){display:none}
 :root:root:root[data-mode-switch=layout][data-mini-dock]::view-transition-new(root){opacity:1;mix-blend-mode:normal;animation:none;clip-path:none}
-/* D183 (reported 24 Nov, his own recording on 14.3 with a gradient of his colours): not on a DIAGONAL field (Your colours, 2 colours or more: data-frame-diag, styles/own-colours.css). There the frame's
+/* D183 (founder, 24 Nov, his own recording on 14.3 with a gradient of his colours): not on a DIAGONAL field (Your colours, 2 colours or more: data-frame-diag, styles/own-colours.css). There the frame's
    background is the ONE window-sized field (--frame-veil, --frame-solid without glass) and the sidebar's own veil is off, so this carve has nothing to make room for: shifted by the rail's width it moved the
    whole field and repeated it, and the rail's column showed the field's far edge, its last colour at every height (a flat band against the field, through the move and until the transition ended). A
    top-to-bottom field (one colour, 14.1) is the same at every x, which is why the shift never showed before 14.3. */
 html:root[data-mode-switch=layout][data-mini-dock]:not([data-sidebar-side=right]):not([data-frame-diag]) .app.style-acira:not(.native-layer):has(>.ed-rail.is-expanded:not(.is-peek)){background-position:var(--mini-dock-r,56px) 0!important}
 html:root[data-sidebar-side=right][data-mode-switch=layout][data-mini-dock]:not([data-frame-diag]) .app.style-acira:not(.native-layer):has(>.ed-rail.is-expanded:not(.is-peek)){background-position:0 0!important;background-size:calc(100% - var(--mini-dock-r,56px)) 100%!important}
 
-/* ----- The toolbar's Ambient light (.st-amb-top, its own group `acira-amb-top` in a layout switch, ambient.css) in the dock: "the top bar went black" (reported 18 Nov; yesterday's and today's builds have it too: a dark block between the sidebar's edge and
+/* ----- The toolbar's Ambient light (.st-amb-top, its own group `acira-amb-top` in a layout switch, ambient.css) in the dock: "the top bar went black" (founder, 18 Nov; yesterday's and today's builds have it too: a dark block between the sidebar's edge and
    the toolbar's controls, +100 to +230 ms of a collapse). The group's box glided from the old toolbar's to the new one's on the main thread and its two pictures cross-faded, so the strip between the sidebar's edge and the group's edge had no light.
    Now the group stands at the NEW box and does not move, and the light shown at every frame is the picture that is right for the strip beyond the SIDEBAR'S edge: a collapse shows the new picture (the strip it grows into) cut at the edge, an expand shows the
    old picture for the part the sidebar will cover and the new one (live) for the rest. The cuts are the sidebar picture's own clip, on the same animation clock (480 ms x pace, the spring), so the light's edge IS the sidebar's edge on every frame. */
@@ -694,12 +701,12 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 :root:root[data-sidebar-side=right][data-mode-switch=layout][data-mini-dock=in]::view-transition-new(acira-amb-top){left:0;right:auto}
 @keyframes mini-amb-cut-in-right{0%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0) 0 0)}3.125%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.03361) 0 0)}6.25%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.112) 0 0)}9.375%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.21091) 0 0)}12.5%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.31536) 0 0)}15.625%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.41656) 0 0)}18.75%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.50969) 0 0)}21.875%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.59255) 0 0)}25%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.66451) 0 0)}28.125%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.72589) 0 0)}31.25%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.77752) 0 0)}34.375%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.82045) 0 0)}37.5%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.85584) 0 0)}40.625%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.88478) 0 0)}43.75%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.9083) 0 0)}46.875%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.9273) 0 0)}50%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.94258) 0 0)}53.125%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.95483) 0 0)}56.25%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.9646) 0 0)}59.375%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.97237) 0 0)}62.5%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.97853) 0 0)}65.625%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.9834) 0 0)}68.75%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.98725) 0 0)}71.875%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99027) 0 0)}75%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99265) 0 0)}78.125%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99452) 0 0)}81.25%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99598) 0 0)}84.375%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99712) 0 0)}87.5%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99801) 0 0)}90.625%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99871) 0 0)}93.75%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99925) 0 0)}96.875%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 0.99967) 0 0)}100%{clip-path:inset(0 calc(var(--mini-dock-travel,184px) * 1) 0 0)}}
 
-/* Favorites in a dock switch (reported 18 Nov, real frames at 150 %: "W" stood twice, the rail's column fading in beside the grid's row fading out): one thing per favorite. The grid stays whole and its icons travel to their twin's place in the
+/* Favorites in a dock switch (founder, 18 Nov, real frames at 150 %: "W" stood twice, the rail's column fading in beside the grid's row fading out): one thing per favorite. The grid stays whole and its icons travel to their twin's place in the
    column (miniRail.ts glideFavorites, the sidebar's clock); the column is hidden for the whole switch and takes over from the frame after the last, where the two stand at the same place. Neither cross-fades. */
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st] .sb-apps{opacity:1!important}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]:not([data-mini=open]) .sb-apps,.app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]:not([data-mini=open]) .sb-apps .sb-app{transition:none!important}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st] .sb-mini-favs{opacity:0!important;transition:none!important}
-/* D152 (reported 23 Nov): a favorite's plate travels with its icon (miniRail.ts glideFavorites, plateFrames): one element per favorite, under the icons, its box, corner and colour on the switch's clock. The open Favorite's
+/* D152 (founder, 23 Nov): a favorite's plate travels with its icon (miniRail.ts glideFavorites, plateFrames): one element per favorite, under the icons, its box, corner and colour on the switch's clock. The open Favorite's
    plate lands as the rail marker's tile, so that tile stays off for the switch (the plate is it; the line keeps its own fade) and takes over in the frame the switch ends, where the plate stood. */
 .app.style-acira .acira-sidebar .sb-apps>.sb-dock-plate{position:absolute;margin:0;padding:0;transform-origin:0 0;pointer-events:none;box-sizing:border-box}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st]>.sb-mini-line:is([data-dock-fav],[data-dock-row])::before{opacity:0!important;animation:none!important}
@@ -710,7 +717,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in]>.sb-mini-line:is([data-on-fav],[data-on-row]:not([data-in-split])){animation:none!important;opacity:1!important}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in]>.sb-mini-line:is([data-on-fav],[data-on-row]:not([data-in-split]))::after{animation:acira-control-fade-out calc(144ms * var(--motion-pace,1)) linear both}
 
-/* Toolbar controls in a dock switch (D44, the team, 18 Nov, real frames at 150 %: Home drawn on the field's own button and the extension badge on the address text at +60 ms, the profile button on the menu dots at +120 ms). When the sidebar
+/* Toolbar controls in a dock switch (D44, founder, 18 Nov, real frames at 150 %: Home drawn on the field's own button and the extension badge on the address text at +60 ms, the profile button on the menu dots at +120 ms). When the sidebar
    narrows the toolbar gains controls (they come out of the overflow), and each arrived at its NEW place from the 60th ms while its neighbours were still gliding there from their old ones. A control that is new shows only when its place is
    clear: from 70 % of the switch's time on (the spring is at 97 % of its travel then), a plain fade; one that leaves is gone in the first 30 % (view-morph.css acira-control-leave, 150 ms: already so). */
 :root:root[data-mode-switch=layout][data-mini-dock]::view-transition-new(*.acira-control):only-child{animation:calc(144ms * var(--motion-pace,1)) linear calc(336ms * var(--motion-pace,1)) both acira-control-fade-in}
@@ -719,7 +726,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
    mirror of the rule above: a control that leaves is gone before a neighbour reaches its place, which here is at once (the whole toolbar is in motion from that same frame). */
 :root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-old(*.acira-control):only-child{animation:none;opacity:0}
 
-/* ----- ONE FIELD in the top bar for the whole dock switch, the sidebar on the left (D43, the team, 18 Nov: "a lit block with hard edges in the top bar"; real frames at 100 and 150 %). The bar's light was CUT at the sidebar's edge and the head's
+/* ----- ONE FIELD in the top bar for the whole dock switch, the sidebar on the left (D43, founder, 18 Nov: "a lit block with hard edges in the top bar"; real frames at 100 and 150 %). The bar's light was CUT at the sidebar's edge and the head's
    light ended there: two edges that had to agree on every frame, and never did (the cut 38 to 44 pt ahead of the edge, the head light 22 to 60 pt behind it: light twice between them, +10 to +15 levels, a hard edge each side). Now nothing is
    cut. The field of the MINI state (the bar's light over the page and the head light left of the page's corner, which meet in one colour at rest) is two pictures that slide together with the sidebar's edge on the SAME keyframes, the sidebar's
    own spring written into their stops (a transform each, so the compositor runs both): a collapse slides the new state's pictures in from the docked place, an expand slides the old state's out to it. Their meeting point is the same pixel of
@@ -736,7 +743,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 :root:root[data-mode-switch=layout][data-mini-dock]::view-transition-old(acira-amb-mini):not(:only-child){display:none}
 :root:root[data-mode-switch=layout][data-mini-dock]::view-transition-old(acira-amb-mini):only-child,:root:root[data-mode-switch=layout][data-mini-dock]::view-transition-new(acira-amb-mini){opacity:1;mix-blend-mode:normal;left:0;right:auto;width:var(--mini-dock-w,240px);height:100%;object-fit:none;object-position:left top;animation:calc(480ms * var(--motion-pace,1)) linear both mini-glide-out}
 :root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-old(acira-amb-mini):only-child,:root:root[data-mode-switch=layout][data-mini-dock=in]::view-transition-new(acira-amb-mini){animation:calc(480ms * var(--motion-pace,1)) linear calc(-1 * var(--mini-lead,0ms)) both mini-glide-in}
-/* D103b (reported 19 Nov; real takes on a bright page): the Mini bar on the RIGHT went from its lit rest to the frame's dark glass in ONE frame of an expand (43 to 77 levels at the first moving frame), where the
+/* D103b (founder, 19 Nov; real takes on a bright page): the Mini bar on the RIGHT went from its lit rest to the frame's dark glass in ONE frame of an expand (43 to 77 levels at the first moving frame), where the
    left fades over the spring. Its light (the app's own layer, .sb-mini-amb, the only light of the bar's column) had no transition name on the right, so it was part of the switch's old root picture, which a dock does not draw,
    and it is not in the new state (an expanded sidebar has no Mini light): gone at once. Now the right names it as the left does, but only until the dock is marked (a collapse's new state keeps its live glide, miniRail.ts
    glideLights), and an expand slides the old picture of it from the rail's place to the docked edge on the left's own keyframes, mirrored: the same clock, the same curve, the light leaves the column as it does on the left. */
@@ -756,7 +763,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 :root:root:root:root[data-sidebar-side=right][data-mode-switch=layout][data-mini-dock=in]::view-transition-image-pair(acira-amb-top){animation:none}
 :root:root:root:root[data-sidebar-side=right][data-mode-switch=layout][data-mini-dock=in]::view-transition-old(acira-amb-top){width:100%;animation-name:mini-glide-in-right,acira-control-fade-out;animation-duration:calc(480ms * var(--motion-pace,1)),calc(144ms * var(--motion-pace,1));animation-delay:calc(-1 * var(--mini-lead,0ms)),calc(336ms * var(--motion-pace,1));animation-timing-function:linear;animation-fill-mode:both;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 10px);-webkit-mask-repeat:no-repeat}
 :root:root:root:root[data-sidebar-side=right][data-mode-switch=layout][data-mini-dock=in]::view-transition-new(acira-amb-top){animation:calc(480ms * var(--motion-pace,1)) linear calc(-1 * var(--mini-lead,0ms)) both mini-glide-out,calc(144ms * var(--motion-pace,1)) linear calc(336ms * var(--motion-pace,1)) both mini-fade-in-bent;-webkit-mask-image:linear-gradient(to left,transparent 0,#000 10px);-webkit-mask-repeat:no-repeat}
-/* D103d (reported 20 Nov: "this line separating and just a little bit different in the colors", one field across the edge): a right COLLAPSE had the same meeting at its moving edge, before and after D103b (the bar
+/* D103d (founder, 20 Nov: "this line separating and just a little bit different in the colors", one field across the edge): a right COLLAPSE had the same meeting at its moving edge, before and after D103b (the bar
    light's growing window, a clip, against the Mini light gliding live: lines of 20 to 27 levels in the bar's top rows, 7 to 10 frames). The left's collapse, mirrored: the Mini light is a picture here too (named in the
    collapse's new state, held at the rail's place while the switch runs, so its picture does not follow the live layer), sliding from the docked edge to the rail's place on the dock's clock with the bent 10 px ramp;
    the bar's light: the window stands still, the docked state's picture slides out with the edge and goes out over the first 30 %, the rail state's slides in with it and comes in bent, each with the straight ramp
@@ -853,7 +860,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=out]>.sb-mini-line::after{animation:acira-control-fade-in calc(144ms * var(--motion-pace,1)) linear calc(336ms * var(--motion-pace,1)) both}
 .app.style-acira .acira-sidebar.is-mini[data-mini-dock-st=in]>.sb-mini-line{transition:none!important;animation:acira-control-fade-out calc(144ms * var(--motion-pace,1)) linear both!important}
 
-/* ----- The two lines of an expand (reported 18 Nov 23:00: "there's also two lines in between them"; both measured on REAL frames, take w1, and named on hidden stepped frames with one layer off at a time).
+/* ----- The two lines of an expand (founder, 18 Nov 23:00: "there's also two lines in between them"; both measured on REAL frames, take w1, and named on hidden stepped frames with one layer off at a time).
    (a) A 1 pt line travelling 1-2 pt inside the growing sidebar's edge, +5 to +7 levels on every row from +158 ms to the end, gone at rest: the PAGE CARD's own ring (box-shadow 0 0 0 1px, sidebar.css), one pixel outside the card. At rest the
    sidebar covers it; in a switch the card's picture and the sidebar's edge are a pixel or two apart on most frames and it shows. In a dock the ring is cut on the sidebar's side (a static clip on the card, nothing animated; the other three
    sides keep it).
@@ -862,7 +869,7 @@ html:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.native-
    none: one element paints both tones and the seam between them cannot open. (The sidebar on the right keeps the old strip for now.) */
 :root[data-mini-dock]:not([data-sidebar-side=right]) .app.style-acira .browser-root .browser-body>.page-area{clip-path:inset(-1px -1px -1px 0)}
 :root[data-mini-dock][data-sidebar-side=right] .app.style-acira .browser-root .browser-body>.page-area{clip-path:inset(-1px 0 -1px -1px)}
-/* D55, the cut-out between the page's rounded corner and its square corner (reported 19 Nov: "there was this mismatch colour inside between this curve and the corner. This should have been filled"). The fill is the light's corner piece
+/* D55, the cut-out between the page's rounded corner and its square corner (founder, 19 Nov: "there was this mismatch colour inside between this curve and the corner. This should have been filled"). The fill is the light's corner piece
    (ui/ambient.ts `.st-amb-corners`, four pieces in a host the size of the page card). In a switch the host is one picture whose group the engine moves from the old page box to the new one, and because that group changes WIDTH it runs on the
    interface's main thread, 10 to 15 ms behind the pictures that only move: the piece stood 6 to 18 pt behind the page's corner (real frames, all three widths), a lit wedge alone in the bar with a dark one at the page.
    Two builds that did NOT hold on real frames: the group given the edge's lead (the old and new pieces arrived on top of one another, the cut-out 4 to 10 levels over the bar for six frames), and the two pieces hidden until 70 % of the time
@@ -889,7 +896,7 @@ html:root:root[data-mode-switch=layout][data-mini-dock] .app.style-acira:not(.na
 html:root:root[data-mode-switch=layout][data-mini-dock]:not([data-sidebar-side=right]) .app.style-acira:not(.native-layer):has(>.ed-rail.is-expanded:not(.is-peek))::after{display:block!important;top:0!important;bottom:0!important;height:auto!important;left:0!important;width:var(--mini-dock-r,56px)!important;z-index:-2!important;background-position:0 0!important}
 html:root:root[data-mode-switch=layout][data-mini-dock][data-sidebar-side=right] .app.style-acira:not(.native-layer):has(>.ed-rail.is-expanded:not(.is-peek))::after{display:block!important;top:0!important;bottom:0!important;height:auto!important;left:auto!important;right:0!important;width:var(--mini-dock-r,56px)!important;z-index:-2!important;background-position:0 0!important}
 
-/* ----- The sidebar on the RIGHT, rebuilt as the left (D53, the team, 18 Nov 23:55: "this type of separation, blank gradient separation" beside the right-side rail: bare window glass, 38,45,44, about 21 pt wide to the window's edge for the second
+/* ----- The sidebar on the RIGHT, rebuilt as the left (D53, founder, 18 Nov 23:55: "this type of separation, blank gradient separation" beside the right-side rail: bare window glass, 38,45,44, about 21 pt wide to the window's edge for the second
    half of every collapse). Three causes, all gone here. (1) The sidebar picture's animated clip, its px counted in device pixels: the rail was cut 25 pt short at the window's edge. (2) The picture's group stood at the RAIL's box, 190 px of
    it beyond the window's edge, and a picture is only drawn (rasterised) where its group's own box shows: without the clip the sidebar was blank for the whole expand (real take, 23:45). (3) The rail strip's veil rode in the picture, so the
    window's last 56 px had none until the picture arrived. Now: for the switch the live sidebar stands at the DOCKED place (its whole box on screen); its picture's pair is a window (overflow clip) that slides right by the travel plus the
@@ -954,3 +961,16 @@ html:root:root[data-mode-switch=layout][data-mini-dock][data-sidebar-side=right]
 .app.style-acira .acira-sidebar.is-mini .sb-sp-row[data-mini-column]:not([data-place])+.sb-foot::after{content:none}
 /* Undocking (r6): the rail's live rows start on the docked icons' place and glide the 6px to their own; the sites' column is one of the rail's icons, as the profile is, so it glides with them (the fade-in reaches every child of the rail already). */
 :root:not([data-sidebar-side=right])[data-mini-dock=out] .app.style-acira .acira-sidebar.is-mini>.sb-sp-row[data-mini-column]{animation:calc(480ms * var(--motion-pace, 1)) linear both mini-vt-rail-in,calc(480ms * var(--motion-pace, 1)) cubic-bezier(.3,0,.2,1) both mini-vt-rail-glide}
+
+/* RAIL (founder 23 Dec, his 14.11 Insider, circled: a split inside an agent group in the rail was "a frame inside a frame"): a split that stands inside a group is one of the group's
+   members in the rail, inside the group's own pill. It draws no plate and no outline of its own (they stood 6 px out past the pill), its header and its panes take the group's row
+   tiles (the folder rows' 26 px, 1 px in), and the rail's active marker's tile fits the group's rows. A split outside a group keeps its own plate as before. The group's pill is drawn
+   for a group that holds only a split too (the pinned rules above draw it only for one that holds a tab or a group). */
+.app.style-acira .acira-sidebar.is-mini .sb-group:not([data-collapsed]):has(>.sb-group-members>.sb-split-group)::before{content:'';position:absolute;top:2px;bottom:2px;left:-1px;width:30px;z-index:-1;border-radius:9px;pointer-events:none;background:color-mix(in srgb,var(--group-color,#888) 10%,transparent);box-shadow:inset 0 0 0 .67px color-mix(in srgb,var(--group-color,#888) 16%,transparent)}
+.app.style-acira[data-chrome=dark] .acira-sidebar.is-mini .sb-group:not([data-collapsed]):has(>.sb-group-members>.sb-split-group)::before{background:color-mix(in srgb,var(--group-color,#888) 16%,transparent);box-shadow:inset 0 0 0 .67px color-mix(in srgb,var(--group-color,#888) 22%,transparent)}
+.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group:not([data-collapsed]):has(>.sb-group-members>.sb-split-group) .sb-group-header::before{left:1px;width:26px;top:2px;bottom:2px;border-radius:7px}
+.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-members>.sb-split-group{clip-path:inset(-1px calc(100% - 30px) -1px 0 round 7px)}
+.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-members>.sb-split-group::before,.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-members>.sb-split-group::after{opacity:0}
+.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-members>.sb-split-group>.split-group-sidebar::before{left:1px;width:26px}
+.app.style-acira .acira-sidebar.is-mini:not([data-mini=open]) .sb-group-members>.sb-split-group [data-split-child] .sb-tab::after{left:1px;width:26px}
+.app.style-acira .acira-sidebar .sb-mini-line[data-in-folder][data-in-split]::before{left:7px;width:26px}

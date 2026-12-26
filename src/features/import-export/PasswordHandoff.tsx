@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Segmented } from '../../components/Segmented';
 import { CheckMark } from '../../components/CheckMark';
+import { ChevronRight } from '../../components/AppIcons';
 import { DotMatrix } from '../../components/DotMatrix';
 import { HANDOFF_BROWSERS, handoffBrowserFor, usePasswordHandoff, type HandoffBrowser } from '../passwords/handoff';
-import { useT } from '../../i18n';
+import { currentLocale, useT } from '../../i18n';
 import './password-handoff.css';
 
 type Handoff = ReturnType<typeof usePasswordHandoff>;
@@ -32,7 +33,7 @@ export function HandoffBody({ handoff, from, variant, reducedMotion }: { handoff
       <p className="pwh-fast">{t('handoff.fast', { address: chosen.address })}</p>
     </>}
     {phase === 'preview' && preview && <div className="pwh-summary" role="status">
-      <p className="pwh-line"><strong>{t('handoff.previewLine', { total: preview.total ?? 0, fresh: (preview.new ?? 0).toLocaleString() })}</strong></p>
+      <p className="pwh-line"><strong>{t('handoff.previewLine', { total: preview.total ?? 0, fresh: (preview.new ?? 0).toLocaleString(currentLocale()) })}</strong></p>
       {!fresh && <p className="pwh-sub">{t('handoff.nothingNew')}</p>}
     </div>}
     {phase === 'done' && <div className="pwh-summary pwh-done" role="status">
@@ -63,11 +64,12 @@ export function PasswordHandoff({ from, onImported, reducedMotion }: { from?: st
   const t = useT();
   const handoff = usePasswordHandoff(onImported);
   if (!handoff.available) return null;
-  return <div className="aip-section pwh" data-setting="import-passwords">
-    <header className="aip-header">
-      <h2 className="aip-heading">{t('handoff.title')}</h2>
+  // 22 Dec, as drawn: one row, "Bring your passwords · About a minute", that opens in place to the same steps
+  return <details className="aip-section pwh aip-fold" data-setting="import-passwords">
+    <summary className="aip-fold-row"><span className="aip-fold-title">{t('handoff.title')}</span><span className="sx-value">{t('handoff.aboutAMinute')}</span><ChevronRight size={15} className="aip-fold-chevron" aria-hidden="true" /></summary>
+    <div className="aip-fold-body">
       <p className="aip-copy">{t('handoff.intro')}</p>
-    </header>
-    <HandoffBody handoff={handoff} from={from} variant="settings" reducedMotion={reducedMotion} />
-  </div>;
+      <HandoffBody handoff={handoff} from={from} variant="settings" reducedMotion={reducedMotion} />
+    </div>
+  </details>;
 }

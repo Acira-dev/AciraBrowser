@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // A first run has no filter cache. The installer ships resources/filters/engine.bin (scripts/build-filter-engine.cjs); it must be used
 // while it matches the bundled lists and be ignored, silently, the moment anything differs.
 const {test} = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), crypto = require('node:crypto'), os = require('node:os'), path = require('node:path');

@@ -2,7 +2,7 @@ import table from '../../desktop/suggest-services.json';
 import type { SearchProviders } from './searchProviders';
 
 /**
- * Beta 14, the interface's side of search suggestions from the search engine (opt-in; Settings, Search). Main (desktop/search-suggest.cjs) is what sends
+ * Beta 14 W, the interface's side of search suggestions from the search engine (opt-in; Settings, Search). Main (desktop/search-suggest.cjs) is what sends
  * anything, and it checks every rule again; this module is the same address rule and source choice for the interface, so it asks for nothing main would refuse,
  * and so Settings can say, in plain words, where typed text would go. tests/search-suggest.test.ts checks that the two agree on a table of texts.
  */
@@ -10,7 +10,7 @@ export interface SuggestService { id: string; name: string; url: string; hosts: 
 export const SUGGEST_SERVICES: readonly SuggestService[] = table.services;
 
 export const SUGGEST_MIN_CHARS = 2, SUGGEST_MAX_CHARS = 100, SUGGEST_MAX_ROWS = 5;
-/** The wait after the last key before the service is asked (the plan: about 150 ms). */
+/** The wait after the last key before the service is asked (brief W: about 150 ms). */
 export const SUGGEST_WAIT_MS = 150;
 
 const ADDRESS_WORD = /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+(?::\d+)?(?:[/?#].*)?$/u;

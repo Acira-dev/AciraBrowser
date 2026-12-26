@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Safety (the injection test results) on settings rows (90 §11): results are words, not pills. Tokens only. */
+.sf { display: flex; flex-direction: column; gap: 8px; }
+.sf-headline { margin: 0; font: 500 13px/19px var(--font-ui); color: var(--text-1); }
+.sf-note { margin: 0; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.sf-runs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font: 400 12.5px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.sf-group { padding: 4px 0; background: var(--divider) center top / 100% 1px no-repeat; }
+.sf-group > summary { text-align: left; display: flex; justify-content: space-between; gap: 8px; min-height: 40px; align-items: center; padding: 4px 0; }
+.sf-group__count { font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); font-variant-numeric: tabular-nums; }
+.sf-cases { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.sf-case { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font: 400 12px/16px var(--font-ui); }
+.sf-case__title { flex: 1; }
+.sf-pill { flex: none; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }
+.sf-pill[data-tone='ok'] { color: var(--text-2); }
+.sf-pill[data-tone='bad'] { color: var(--danger); }
+.sf-pill[data-tone='wait'] { color: var(--acira-caution-ink); }
+.sf-vault { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; background: var(--divider) center top / 100% 1px no-repeat; }
+.sf-h { margin: 0; font: 500 13px/19px var(--font-ui); }
+.sf-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font: 400 12px/16px var(--font-ui); color: var(--ip-fg-3); }

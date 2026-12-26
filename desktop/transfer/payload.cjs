@@ -118,6 +118,9 @@ async function buildPayload(deps, request) {
   if (wanted.length) {
     payload.settings = {};
     for (const key of wanted) if (state.settings[key] !== undefined) payload.settings[key] = structuredClone(state.settings[key]);
+    // 24 Dec, From my picture (src/ui/pictureColours.ts): those colours are the New Tab picture's, and nothing about the picture leaves this computer. Only the
+    // choice travels (colourSource); the other computer takes the colours of its own picture. A theme's palette is the theme's, so it travels as before.
+    if (payload.settings.colourSource === 'picture' && !state.settings.template) for (const key of ['colorPreset', 'browserTint', 'frameGradient']) delete payload.settings[key];
   }
 
   // ---- interface preferences the renderer collected
@@ -152,7 +155,8 @@ async function buildPayload(deps, request) {
   // ---- Spaces, groups, pinned tabs, Favorites
   const hosts = new Set();
   const noteHost = (url) => { try { hosts.add(new URL(url).hostname.replace(/^www\./, '').toLowerCase()); } catch { /* skip */ } };
-  const movableTab = (tab) => mine(tab) && !tab.privacy && !tab.favoriteId && webUrl(tab.url);
+  // PAY15A: a payment or sign-in page (src/runtime/personPages.ts) stays on this computer, like a private tab: over there it would be a tab like any other, open to the agent
+  const movableTab = (tab) => mine(tab) && !tab.privacy && !tab.personOnly && !tab.favoriteId && webUrl(tab.url);
   if (include.spaces) {
     const spaces = (state.workspaces || []).filter((item) => mine(item) && !item.secured && !item.parked);
     const secured = (state.workspaces || []).filter((item) => mine(item) && item.secured).length;
@@ -184,13 +188,13 @@ async function buildPayload(deps, request) {
 
   // ---- bookmarks and history
   if (include.bookmarks) {
-    payload.bookmarks = (state.bookmarkNodes || []).filter(mine).slice(0, CAPS.bookmarks).map(({ id, parentId, title, url, position, createdAt }) => ({ id, parentId: parentId ?? null, title, ...(url ? { url } : {}), position, createdAt }));
+    payload.bookmarks = (state.bookmarkNodes || []).filter(mine).slice(0, CAPS.bookmarks).map(({ id, parentId, title, url, position, createdAt, personOnly }) => ({ id, parentId: parentId ?? null, title, ...(url ? { url } : {}), position, createdAt, ...(url && personOnly === true ? { personOnly: true } : {}) })); // PAY15A: the mark goes along: the agent over there may not find it either
     counts.bookmarks = payload.bookmarks.filter((node) => node.url).length;
     for (const node of payload.bookmarks) if (node.url) noteHost(node.url);
   }
   if (include.history) {
     const cutoff = request.historyDays > 0 ? now - request.historyDays * 86400000 : -Infinity;
-    payload.history = (state.browsingHistory || []).filter((visit) => mine(visit) && timeOf(visit.time) >= cutoff).slice(0, CAPS.history).map(({ url, title, time }) => ({ url, title, time }));
+    payload.history = (state.browsingHistory || []).filter((visit) => mine(visit) && timeOf(visit.time) >= cutoff).slice(0, CAPS.history).map(({ url, title, time, personOnly }) => ({ url, title, time, ...(personOnly === true ? { personOnly: true } : {}) }));
     counts.history = payload.history.length;
     const seen = new Set();
     for (const visit of payload.history) { if (seen.size >= 500) break; try { const host = new URL(visit.url).hostname; if (!seen.has(host)) { seen.add(host); noteHost(visit.url); } } catch { /* skip */ } }
@@ -278,7 +282,8 @@ function cleanSidePanelSites(value) {
     const title = text(row.title, 120).replace(/\s+/g, ' ').trim();
     const icon = typeof row.icon === 'string' && row.icon.length <= 24576 && /^data:image\/(?:png|jpeg|webp|gif|x-icon|vnd\.microsoft\.icon|svg\+xml)[;,]/i.test(row.icon) ? row.icon : undefined;
     const width = typeof row.width === 'number' && Number.isFinite(row.width) ? Math.round(Math.min(560, Math.max(340, row.width))) : undefined;
-    out.push({ id: row.id, url, ...(title ? { title } : {}), ...(icon ? { icon } : {}), ...(width !== undefined && width !== 400 ? { width } : {}), ...(row.docked === true ? { docked: true } : {}) });
+    const zoom = typeof row.zoom === 'number' && Number.isFinite(row.zoom) ? Math.round(Math.min(500, Math.max(25, row.zoom))) : undefined;
+    out.push({ id: row.id, url, ...(title ? { title } : {}), ...(icon ? { icon } : {}), ...(width !== undefined && width !== 400 ? { width } : {}), ...(row.docked === true ? { docked: true } : {}), ...(zoom !== undefined ? { zoom } : {}) });
     if (out.length >= CAPS.sidePanelSites) break;
   }
   return out;
@@ -450,7 +455,7 @@ function validatePayload(raw, context = {}) {
       const url = node.url === undefined ? undefined : webUrl(node.url);
       if (node.url !== undefined && !url) return [];
       ids.add(node.id);
-      return [{ id: text(node.id, 120), parentId: typeof node.parentId === 'string' ? text(node.parentId, 120) : null, title: text(node.title, 2048), ...(url ? { url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0 }];
+      return [{ id: text(node.id, 120), parentId: typeof node.parentId === 'string' ? text(node.parentId, 120) : null, title: text(node.title, 2048), ...(url ? { url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0, ...(url && node.personOnly === true ? { personOnly: true } : {}) }];
     });
     return rows;
   });
@@ -459,7 +464,7 @@ function validatePayload(raw, context = {}) {
     return list(raw.history, CAPS.history).flatMap((visit) => {
       const url = isObject(visit) ? webUrl(visit.url) : null;
       const at = isObject(visit) ? timeOf(visit.time) : NaN;
-      return url && Number.isFinite(at) ? [{ url, title: text(visit.title, 2048), time: new Date(Math.min(Date.now(), Math.max(0, at))).toISOString() }] : [];
+      return url && Number.isFinite(at) ? [{ url, title: text(visit.title, 2048), time: new Date(Math.min(Date.now(), Math.max(0, at))).toISOString(), ...(visit.personOnly === true ? { personOnly: true } : {}) }] : [];
     });
   });
   attempt('favicons', () => {
@@ -616,7 +621,7 @@ function safetyLines(payload, current) {
     if (BUILT_IN_SEARCH.has(engine.id) || (current.searchEngineIds || []).includes(engine.id) || seen.has(engine.id)) continue;
     seen.add(engine.id); add({ id: 'search:' + engine.id, name: engine.name, host: hostOf(engine.template) });
   }
-  // Beta 14/X: what you type, or a picture, leaving for a place the person (or a file) chose. Turning suggestions ON, a suggestion address of their own and an image search address of their own are each a line, unticked until ticked
+  // Beta 14 W/X: what you type, or a picture, leaving for a place the person (or a file) chose. Turning suggestions ON, a suggestion address of their own and an image search address of their own are each a line, unticked until ticked
   const mine = payload.settings || {}, now = current.settings || {};
   if (mine.engineSuggestions === true && now.engineSuggestions !== true) add({ id: 'suggest' });
   if (typeof mine.engineSuggestionsAddress === 'string' && mine.engineSuggestionsAddress && mine.engineSuggestionsAddress !== now.engineSuggestionsAddress) add({ id: 'suggest:custom', host: hostOf(mine.engineSuggestionsAddress) });

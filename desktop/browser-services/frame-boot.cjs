@@ -16,7 +16,7 @@ function questionsFor(href, mainFrame, topFrame) {
   if (mainFrame && http) list.push([CHANNELS.scriptlets, [href]]);
   if (topFrame && http) list.push([CHANNELS.riskConfig, []]);
   if (http) list.push([CHANNELS.consent, [mainFrame]]);
-  if (mainFrame && http) list.push([CHANNELS.zap, []]);   // Beta 14, Zap: this site's removed parts (null for the many sites with none), hidden before the first paint
+  if (mainFrame && http) list.push([CHANNELS.zap, []]);   // Beta 14 S, Zap: this site's removed parts (null for the many sites with none), hidden before the first paint
   return list;
 }
 

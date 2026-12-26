@@ -22,6 +22,8 @@ function shortcutKey(input) {
 function resolveDefaultShortcut(input, platform = process.platform) {
  if(input.type!=='keyDown')return null;
  const key=shortcutKey(input),mac=platform==='darwin',mod=mac?!!input.meta:!!(input.control||input.meta),shift=!!input.shift;
+ // Mod+Shift+F9 · the kill switch (ENTERPRISE control 3a): stop everything the agent does and keep it paused until a person resumes. Resolved here, before any page sees the key, so it works with a page in focus.
+ if(mod&&shift&&!input.alt&&key==='f9'&&agentKeys())return {action:'agent-pause'};
  // Keep macOS editing/system keys native (notably Ctrl+A/E/K and Cmd+H).
  if(mac){
   if(input.control&&!input.meta&&!input.alt&&key==='tab')return {action:'tab-switcher',direction:shift?-1:1};
@@ -72,7 +74,7 @@ function resolveDefaultShortcut(input, platform = process.platform) {
   // Ctrl+Shift+1–6: the split layouts in the picker's order; Ctrl+Shift+0 leaves split view (digits stay physical).
   if(shift&&/^[1-6]$/.test(key))return {action:'split-layout',layout:['columns','rows','three-columns','top-two-bottom-one','left-one-right-two','grid'][Number(key)-1]};
   if(shift&&key==='0')return {action:'split-exit'};
-  if(shift&&key==='7')return input.isAutoRepeat?null:{action:'screenshot'}; // Beta 14 · Take screenshot (Ctrl/Cmd+Shift+S is Split view, +1–6 the split layouts); no auto-repeat: a held key would reopen the menu
+  if(shift&&key==='7')return input.isAutoRepeat?null:{action:'screenshot'}; // Beta 14 R · Take screenshot (Ctrl/Cmd+Shift+S is Split view, +1–6 the split layouts); no auto-repeat: a held key would reopen the menu
   if(key==='l'&&shift)return {action:'seamless-mode'}; // R3-68 · Seamless (Ctrl+S is Save page; nothing with Ctrl+Alt, which is AltGr on many keyboards)
   if(key==='l'||key==='e'||key==='k')return {action:key==='k'&&shift?'palette':'address'};
   if(key==='f')return {action:shift?'focus-mode':'find'};
@@ -94,6 +96,8 @@ function resolveDefaultShortcut(input, platform = process.platform) {
   if(key==='p')return {action:shift?'private-tab':'print'};
   if(key==='s')return {action:shift?'split-view':'save-page'};
   if(key===',')return {action:'settings'};
+  if(key==='y'&&shift&&agentKeys())return {action:'agent-panel'}; // Mod+Shift+Y · toggle the Acira agent panel (main.cjs: ordinary windows only)
+  if(key==='.'&&shift&&agentKeys())return {action:'agent-stop-all'}; // Mod+Shift+. · stop every Acira task
   if(['+','=','-','0'].includes(key))return {action:'zoom',change:key==='0'?0:key==='-'?-1:1};
  }
  if(key==='f3')return {action:'find-next',forward:!shift};
@@ -120,8 +124,11 @@ function isReservedShortcut(command, input) {
  const key=shortcutKey(input);
  return command.action==='address'&&(key==='l'||key==='f6');
 }
+/* Acira's agent adds three chords. They exist only while the person has the agent on: main.cjs hands over the gate's answer (desktop/agent-gate.cjs). */
+let agentKeys=()=>false;
+const setAgentShortcuts=value=>{agentKeys=typeof value==='function'?value:()=>false;};
 // The registry (desktop/shortcut-registry.cjs) layers user bindings and recording over the stock resolver.
 let registry=null;
 const setShortcutRegistry=value=>{registry=value;};
 const resolveShortcut=(input,platform=process.platform)=>registry?registry.resolve(input,resolveDefaultShortcut,shortcutKey):resolveDefaultShortcut(input,platform);
-module.exports={resolveShortcut,resolveDefaultShortcut,setShortcutRegistry,isReservedShortcut,shortcutKey};
+module.exports={resolveShortcut,resolveDefaultShortcut,setShortcutRegistry,setAgentShortcuts,isReservedShortcut,shortcutKey};

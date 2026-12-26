@@ -17,7 +17,7 @@ export function homeRect(tab: MorphRect, area: { width: number; height: number }
 }
 
 const sameMembers = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every(id => b.includes(id));
-/** D203 (reported 26 Nov, also by a member: going back to a split is "clunky"): the panes now on screen are a split that already existed, brought back by choosing a tab or the split itself. That is a switch, not a change of the
+/** D203 (founder and a member, 26 Nov: going back to a split is "clunky"): the panes now on screen are a split that already existed, brought back by choosing a tab or the split itself. That is a switch, not a change of the
  *  split: nothing morphs (the page seen alone was drawn as a picture growing and shrinking from full width, then snapped); the panes are laid out at their final places and shown in one step. */
 export const restoresSavedSplit = (before: readonly string[], after: readonly string[], saved: readonly { tabIds: readonly string[] }[]) =>
   after.length > 1 && !sameMembers(before, after) && saved.some(group => sameMembers(group.tabIds, after));
@@ -31,7 +31,7 @@ export function stillsFit(staying: readonly string[], boxes: readonly PaneBox[],
  *  (the page that stays is what the eye follows): a tab opening in a split with the page you were on, Unsplit, a pane
  *  swap, a layout change. Closing a pane or Unsplit is not one (D191: the page that stays is live at once). Switching to an unrelated tab is not one. */
 export function shouldMorph(before: readonly string[], after: readonly string[], layoutChanged = false) {
-  // D191 (reported 24 Nov, closing a pane): a pane that leaves is never morphed. The page that stays is live and takes the room at once; the glide drew its still grown to cover the
+  // D191 (founder, 24 Nov, closing a pane): a pane that leaves is never morphed. The page that stays is live and takes the room at once; the glide drew its still grown to cover the
   // wider box (x2 for a half pane taking the full width: a blurred, stretched page) and the leaver as a faded copy, until the live page came back.
   if (after.length < before.length) return false;
   // The same panes in the same order: only a different layout moves them (a plain resize is the handles' own, live).

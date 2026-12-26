@@ -4,7 +4,7 @@
 // that it hides again, the corner, and the poller's plumbing (main's caption overlay hears about it; the interface hears nothing).
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
-const { createCaptionNotch, NOTCH, CORNER } = require('../desktop/caption-notch.cjs');
+const { createCaptionNotch, NOTCH, CORNER, TRAVEL, LEAVE } = require('../desktop/caption-notch.cjs');
 const { watchChromeEdges, EDGE, GRACE, MIN_VISIBLE } = require('../desktop/edge-reveal.cjs');
 
 const STEP = 16;
@@ -30,11 +30,12 @@ function rig(extra = {}) {
   return { hold, until, clock, notch };
 }
 
-test('the notch is the three caption buttons: 138 x 34, and its corner is a little larger', () => {
-  assert.deepEqual(NOTCH, { width: 138, height: 34 });
+// OLD RULE this test pinned (13.5 to 14.8): "the notch is the three caption buttons: 138 x 34", and the interface asked the window for 34, so the row grew with the interface size (43 at 125 %, 51 at 150 %). Now: 138 x 24 at every size.
+test('the notch is the three caption buttons in one slim row: 138 x 24 (14.9: it was 34, and taller with the interface size), and its corner is a little larger', () => {
+  assert.deepEqual(NOTCH, { width: 138, height: 24 });
   assert.ok(CORNER.width > NOTCH.width && CORNER.height >= NOTCH.height);
   const ui = fs.readFileSync(path.join(__dirname, '../src/ui/addressInSidebar.ts'), 'utf8');
-  assert.match(ui, /export const NOTCH_HEIGHT = 34;/, 'the interface asks the window for the same height');
+  assert.match(ui, /export const NOTCH_HEIGHT = 24;/, 'the interface names the same height');
 });
 
 test('hidden while the pointer is in the page; shown while it rests along the top edge, anywhere along it', () => {
@@ -54,29 +55,44 @@ test('a pointer that only passes along the top does not show it; one that rests 
   assert.equal(lower.hold(at(500, EDGE.top + 4), 600), false, 'just below the zone: nothing');
 });
 
-test('it stays while the pointer is on the notch\'s band, and goes after the pointer has been away for the grace', () => {
+// OLD RULE this test pinned (13.5 to 14.8): "it stays while the pointer is on the notch's band, and goes after the pointer has been away for the grace": the band was the row plus the controller's 8 DIP leeway (42 DIP) across the WHOLE window, the grace the top bar's (300 to 400 ms). Now: kept on the buttons or at the edge, for the travel allowance on the way, gone after their own 150 ms.
+test('it stays while the pointer is ON the buttons or still at the top edge, not while it rests in the band beside them, and goes soon after the pointer has left (14.9)', () => {
   const r = rig();
   r.hold(at(1000, 3), 300);
   assert.equal(r.hold(at(1150, NOTCH.height - 4), 800), true, 'on the buttons: it stays');
-  assert.equal(r.hold(at(600, NOTCH.height + 8), 800), true, 'the controller\'s leeway around it still counts as on it');
-  assert.equal(r.hold(away, 200), true, 'leaving starts the grace');
-  r.hold(away, Math.max(GRACE.top, MIN_VISIBLE) + 200);
-  assert.equal(r.hold(away, 0), false, 'gone once the grace is over');
+  assert.equal(r.hold(at(600, 4), 800), true, 'back at the top edge, anywhere along it: still asked for');
+  assert.equal(r.hold(at(600, NOTCH.height - 4), TRAVEL - 100), true, 'in the band on the way to the buttons: kept for the travel allowance');
+  assert.equal(r.hold(at(600, NOTCH.height - 4), 100 + LEAVE.premium.grace + STEP * 3), false, 'resting there (a page\'s own controls are in that band): gone after the allowance and the grace, not kept for ever');
+  const away1 = rig();
+  away1.hold(at(1000, 3), 300);
+  assert.equal(away1.hold(away, LEAVE.premium.grace - STEP * 2), true, 'leaving starts the grace');
+  assert.equal(away1.hold(away, LEAVE.premium.minVisible + STEP * 4), false, 'gone once the grace is over: sooner than a bar (the click on the control it covered lands 150 to 450 ms after the pointer)');
+  assert.ok(LEAVE.premium.grace < GRACE.top && LEAVE.premium.minVisible < MIN_VISIBLE);
+  const below = rig();
+  below.hold(at(1000, 3), 300);
+  below.hold(at(1150, 10), 300);
+  assert.equal(below.hold(at(1150, NOTCH.height + 2), LEAVE.premium.grace + STEP * 3), false, 'just under the buttons (a page control\'s click point): off them, gone');
 });
 
-test('the corner where the hidden buttons are shows the notch at once, so they are never clicked invisible', () => {
+// OLD RULE this test pinned (13.7, and D187 in 14.5 to 14.8): "the corner where the hidden buttons are shows the notch at once, so they are never clicked invisible": one sample anywhere in the corner's 144 x 8 strip showed it, and y 20 under Close was held to be the page's (the hidden overlay was believed 2 DIP tall). Now: at once on the place Windows really keeps for Close (and Restore), after the edge's wait in the rest of the strip.
+test('where a button really is under the pointer the notch shows at once; the rest of its corner asks as the top edge does; below the buttons nothing shows (14.9)', () => {
   const r = rig();
-  const before = r.hold(away, 200);
-  assert.equal(before, false);
+  assert.equal(r.hold(away, 200), false);
   const t0 = r.clock.t;
-  assert.equal(r.hold(at(win.width - 20, 5), 0), true, 'one sample in the corner\'s top strip: shown');
-  // D187: below the strip the pointer is on the page's controls
-  const page = rig(); page.hold(away, 200);
-  assert.equal(page.hold(at(win.width - 20, 20), 0), false, 'y 20 in the corner (a page control): nothing');
-  assert.equal(page.hold(at(win.width - 20, 20), 3000), false, 'and still nothing after 3 s');
+  assert.equal(r.hold(at(win.width - 20, 5), 0), true, 'one sample on Close\'s own 46 x 24: shown');
   assert.equal(r.clock.t - t0 <= STEP, true);
+  const low = rig(); low.hold(away, 200);
+  assert.equal(low.hold(at(win.width - 20, 20), 0), true, 'y 20 there is still Close (Windows keeps its hit region that tall while hidden): shown, never an unseen button under the pointer');
+  const strip = rig(); strip.hold(away, 200);
+  assert.equal(strip.hold(at(win.width - 100, 5), 0), false, 'the corner\'s strip left of Close: not at once (a hand that overshoots a page control brings nothing)');
+  assert.equal(strip.hold(at(win.width - 100, 5), 160), true, 'a rest there shows it, as anywhere at the top edge');
+  const page = rig(); page.hold(away, 200);
+  assert.equal(page.hold(at(win.width - 20, 26), 3000), false, 'y 26 under Close (a page control): nothing after 3 s');
+  assert.equal(page.hold(at(win.width - 100, 20), 3000), false, 'y 20 left of Close: the page');
   const near = rig();
   assert.equal(near.hold(at(win.width - CORNER.width - 20, 20), 300), false, 'beside the corner (not on the top edge): nothing');
+  const max = rig({ maximized: true }); max.hold(away, 200);
+  assert.equal(max.hold(at(win.width - 70, 12), 0), true, 'a maximised window: Restore is kept too (92 wide)');
 });
 
 test('nothing shows when the window is not in Sidebar mode on Windows (active off), not focused, minimised or fullscreen, or while a button is held', () => {

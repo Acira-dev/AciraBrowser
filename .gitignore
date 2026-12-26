@@ -38,3 +38,37 @@ packaging/installer/acira-verify.exe
 
 # Downloaded, signature-verified Linux Tor binaries are release resources, never Git blobs.
 desktop/browser-services/tor-engine/linux-*/
+.acira-brand/
+
+# The agent's own build output (made by its build steps, never edited by hand)
+/desktop/agent/agent-core.cjs
+/desktop/agent/agent-core.cjs.map
+/desktop/agent/agent-core-pdf-worker.cjs
+/desktop/agent/agent-core-pdf-worker.cjs.map
+/desktop/agent/managed-policy.cjs
+/desktop/agent/safety-report.json
+# The compiled guard core (packages/agent-core/scripts/build-native.mjs): Rust -> WebAssembly, optional build output
+/desktop/agent/guard-core/
+/packages/agent-core/native/guard-core/target/
+/packages/agent-core/native/guard-core/pkg/
+/build/acp-adapters/
+/.scratch/
+/desktop/agent/agent-store.cjs
+/desktop/agent/acira-mcp-bridge.cjs
+/desktop/agent/pill-tokens.json
+/desktop/agent/panel/
+/desktop/agent/phone/
+/desktop/agent/glow/glow.js
+/desktop/agent/glow/light.js
+/desktop/agent/glow/tokens.css
+/packages/*/node_modules/
+/output/
+/apps/agent-panel/node_modules/
+
+theme-packs/**/*.mp4
+
+# DEPLOY1: the insiders launch inputs (secrets): only the .example is committed
+insiders-inputs.local.env
+
+# tests/guard-cut-content, guard-cut8-content and guard-u11-content: their temporary modules, only on Windows with the temporary folder on another drive
+/packages/agent-core/.cut-work/

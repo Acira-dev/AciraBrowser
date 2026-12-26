@@ -1,7 +1,7 @@
 'use strict';
-// The rules behind scripts/app-icon.mjs: how the team publishes a new app icon (and takes it back) on update.acirabrowser.com/appicon/. Pure planning plus a publisher that takes `gh` and `fetch` as arguments, so tests run it against fakes
+// The rules behind scripts/app-icon.mjs: how the founder publishes a new app icon (and takes it back) on update.acirabrowser.com/appicon/. Pure planning plus a publisher that takes `gh` and `fetch` as arguments, so tests run it against fakes
 // and nothing here writes anywhere by itself. The app's own readers decide what is acceptable (desktop/browser-services/app-icon.cjs): this refuses whatever an installed Acira would refuse, before anything is written.
-//   PICTURES  Three PNGs the team supplies, used byte for byte: Windows 256 x 256, Mac 1024 x 1024, Linux 512 x 512. A wrong size is refused, never resized.
+//   PICTURES  Three PNGs the founder supplies, used byte for byte: Windows 256 x 256, Mac 1024 x 1024, Linux 512 x 512. A wrong size is refused, never resized.
 //   VERSION   One above the live document's (the app only follows a rising number). File names carry the version (`christmas-8-mac.png`), so a picture already live is never overwritten.
 //   ORDER     (1) the three pictures in one commit; (2) each fetched anonymously from the public address and compared byte for byte; (3) only then the document, in a second commit; (4) wait until the public address serves it.
 //             The document is written last, so nobody is ever pointed at a picture that is not there yet. Taking it back is `clear` (a higher version that says "standard") or publishing the earlier pictures again.
@@ -86,7 +86,7 @@ function describe(doc) {
   return `Version ${doc.version} "${doc.name}": shown to ${who}${doc.minVersion ? ', from ' + doc.minVersion + ' up' : ''}${doc.from || doc.until ? `, ${doc.from || 'always'} to ${doc.until || 'for ever'}` : ''}.`;
 }
 
-/** A page with the three pictures side by side on light, grey and dark, at their own size and small, for the team to look at before publishing. Pictures are embedded (no file or network reads). */
+/** A page with the three pictures side by side on light, grey and dark, at their own size and small, for the founder to look at before publishing. Pictures are embedded (no file or network reads). */
 function contactSheet({ pictures, label = 'App icon' }) {
   const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const shown = PLATFORMS.filter((platform) => Buffer.isBuffer(pictures?.[platform]));

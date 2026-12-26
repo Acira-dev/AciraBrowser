@@ -48,21 +48,68 @@
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-action[data-tone=primary] { background: #fff; color: #0e0e10; }
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-action[data-tone=primary]:hover { background: rgb(255 255 255 / .86); }
 @media (max-width: 420px) { .app.style-acira .nt-page .nt-band-card { padding-left: 12px; } }
-/* Noël's offer (band/noelOfferCard.ts): Christmas red, flat, the same in dark and light (and over a painting); the snowflake mark beside the text, a gold line for the season,
-   the snowfall choice as a small segmented control, "Turn it on" a warm white fill, "Not now" a quiet link. */
+/* Noël's offer (band/noelOfferCard.ts): a deep wine red (founder 11 Dec: calm, not an alarm), flat, a touch lighter in Light so it does not sit as a hole in a pale page (and the
+   Dark value over a painting); the snowflake mark beside the text, a gold line for the season, "Turn it on" a warm white fill in the wine's ink, "Not now" a quiet link; after
+   "Turn it on" the same row holds the snowfall choice as a small segmented control and a quiet "Done". */
 .app.style-acira .nt-page .nt-band-card[data-style=noel], .app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-card[data-style=noel] {
-  --noel-red: #7a1622; padding: 14px 8px 14px 14px; gap: 14px; background: var(--noel-red); border-color: rgb(255 255 255 / .1); box-shadow: 0 1px 2px rgb(0 0 0 / .18); color: #fff;
+  --noel-wine: #4f1a28; --noel-ink: #3b1220;
+  /* the siblings' surface (box-field.css) in wine: their padding and gap, flat colour (the band's rule: never a gradient), the same white hairline and lit upper rim */
+  padding: 12px 8px 12px 16px; gap: 12px; color: #fff; background: var(--noel-wine);
+  border-color: rgb(255 255 255 / .10); box-shadow: inset 0 1px 0 rgb(255 255 255 / .06);
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.nt-band-mark { flex: none; width: 44px; height: 44px; margin-top: 2px; background: url('../../../season/snowflake-mark-ice.svg') center / contain no-repeat; filter: drop-shadow(0 0 6px rgb(255 255 255 / .18)); }
-.nt-band-eyebrow { font-size: 10.5px; line-height: 14px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #e8c37a; }
+.nt-band-mark { flex: none; align-self: center; width: 40px; height: 40px; background: url('../../../season/snowflake-mark-ice.svg') center / contain no-repeat; filter: drop-shadow(0 0 3px rgb(255 255 255 / .16)); }
+.nt-band-eyebrow { font-size: var(--text-11, 11px); line-height: 16px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #e8c37a; }
+/* the X on the eyebrow's line (its centre 20 px from the card's top, as the eyebrow's) */
+.app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-close { margin-top: -6px; }
 .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-body, .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-close { color: rgb(255 255 255 / .76); }
 .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-close:hover, .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action:not([data-tone=primary]):hover { background: rgb(255 255 255 / .12); color: #fff; }
 .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action { color: #fff; text-decoration-color: rgb(255 255 255 / .4); }
-.app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action[data-tone=primary] { background: #fff7ea; color: #5a0f18; }
+/* Light: a touch lighter wine; as the siblings in Light, no hairline on the same edge and the shadow scale's card shadow under it, so it sits on the pale page, not in it */
+.app.style-acira[data-appearance=light] .nt-page:not([data-style=full][data-art=on]) .nt-band-card[data-style=noel] { --noel-wine: #5e2030; --noel-ink: #451526; border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), var(--shadow-card); }
+/* "Turn it on": the app's own button (buttons.css .acira-button: 28 px, radius 6, 500 13/16), filled warm white in the wine's ink */
+.app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action[data-tone=primary] { height: 28px; padding: 0 12px; border-radius: 6px; font-size: var(--text-13, 13px); line-height: 16px; background: #fff7ea; color: var(--noel-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .18); }
 .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action[data-tone=primary]:hover { background: #fff; }
 .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action:focus-visible, .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-close:focus-visible, .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-option:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-.nt-band-choice { display: inline-flex; align-self: flex-start; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 6px; background: rgb(0 0 0 / .22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+.nt-band-choice { display: inline-flex; flex-wrap: wrap; max-width: 100%; align-self: flex-start; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 6px; background: rgb(0 0 0 / .22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
 .app.style-acira .nt-page .nt-band-option { margin: 0; padding: 3px 10px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: rgb(255 255 255 / .74); font: inherit; font-size: var(--text-12, 12px); line-height: 18px; cursor: pointer; transition: background-color 120ms var(--nt-ease), color 120ms var(--nt-ease); }
 .app.style-acira .nt-page .nt-band-option:hover { color: #fff; }
 .app.style-acira .nt-page .nt-band-option[data-on] { background: rgb(255 255 255 / .16); color: #fff; font-weight: 560; }
+
+/* an earlier pass F3: beside the agent panel the card keeps off it like the rest of the page (NewTabPage.tsx sets --nt-panel-inset on the page and data-ai only while the agent is on); same slide as the page's own padding. The panel is on the window's right in every language, so the edge is physical. */
+.nt-page[data-ai] .nt-band-top { inset-inline: auto; left: 16px; right: calc(16px + var(--nt-panel-inset, 0px)); transition: right calc(240ms * var(--motion-pace, 1)) cubic-bezier(.23, 1, .32, 1); }
+@media (prefers-reduced-motion: reduce) { .nt-page[data-ai] .nt-band-top { transition: none; } }
+
+/* an earlier pass D1/D2 (an old fault of the page in a narrow pane, 14.9 included): the card fits its own width whatever it is. The three-way choice wraps INSIDE the card (each choice stays whole) instead of leaving it, and under 330 px of page the snowflake gives its room to the words. At normal widths neither changes anything. */
+.app.style-acira .nt-page .nt-band-option { white-space: nowrap; }
+@container (max-width: 330px) { .nt-band-mark { display: none; } .nt-band-card[data-style=noel] { gap: 8px; } }
+
+/* 14.9 (founder, 8 Dec): an accepted report (band/acceptedNote.ts), in the band's own surface and words: the title with its points as a small quiet chip beside it, the founders' message (or the default words) as the body,
+   the rank line under it, and, when the note asks it, the release notes' name field above the two answers. Nothing new in colour or border: the chip and the field use the page's own hairline and hover fills. */
+.nt-band-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.nt-band-badge { flex: none; padding: 0 7px; border-radius: 999px; background: var(--nt-hover); color: var(--text-primary); font-size: var(--text-12, 12px); line-height: 18px; font-weight: 560; font-variant-numeric: tabular-nums; }
+.nt-band-card[data-kind=accepted] .nt-band-body { overflow-wrap: anywhere; }
+.nt-band-detail { color: var(--text-primary); }
+.nt-band-field { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 8px; }
+.nt-band-field-label { font-size: var(--text-12, 12px); line-height: 18px; color: var(--nt-text-2); }
+.app.style-acira .nt-page .nt-band-input {
+  flex: 1 1 160px; max-width: 240px; min-width: 0; height: 28px; box-sizing: border-box; margin: 0; padding: 0 8px; border: 1px solid var(--nt-field-line); border-radius: var(--radius-control, 4px);
+  background: var(--nt-hover); box-shadow: none; color: var(--text-primary); font: inherit; font-size: var(--text-12, 12px); outline: none;
+}
+.app.style-acira .nt-page .nt-band-input:focus-visible { outline: 2px solid var(--nt-ring); outline-offset: 1px; }
+.app.style-acira .nt-page .nt-band-action:disabled { opacity: .45; cursor: default; }
+.app.style-acira .nt-page .nt-band-action:disabled:hover { background: transparent; }
+.app.style-acira .nt-page .nt-band-action[data-tone=primary]:disabled:hover { background: var(--np-bg); }
+.nt-band-problem { margin-top: 4px; }
+/* Over a painting (dark glass), the chip and the field follow the card's white-on-glass. */
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-badge { background: rgb(255 255 255 / .14); color: #fff; }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-detail { color: #fff; }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-field-label { color: rgb(255 255 255 / .74); }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-input { border-color: rgb(255 255 255 / .22); color: #fff; }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-band-input::placeholder { color: rgb(255 255 255 / .5); }
+/* A card with a row that changes in place (types.ts `row`, NoticeBand.tsx RowSwap): the leaving and the coming row share one cell, and both are 32 px (the segmented control's
+   height; the 28 px button centred in it), so the card never changes height between them. */
+.nt-band-swap { display: grid; margin-top: 8px; }
+.nt-band-row { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 32px; min-width: 0; }
+/* Settings' segmented control (components/Segmented.tsx, 32 px, its thumb sliding) toned for the wine: a dark track, a lit thumb, white words */
+.nt-band-seg { display: flex; min-width: 0; --seg-track: rgb(0 0 0 / .22); --seg-thumb: rgb(255 255 255 / .16); --seg-thumb-rim: inset 0 0 0 1px rgb(255 255 255 / .08), 0 1px 2px rgb(0 0 0 / .25); --seg-ink: #fff; --seg-ink-2: rgb(255 255 255 / .74); --seg-ring: #fff; }

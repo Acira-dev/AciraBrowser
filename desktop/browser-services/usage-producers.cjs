@@ -34,7 +34,7 @@ const PRODUCERS = Object.freeze({
   imageSearchesBing: { via: 'pending', owner: 'X search for an image' }, imageSearchesCustom: { via: 'pending', owner: 'X search for an image' },
   searchSuggestionPicked: { via: 'pending', owner: 'W search suggestions' },
   devtoolsOpenedRight: { via: 'pending', owner: 'V developer tools in the tab' }, devtoolsOpenedBottom: { via: 'pending', owner: 'V developer tools in the tab' }, devtoolsOpenedWindow: { via: 'pending', owner: 'V developer tools in the tab' },
-  // Beta 14, the Insider programme (rule 11 of the final design, 15 Nov): the service (desktop/insider/insider-service.cjs) counts what it answers; the interface counts what it only shows.
+  // Beta 14 AH, the Insider programme (rule 11 of the final design, 15 Nov): the service (desktop/insider/insider-service.cjs) counts what it answers; the interface counts what it only shows.
   // Never the token, the code, the number or the key: a name is all that is counted.
   insiderActivated: { via: 'service' },
   insiderDeclined: { via: 'service' },

@@ -36,9 +36,16 @@ if (process.argv.includes('--fetch')) {
   const out = path.join(root, 'dist-dictionaries'); await fs.mkdir(out, { recursive: true });
   const sums = [], skipped = [];
   for (const name of names) {
-    const file = await fetch('https://redirector.gvt1.com/edgedl/chrome/dict/' + name);
-    if (!file.ok) { console.log(`  skipped ${name} (${file.status})`); skipped.push(name); continue; }
-    const bytes = Buffer.from(await file.arrayBuffer());
+    // Each file gets 3 minutes and four tries: a download that stalls (seen 24 Dec, de-de hung with no end) is given up and tried again, never waited on for good.
+    let bytes = null, status = 0;
+    for (let attempt = 1; attempt <= 4 && !bytes; attempt++) {
+      try {
+        const file = await fetch('https://redirector.gvt1.com/edgedl/chrome/dict/' + name, { signal: AbortSignal.timeout(180000) });
+        status = file.status;
+        if (file.ok) bytes = Buffer.from(await file.arrayBuffer()); else if (file.status === 404) break;
+      } catch (error) { status = String(error?.name || error); }
+    }
+    if (!bytes) { console.log(`  skipped ${name} (${status})`); skipped.push(name); continue; }
     await fs.writeFile(path.join(out, name), bytes);
     sums.push(`${createHash('sha256').update(bytes).digest('hex')}  ${name}`);
     console.log(`  ${name}  ${(bytes.length / 1024).toFixed(0)} KB`);

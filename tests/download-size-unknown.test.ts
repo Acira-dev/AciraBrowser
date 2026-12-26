@@ -8,7 +8,7 @@ Object.assign(globalThis, { localStorage: { getItem: () => null, setItem: () => 
 const { downloadMeta } = await import('../src/features/Downloads');
 const { sizeOf } = await import('../src/features/downloadText');
 
-// 13.3 (9 Nov 2026). A download whose server gives no length (a generated archive, "Download ZIP" on a code host) is shown by the native side's own size text,
+// review C (9 Nov 2026). A download whose server gives no length (a generated archive, "Download ZIP" on a code host) is shown by the native side's own size text,
 // always in kilobytes: "716800 KB" for a 700 MB file, while every known-length download says "700 MB". The size follows the bytes that arrived, in the same units.
 const row = (extra: Partial<BrowserDownload>) => ({ id: 'd', name: 'archive.zip', status: 'Downloading', size: '0 KB', receivedBytes: 0, totalBytes: 0, startedAt: 1_700_000_000_000, ...extra } as BrowserDownload);
 

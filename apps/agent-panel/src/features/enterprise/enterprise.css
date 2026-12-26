@@ -1,0 +1,8 @@
+/* ENTERPRISE settings rows: the panel's own rows (ap-field, ap-check, ap-sub, ap-muted); only the column and the small "set by your organisation" line are new, with no colours of their own. */
+.ent { display: flex; flex-direction: column; gap: 8px; }
+.ent-note { margin: 0; font-size: 13px; line-height: 1.45; }
+.ent-locked { font-size: 12px; margin-inline-start: 8px; opacity: 0.75; }
+.ent-limit input { max-width: 140px; }
+.ent-paused { padding: 6px 12px; }
+.ent-paused .ap-btn { margin-inline-start: 6px; }
+.ent-rows { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }

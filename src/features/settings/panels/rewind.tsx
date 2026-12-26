@@ -15,7 +15,7 @@ function RewindSettings({ state, dispatch }: SettingsPanelProps) {
   const apply = (patch: { enabled?: boolean; days?: number }) => { setError(''); void rewind({ type: 'rewind.settings', ...patch }).then(setData, failure => setError(String(failure?.message ?? failure))); };
   // What a delete would remove: the closed tabs, and the windows that were saved (one per window of a run, however many states it has).
   const tabs = data?.closedTabs ?? 0, windows = new Set((data?.checkpoints ?? []).map(item => `${item.sessionId}|${item.windowId}`)).size, count = tabs + windows;
-  return <SettingGroup title={t("browsermenu.rewind")}>
+  return <SettingGroup title={t("rewind.keepsClosedTabs")} id="rewind-group" foldValue={!data ? undefined : data.enabled === false ? t("usage.off") : days.find(d => d.value === data.days)?.label}>
     <SettingRow id="rewind-enabled" title={t("browsermenu.rewind")} detail={t("rewind.settingsDetail")}>
       <Switch checked={data?.enabled ?? true} disabled={!data} label={t("browsermenu.rewind")} onChange={enabled => apply({ enabled })}/>
     </SettingRow>

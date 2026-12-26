@@ -1,6 +1,6 @@
 'use strict';
 // chrome.tabGroups and chrome.debugger exist for extensions that declare them, and answer plainly that Acira shows no tab groups and lets no
-// extension debug a page. An AI assistant extension (1.0.106) reads chrome.tabGroups.Color and adds a chrome.debugger.onEvent listener while its scripts load; with
+// extension debug a page. Claude 1.0.106 reads chrome.tabGroups.Color and adds a chrome.debugger.onEvent listener while its scripts load; with
 // neither namespace its service worker stopped there ("Cannot read properties of undefined (reading 'Color')", then "(reading 'onEvent')"), so
 // its toolbar button never opened its side panel.
 const test = require('node:test'), assert = require('node:assert/strict');
@@ -58,7 +58,7 @@ test('chrome.debugger: attach refused in plain words, nothing to attach to, Chro
   assert.equal(calls.filter(call => /debugger|tabGroups/.test(String(call.name))).length, 0, 'nothing is asked of the main process');
 });
 
-test('An AI assistant extension\'s load-time lines run: Color and TAB_GROUP_ID_NONE are read, debugger listeners are added', () => {
+test('Claude\'s load-time lines run: Color and TAB_GROUP_ID_NONE are read, debugger listeners are added', () => {
   const {chrome} = world(['sidePanel', 'tabGroups', 'debugger', 'tabs']);
   assert.doesNotThrow(() => {
     const colors = [chrome.tabGroups.Color.ORANGE, chrome.tabGroups.Color.BLUE];

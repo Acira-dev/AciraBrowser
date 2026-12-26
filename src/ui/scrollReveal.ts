@@ -27,12 +27,30 @@ export function revealInViewport(viewport: HTMLElement, item: HTMLElement, durat
 export interface RevealOptions { block?: 'nearest' | 'center' | 'start'; behavior?: ScrollBehavior }
 export function revealWithin(viewport: HTMLElement, item: HTMLElement, { block = 'nearest', behavior = 'auto' }: RevealOptions = {}): boolean {
   const box = viewport.getBoundingClientRect(), row = item.getBoundingClientRect();
-  const from = viewport.scrollTop, view = viewport.clientHeight, top = row.top - box.top - viewport.clientTop + from;
-  const goal = block === 'center' ? top - (view - row.height) / 2 : block === 'start' ? top : top < from || row.height > view ? top : top + row.height > from + view ? top + row.height - view : from;
-  const to = Math.max(0, Math.min(goal, viewport.scrollHeight - view));
+  const from = viewport.scrollTop, top = row.top - box.top - viewport.clientTop + from;
+  // What stays stuck at the scroller's top over the row once it is there (the Settings search bar, the colour editor's preview) hides it:
+  // the row is placed in the part of the viewport below them (14.10: a search pick for "Sidebar and frame color" landed under the preview).
+  const cover = stuckCover(viewport, item), view = viewport.clientHeight - cover, seen = from + cover;
+  const goal = block === 'center' ? top - cover - (view - row.height) / 2 : block === 'start' ? top - cover : top < seen || row.height > view ? top - cover : top + row.height > seen + view ? top + row.height - view - cover : from;
+  const to = Math.max(0, Math.min(goal, viewport.scrollHeight - viewport.clientHeight));
   if (Math.abs(to - from) < 0.5) return false;
   viewport.scrollTo({ top: to, behavior });
   return true;
+}
+
+/** How far down from the viewport's top the boxes stuck there reach (`position: sticky` with a top) when `item` is in view: each one before
+ *  the item, not around it, whose own box (the parent it sticks in) holds the item. */
+function stuckCover(viewport: HTMLElement, item: HTMLElement): number {
+  let cover = 0;
+  for (const node of viewport.querySelectorAll<HTMLElement>('*')) {
+    if (node.contains(item) || !(node.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+    const style = getComputedStyle(node);
+    if (style.position !== 'sticky' || style.top === 'auto' || !node.getClientRects().length) continue;
+    // It sticks within its parent, so it is over the item only when that parent holds the item too (its box may still be growing, a fold opening).
+    if (!node.parentElement?.contains(item)) continue;
+    cover = Math.max(cover, (parseFloat(style.top) || 0) + node.getBoundingClientRect().height);
+  }
+  return Math.min(cover, Math.max(0, viewport.clientHeight - 80));
 }
 
 /** The same, in the nearest box around `item` that scrolls (overflow auto or scroll); nothing when there is none. For a line or a row in a

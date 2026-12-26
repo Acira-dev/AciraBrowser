@@ -9,7 +9,7 @@ const payloads = require('../../transfer/payload.cjs');
 const { keepBothByAddress } = require('../sync-merge.cjs');
 const { CAPS } = require('../../transfer/inventory.cjs');
 
-const rowOf = (node) => ({ id: node.id, parentId: node.parentId ?? null, title: node.title, ...(node.url ? { url: node.url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0 });
+const rowOf = (node) => ({ id: node.id, parentId: node.parentId ?? null, title: node.title, ...(node.url ? { url: node.url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0, ...(node.url && node.personOnly === true ? { personOnly: true } : {}) }); // PAY15A: saved in a payment or sign-in tab: the agent on the other computer may not find it either
 
 /** Parents before children, so a join can map a folder before the rows inside it. */
 function byDepth(items) {
@@ -22,6 +22,7 @@ function createBookmarksSection(deps) {
   return {
     section: 'bookmarks', title: 'Bookmarks', available: true, quiet: true, applied: 'background', mode: 'merge', limit: CAPS.bookmarks,
     keepBoth: keepBothByAddress,
+    lasting: 'personOnly', // a payment or sign-in page's mark: only the person's own hand ends it, never a row that comes back without it (sync-merge.cjs lastingMark)
     async read(profileId) {
       const payload = await build(deps, profileId, ['bookmarks']);
       return sorted((payload.bookmarks || []).filter((node) => !node.url || payloads.webUrl(node.url)).map(rowOf));
@@ -53,13 +54,15 @@ function createBookmarksSection(deps) {
       if (!ordinary(deps.getState(), profileId)) return { skipped: wanted.map((item) => item.id) };
       change(deps, (next) => {
         const nodes = next.bookmarkNodes, byId = new Map(nodes.map((node) => [node.id, node]));
+        const marked = new Set(nodes.filter((node) => node.browserProfileId === profileId && node.url && node.personOnly === true).map((node) => node.url)); // the mark belongs to the address: a row that replaces a marked one (deleted there and made anew) takes it
         for (const id of removing) { const node = byId.get(id); if (node && node.browserProfileId === profileId) { nodes.splice(nodes.indexOf(node), 1); byId.delete(id); } }
         for (const row of accepted.values()) {
           const old = byId.get(row.id);
           if (old && old.browserProfileId !== profileId) { skipped.push(row.id); continue; } // another profile's bookmark: never touched
-          if (old) { Object.assign(old, { parentId: row.parentId, title: row.title, position: row.position, createdAt: row.createdAt }); if (row.url) old.url = row.url; else delete old.url; }
-          else { const node = { id: row.id, browserProfileId: profileId, parentId: row.parentId, title: row.title, ...(row.url ? { url: row.url } : {}), position: row.position, createdAt: row.createdAt }; nodes.push(node); byId.set(node.id, node); }
+          if (old) { Object.assign(old, { parentId: row.parentId, title: row.title, position: row.position, createdAt: row.createdAt }); if (row.personOnly) old.personOnly = true; else if (old.url !== row.url) delete old.personOnly; if (row.url) old.url = row.url; else delete old.url; }
+          else { const node = { id: row.id, browserProfileId: profileId, parentId: row.parentId, title: row.title, ...(row.url ? { url: row.url } : {}), position: row.position, createdAt: row.createdAt, ...(row.personOnly ? { personOnly: true } : {}) }; nodes.push(node); byId.set(node.id, node); }
         }
+        for (const node of nodes) if (node.browserProfileId === profileId && marked.has(node.url)) node.personOnly = true;
         // a row whose folder is gone goes to the top level; a loop is cut at its smallest id
         const mine = nodes.filter(isMine(profileId)), have = new Set(mine.map((node) => node.id));
         for (const node of mine) if (node.parentId && !have.has(node.parentId)) node.parentId = null;

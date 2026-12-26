@@ -5,6 +5,7 @@ import { placeTooltip,tooltipWidthLimit,type TooltipSide } from '../../ui/toolti
 import '../../styles/transient.css';
 import { tipKeyAction } from './tooltipKeys';
 import { pageCoversTip, parseTip, type ParsedTip } from './tooltipParse';
+import { restGate } from './tooltipRest';
 import { TAB_ROW } from '../../ui/tabHoverCard';
 
 /** The one tooltip (bible §4, I's PREMIUM_COMPONENTS §9): an inverted chip (rgb 24 24 27, #f4f4f5 text, 1px ring) that
@@ -62,8 +63,10 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
   const measure = useRef<HTMLDivElement | null>(null), block = useRef(blockPage);
   block.current = blockPage;
   useEffect(() => {
-    let serial = 0, timer: ReturnType<typeof setTimeout> | undefined, current: HTMLElement | null = null, shown = false, lastHide = 0, pinned: HTMLElement | null = null, refreshing = false;
+    let serial = 0, timer: ReturnType<typeof setTimeout> | undefined, current: HTMLElement | null = null, shown = false, lastHide = 0, pinned: HTMLElement | null = null, pressed: HTMLElement | null = null, refreshing = false;
     // A tip carried in data-tip that changes while it is showing (the update download's progress) is redrawn in place: same chip, no new entrance.
+    // trial 38: a control the layout moved under a resting pointer (the sidebar folding to Mini slid the toolbar) waits for a real move (tooltipRest.ts)
+    const gate = restGate<HTMLElement>(), spot = (event: Event) => ({ x: (event as PointerEvent).screenX, y: (event as PointerEvent).screenY });
     const watcher = new MutationObserver(() => { if (!shown || !current?.isConnected) return; refreshing = true; try { show(current); } finally { refreshing = false; } });
     // A control inside another titled element (a tab's close button inside the tab) holds the ancestors' titles too while
     // it is hovered, or the OS shows the tab's tooltip beside the chip (M, P04: one tooltip per control).
@@ -135,9 +138,18 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
     const over = (event: Event) => {
       if (current && !current.isConnected) hide(); // its step or page unmounted under the pointer (R4-10): forget it
       const el = (event.target as Element | null)?.closest?.(SELECTOR) as HTMLElement | null;
-      if (!el || el === current) return;
+      // pressed: it is let go only when the pointer is really off it; a layer that passes under a resting pointer (a menu's moving plate) is not leaving it
+      if (pressed && el !== pressed && !within(pressed, event)) pressed = null;
+      if (!el || el === current || el === pressed) return; // pressed: its tip stays away until the pointer has left it
+      if (gate.over(el, spot(event)) === 'wait') return; // the control came to the pointer, the pointer did not come to it
       arm(el, performance.now() - lastHide < SKIP_WINDOW ? 0 : FIRST_DELAY);
     };
+    // ...and once the pointer really moves while it is still on that control, the tip comes as usual (no pointerover is sent for that move)
+    const move = (event: Event) => {
+      const el = gate.move(spot(event), held => held.isConnected && held !== current && held !== pressed && within(held, event));
+      if (el) arm(el, performance.now() - lastHide < SKIP_WINDOW ? 0 : FIRST_DELAY);
+    };
+    const within = (el: HTMLElement, event: Event) => { const p = event as PointerEvent, r = el.getBoundingClientRect(); return el.isConnected && typeof p.clientX === 'number' && p.clientX >= r.left && p.clientX <= r.right && p.clientY >= r.top && p.clientY <= r.bottom; };
     const out = (event: Event) => {
       const next = (event as PointerEvent).relatedTarget as Node | null;
       if (current && next && current.contains(next)) return;
@@ -146,7 +158,7 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
     };
     const pinTarget = (event: Event) => (event.target as Element | null)?.closest?.('[data-tip-pin]') as HTMLElement | null;
     // A pointer press hides the tip, except on an info button, whose click toggles it.
-    const down = (event: Event) => { if (!pinTarget(event)) hide(); };
+    const down = (event: Event) => { gate.press(spot(event)); if (!pinTarget(event)) { hide(); pressed = (event.target as Element | null)?.closest?.(SELECTOR) as HTMLElement | null; } };
     const click = (event: Event) => {
       const el = pinTarget(event); if (!el) return;
       if (current && !current.isConnected) hide();
@@ -167,6 +179,7 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
     };
     const options = true;
     document.addEventListener('pointerover', over, options);
+    document.addEventListener('pointermove', move, options);
     document.addEventListener('pointerout', out, options);
     document.addEventListener('focusin', focus, options);
     document.addEventListener('focusout', hide, options);
@@ -179,7 +192,7 @@ export function TooltipHost({ blockPage }: { blockPage: boolean }) {
     window.addEventListener('scroll', hide, options);
     return () => {
       hide();
-      document.removeEventListener('pointerover', over, options); document.removeEventListener('pointerout', out, options);
+      document.removeEventListener('pointerover', over, options); document.removeEventListener('pointermove', move, options); document.removeEventListener('pointerout', out, options);
       document.removeEventListener('focusin', focus, options); document.removeEventListener('focusout', hide, options);
       document.removeEventListener('pointerdown', down, options); document.removeEventListener('click', click, options); document.removeEventListener('keydown', key, options);
       window.removeEventListener(HIDE_TIP_EVENT, hide); window.removeEventListener('blur', hide); window.removeEventListener('resize',hide); window.removeEventListener('scroll', hide, options);

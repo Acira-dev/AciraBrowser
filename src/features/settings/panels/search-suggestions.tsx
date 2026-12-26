@@ -10,7 +10,7 @@ import '../native-core.css';
 import { t } from '../../../i18n';
 
 /**
- * Beta 14 (Settings, Search): search suggestions from the search engine, opt-in. A switch (off), under it ONE plain line that always names the service typed text would go
+ * Beta 14 W (Settings, Search): search suggestions from the search engine, opt-in. A switch (off), under it ONE plain line that always names the service typed text would go
  * to, then, when on, where to get them from: the default engine's own service, a built-in service, or an address of the person's own (with %s). No nudge, no first-run prompt,
  * no hint anywhere else. What is sent, and when, is main's (desktop/search-suggest.cjs); the note below says the part a person needs: Private and Tor windows never send.
  */
@@ -24,8 +24,8 @@ function SearchSuggestions({ state, dispatch }: { state: BrowserSnapshot; dispat
   const line = hasSuggestSource(would) ? t(on ? 'searchsuggest.detailOn' : 'searchsuggest.detailOff', { name: would.name }) : t('searchsuggest.detailNone');
   return (
     <>
-      <SettingGroup title={t('searchsuggest.groupTitle')}>
-        <SettingRow id="engine-suggestions" title={t('searchsuggest.title')} detail={line}>
+      {/* 22 Dec, as drawn: its rows sit in the page's one card (no card or note of their own); the line under it says who gets what is typed, the rest is read with the row */}
+      <SettingRow id="engine-suggestions" title={t('searchsuggest.title')} say={hasSuggestSource(would) ? t('searchsuggest.sendsTo', { name: would.name }) : undefined} detail={`${line} ${t('searchsuggest.note')}`}>
           <Switch label={t('searchsuggest.title')} checked={on} onChange={engineSuggestions => update({ engineSuggestions })} />
         </SettingRow>
         {on && (
@@ -46,11 +46,10 @@ function SearchSuggestions({ state, dispatch }: { state: BrowserSnapshot; dispat
             {invalid && <p className="nc-message" data-bad role="alert">{t('searchsuggest.addressInvalid')}</p>}
           </SettingRow>
         )}
-      </SettingGroup>
-      <SettingNote>{t('searchsuggest.note')}</SettingNote>
+
     </>
   );
 }
 
-const panel: SettingsPanel = { section: 'Search', order: 30, Component: SearchSuggestions as SettingsPanel['Component'] };
+const panel: SettingsPanel = { section: 'Search', order: 30, placed: true, Component: SearchSuggestions as SettingsPanel['Component'] };
 export default panel;

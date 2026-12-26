@@ -17,7 +17,7 @@ function publish(){
  const registry=bridge.getShortcuts();
  if(!registry||typeof registry.setDynamic!=='function')return;
  // A suggested key is the extension's unless another extension came first or Acira keeps it: a command's own (first) key, a key the person gave a command, a reserved command's keys (New tab, Close tab ...), or a reserved
- // combination (Ctrl+C ...). Acira's own keys win, as in Chrome. The one thing an extension can take is an ALIAS of a browser command (a default that is not its first key): Ctrl+E is also the address bar's, and an AI assistant extension's
+ // combination (Ctrl+C ...). Acira's own keys win, as in Chrome. The one thing an extension can take is an ALIAS of a browser command (a default that is not its first key): Ctrl+E is also the address bar's, and Claude's
  // Ctrl+E (the shortcut that closes its side panel) on Windows/Linux was "taken" by it and never ran. The registry takes that alias away from the command (shortcut-registry.cjs claimedByExtensions).
  const taken=new Set();
  try{for(const command of registry.list()){if(command.id.startsWith(PREFIX))continue;for(const accel of (command.customized||command.reserved)?command.bindings:command.bindings.slice(0,1))taken.add(accel);}}catch{/* registry not ready */}
@@ -48,7 +48,7 @@ module.exports={
 
   function register(extension){
    if(!extension?.manifest?.commands)return;
-   const list=commandsOf(extension.manifest,{platform:bridge.getShortcuts()?.platform});
+   const list=commandsOf(require('../extension-locale.cjs').localizedManifest(extension),{platform:bridge.getShortcuts()?.platform});   // the descriptions in the interface language (Settings › Shortcuts)
    if(!list.length)return;
    byExtension.set(extension.id,list);
    const name=String(extension.name||'Extension').slice(0,60);
@@ -84,7 +84,7 @@ module.exports={
    }catch{return '';}
   }
   api.handle('commands.getAll',event=>{
-   const extension=event.extension,list=byExtension.get(extension.id)||commandsOf(extension.manifest,{platform:bridge.getShortcuts()?.platform});
+   const extension=event.extension,list=byExtension.get(extension.id)||commandsOf(require('../extension-locale.cjs').localizedManifest(extension),{platform:bridge.getShortcuts()?.platform});
    return list.map(command=>({name:command.name,description:command.description||(command.execute?'Activate the extension':''),shortcut:shortcutOf(extension.id,command.name)}));
   });
 

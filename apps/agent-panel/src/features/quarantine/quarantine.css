@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Quarantine inline lines, details sheet, "why asked" row and make-a-rule preview (stream D). Look (98 C.3, C.9 b): the
+   browser's agent language: every row is the 16px icon column + 8px gap with its words at x24; a running check shimmers like
+   the live line; a block is ink (the Ban glyph and a 500 title while it is news, 400 --text-2 once it is history), never red;
+   links in --link, stages as plain words joined by ·, details as label/value rows, the one caution tone only where something
+   is unclear. No red, green or amber fills; sheets are flat (--surface and a --line ring, no shadow). */
+.ap-step--custom:empty { display: none; }
+
+.ap-q { --ap-q-lh: 22px; display: flex; flex-direction: column; gap: 4px; width: 100%; font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; color: var(--sx-quiet, rgb(var(--ink) / .78)); }
+.ap-q__line { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; column-gap: 8px; align-items: start; }
+.ap-q__icon { width: 16px; height: var(--ap-q-lh); display: inline-grid; place-items: center; color: var(--text-3); }
+.ap-q__text { min-width: 0; overflow-wrap: anywhere; }
+.ap-q__time { color: var(--ip-fg-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ap-q__actions { display: inline-flex; gap: 2px; flex-wrap: wrap; margin-left: 24px; }
+
+.ap-q[data-tone="ok"] .ap-q__icon { color: var(--text-2); }
+/* a block that just happened is ink at 500; as history it is the same quiet 400 --text-2 as every settled line */
+.ap-q[data-tone="blocked"] .ap-q__icon { color: var(--text-2); }
+.ap-q[data-tone="blocked"][data-recent] { color: var(--text-1); }
+.ap-q[data-tone="blocked"][data-recent] .ap-q__icon { color: var(--text-1); }
+.ap-q[data-tone="blocked"][data-recent] .ap-q__text { font-weight: 560; }
+/* CALM: requests the page itself made, said once, in the muted ink of every settled line */
+.ap-q[data-tone="quiet"] { color: var(--text-3); }
+.ap-q[data-tone="quiet"] .ap-q__text { font-weight: 400; color: var(--text-3); }
+.ap-q[data-tone="asked"] .ap-q__icon, .ap-q[data-tone="asked"] .ap-q__text { color: var(--text-1); }
+.ap-q[data-tone="live"] .ap-q__icon { color: var(--text-1); }
+/* the label of a running check: the product's one shimmer (ShimmerText, shimmer.css), 500 like the live line */
+.ap-q[data-tone="live"] .ap-q__text { font-weight: 560; }
+
+.ap-q__stages { display: inline-flex; gap: 0; flex-wrap: wrap; margin-left: 24px; color: var(--text-3); font: var(--ap-t-meta); }
+.ap-q__stage + .ap-q__stage::before { content: ' · '; white-space: pre; color: var(--text-3); font-weight: 400; }
+.ap-q__stage[data-state="current"] { color: var(--text-1); font-weight: 560; }
+.ap-q__stage[data-state="done"] { color: var(--text-2); }
+
+.ap-q__why { margin: 0 0 0 24px; color: var(--text-2); }
+/* the details sheet inside the thread: a flat card (a --line ring on the surface, no shadow), inset 24 */
+.ap-q__sheet { margin: 4px 0 2px 24px; padding: 12px 16px; border-radius: 18px; background: rgb(var(--ink) / .06); color: rgb(var(--ink) / max(.96, var(--sx-a, 0))); display: flex; flex-direction: column; gap: 8px; }
+.ap-q__sheet h4 { margin: 0; font: var(--ap-t-label); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.ap-q__sheet ul { margin: 0; padding-left: 16px; list-style: disc; }
+.ap-q__sheet p { margin: 0; }
+.ap-q__sheet-why { margin-top: 4px; }
+.ap-q__scroll { overflow-x: auto; }
+.ap-q__table { width: 100%; border-collapse: collapse; font: var(--ap-t-meta); font-variant-numeric: tabular-nums; }
+.ap-q__table th { text-align: left; font-weight: 450; color: var(--text-2); padding: 8px 8px 8px 0; }
+.ap-q__table th[scope="row"] { font-weight: 400; }
+.ap-q__table td { padding: 8px 8px 8px 0; vertical-align: top; min-width: 7ch; overflow-wrap: normal; word-break: normal; }
+.ap-q__table th[scope="row"] { min-width: 12ch; }
+.ap-q__table tr[data-conflict] td { color: var(--acira-caution-ink); }
+.ap-q__mark { color: var(--acira-caution-ink); font-weight: 560; }
+
+.ap-q__rule { margin: 0 0 0 24px; padding: 12px 16px; border-radius: 18px; background: rgb(var(--ink) / .06); display: flex; flex-direction: column; gap: 8px; }
+/* the caution is words in the caution ink, not a filled chip (98 C.1) */
+.ap-q__chip { display: inline; padding: 0; background: none; color: var(--acira-caution-ink); font: var(--ap-t-meta); font-weight: 560; }
+.ap-q__error { color: var(--btn-danger-ink, var(--danger)); font: var(--ap-t-meta); }
+.ap-q__row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* requests held by a quarantine trial, listed on the approval card (typed text only): one quiet well, its own press opens the rest in place */
+.ap-q__held { margin: 0; color: var(--sx-quiet, rgb(var(--ink) / .78)); font: 400 13px/18px var(--font-ui); }
+.ap-q__held-title { margin: 0 0 2px; font-weight: 400; }
+.ap-q__held-list { margin: 0; padding-left: 16px; list-style: disc; overflow-wrap: anywhere; }
+.ap-q__held-words { margin: 4px 0 0; padding-left: 16px; list-style: disc; overflow-wrap: anywhere; }
+.ap-q__held-title, .ap-q__held-more > summary { display: inline; }
+.ap-q__held-more > summary, .ap-q__held-tech > summary { width: fit-content; padding: 4px 10px; border-radius: 12px; color: var(--au-1); font: 520 12px/16px var(--font-ui); list-style: none; cursor: default; }
+.ap-q__held-more > summary:hover, .ap-q__held-tech > summary:hover { background: rgb(var(--ink) / .04); } /* a fill on a well on a card: a light step, so the words keep 4.5:1 */
+.ap-q__held-more > summary::-webkit-details-marker, .ap-q__held-tech > summary::-webkit-details-marker { display: none; }
+.ap-q__held-more[open] > summary { margin: 4px 0; }
+
+/* ── Audit 99 QUA-5 (B3): "Let it through this once" is a quiet link; its confirm says what would leave the computer ── */
+
+/* ── U3-32: the step the running check is on, in words after the label (quiet ink), not only in a tooltip ── */
+.ap-q__step { margin-left: 6px; color: var(--text-3); font: var(--ap-t-meta); white-space: nowrap; }

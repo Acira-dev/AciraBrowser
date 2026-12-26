@@ -29,10 +29,10 @@
 const fs=require('node:fs'),path=require('node:path'),{EventEmitter}=require('node:events'),{createRetry}=require('./network-retry.cjs'),fetched=require('./update-download.cjs'),{keepAppImageName,mendRenamedAppImage}=require('./appimage-path.cjs');
 const feedRules=require('./update-feeds.cjs'),hosts=require('./update-hosts.cjs');
 // Where it asks (beta.11 on, docs/launch/UPDATE_HOST.md): update.acirabrowser.com first, then the frozen GitHub feed when the first gives no usable answer
-// (update-feeds.cjs has the rules). Pickup: the first look as soon as the first window is on screen (Beta 14; it used to wait 20 s), then every 2 hours (up to 10 minutes later, so the installs do not ask together), again when the
+// (update-feeds.cjs has the rules). Pickup: the first look as soon as the first window is on screen (Beta 14 A1; it used to wait 20 s), then every 2 hours (up to 10 minutes later, so the installs do not ask together), again when the
 // computer wakes or a window gets focus after 2 hours without an answer (nudge), and at the pace a document asks for with nextCheckSeconds (10 minutes to 24 hours).
 // Update traffic says only "AciraUpdater" (no version, no system), and never sends the install's staging id: the share is decided on this computer.
-// The first look (Beta 14): FIRST_SETTLE after the first window is on screen, so the look never shares the start-up (the window is already shown, its first frames
+// The first look (Beta 14 A1): FIRST_SETTLE after the first window is on screen, so the look never shares the start-up (the window is already shown, its first frames
 // are not), and never later than FIRST_CAP after start when no window shows (a hidden test run, a window that failed). The proxy of the profile may still be being
 // applied that early (FIRST_CAP_TEST: a test run, whose window may be hidden and never announce itself, does not wait 15 s): the launch look waits ROUTE_WAIT for it (asking again every ROUTE_POLL) instead of failing into the 2-minute retry; every other look still fails at once.
 const FIRST_SETTLE=250,FIRST_CAP=15*1000,FIRST_CAP_TEST=2000,ROUTE_WAIT=8*1000,ROUTE_POLL=200;
@@ -50,7 +50,7 @@ const NOTES_MAX=6000,FLUSH_TIMEOUT=5000,PROGRESS_EVERY=400; /* the most release 
 const READY_RECHECK=30*60*1000,ASK_WITHIN=8*1000,FRESH_FOR=5*60*1000,QUIT_ASK=1200,CHECK_WITHIN=60*1000;
 const LEANS_FOR=30*60*1000; // an address of a file that worked is asked first for this long, for that file
 const RESUMES=2; // a download that goes quiet or whose connection drops goes on at once from the byte it had, this many times, before it counts as failed
-// Recovery (beta.14, item 14): nothing a person clicks, and no failure, may leave them unable to update.
+// Recovery (beta.14, item 14; the design notes): nothing a person clicks, and no failure, may leave them unable to update.
 // STUCK_AFTER: 'checking' or 'downloading' with no sign of life for this long starts again from a clean check; STALE_FOR_MANUAL: the same for a manual "Check for updates";
 // INSTALL_WITHIN: Install now whose quit never came lets the person try again; PAUSE_LASTS: a pause older than this is dropped; DAMAGED_HOLD: a file that failed its
 // SHA-512 twice is not fetched again for this long (a new hash in the feed starts at once); DISK_MARGIN: room kept beyond the file; HARD_FAILURES / ANY_FAILURES: after this many
@@ -211,6 +211,10 @@ function updateFile(updater,{platform,arm64}){
 }
 /** The network for Acira's own update download: electron-updater's own session (no cache; main points its proxy at the active profile's route before
  *  every check and download, see `route` and update-route.cjs), or plain fetch outside Electron. */
+/** The first hop of a request that carries the pass holder's identity (update-first-hop.cjs): Electron's ClientRequest on the updater's own session, because Electron's fetch cannot read a redirect. */
+function updaterFirstHop(){
+ try{return require('./update-first-hop.cjs').createFirstHop({net:require('electron').net,session:updaterSession()});}catch{return null;} // outside Electron there is no net: the hop is then made with the fetch handed in (update-download.cjs), as updaterFetch falls back to globalThis.fetch
+}
 function updaterFetch(){
  try{const own=updaterSession();return (url,init)=>own.fetch(url,init);}catch{return globalThis.fetch;}
 }
@@ -225,10 +229,19 @@ function closeUpdaterConnections(){try{const {session}=require('electron');void 
 /** Replacing an AppImage removes it and moves the new one in: both need its folder (and the file) to be writable. null when they are. */
 function appImageProblem(file){try{fs.accessSync(path.dirname(file),fs.constants.W_OK);fs.accessSync(file,fs.constants.W_OK);return null;}catch(error){return error?.code==='ENOENT'?null:'Move the Acira AppImage to a folder you can write to to use automatic updates.';}} // (a path that is not there cannot be judged: left to electron-updater)
 function hasInstalledWindowsUninstaller(directory,qa=false){const names=qa?['Uninstall Acira Browser QA.exe','Uninstall AciraBrowserQA.exe']:['Uninstall Acira Browser.exe','Uninstall AciraBrowser.exe'];return names.some(name=>fs.existsSync(path.join(directory,name)));}
-/** Beta 14 rules 7 and 8: the Insider feed's answer for an Insider who was removed (or moved to another key): 403 with {"result":"revoked"}. electron-updater keeps the body in the error's
+/** Beta 14 AH rules 7 and 8: the Insider feed's answer for an Insider who was removed (or moved to another key): 403 with {"result":"revoked"}. electron-updater keeps the body in the error's
  *  description (and quotes it into the message); the read-only look puts it in the message. */
+/** The Insider headers for ONE request: only for a URL on the Insider endpoint's own origin. The Insider documents name files on other hosts (GitHub); a signature carries the pass holder's member number, tier and public key, which no other host is ever given. undefined for anything else. */
+function insiderHeadersFor(auth,url){
+ try{
+  if(!auth||typeof auth.headers!=='function'||!url)return undefined;
+  const wanted=new URL(String(url)).origin,home=new URL(String(auth.url)).origin;
+  if(wanted==='null'||home==='null'||wanted!==home)return undefined;
+  return auth.headers(String(url),'GET')||undefined;
+ }catch{return undefined;}
+}
 function insiderRevokedAnswer(error){const status=Number(error?.statusCode??error?.status);return status===403&&/\\?"result\\?"\s*:\s*\\?"revoked\\?"/.test(String(error?.description??'')+'\n'+String(error?.message??''));}
-function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevoked=()=>{},beforeInstall=async()=>{},autoUpdater,dir=app.getPath('userData'),platform=process.platform,env=process.env,now=Date.now,schedule=setTimeout,cancel=clearTimeout,every=setInterval,network=null,uninstallerPresent=()=>hasInstalledWindowsUninstaller(path.dirname(process.execPath),qaBuild),qaBuild=require('../build-identity.cjs').qa,testBuild=require('../build-identity.cjs').test===true,macAvailability=()=>require('./mac-app-update.cjs').macUpdateAvailability({app}),fetch:updateFetch=null,macArm64:arm64Mac=null,stall=fetched.STALL,askWithin=ASK_WITHIN,freshFor=FRESH_FOR,quitAsk=QUIT_ASK,checkWithin=CHECK_WITHIN,closeConnections=closeUpdaterConnections,route=null,updateSignature=null,random=Math.random,resources=process.resourcesPath,readConfig=null,tidySession=null,feedProvider=null,appImageCheck=appImageProblem,stuckAfter=STUCK_AFTER,staleFor=STALE_FOR_MANUAL,installWithin=INSTALL_WITHIN,pauseLasts=PAUSE_LASTS,damagedHold=DAMAGED_HOLD,holdBypassEvery=HOLD_BYPASS_EVERY,guardSchedule=setTimeout,guardCancel=clearTimeout,room=null,firstByte=fetched.FIRST_BYTE,shown=require('../startup-trace.cjs').shown,routeWait=ROUTE_WAIT,routePoll=ROUTE_POLL}){
+function createAppUpdater({app,busy=()=>null,onChange=()=>{},insiderAuth=()=>null,insiderRevoked=()=>{},beforeInstall=async()=>{},autoUpdater,dir=app.getPath('userData'),platform=process.platform,env=process.env,now=Date.now,schedule=setTimeout,cancel=clearTimeout,every=setInterval,network=null,uninstallerPresent=()=>hasInstalledWindowsUninstaller(path.dirname(process.execPath),qaBuild),qaBuild=require('../build-identity.cjs').qa,testBuild=require('../build-identity.cjs').test===true,macAvailability=()=>require('./mac-app-update.cjs').macUpdateAvailability({app}),fetch:updateFetch=null,firstHop:injectedHop=null,macArm64:arm64Mac=null,stall=fetched.STALL,askWithin=ASK_WITHIN,freshFor=FRESH_FOR,quitAsk=QUIT_ASK,checkWithin=CHECK_WITHIN,closeConnections=closeUpdaterConnections,route=null,updateSignature=null,random=Math.random,resources=process.resourcesPath,readConfig=null,tidySession=null,feedProvider=null,appImageCheck=appImageProblem,stuckAfter=STUCK_AFTER,staleFor=STALE_FOR_MANUAL,installWithin=INSTALL_WITHIN,pauseLasts=PAUSE_LASTS,damagedHold=DAMAGED_HOLD,holdBypassEvery=HOLD_BYPASS_EVERY,guardSchedule=setTimeout,guardCancel=clearTimeout,room=null,firstByte=fetched.FIRST_BYTE,shown=require('../startup-trace.cjs').shown,routeWait=ROUTE_WAIT,routePoll=ROUTE_POLL}){
  const file=path.join(dir,'updater.json');
  const testing=Boolean(env.ACIRA_UPDATE_TEST),stubbed=testing&&Boolean(env.ACIRA_UPDATE_STUB);
  if(stubbed&&env.ACIRA_UPDATE_TEST_PLATFORM==='win32')platform='win32'; // test-only: the stand-in updater takes the Windows route (setup, differential) on any computer
@@ -252,7 +265,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
   ?{version:raw.version,from:String(raw.from||''),sha512:raw.sha512,size:raw.size,notes:String(raw.notes||'').slice(0,NOTES_MAX),paused:raw.paused===true,pausedAt:Number.isFinite(raw.pausedAt)?raw.pausedAt:null,dir:fetched.ownDir(raw.dir)?raw.dir:null}:null;
  let held=heldFrom(saved.download);
  if(held&&(held.from!==version||held.version===version)){fetched.discard(held.dir);held=null;}
- // A pause is for a while, not for good: it counts from the moment it was made, and one older than pauseLasts is dropped, so the download goes on by itself.
+ // A pause is for a while, not for good (FAILURE_MAP 1): it counts from the moment it was made, and one older than pauseLasts is dropped, so the download goes on by itself.
  if(held?.paused){if(held.pausedAt===null)held.pausedAt=now();else if(now()-held.pausedAt>pauseLasts)Object.assign(held,{paused:false,pausedAt:null});}
  // The trouble this version had in a row (kind, count, hard ones), and the installs that were started on this version and did not take (the version is still the old one).
  // Both belong to the version that wrote them and go with a launch on another. After two misses a fresh file is downloaded; after three the silent install at quit is off.
@@ -287,6 +300,8 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  let updater=null,started=false,installing=false,promptedFor=null,welcomed=false,shownPercent=-1,shownAt=0,failedRound=false;
  // round: the download being run (a pause or a newer start makes every older one stop where it is); resuming: the person asked for this download
  // (Resume), so the look that has to come first (after a relaunch) keeps showing it as downloading and starts it whatever the automatic setting is.
+ /* the first hop of a request that carries the pass holder's identity: the app's is Electron's ClientRequest (it can read a redirect, fetch cannot); a rig that hands in its own fetch and no hop gets a fetch-made one (update-download.cjs) */
+ let hopped,hoppedMade=false;const hop=()=>injectedHop??(updateFetch?null:(hoppedMade?hopped:(hoppedMade=true,hopped=updaterFirstHop())));
  let round=0,job=null,resuming=false,net=updateFetch,armMac=null,aliveAt=now(),guardTimer=null,installTimer=null,retryAt=null; // retryAt: when the retry ladder tries again (ms since the epoch), or null
  // resumed: Resume was pressed and no new byte has come yet ({from}: the bytes counted at the first progress after it); a failure then goes back to
  // paused, saying the connection failed, instead of hiding the download. quitStep: what atQuit does for this quit (once). installHooks: the listeners
@@ -378,7 +393,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
   // A signed build's updates are checked for Acira's signature by Acira's own helper: electron-updater's own check would start a script host.
   if(platform==='win32'&&!stubbed&&'verifyUpdateCodeSignature' in updater)updater.verifyUpdateCodeSignature=updateSignature||require('../windows-helper.cjs').updateSignatureCheck({packaged:app?.isPackaged});
   // Acira downloads the file itself (startDownload: resumable, pausable); electron-updater finds updates, then takes the finished file from its cache.
-  updater.autoDownload=false;if(platform==='darwin')updater.disableDifferentialDownload=true; /* 14.0: a Mac's feed has never had a blockmap (0 of the 17 on the public releases), so electron-updater's differential never ran, yet its MacUpdater still copied every downloaded zip to <cache>/update.zip, 255 MB of nothing; Windows keeps its own differential (update-download.cjs diffPlan), Linux has none */updater.autoInstallOnAppQuit=missed<3;updater.allowPrerelease=channel==='beta';updater.channel=channel==='beta'?'beta':'latest';updater.allowDowngrade=false; /* each release carries latest.yml (Stable) and beta.yml (Beta); setting a channel turns allowDowngrade on, so it is reset */ updater.logger=null;
+  updater.autoDownload=false;if(platform==='darwin')updater.disableDifferentialDownload=true; /* 14.0 (an earlier pass): a Mac's feed has never had a blockmap (0 of the 17 on the public releases), so electron-updater's differential never ran, yet its MacUpdater still copied every downloaded zip to <cache>/update.zip, 255 MB of nothing; Windows keeps its own differential (update-download.cjs diffPlan), Linux has none */updater.autoInstallOnAppQuit=missed<3;updater.allowPrerelease=channel==='beta';updater.channel=channel==='beta'?'beta':'latest';updater.allowDowngrade=false; /* each release carries latest.yml (Stable) and beta.yml (Beta); setting a channel turns allowDowngrade on, so it is reset */ updater.logger=null;
   if(!stubbed)tidyUpdateSession();
   chooseFeeds();
   // A whole update ('ready') stays what the person is offered while Acira looks again (Windows checks while it waits): the same version found again,
@@ -443,20 +458,16 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  /** The addresses this build asks, in order (update-hosts.cjs): the one its app-update.yml names, then the frozen GitHub feed when that is the new host; only
   *  the testers folder when this computer opted in. Test mode (ACIRA_UPDATE_TEST) can name a local feed, and a second one to rehearse the fallback. */
  function feedList(){
-  if(env.ACIRA_UPDATE_TEST&&env.ACIRA_UPDATE_FEED){
-   const list=[{name:'primary',url:env.ACIRA_UPDATE_FEED}];
-   if(env.ACIRA_UPDATE_FEED_FALLBACK)list.push({name:'fallback',url:env.ACIRA_UPDATE_FEED_FALLBACK});
-   return list;
-  }
-  if(stubbed)return [];
-  // Beta 14 rule 8: while the Insider channel is on (and the profile's certificate is valid: insider-service.cjs feedAuth), the Insider feed is the one address asked, and EACH request is signed
-  // by that profile as rule 3 says (Acira-Key, Acira-Ts, Acira-Sig over that request's own path, and Acira-Cert). No extra request: it is the update check that already happens. When the feed
-  // answers `revoked` (403 {"result":"revoked"}) the certificate goes (rule 7) and the next look asks the ordinary list below. Nothing is named in a build that has no Insider feed.
-  const insider=(()=>{try{return insiderAuth();}catch{return null;}})();
-  if(insider&&typeof insider.url==='string'&&/^https?:\/\//.test(insider.url))return [{name:'insider',url:insider.url.endsWith('/')?insider.url:insider.url+'/',headers:url=>{try{const now=insiderAuth();return now&&typeof now.headers==='function'&&url?now.headers(String(url),'GET'):undefined;}catch{return undefined;}},onError:error=>{if(insiderRevokedAnswer(error))try{insiderRevoked(insider.profileId);}catch{/* the next look asks again */}}}];
-  let text=null;
-  try{text=readConfig?readConfig():fs.readFileSync(path.join(resources||'','app-update.yml'),'utf8');}catch{/* no app-update.yml: electron-updater's own default */}
-  return hosts.feedsFor({primary:hosts.feedUrlFromConfig(text),testers:testersFeed});
+  // test mode (ACIRA_UPDATE_TEST) can name the ordinary list: a local feed, and a second one to rehearse the fallback; an Insider pass is added in front of it as in any build (the real-app runs)
+  const testList=env.ACIRA_UPDATE_TEST&&env.ACIRA_UPDATE_FEED?(()=>{const list=[{name:'primary',url:env.ACIRA_UPDATE_FEED}];if(env.ACIRA_UPDATE_FEED_FALLBACK)list.push({name:'fallback',url:env.ACIRA_UPDATE_FEED_FALLBACK});return list;})():null;
+  if(stubbed&&!testList)return [];
+  // Beta 14 AH rule 8 (and 4 Dec): while the Insider channel is on (and the profile's certificate is valid: insider-service.cjs feedAuth), the Insider feed is asked FIRST AND TOGETHER WITH the ordinary list (update-feeds.cjs
+  // rule 5: the newer document wins, a tie goes to the Insider feed; the ordinary list is never signed). EACH request to the Insider address is signed by that profile as rule 3 says (Acira-Key, Acira-Ts, Acira-Sig over that
+  // request's own path, and Acira-Cert). When the feed answers `revoked` (403 {"result":"revoked"}) the certificate goes (rule 7) and the next look asks the ordinary list alone; that same look is answered by the ordinary list. Nothing is named in a build that has no Insider feed.
+  const insider=stubbed?null:(()=>{try{return insiderAuth();}catch{return null;}})(); // the stand-in updater signs nothing
+  const ordinary=()=>{if(testList)return testList;let text=null;try{text=readConfig?readConfig():fs.readFileSync(path.join(resources||'','app-update.yml'),'utf8');}catch{/* no app-update.yml: electron-updater's own default */}return hosts.feedsFor({primary:hosts.feedUrlFromConfig(text),testers:testersFeed});};
+  if(insider&&typeof insider.url==='string'&&/^https?:\/\//.test(insider.url))return [{name:'insider',together:true,url:insider.url.endsWith('/')?insider.url:insider.url+'/',headers:url=>{try{return insiderHeadersFor(insiderAuth(),url);}catch{return undefined;}},onError:error=>{if(insiderRevokedAnswer(error))try{insiderRevoked(insider.profileId);}catch{/* the next look asks again */}}},...ordinary()];
+  return ordinary();
  }
  /** Hands the list to electron-updater as one provider that applies the fallback rules (update-feeds.cjs). No list, or no setFeedURL: its own default. */
  function chooseFeeds(){
@@ -571,7 +582,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
   const flip=state.pausable&&atLastByte();if(flip)state.pausable=false;
   const at=now();if(flip||state.progress!==shownPercent&&(at-shownAt>=PROGRESS_EVERY||state.progress===100||shownPercent<0)){shownPercent=state.progress;shownAt=at;changed();}
  }
- /** 14.0: the update that was installed is no longer needed in electron-updater's cache (update-download.cjs tidyInstalled says what goes and what stays): a Mac or Linux launch removes
+ /** 14.0 (an earlier pass): the update that was installed is no longer needed in electron-updater's cache (update-download.cjs tidyInstalled says what goes and what stays): a Mac or Linux launch removes
   *  pending/ when it holds the version now running or an older one, and a Mac's update.zip. Runs once, when setup() first makes the updater. It cannot take a fresh download: that is always a NEWER version than the one running (the version guard), and with the differential off (above) a Mac no longer writes update.zip. */
  let tidied=Promise.resolve(null);
  function tidyInstalledUpdate(){
@@ -582,7 +593,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  }
  const cacheOf=async()=>{try{const helper=await updater.getOrCreateDownloadHelper?.();return helper?.cacheDir&&helper.cacheDirForPendingUpdate&&typeof helper.clear==='function'?{cache:helper.cacheDir,dir:path.join(helper.cacheDir,fetched.DIR_NAME),pending:helper.cacheDirForPendingUpdate,helper}:null;}catch{return null;}};
  /** The headers of one request for the update's files. From the Insider feed (rule 8) each request is signed for its OWN address (the signature covers the path), so callers pass the URL; a download asks again for every request it makes (update-download.cjs takes a function). */
- const requestHeaders=url=>{try{const provider=updater.updateInfoAndProvider?.provider,base=provider&&typeof updater.computeRequestHeaders==='function'?{...updater.computeRequestHeaders(provider)}:{accept:'*/*'};if(provider?.answeredBy==='insider'&&url){const now=insiderAuth();const signed=now&&typeof now.headers==='function'?now.headers(String(url),'GET'):null;if(signed)Object.assign(base,signed);}return base;}catch{return {accept:'*/*'};}};
+ const requestHeaders=url=>{try{const provider=updater.updateInfoAndProvider?.provider,base=provider&&typeof updater.computeRequestHeaders==='function'?{...updater.computeRequestHeaders(provider)}:{accept:'*/*'};if(provider?.answeredBy==='insider'&&url){const signed=insiderHeadersFor(insiderAuth(),url);if(signed)Object.assign(base,signed);}return base;}catch{return {accept:'*/*'};}};
  // Windows: only what changed since the installed version's setup. The NSIS installer keeps a copy of itself in electron-updater's cache
  // (installer.exe), and the blockmap published with each setup says which of its blocks the new one shares. The installed version's blockmap is looked
  // for where electron-updater keeps it (current.blockmap, left by the download that brought this version, checked against installer.exe's size), then
@@ -596,7 +607,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),within);timer.unref?.();
   try{
    net??=updaterFetch();
-   const response=await net(url,{headers:requestHeaders(url),signal:controller.signal,redirect:'follow'});
+   const response=await fetched.fetchFollowing(net,url,{headers:requestHeaders(url),signal:controller.signal},hop());
    if(!response.ok)throw new Error('HTTP '+response.status);
    const raw=Buffer.from(await response.arrayBuffer());
    if(!raw.length||raw.length>fetched.MAP_MAX)throw new Error('Not a blockmap.');
@@ -697,7 +708,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
     // the file's addresses: its own, then its mirrors (update-download.cjs); those that supplied a file that failed its hash go last of all, and the one that worked last goes first
     const addresses=[target.url,...(target.mirrors||[])],skip=suspect.get(target.sha512),usable=skip&&addresses.some(address=>!skip.has(address))?addresses.filter(address=>!skip.has(address)):addresses;
     const lean=leaning.get(target.sha512),first=lean&&now()-lean.at<LEANS_FOR?Math.max(0,usable.indexOf(lean.url)):0;
-    const run=way=>fetched.download({url:usable[0],mirrors:usable.slice(1),first,firstByte,onSource:address=>leaning.set(target.sha512,{url:address,at:now()}),sha512:target.sha512,size:target.size,dir:where.dir,plan:way?.plan||null,oldFile:way?.oldFile||null,headers:src=>requestHeaders(src),fetch:net,signal:controller.signal,now,stall,onProgress:progressed});
+    const run=way=>fetched.download({url:usable[0],mirrors:usable.slice(1),first,firstByte,onSource:address=>leaning.set(target.sha512,{url:address,at:now()}),sha512:target.sha512,size:target.size,dir:where.dir,plan:way?.plan||null,oldFile:way?.oldFile||null,headers:src=>requestHeaders(src),fetch:net,firstHop:hop(),signal:controller.signal,now,stall,onProgress:progressed});
     // a download that goes quiet (no byte for `stall`) or whose connection drops goes on at once from the byte it had, a few times, before it fails
     const attempt=async way=>{for(let tries=0;;tries++){try{return await run(way);}catch(error){if(id!==round||tries>=RESUMES||!resumable(error))throw error;}}};
     let result;
@@ -747,7 +758,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
     // (with mirrors: the addresses that supplied its bytes are tried last next time; the second failure is held off whatever the addresses)
     if(times===1&&target.mirrors?.length&&Array.isArray(error.sources)&&error.sources.length){suspect.set(target.sha512,new Set([...(suspect.get(target.sha512)||[]),...error.sources]));leaning.delete(target.sha512);}
     if(times===1){void startDownload();return;}
-    suspect.delete(target.sha512);damaged.delete(target.sha512);holdOff.set(target.sha512,{until:now()+damagedHold,message:'The update was downloaded twice and did not match what the feed says. Acira tries again in a few hours.'});if(lifting.delete(target.sha512))bypassed.set(target.sha512,now());
+    suspect.delete(target.sha512);damaged.delete(target.sha512);holdOff.set(target.sha512,{until:now()+damagedHold,message:require('./tx.cjs').t('update.damagedTwice')});if(lifting.delete(target.sha512))bypassed.set(target.sha512,now());
    }
    // the same file failing again at the hand-over (Squirrel.Mac, electron-updater): the second time its cached copy goes, so the next try fetches a fresh one
    if(stage==='handoff'){const times=(handoffFailures.get(target.sha512)||0)+1;handoffFailures.set(target.sha512,times);if(times>=2){handoffFailures.delete(target.sha512);await where.helper.clear().catch(()=>{});}}
@@ -795,7 +806,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
    net??=updaterFetch();
    const channelFile=(channel==='beta'?'beta':'latest')+(platform==='darwin'?'-mac':platform==='linux'?'-linux':'')+'.yml';
    const read=await feedRules.readChannel({feeds,channelFile,current:version,floor:()=>null,
-    request:async(url,_token,feed)=>{const headers=typeof feed?.headers==='function'?feed.headers(url):undefined;const response=await net(url,{redirect:'follow',...(headers?{headers}:{})});if(!response.ok){let body='';try{body=(await response.text()).slice(0,200);}catch{}throw Object.assign(new Error('HTTP '+response.status+(body?'\n'+body:'')),{code:'ERR_UPDATE_HTTP',statusCode:response.status});}return response.text();},
+    request:async(url,_token,feed)=>{const headers=typeof feed?.headers==='function'?feed.headers(url):undefined;const response=await fetched.fetchFollowing(net,url,headers?{headers}:{},hop());if(!response.ok){let body='';try{body=(await response.text()).slice(0,200);}catch{}throw Object.assign(new Error('HTTP '+response.status+(body?'\n'+body:'')),{code:'ERR_UPDATE_HTTP',statusCode:response.status});}return response.text();},
     parse:text=>{try{return JSON.parse(text);}catch{return require('js-yaml').load(text);}}});
    const info=read.info,offered=!(info.stagingPercentage!==undefined&&Number(info.stagingPercentage)<100)&&lowerThan(version,info.version);
    state.available=offered?info.version:null;state.notes=offered?notesText(info.releaseNotes):'';state.lastChecked=now();changed();
@@ -854,9 +865,15 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
   changed();return status();
  }
  /** Restart to update: the open tabs and windows are saved first (beforeInstall: the same save a normal quit does), then quitAndInstall, which quits the ordinary graceful way. */
+ /** PL-14 (14.10): what holds a restart now: main's busy() gives the reason in plain words while an agent task is running (installing would quit and end it), null when
+  *  nothing does. Lost in the 5 Dec snapshot (main passed busy, nothing read it: Install now and Restart to update quit a running task). A busy() that throws holds
+  *  nothing: a fault there must never keep the person on the old version. */
+ const heldBy=()=>{try{const reason=busy();return typeof reason==='string'&&reason.trim()?reason:null;}catch{return null;}};
  async function install(){
   if(unsupported||state.status!=='ready')throw new Error('No downloaded update is waiting.');
   if(installing)return {...status(),installing:true};
+  // refused before anything is saved or quit: the update stays ready, nothing is "under way", and the next press works once nothing runs
+  const held=heldBy();if(held)throw Object.assign(new Error(held),{code:'ERR_UPDATE_BUSY'});
   installing=true;
   try{
    // A newer version downloading behind this one stops: this one installs now. One being handed over this very moment is waited for (it installs).
@@ -882,7 +899,7 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
    if(before){const added=native.listeners('update-downloaded').filter(listener=>!before.has(listener));installHooks=added.length?{native,added}:null;}
    // Acira is still here installWithin later: the quit never came (the "Close Acira?" card was cancelled, a page held it, the installer did not start). The latch is released, so
    // Install now works again, and the try is counted.
-   installTimer=guardSchedule(()=>{installTimer=null;if(!installing)return;endInstall();state.error='Acira did not restart to install the update. You can try Restart to update again.';troubled(Object.assign(new Error(state.error),{code:'ERR_UPDATE_INSTALL'}));changed();},installWithin);installTimer?.unref?.();
+   installTimer=guardSchedule(()=>{installTimer=null;if(!installing)return;endInstall();state.error=require('./tx.cjs').t('update.noRestart');troubled(Object.assign(new Error(state.error),{code:'ERR_UPDATE_INSTALL'}));changed();},installWithin);installTimer?.unref?.();
   }catch(error){installing=false;quitAsked=false;throw error;}
   return {...status(),installing:true};
  }
@@ -953,4 +970,4 @@ function createAppUpdater({app,onChange=()=>{},insiderAuth=()=>null,insiderRevok
  /* cameFrom: the version that ran before this launch (null on a fresh install or a build that predates it): Beta 14's one-time welcome is owed only to a profile that came from 13.x or older (insider-service.cjs markWelcomeOwed) */
  return {tidied:()=>tidied,status,check,nudge,download,pause,resume,setAutoDownload,setChannel,install,installCancelled,claimPrompt,claimWelcome,start,whatsNewInfo,cameFrom:()=>lastRun,insiderChanged,atQuit};
 }
-module.exports={createAppUpdater,insiderRevokedAnswer,createStubUpdater,kindOf,friendly,notesText,STUCK_AFTER,STALE_FOR_MANUAL,INSTALL_WITHIN,PAUSE_LASTS,DAMAGED_HOLD,HOLD_BYPASS_EVERY,DOWNLOAD_PAGE,NOTES_MAX,updateFile,macArm64,lowerThan,CHECK_EVERY,CHECK_JITTER,FIRST_SETTLE,FIRST_CAP,FIRST_CAP_TEST,ROUTE_WAIT,ROUTE_POLL,NUDGE_QUIET,UPDATE_USER_AGENT,CHANNELS,READY_RECHECK,QUIT_ASK,CHECK_WITHIN};
+module.exports={createAppUpdater,insiderRevokedAnswer,insiderHeadersFor,updaterFirstHop,createStubUpdater,kindOf,friendly,notesText,STUCK_AFTER,STALE_FOR_MANUAL,INSTALL_WITHIN,PAUSE_LASTS,DAMAGED_HOLD,HOLD_BYPASS_EVERY,DOWNLOAD_PAGE,NOTES_MAX,updateFile,macArm64,lowerThan,CHECK_EVERY,CHECK_JITTER,FIRST_SETTLE,FIRST_CAP,FIRST_CAP_TEST,ROUTE_WAIT,ROUTE_POLL,NUDGE_QUIET,UPDATE_USER_AGENT,CHANNELS,READY_RECHECK,QUIT_ASK,CHECK_WITHIN};

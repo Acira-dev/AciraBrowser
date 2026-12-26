@@ -20,6 +20,7 @@
  * it shows a blurred, saturated copy of the light (downsampled to an eighth of a CSS pixel, then a separable Gaussian
  * of about 28 CSS px), so the card needs no CSS backdrop-filter re-blurring a full-window canvas every frame. */
 
+import { QUIET_FLOOR, QUIET_MAX, QUIET_REACH, QUIET_TOP } from "./prismQuiet";
 import { SCENE_BLACKS, SCENE_GRAIN } from "./sceneLook";
 
 export type PrismInputs = {
@@ -45,6 +46,9 @@ export type PrismInputs = {
   gx1: number;
   gy1: number;
   gr: number;
+  /** Where words stand on the light itself (prismQuiet.ts): left, top, right, bottom in CSS px, and 0..1 for each. */
+  quiet?: Float32Array;
+  quietOn?: Float32Array;
 };
 
 const vertex = `#version 300 es
@@ -211,7 +215,7 @@ void main(){
     light*=1.-BLACKS*.92*(1.-smoothstep(0.,.3,peak));
     c=bg+(1.-bg)*(1.-exp(-light));
   }else{
-    // Light (the pick, round 5): light through frosted glass. Pale aqua pools of transmitted light drift slowly
+    // Light (the founder's pick, round 5): light through frosted glass. Pale aqua pools of transmitted light drift slowly
     // across true white, the way sunlight through a glass of water lands on a white table; inside them run caustic
     // filaments, refracted by a slow ripple and softened as if seen through frost (four taps a few pixels apart). The
     // three colour channels sit a hair apart, so the brightest filaments catch a faint dispersed fringe. Outside the
@@ -270,6 +274,7 @@ const composite = `#version 300 es
 precision highp float;precision highp int;
 uniform sampler2D scene;uniform sampler2D frost;uniform vec2 res;uniform float tone;
 uniform float glass;uniform vec4 glassRect;uniform float glassR;
+uniform vec4 quiet[${QUIET_MAX}];uniform float quietOn[${QUIET_MAX}];uniform float ratio;
 // SCENE_GRAIN (sceneLook.ts): 0 clean, 1 the original grain.
 const float GRAIN=${SCENE_GRAIN.toFixed(3)};
 out vec4 o;
@@ -292,6 +297,26 @@ void main(){
       c=mix(c,b,inside);
     }
   }
+  // Where words stand on the light itself (prismQuiet.ts), the scene holds its brightness inside a bound: dark beams keep their colour and lose
+  // only strength, over a wide soft pool; the light scene's pools stay pale enough for dark words. The same bound holds inside the frosted card.
+  float loud=1.-inside;
+  vec2 g=vec2(f.x,res.y-f.y)/ratio;
+  for(int i=0;i<${QUIET_MAX};i++)if(quietOn[i]>.001){
+    vec2 q=max(max(quiet[i].xy-g,g-quiet[i].zw),0.);
+    loud*=1.-quietOn[i]*(1.-smoothstep(0.,${QUIET_REACH.toFixed(1)},length(q)));
+  }
+  float hush=1.-loud;
+  if(hush>0.){
+    c=clamp(c,0.,1.);
+    float y=dot(pow(c,vec3(2.2)),vec3(.2126,.7152,.0722));
+    if(tone<.5){
+      const float top=${QUIET_TOP.toFixed(3)},knee=top*.4;
+      if(y>knee)c*=pow((knee+(top-knee)*(1.-exp(-(y-knee)/(top-knee))))/y,hush/2.2); // even to the eye all the way out: no edge, no dark patch
+    }else{
+      const float low=${QUIET_FLOOR.toFixed(3)};
+      if(y<low)c=mix(c,vec3(1.),hush*(low-y)/(1.-y));
+    }
+  }
   // Stationary grain: a fresh PCG value per device pixel, triangular, applied soft-light so black stays clean.
   uint h=pcg(uint(f.x)+pcg(uint(f.y)));
   float n=float(h&65535u)/65535.+float(h>>16u)/65535.-1.;
@@ -304,6 +329,8 @@ void main(){
   o=vec4(soft+n*(.5/255.),1.);
 }`;
 
+const NO_QUIET = new Float32Array(QUIET_MAX);
+
 export type Prism = {
   /** Match the canvas to its box; returns false when the context is lost. */
   resize: () => boolean;
@@ -314,7 +341,7 @@ export type Prism = {
 /** A prism whose programs are being built: wait for the driver (compiled), then take it (finish). */
 type Started = { compiled: (poll?: number, give?: number) => Promise<void>; finish: () => Prism | null };
 
-/** The renderer, built at once: reads the programs' link status, which makes this thread wait for the driver to compile all five (4.5 s on the laptop). */
+/** The renderer, built at once: reads the programs' link status, which makes this thread wait for the driver to compile all five (4.5 s on the founder's laptop). */
 export function createPrism(canvas: HTMLCanvasElement): Prism | null {
   const started = startPrism(canvas);
   return started ? started.finish() : null;
@@ -389,6 +416,7 @@ function startPrism(canvas: HTMLCanvasElement): Started | null {
     dSrc: d("src"), dRes: d("res"), dTexel: d("texel"),
     bSrc: b("src"), bRes: b("res"), bDir: b("dir"),
     cRes: c("res"), cTone: c("tone"), scene: c("scene"), frost: c("frost"),
+    quiet: c("quiet"), quietOn: c("quietOn"), ratio: c("ratio"),
     glass: c("glass"), glassRect: c("glassRect"), glassR: c("glassR"),
   };
   // Half-float keeps the dark gradients free of banding before the grain; plain 8-bit where it can't render.
@@ -508,6 +536,9 @@ function startPrism(canvas: HTMLCanvasElement): Started | null {
     gl.uniform1f(u.glass, frosted ? inputs.glass : 0);
     gl.uniform4f(u.glassRect, inputs.gx0, inputs.gy0, inputs.gx1, inputs.gy1);
     gl.uniform1f(u.glassR, inputs.gr);
+    if (inputs.quiet) gl.uniform4fv(u.quiet, inputs.quiet);
+    gl.uniform1fv(u.quietOn, inputs.quietOn ?? NO_QUIET);
+    gl.uniform1f(u.ratio, ratio);
     gl.uniform2f(u.cRes, width, height);
     gl.uniform1f(u.cTone, inputs.tone);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

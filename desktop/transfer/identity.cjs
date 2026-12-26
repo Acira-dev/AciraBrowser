@@ -1,5 +1,5 @@
 'use strict';
-// The profile's identity in a transfer (the plan point 4, E2 and AH): the ID key pair (the profile's contributor key and Insider ID), the Insider certificate (the signed pass),
+// The profile's identity in a transfer (brief AM point 4, E2 and AH): the ID key pair (the profile's contributor key and Insider ID), the Insider certificate (the signed pass),
 // the "welcome seen" flag (AL) and the recognition state the device keeps (Early Member, rank ring, auras played). Moved so the same profile on a second computer is the same
 // contributor with the same points, rank and Insider number, and so the welcome does not show again.
 //
@@ -10,11 +10,11 @@
 //     only for an identity this transfer wrote.
 //   * The analytics ID and its marks never move (inventory 9.6: device facts, section B).
 //
-// THE API of the module that owns the key and the certificate (settled while the transfer was built; in main it is
+// THE API of the module that owns the key and the certificate (in main it is
 // `feedbackService().identity`, desktop/feedback/feedback-service.cjs). The transfer calls exactly these four:
 //   export(profileId, { destination })   -> Buffer | null    destination 'code' | 'locked-file', anything else THROWS code 'identity-needs-encryption'; null = a private profile or no readable key.
 //                                           The bytes are UTF-8 JSON { format:'acira-identity', v:1, key:<32-byte Ed25519 seed, base64url>, publicKey:<base64url>, createdAt, cert:<JWS>|null,
-//                                           recognition:{ earlyMember, engaged, off, ringRank, auraPlayed:[], welcomeSeen } }.
+//                                           recognition:{ earlyMember, earlyRelease, engaged, off, ringRank, auraPlayed:[], welcomeSeen } }.
 //   import(profileId, bytes, { mode })   -> { ok:true, adopted, insider, number, certDropped } | { ok:false, reason:'format'|'private'|'own' }
 //                                           mode 'new' (the profile this apply created) always adopts; mode 'current' adopts only when the profile's own ID was never used (no report, no
 //                                           certificate), else reason 'own' and nothing changes. It verifies the seed against publicKey and the certificate against a shipped kid

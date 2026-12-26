@@ -1,4 +1,4 @@
-/* Beta 14 section AG: the Ctrl+Tab viewer with page pictures. A port of the approved sample (the reference sample, round 4: B14R4Switcher.tsx, B14R3Switcher.tsx's glass
+/* Beta 14 section AG: the Ctrl+Tab viewer with page pictures. A port of the approved sample (docs/launch/beta14-samples/item21, round 4: B14R4Switcher.tsx, B14R3Switcher.tsx's glass
  * shapes, B14PictureSwitcher.tsx's Picture and look), logic and values as the sample has them (the sample's files are never imported). EXACT SAMPLE PARITY: what is the sample's stays the
  * sample's; the changes are only where the real app needs one, each named here:
  *   - the pictures come from main's tab-card store (usePictures), not from the QA driver's storage; a tab with none shows the sample's own stand-ins (the icon on a soft tile, never a blank box);

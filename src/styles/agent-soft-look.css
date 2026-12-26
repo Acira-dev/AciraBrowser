@@ -1,0 +1,338 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* L2, the one design (22 Dec 2026; the design notes, the blend research the founder's team chose, flat since the co-founder's notes the same evening): what you choose in the
+   browser wears the soft glass. Beta 15: for EVERYONE (ui/AgentGroupColors.tsx marks the root data-agent-look=soft in every window, whatever the agent's switch says, a private and a
+   Tor window too); until then only while the agent was on. Flat: no highlight line, no pressed edge, no gradient,
+   no drop. Fills are translucent steps over the ground, white in dark and black in light (hover .05, input .07, quiet key .09, selected .12); corners follow the height
+   (28 high: 8, 32: 10). Only tokens and the material change: every row, button, word, place, shortcut and right-click is 14.11's. Theme packs keep their own open tab (the theme
+   layer stands over this). The rules for the agent's own things (its chip, its box on the New Tab) find nothing while the agent is off: those things are not drawn. */
+
+/* the open tab and the open Favorite: the selected step in place of the white card and its shadow; the rows (32 high) take corner 10 and the hover step */
+:root[data-agent-look=soft] .app.style-acira .ed-rail.acira-sidebar,
+:root[data-agent-look=soft] .app.style-acira[data-appearance=light] .ed-rail.acira-sidebar { --sb-current: rgb(var(--side-step-rgb, 0 0 0) / var(--side-open, .12)); --sb-current-shadow: 0 0 #0000; --sb-hover: rgb(var(--side-step-rgb, 0 0 0) / var(--side-hover, .05)); --sb-row-radius: 10px; }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .ed-rail.acira-sidebar { --sb-current: rgb(var(--side-step-rgb, 255 255 255) / var(--side-open, .12)); --sb-current-shadow: 0 0 #0000; --sb-hover: rgb(var(--side-step-rgb, 255 255 255) / var(--side-hover, .05)); }
+/* READABLE (the founder, 24 Dec: every word in every look reads 4.5:1, the quiet ones too). The sidebar's quiet inks are shares of its OWN ink (--sb-fg, the ink its tab names wear):
+   a resting tab's name, the labels and notes, the counts, a sleeping tab. Each keeps its share, and never goes under the least share that reads in THIS look (--side-ink-floor,
+   reckoned from the look's own tokens in ui/readableFloor.ts: its weakest ground, thin glass over a grey desktop included). The floor, Colors off: Dark .46 on
+   Matte (only the two quietest move), .55 on Glass at 64 %, .69 at 40 %; Light .65 on Matte, .74 at 64 %, .78 at 40 %; a deep finish in Light on Glass .74 to .77; a private
+   window .58 in Dark and .73 in Light.
+   The ink is raised, never lowered; under the pointer and pressed a row takes the full ink. Shares of --sb-fg, not of --ink: on a frame that comes out deep in Light the window's ink is the dark one, and "New tab", "Bookmarks" and its arrow stood
+   dark on the dark frame beside tab names in the frame's own light ink. The dark frame's label is .68 since the look's own pictures (it read 3.5:1 at 14.11's .50). The doubled
+   :root stands over the sidebar's own rule for a deep finish in Light (.54, sidebar.css), which weighs as much as one would.
+   A SLEEPING TAB'S ICON is a mark (in the Mini rail it is all a person has of the tab): the resting row's ink at an opacity, 50 % on a dark frame and 52 % on a light one, and
+   never under the opacity at which it stands 3.1:1 on the weakest ground of this look (--side-sleeping-icon; read off the takes of build 37 it stood 2.7 to 2.9:1 in nearly
+   every look). It stays the quieter one: the awake icon is the resting ink itself, 4.5:1 and more, 1.4 times the sleeping one's contrast at the nearest. */
+:root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .ed-rail.acira-sidebar {
+  --sb-muted: color-mix(in srgb, var(--sb-fg) max(64%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-label: color-mix(in srgb, var(--sb-fg) max(68%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-faint: color-mix(in srgb, var(--sb-fg) max(68%, calc(var(--side-ink-floor, 0) * 100%)), transparent);
+  --sb-quiet: color-mix(in srgb, var(--sb-fg) max(52%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-sleeping: color-mix(in srgb, var(--sb-fg) max(52%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-sleeping-icon: max(.52, var(--side-sleeping-icon, 0));
+  --sb-rest: color-mix(in srgb, var(--sb-fg) max(76%, calc(var(--side-ink-floor, 0) * 100%)), transparent);
+}
+:root:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .ed-rail.acira-sidebar {
+  --sb-muted: color-mix(in srgb, var(--sb-fg) max(64%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-label: color-mix(in srgb, var(--sb-fg) max(68%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-faint: color-mix(in srgb, var(--sb-fg) max(50%, calc(var(--side-ink-floor, 0) * 100%)), transparent);
+  --sb-quiet: color-mix(in srgb, var(--sb-fg) max(44%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-sleeping: color-mix(in srgb, var(--sb-fg) max(42%, calc(var(--side-ink-floor, 0) * 100%)), transparent); --sb-sleeping-icon: max(.5, var(--side-sleeping-icon, 0));
+  --sb-rest: color-mix(in srgb, var(--sb-fg) max(62%, calc(var(--side-ink-floor, 0) * 100%)), transparent);
+}
+/* READABLE (25 Dec): the ACCENT AS AN INK on the frame ("Needs you" beside a chat and its unread dot, "Review" in the address box, the plate of the count on the Agent button).
+   It is the look's own accent ink wherever that reads 4.5:1 on its ground; where it does not (thin glass over a grey or very bright desktop, the address box under an open tab:
+   "Review" read 4.15 to 4.28:1 in the stock Light look over the shared desktop) it is raised toward the frame's own ink only as far as 4.5:1 needs, one value for the sidebar
+   and one for the toolbar (ui/readableFloor.ts accentInkFor). The derived name is given here too: custom properties resolve where they are declared (frost-preview.css). */
+:root[data-agent-look=soft] .app.style-acira .ed-rail.acira-sidebar { --chrome-accent-ink: var(--side-accent-ink); --ed-accentInk: var(--side-accent-ink); }
+:root[data-agent-look=soft] .app.style-acira .browser-shell { --chrome-accent-ink: var(--bar-accent-ink); --ed-accentInk: var(--bar-accent-ink); }
+/* "Review" lays a tint of itself under its word (12 %, 20 % under the pointer, 26 % pressed: agent-presence.css), and stays so wherever its word reads 4.5:1 on that, as it is
+   or raised by a shade nobody sees. Where it does not, on a LIGHT toolbar the plate is laid in white under the look's own accent (a lighter plate, still a key). On a DARK
+   toolbar a plate laid the other way came out darker than the address box, a hole instead of a key (seen in the app, 25 Dec): there the word takes the frame's full ink and
+   the plate stays a light tint of the accent, 6 % / 9 % / 12 %, weaker on the thinnest glass (ui/readableFloor.ts chipFor). The word, what the plate is made of and its three
+   strengths are reckoned per look; the count's plate and the lights keep the accent ink. */
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-agent-run-review { background: rgb(var(--bar-chip-rgb, 127 127 127) / var(--bar-chip-rest, .12)); color: var(--bar-chip-ink, var(--ed-accentInk, var(--accent))); }
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-agent-run-review:hover { background: rgb(var(--bar-chip-rgb, 127 127 127) / var(--bar-chip-hover, .2)); }
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-agent-run-review:active { background: rgb(var(--bar-chip-rgb, 127 127 127) / var(--bar-chip-pressed, .26)); }
+/* READABLE (25 Dec): the tab where the agent needs you (styles/tab-glow.css: it takes the accent's soft plate). In the sidebar its name kept the resting share, and the floor for
+   that share is reckoned on the frame, not on the plate, which is lighter than a dark frame: read off the takes on Burgundy, Deep Blue and Emerald in Light the name came to
+   4.26 to 4.38:1. On that plate the name wears the sidebar's full ink (5.9:1 and more in every look, by sums), as the open row's does. */
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-tab-icon[data-agent=needs] ~ .sb-tab-title { color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar [data-agent=needs].sb-tab-icon { color: var(--sb-fg); }   /* its icon too */
+/* ITS PLATE ON A DARK FRAME. The plate was one opaque colour. Beside a frame of glass the frame came up to it over a bright desktop (1.01 to 1.29:1), and wherever the
+   accent has the frame's own hue (your own colours, the themes) it could not be told from the OPEN row beside it, on Matte and Glossy too (1.00 to 1.11:1: both a lighter
+   patch of the same hue). On a dark frame it is one colour at a strength of its own, so it takes the frame through: on the frame's own colour it is the look's own plate, or
+   that plate moved a little toward the accent where the look's own stood nearer the open row than 1.2:1; over any desktop it is the lighter of the two, 1.2:1 from the open
+   row and 1.5:1 and more from the frame, and the frame's full ink reads on it (ui/readableFloor.ts plateOver; three looks on the thinnest glass keep 1.13 to 1.19 from the
+   open row, as far as the ink allows). A light frame keeps the look's own plate, a wash of white (no token: the fallback). In the sidebar the row is known only by its icon,
+   so the plate's name is handed to the row; nothing else in a row wears it. */
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-tab { --ed-accentSoft: var(--side-accent-plate, var(--chrome-accent-soft)); }
+:root[data-agent-look=soft] .app.style-acira .tab-strip-container .tabs-strip > [data-agent-state=needs].browser-tab { background-color: var(--bar-accent-plate, var(--ed-accentSoft)); }
+/* THE OPEN TAB THAT NEEDS YOU along the top wears the plate ON its own surface, so the two together are lighter than the plate was reckoned for. Read in the app (25 Dec,
+   stock Dark): the open tab's name 4.41:1 on Glass at 40 %, and the close mark, a grey of the frame's quiet ink, 1.87 to 2.27:1 on Glass and Matte alike. So there the plate
+   is only as strong as the name needs (ui/readableFloor.ts plateOnOpen; no token where it reads as it is), and on a dark frame the close mark of a tab that needs you wears
+   the name's ink, as it already does under your own colours and the presets. The sidebar's row is left as it is: its plate takes the place of the open row's surface
+   (one layer, not two), and its close mark, a share of the row's ink, read 3.26 to 3.87:1 there in the app. */
+:root[data-agent-look=soft] .app.style-acira .tab-strip-container .tabs-strip > [data-agent-state=needs].browser-tab.selected { background-color: var(--bar-accent-plate-open, var(--bar-accent-plate, var(--ed-accentSoft))); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .tab-strip-container .tabs-strip > [data-agent-state=needs].browser-tab > .tab-close { color: var(--frame-text); }
+/* ALONG THE TOP THE PLATE NEVER PAINTED on a resting tab. Since Beta 14 a resting tab there is transparent by a rule of more weight than the needs-you fill (styles/
+   tab-close-appear.css: its plate under the pointer is a pseudo-element that fades), so with tabs along the top only the lights and the name said "needs you", while the
+   sidebar's row had its plate (seen on build 37's takes, 25 Dec: the name stood 15:1 on the bare frame). The same plate, on the tab that rule covers and no other: a
+   grouped tab and a dragged one keep their own plates, the open tab its surface, and the plate under the pointer still fades in over it. */
+:root:root[data-agent-look=soft] .app.style-acira .tab-strip-container:not(.vertical) .tabs-strip > [data-agent-state=needs].browser-tab.tab-flow:not(.selected):not([data-tab-group]):not([data-drag-surface]) { background-color: var(--bar-accent-plate, var(--ed-accentSoft)); }
+/* THE ACCENT AS A MARK on the frame (the dot on a side panel's button, in the sidebar's foot and on the toolbar; the bar that shows where a dragged button lands): the look's
+   own accent wherever it stands 3.1:1 on the frame, raised toward the frame's ink where it does not (27 looks in Light on the thinnest glass, by sums). */
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-foot-dot,
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar [data-drop].sb-sp-icon::before { background: var(--side-accent-mark, var(--chrome-accent, var(--sb-ring))); }
+:root[data-agent-look=soft] .app .acira-shell .toolbar-site .sb-sp-dot,
+:root[data-agent-look=soft] .app .acira-shell [data-drop].toolbar-site::before { background: var(--bar-accent-mark, var(--chrome-accent, currentColor)); }
+/* The same tab ALONG THE TOP. A resting tab there is 80 % of the frame's ink (toolbar-controls.css), 94 % only under the Mac's glass on a finish other than Porcelain
+   (mac-material.css). At 80 % its name on the accent's plate read 4.46:1 on Emerald Green in Light on Matte and Glossy (an earlier pass's measure). It wears the frame's full ink there. */
+:root[data-agent-look=soft] .app.style-acira .tab-strip-container .tabs-strip > [data-agent-state=needs].browser-tab:not(.selected) { color: var(--frame-text); }
+/* READABLE (25 Dec): a sleeping tab along the top. Its title is a share of an awake tab's (56 % on a dark frame, 66 % on a light one: components/tab-sleeping.css), and an awake
+   resting tab is .94 of the frame's ink, so the title came to .62 of the ink on a light frame: 4.29 to 4.37:1 on the eight themes' day frames, read in the running app, and its
+   icon 2.99 to 3.02:1. On a light frame the title is 72 % and the icon 56 %; on every frame the title never goes under the frame's own floor (the sidebar's: the same frame),
+   reckoned on the 80 % an awake resting tab has wherever the Mac's glass rule does not give it 94 % (Matte, Glossy, Porcelain on any material), with two points to spare: thin
+   letters never reach their full ink in a take (at the floor itself the name read 4.4:1 off build 37 in Light on Matte, 4.6 by sums).
+   ITS ICON is a mark: never under the opacity at which it stands 3.1:1 on the frame (--side-mark-floor, of the same 80 %; off build 37 it stood 2.2 to 2.7:1). An icon that
+   would vanish into its bar keeps the 72 % it has (components/icon-tone.css), on a light frame too, where this sheet's 56 % had stood over it.
+   Selected, under the pointer or focused it is full strength as before; forced colours keep everything at full. */
+@media not (forced-colors: active) {
+  :root[data-agent-look=soft] .app.style-acira .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible)>.tab-title,
+  :root[data-agent-look=soft] .app.style-acira .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping]~.acira-compact-tab-label { opacity: max(.56, calc((var(--side-ink-floor, 0) + .02) / .8)); }
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible)>.tab-title,
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping]~.acira-compact-tab-label { opacity: max(.72, calc((var(--side-ink-floor, 0) + .02) / .8)); }
+  :root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon,
+  :root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon { opacity: max(.44, calc(var(--side-mark-floor, 0) / .8)); }
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon,
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon { opacity: max(.56, calc(var(--side-mark-floor, 0) / .8)); }
+  :root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon[data-icon-tone=dark],
+  :root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon[data-icon-tone=dark],
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .browser-tab[data-sleeping]:not(.selected):not(:hover):not(:focus-visible) .site-identity-icon[data-icon-tone=light],
+  :root[data-agent-look=soft] .app.style-acira:not([data-chrome=dark]) .acira-compact-tab:not(.selected):not(:hover):not(:focus-visible) .acira-compact-tab-icon[data-sleeping] .site-identity-icon[data-icon-tone=light] { opacity: max(.72, calc(var(--side-mark-floor, 0) / .8)); }
+}
+/* The glyphs in the address box (page information, the star). They were the toolbar's grey (2.4 to 2.9:1 on the box's own fill, off the takes), 94 % of the toolbar's ink with
+   your own colours, its full ink on a deep finish in Light. One value, the strongest of the three, so none is weaker than it was: the toolbar's ink. A saved page's star keeps
+   its accent, a greyed-out one its grey.
+   The address box's fills (further down, with the look's other fields) are the look's own steps, or laid in the other colour where the full ink would not read on them. */
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-security,
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-star { color: var(--toolbar-ink, currentColor); }
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar .address-star.bookmarked { color: var(--accent); }
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar [aria-disabled=true].address-star { color: var(--text-disabled); }
+/* A DARK sidebar under a Light appearance (a private or a Tor window, whose frame is dark in Light too; a dark sidebar colour of the person's own). 14.11's open tab was a white
+   card there with a dark ink of its own, and styles/tab-ink.css gave everything on that card the card's ink and marks. The look took the card away and left all of that: the
+   tab's name, its site glyph and its close mark were dark on the dark step, 2.0 to 2.6:1 (a private window in Light, read off the take, 24 Dec; build 36's white card read fine).
+   Where the sidebar's own tone is dark (the same question tab-ink.css asks) the look's steps are the white ones whatever the appearance, the open tab is read in the sidebar's
+   own ink, and nothing on it takes a card's ink or marks any more: they are the sidebar's again. A Light sidebar keeps its dark ink (the rules above are not touched), and so
+   does a theme pack, whose own card stands (the rules below). */
+@container style(--sidebar-tone: dark) {
+  :root[data-agent-look=soft] .app.style-acira[data-appearance=light] .ed-rail.acira-sidebar { --sb-current: rgb(var(--side-step-rgb, 255 255 255) / var(--side-open, .12)); --sb-current-shadow: 0 0 #0000; --sb-hover: rgb(var(--side-step-rgb, 255 255 255) / var(--side-hover, .05)); --sb-current-fg: var(--sb-fg); }
+  :root[data-agent-look=soft]:not([data-template]) .app.style-acira[data-appearance=light] .acira-sidebar .sb-tab[aria-current=true] { --sb-fg: inherit; --sb-muted: inherit; --brand-tone: inherit; --private-mark: inherit; --tor-mark: inherit; --mark-on: inherit; --sb-private: inherit; --sb-tor: inherit; }
+}
+/* A theme pack paints its own open tab (its face and its rim, templates/): under one the fill beneath that face is the one the face was made on, 14.11's (white in Light,
+   the tab step in dark; components/sidebar/sidebar.css, in its order). The look's grey step under it dulled Neon Coast's pearly tab in Light (seen with the agent off, 24 Dec;
+   the same with the agent on since 14.12). The fill and the ink that goes with it: the hover step and the corner stay the look's, and the pack's own rim was never the look's to change. */
+:root[data-agent-look=soft][data-template] .app.style-acira .ed-rail.acira-sidebar { --sb-current: #fff; --sb-current-fg: #1c1d21; }
+:root[data-agent-look=soft][data-template] .app.style-acira[data-chrome=dark] .ed-rail.acira-sidebar { --sb-current: var(--tab-surface, rgb(255 255 255 / .10)); --sb-current-fg: var(--tab-selection-fg, var(--sb-fg)); }
+:root[data-agent-look=soft][data-template] .app.style-acira[data-appearance=light] .ed-rail.acira-sidebar { --sb-current: #fff; --sb-current-fg: #1c1d21; }
+
+/* the address field (28 high): the input step, corner 8 */
+:root[data-agent-look=soft] .app.style-acira .browser-shell .address-bar { --address-fill: var(--bar-field, rgb(0 0 0 / .07)); --address-hover: var(--bar-field-hover, rgb(0 0 0 / .09)); --address-focus: var(--bar-field-focus, rgb(0 0 0 / .07)); border-radius: 8px; }   /* --bar-field: these same steps, or laid in the other colour where the full ink would not read on them (ui/readableFloor.ts, rule 2) */
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .browser-shell .address-bar { --address-fill: var(--bar-field, rgb(255 255 255 / .07)); --address-hover: var(--bar-field-hover, rgb(255 255 255 / .09)); --address-focus: var(--bar-field-focus, rgb(255 255 255 / .07)); }
+
+/* the Agent chip (28 high): the quiet key step, corner 8; under the pointer the selected step, pressed a little stronger */
+:root[data-agent-look=soft] .app.style-acira .toolbar-actions .icon-button:has(> .acira-agent-badge) { border-radius: 8px; background: rgb(0 0 0 / .09); box-shadow: none; }
+:root[data-agent-look=soft] .app.style-acira .toolbar-actions .icon-button:has(> .acira-agent-badge):hover { background: rgb(0 0 0 / .12); }
+:root[data-agent-look=soft] .app.style-acira .toolbar-actions .icon-button:has(> .acira-agent-badge):active { background: rgb(0 0 0 / .16); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .toolbar-actions .icon-button:has(> .acira-agent-badge) { background: rgb(255 255 255 / .09); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .toolbar-actions .icon-button:has(> .acira-agent-badge):hover { background: rgb(255 255 255 / .12); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .toolbar-actions .icon-button:has(> .acira-agent-badge):active { background: rgb(255 255 255 / .16); }
+
+/* the toolbar's other buttons: their hover and press are the hover and pressed steps too, never a fixed tone (forced by the mechanical check) */
+:root[data-agent-look=soft] .app.style-acira .browser-toolbar .icon-button:hover:not(:disabled) { background: rgb(0 0 0 / .05); }
+:root[data-agent-look=soft] .app.style-acira .browser-toolbar .icon-button:active:not(:disabled) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-shell .expanded-navigation .navigation-controls .icon-button:hover:not(:disabled) { background: rgb(0 0 0 / .05); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-shell .expanded-navigation .navigation-controls .icon-button:hover:not(:disabled) { background: rgb(255 255 255 / .05); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .browser-toolbar .icon-button:hover:not(:disabled) { background: rgb(255 255 255 / .05); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .browser-toolbar .icon-button:active:not(:disabled) { background: rgb(255 255 255 / .08); }
+/* the chosen tab's ring ("Active border", a setting) keeps its line; its highlight on top and its drop go, as the look is flat */
+:root[data-agent-look=soft] .app.style-acira,
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] { --ab-seat: 0 0 #0000; --ab-top: 0 0 #0000; }
+
+@media (forced-colors: active) {
+  :root[data-agent-look=soft] .app.style-acira .toolbar-actions .icon-button:has(> .acira-agent-badge) { background: ButtonFace; box-shadow: inset 0 0 0 1px ButtonText; }
+}
+
+/* ── The New Tab (founder in try 32, 22 Dec: "I see some glitches"): what floats over the picture is the soft glass on its floor, flat, so every word reads 4.5:1 over a
+   dark picture and a bright one. The floor: dark rgb(18 19 24 / .62) under the --soft2 step of white, light white .62 under the --soft2 step of black, as one flat fill. ── */
+:root[data-agent-look=soft] .app.style-acira { --nt-float-blur: blur(20px) saturate(1.5); --nt-float: rgb(37 38 43 / .67); --nt-float-ink: rgb(255 255 255 / .96); --nt-float-ink-2: rgb(255 255 255 / .78); --nt-float-hover: rgb(52 53 58 / .74); }
+:root[data-agent-look=soft] .app.style-acira[data-theme='light'] { --nt-float: rgb(242 242 244 / .66); --nt-float-ink: rgb(22 23 27); --nt-float-ink-2: rgb(22 23 27 / .78); --nt-float-hover: rgb(232 232 235 / .74); }
+/* the box: over the picture (Full) the floor in place of the bare tint; its words the agent's own inks, never the picture page's white (white words on the light floor were the faint placeholder and "Ask first").
+   With no picture behind it (the stock look, a framed picture) it lies on the browser's ground as the chat's box lies on the panel: the same soft glass (composer-box.css), not the floor's grey slab (24 Dec) */
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer][data-glass] { background: var(--nt-float); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] { --text-placeholder: var(--nt-float-ink-2); --nt-text-2: var(--nt-float-ink-2); --nt-text-3: var(--nt-float-ink-2); color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] .nt-cb-text, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] .au-tb, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] .au-ib, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] .address-field { color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] .nt-cb-text::placeholder { color: var(--nt-float-ink-2); }
+/* the send key: the chat box's own (composer-box.css: 28 x 28, corner 8, the quiet key with the quiet ink while there are no words); over the picture's floor the quiet arrow is the floor's second ink */
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit { width: 28px; height: 28px; min-width: 28px; border-radius: 8px; align-self: center; }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-search.au[data-composer] > .nt-submit:disabled { background: var(--au-key); color: var(--au-3); opacity: 1; }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search.au[data-composer] > .nt-submit:disabled { color: var(--nt-float-ink-2); }
+/* the plain search box (Beta 15, the look is everyone's): with the agent off, and with it on while the chat stands at the side, the box is the search field alone (no [data-composer]). It was
+   14.11's field between the look's flat tiles: a line and a rim, in light a white card with its shadow. It is the input step on the ground (.07, under the pointer .09) and, over the picture
+   (Full), the floor the tiles and the name lie on, in the floor's inks; flat, no line, no rim; corner 12 as the tiles beside it (48 high). Its ring on focus is the active border's, unchanged
+   (drawn by ::after, it follows the corner). Tokens on the box itself, so the tiles and keys that read the same tokens from the page keep theirs. */
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-search:not([data-composer]) { --nt-field: rgb(var(--ink) / .07); --nt-field-line: transparent; --nt-field-rim: none; border-radius: 12px; --text-placeholder: rgb(var(--ink) / .76); }   /* the hint: the flat grey read 2.9 to 4.5:1 on this box, look by look (READABLE, 24 Dec); .76 of the page's ink reads 4.7:1 at the least */
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-search:not([data-composer]):hover { --nt-field: rgb(var(--ink) / .09); border-color: transparent; }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search:not([data-composer]) { --nt-field: var(--nt-float); --nt-on-art: var(--nt-float-ink); --text-placeholder: var(--nt-float-ink-2); --nt-text-2: var(--nt-float-ink-2); --nt-text-3: var(--nt-float-ink-2); color: var(--nt-float-ink-2); -webkit-backdrop-filter: var(--nt-float-blur); backdrop-filter: var(--nt-float-blur); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search:not([data-composer]):hover { --nt-field: var(--nt-float-hover); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-search:not([data-composer]):focus-within { color: var(--nt-float-ink); }
+/* the person's picture on the ground (picture framed, or none): its disc was 14.11's field, in Light a white disc with a shadow, the one white thing left on the ground
+   (the team, 24 Dec). The tiles' own step (.05, under the pointer .09), flat. Over the picture (Full) its rule above stands: the floor. The dot on the picture is its own. */
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=framed] .nt-workspace-profile, :root[data-agent-look=soft] .app.style-acira .nt-page[data-art=off] .nt-workspace-profile { background: rgb(var(--ink) / .05); box-shadow: none; }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=framed] .nt-workspace-profile:hover, :root[data-agent-look=soft] .app.style-acira .nt-page[data-art=off] .nt-workspace-profile:hover { background: rgb(var(--ink) / .09); }
+/* the picture's key with no picture showing (the eye that brings it back, alone at the page's corner): it kept 14.11's little box with a line and a rim beside the look's flat things.
+   The same step as the plain box, flat, corner 10 as the key has over the picture. Over the picture (Full) its rule above stands. */
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-art=off] .nt-full-art-controls .nt-art-controls { --nt-field: rgb(var(--ink) / .07); --nt-field-line: transparent; --nt-field-rim: 0 0 #0000; border-radius: 10px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* a shortcut with no site icon shows a globe in the page's second ink, which over the picture is the painting's white: on the look's light floor (Light) it could not be seen
+   (seen with the agent off, Light, picture as the page, 24 Dec; the same with the agent on). On its tile the globe takes the floor's ink. */
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile .nt-tile-icon { --nt-text-2: var(--nt-float-ink); }
+/* less transparency asked for (opaque glass): over the picture the floor is solid and nothing is blurred; on the ground the base rule's solid surface stands (new-tab-page.css) */
+:root[data-agent-look=soft] .app.style-acira.opaque-glass .nt-page[data-style=full][data-art=on] .nt-search:not([data-composer]) { --nt-field: rgb(37 38 43); -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root[data-agent-look=soft] .app.style-acira.opaque-glass[data-theme='light'] .nt-page[data-style=full][data-art=on] .nt-search:not([data-composer]) { --nt-field: rgb(242 242 244); }
+/* the workspace's name, the person's picture, the picture's own keys (star, eye) and the shortcut tiles: the same floor, flat, no edge, no shadow; corners by height */
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] :is(.nt-workspace-title, .nt-head) { background: var(--nt-float); -webkit-backdrop-filter: var(--nt-float-blur); backdrop-filter: var(--nt-float-blur); color: var(--nt-float-ink); text-shadow: none; box-shadow: none; border-radius: 12px; }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-workspace-title .nt-title, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-head .nt-title, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-head .nt-logo { color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-workspace-profile { background: var(--nt-float); -webkit-backdrop-filter: var(--nt-float-blur); backdrop-filter: var(--nt-float-blur); box-shadow: none; }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-art-controls { background: var(--nt-float); -webkit-backdrop-filter: var(--nt-float-blur); backdrop-filter: var(--nt-float-blur); box-shadow: none; border: 0; border-radius: 10px; color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-art-controls .nt-change { color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-art-controls .nt-change:hover { background: rgb(var(--ink) / .09); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile-icon { background: var(--nt-float); -webkit-backdrop-filter: var(--nt-float-blur); backdrop-filter: var(--nt-float-blur); box-shadow: none; border: 0; border-radius: 12px; color: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] :is(.nt-tile:hover, .nt-tile:active) .nt-tile-icon { background: var(--nt-float-hover); }
+:root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-letter, :root[data-agent-look=soft] .app.style-acira .nt-page[data-style=full][data-art=on] .nt-more-glyph { color: var(--nt-float-ink); }
+
+/* ── Menus and pop-ups in dark (B11, new-design bug hunt, 23 Dec): they were the 14.11 dense plate (.84 to .94 of a near-black tint over the captured page), so nothing showed
+   through. They lie on the notices' floating floor now (ui/toastFrost.ts FROST and the toast's --tf-* in transient.css): the page under them blurred once and dimmed, the soft
+   tint at .62 over it, and the notices' base where nothing was captured (the window's own glass: the desktop behind it is in no capture, and a clear base there let
+   the sidebar's rows show through sharp, tried and seen 23 Dec). Only the captured glass ('live'): a pop-up that opens on its plate (reduced transparency, more contrast, a late capture) keeps the solid plate; forced
+   colours keep Canvas. Light keeps its .9 white: at .62 over a dark page the grey shortcut words fell to 3.3:1 (4.6 at .9), and light menus never were slabs. ── */
+/* Beta 15 (trial 39, 25 Dec): a child form that opens beside its menu (components/MenuFormFlyout.tsx: an extension's sub-menu, a group's Edit, a bookmark folder's name) is
+   portaled into .native-popup-stage, outside .acira-popup-surface, so it kept the 14.11 plate (--menu-surface, 30 30 34 at .92: 48 levels over a white page beside its menu's 80).
+   It wears the menu's floor through the SAME rules: its captured pixels (data-form-material=captured) under the same tint and filter, the same base where nothing was captured,
+   and the same lighter grey words. Not under more contrast (a pop-up there keeps its plate); reduced transparency keeps its plate (.opaque-glass). */
+@media not (prefers-contrast: more) {
+:root[data-agent-look=soft] .app[data-theme='dark'] .acira-popup-surface.sheet-popup[data-material-provider='live'] .popup-backdrop-tint,
+:root[data-agent-look=soft] .app[data-theme='dark']:not(.opaque-glass) .native-popup-stage .menu-form-flyout[data-form-material='captured'] .menu-form-tint { background: rgb(from var(--overlay, rgb(50 51 51)) r g b / var(--tf-a)); }
+:root[data-agent-look=soft] .app[data-theme='dark'] .acira-popup-surface.sheet-popup[data-material-provider='live'] .popup-backdrop-base,
+:root[data-agent-look=soft] .app[data-theme='dark']:not(.opaque-glass) .native-popup-stage .menu-form-flyout:not([data-form-material='captured']) { background: var(--overlay, rgb(50 51 51)); }
+:root[data-agent-look=soft] .app[data-theme='dark'] .acira-popup-surface.sheet-popup[data-material-provider='live'] .popup-backdrop-sources,
+:root[data-agent-look=soft] .app[data-theme='dark']:not(.opaque-glass) .native-popup-stage .menu-form-flyout .menu-form-canvas { filter: blur(var(--frost-blur, 32px)) saturate(2.4) brightness(.5); }
+}
+/* BROWSER-2 (hunt round 2, 23 Dec: B11/N03 the menus still read as near-black on the sidebar's side; N19 they stay neutral on a coloured frame): the floor is the frame's own
+   solid tone (--overlay: the window's colour at the pop-ups' fixed lightness, so an own colour or a gradient tints the menus as it tints the frame), at .62 over the page
+   blurred and dimmed (brightness .5), and that same tone where nothing was captured (the window's glass behind the sidebar is in no capture): over the sidebar a menu is
+   the frame's soft grey, not black; over a white page about 80 levels, where the grey words below still read 4.5:1 or more (measured). */
+/* the grey words (shortcut keys, labels, details, the › marks): the 14.11 plate was exactly as dense as they needed for 4.5:1 over a white page, so on the thinner floor they
+   are a step lighter (the shortcut keys' share of the row's ink 58 % -> 86 %, the grey words white at .82) */
+:root[data-agent-look=soft] .app[data-theme='dark'] .acira-popup-surface,
+:root[data-agent-look=soft] .app[data-theme='dark'] .native-popup-stage .menu-form-flyout { --menu-t3: color-mix(in srgb, currentColor 86%, transparent); --menu-t2: color-mix(in srgb, currentColor 90%, transparent); --popup-muted: rgb(255 255 255 / .82); --text-secondary: rgb(255 255 255 / .82); --ed-muted: rgb(255 255 255 / .82); --text-2: rgb(255 255 255 / .84); --text-3: rgb(255 255 255 / .82); --muted: rgb(255 255 255 / .82); --popup-icon: rgb(255 255 255 / .8); }
+/* a pop-up drawn inside the window's own view (no capture): the same floor as a live blur */
+:root[data-agent-look=soft] .app[data-theme='dark']:not(.opaque-glass) .acira-popup-surface.local-popup .popup-material { background: rgb(from var(--overlay, rgb(50 51 51)) r g b / var(--tf-a)); -webkit-backdrop-filter: blur(var(--frost-blur, 32px)) saturate(2.4) brightness(.5); backdrop-filter: blur(var(--frost-blur, 32px)) saturate(2.4) brightness(.5); }
+@media (forced-colors: active) {
+  :root[data-agent-look=soft] .app[data-theme='dark'] .acira-popup-surface.sheet-popup[data-material-provider='live'] .popup-backdrop-base { background: Canvas; }
+}
+
+/* ── BROWSER-2 (hunt round 2, 23 Dec) ── */
+/* READABLE (25 Dec): a pressed row wears the sidebar's full ink, as a row under the pointer does (it kept its resting share, which held every look's floor up: .83 on thin glass).
+   The plates' colour and strength are the look's reckoned ones (ui/readableFloor.ts sidePlates): its own .05 / .08 / .12 wherever the full ink reads on them. */
+/* N18: pressed is the stronger step (.08) everywhere a hover is the .05 step: sidebar rows and their keys, the toolbar's icons and the profile button (N11: it took the frame's
+   older near-black hover plate), the address field's star. The open row keeps its own plate. */
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-tab:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 0 0 0) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-tab:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 255 255 255) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-new-tab:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 0 0 0) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-new-tab:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 255 255 255) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-bookmark:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 0 0 0) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-bookmark:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 255 255 255) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-folder:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 0 0 0) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-folder:active:not([aria-current=true]) { background: rgb(var(--side-step-rgb, 255 255 255) / var(--side-pressed, .08)); color: var(--sb-fg); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-link:active:not([aria-current=true]) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-link:active:not([aria-current=true]) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-button:active:not([aria-current=true]) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-button:active:not([aria-current=true]) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-zone-toggle:active:not([aria-current=true]) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-zone-toggle:active:not([aria-current=true]) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-zone-action:active:not([aria-current=true]) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-zone-action:active:not([aria-current=true]) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-group > .sb-group-header:active { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-sidebar .sb-group > .sb-group-header:active { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-shell .icon-button:hover:not(:disabled) { background: rgb(0 0 0 / .05); color: inherit; }
+:root:root:root:root[data-agent-look=soft] .app.style-acira .acira-shell .icon-button:active:not(:disabled) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-shell .icon-button:hover:not(:disabled) { background: rgb(255 255 255 / .05); color: inherit; }
+:root:root:root:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-shell .icon-button:active:not(:disabled) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .acira-shell .profile-button:hover:not(:disabled) { background: rgb(0 0 0 / .05); color: inherit; }
+:root:root:root:root[data-agent-look=soft] .app.style-acira .acira-shell .profile-button:active:not(:disabled) { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-shell .profile-button:hover:not(:disabled) { background: rgb(255 255 255 / .05); color: inherit; }
+:root:root:root:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .acira-shell .profile-button:active:not(:disabled) { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .address-star:active { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .address-star:active { background: rgb(255 255 255 / .08); }
+:root[data-agent-look=soft] .app.style-acira .address-security:active { background: rgb(0 0 0 / .08); }
+:root[data-agent-look=soft] .app.style-acira[data-chrome=dark] .address-security:active { background: rgb(255 255 255 / .08); }
+/* N06: the Mini rail's 3 px accent bar at the rail's edge goes; the quiet tile behind the open row stays as its marker */
+:root[data-agent-look=soft] .app.style-acira .acira-sidebar .sb-mini-line::after { opacity: 0; }
+/* N04: in light a menu over a white page had no shape at all (white on white): it takes the one soft shadow a floating menu is allowed (the flat round), no rim */
+:root[data-agent-look=soft] .app[data-theme='light'] .acira-popup-surface .popup-material { box-shadow: 0 10px 28px -6px rgb(0 0 0 / .16), 0 2px 6px rgb(0 0 0 / .06); }
+@media (forced-colors: active) { :root[data-agent-look=soft] .app[data-theme='light'] .acira-popup-surface .popup-material { box-shadow: inset 0 0 0 1px CanvasText; } }
+/* N13: Noël's offer on the first New Tab was an opaque wine slab. It lies on the notice floor in the look's own tint (the frame's solid tone at the floor, blurred),
+   with the floor's inks; flat, no rim, no drop; "Turn it on" the floor's ink as a flat key, "Not now" a quiet link; the snowflake and the season's line stay. */
+:root:root:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] { background: rgb(from var(--overlay, rgb(37 38 43)) r g b / .72); -webkit-backdrop-filter: var(--nt-float-blur, blur(20px) saturate(1.5)); backdrop-filter: var(--nt-float-blur, blur(20px) saturate(1.5)); color: var(--nt-float-ink); border-color: transparent; box-shadow: none; }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-body, :root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-close { color: var(--nt-float-ink-2); }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-eyebrow { color: var(--nt-float-ink-2); }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action { color: var(--nt-float-ink); text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action[data-tone=primary] { background: var(--nt-float-ink); color: rgb(from var(--overlay, rgb(37 38 43)) r g b); box-shadow: none; }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] .nt-band-action[data-tone=primary]:hover { opacity: .9; background: var(--nt-float-ink); }
+:root[data-agent-look=soft] .app.style-acira .nt-page .nt-band-card[data-style=noel] :is(.nt-band-close, .nt-band-action:not([data-tone=primary])):hover { background: rgb(var(--ink) / .08); color: var(--nt-float-ink); }
+/* the zoom row's value (12 px, regular): a step brighter on the dark floor */
+:root[data-agent-look=soft] .app[data-theme='dark'] .browser-popup .zoom-row { --menu-t2: rgb(255 255 255 / .9); }
+/* a menu's segmented choice on the dark floor: the chosen word full white on the .09 step (at .12 over a white page its word read 4.3:1) */
+:root:root[data-agent-look=soft] .app[data-theme='dark'] .browser-popup .acira-seg { --seg-ink: #fff; }
+:root:root[data-agent-look=soft] .app[data-theme='dark'] .browser-popup .acira-seg-thumb { background: rgb(255 255 255 / .09); }
+/* the premium bar (4.5:1 everywhere, the team 23 Dec): over an own gradient the toolbar's icons (the frame's muted ink, built for 3:1) read 3.4 to 4.4 and the address's quiet
+   part (the port, 56 % of the field's ink) 2.9 to 3.5. The icons take the frame's own ink, which the theme keeps at 4.5:1 on every colour of a gradient; the quiet part 92 % of it.
+   A disabled key keeps its own dimming. */
+:root[data-agent-look=soft] .app.style-acira .acira-shell .icon-button:not(:disabled) { color: var(--frame-text, var(--chrome-fg)); }
+:root[data-agent-look=soft] .app.style-acira .address-display .address-quiet { color: color-mix(in srgb, currentColor 92%, transparent); }
+/* REVIEW H01: "Not secure" is read in the address's own ink (4.5:1 on every ground, as the address beside it); the warning colour is the small mark before it, never the words (red words on the frame read at 1.55:1) */
+:root[data-agent-look=soft] .app.style-acira .address-display .address-insecure { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-weight: 500; }
+:root[data-agent-look=soft] .app.style-acira .address-display .address-insecure::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--status-error, #c93b3b); box-shadow: 0 0 0 1.5px color-mix(in srgb, currentColor 22%, transparent); }
+/* hunt round 2, N05 (for everyone since Beta 15): the New Tab lies on the browser's one ground (PageGround, as History, Private and Tor): with the picture framed, or none, the page paints nothing of its own and its
+   quiet words take the ground's inks (Settings' --au-2 / --au-3, 4.5:1 on it); with the picture as the page (Full) the page keeps painting it over the ground. */
+:root:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .nt-page[data-style=framed] { position: relative; z-index: 1; background: transparent; --nt-text-2: var(--sx-quiet, rgb(var(--ink) / .78)); --nt-text-3: var(--sx-quiet, rgb(var(--ink) / .76)); }
+:root:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .nt-page[data-art=off] { position: relative; z-index: 1; background: transparent; --nt-text-2: var(--sx-quiet, rgb(var(--ink) / .78)); --nt-text-3: var(--sx-quiet, rgb(var(--ink) / .76)); }
+:root:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .nt-page[data-style=full][data-art=on] { position: relative; z-index: 1; }
+/* REVIEW H02: the main menu's choice segments (View, Tabs, Sidebar) keep their one size, 20 px in a 24 px track, in every density: a short window no longer shrinks them to 18 or 16 px. The on/off
+   switches are the one switch everywhere already (28 x 16, a round 12 thumb: the menu's, Protection's and the panel's) */
+:root:root:root[data-agent-look=soft] .app .browser-popup.popup-content-menu:is([data-density=compact], [data-density=tight]) .menu-seg { height: 24px; }
+:root:root:root[data-agent-look=soft] .app .browser-popup.popup-content-menu:is([data-density=compact], [data-density=tight]) .menu-seg .menu-seg-option { height: 20px; }
+/* REVIEW H16 + H24: the asks and the update card (the dialog surface, features/dialogs) read on any page. The glass slider still moves the tint, but never under the floor the words need: on a white
+   page the dark plate is at most a mid-dark grey and the light plate stays light over a black page. The second ink is .8 (words 4.5:1 on that plate), the cancel answer is a real quiet key (the well, the
+   main ink), and the main answer keeps its look */
+:root:root[data-agent-look=soft] .app .acira-popup-surface[data-dlg] .popup-backdrop-tint { background: rgb(16 18 28 / max(var(--dlg-tint, .32), .76)) !important; }
+:root:root[data-agent-look=soft] .app .acira-popup-surface[data-dlg=light] .popup-backdrop-tint { background: rgb(250 250 252 / max(var(--dlg-tint, .36), .86)) !important; }
+:root[data-agent-look=soft] .app .dlg { --ink-2: rgb(236 237 242 / .8); }
+:root[data-agent-look=soft] .app .dlg[data-theme=light] { --ink-2: rgb(12 12 16 / .76); }
+:root[data-agent-look=soft] .app .dlg .dlg-sub-k { opacity: 1; }
+:root[data-agent-look=soft] .app .dlg .dlg-end > :is(.dlg-btn-quiet, .dlg-btn-glass), :root[data-agent-look=soft] .app .dlg[data-family=prompt] .dlg-foot > .dlg-btn-quiet { color: var(--ink); background: rgb(255 255 255 / .1); }
+:root[data-agent-look=soft] .app .dlg[data-theme=light] .dlg-end > :is(.dlg-btn-quiet, .dlg-btn-glass), :root[data-agent-look=soft] .app .dlg[data-theme=light][data-family=prompt] .dlg-foot > .dlg-btn-quiet { background: rgb(12 12 16 / .07); }
+/* REVIEW H25: the tab switcher's caption (which tab, "1 of 6") reads at 4.5:1 on its plate in light and dark: the main ink at 72 %, not the faint one */
+:root[data-agent-look=soft] .app .r3 :is(.r3-site, .r3-count) { color: color-mix(in srgb, var(--r3-fg) 72%, transparent); }
+:root[data-agent-look=soft] .app .r3[data-theme=dark] :is(.r3-site, .r3-count) { color: color-mix(in srgb, var(--r3-fg) 90%, transparent); } /* the dark plate is lighter than the light one is dark: measured 3.7 at 72 % */
+/* REVIEW H26: at Narrow (168) a split in the sidebar never shows cut words: its header is the split glyph and its members' site icons (the full name on hover, its title), and the panes under it
+   are their icons (each tab's hover card names it) */
+:root[data-agent-look=soft] .app[data-sidebar-size=narrow] .split-group-sidebar .split-group-icons[data-narrow-only] { display: inline-flex; margin-inline-start: 4px; }
+:root[data-agent-look=soft] .app[data-sidebar-size=narrow] .split-group-sidebar .split-group-open > .split-group-label, :root[data-agent-look=soft] .app[data-sidebar-size=narrow] .split-group-sidebar .split-group-open > small.split-group-count { display: none; }
+:root[data-agent-look=soft] .app[data-sidebar-size=narrow] .sb-split-group [data-split-child] .sb-tab-main .sb-tab-title { display: none; }
+/* REVIEW H04: the greyed Delete workspace says why in words that read (the second ink, 4.5:1): only the row's own name is greyed */
+:root[data-agent-look=soft] .app .acira-menu-row.ws-menu-delete-only { opacity: 1; }
+:root[data-agent-look=soft] .app .acira-menu-row.ws-menu-delete-only .acira-menu-sub { color: var(--text-secondary, var(--text-2)); white-space: normal; } /* CHECK-34 C1: the pop-up's own second ink, never a mix of the greyed row's colour (that read 1.5 to 1.9:1) */
+/* REVIEW H30: a library page on the ground (History, Downloads, Bookmarks, Rewind) has no band of its own either: its sticky search row and day headers are clear glass over the ground (they still
+   hide the rows that scroll under them, blurred), not the old sheet's colour */
+:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .ed-library .lib-toolbar, :root[data-agent-look=soft] .app.style-acira .sx-on-ground > .ed-library .lib-section-head { background: transparent; -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+
+/* CHECK-34 C2: on the ground a library's empty "Bookmarks bar" folder is a quiet word at 4.5:1, not the whole row at 55 % */
+:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .ed-library { --lib-muted: var(--sx-quiet, rgb(var(--ink) / .8)); --lib-quiet: var(--sx-quiet, rgb(var(--ink) / .76)); } /* the ground's quiet inks (as the New Tab's, N05): the sheet's were made for its own grey (3.5 to 4.5:1 in dark) */
+:root[data-agent-look=soft] .app .sx-on-ground .bm-node.bm-node-virtual { opacity: 1; color: var(--lib-muted); }
+/* CHECK-34 H24 (light, the keys while there is nothing to install yet, or while it installs): a disabled key is still read: its words stay at full ink; the main key at rest is the quiet one */
+:root[data-agent-look=soft] .app .dlg .dlg-btn:disabled { opacity: 1; cursor: default; }
+:root[data-agent-look=soft] .app .dlg .dlg-btn-primary:disabled { color: var(--btn-disabled-ink); background: var(--btn-disabled-fill); }   /* the disabled key is the quiet key (no rim, the disabled tokens), not the look of "Later" */
+:root[data-agent-look=soft] .app .dlg[data-theme=light] .dlg-btn-primary:disabled { color: var(--btn-disabled-ink); background: var(--btn-disabled-fill); }
+@media (forced-colors: active) { :root[data-agent-look=soft] .app .dlg .dlg-btn:is(.dlg-btn-quiet, .dlg-btn-glass, .dlg-btn-primary:disabled) { border: 1px solid ButtonText; } }

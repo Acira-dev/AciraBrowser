@@ -16,6 +16,7 @@ installRowSelectionGuard();
 import { stripSpacing } from '../ui/tabStripLayout';
 import { useTabDragSurface } from '../ui/useTabDragSurface';import { holdPointer } from '../ui/dragPointer';import { SplitGroupSurfaces } from './SplitGroupSurfaces';
 import { useTabSelectionMotion } from '../ui/useTabSelectionMotion';
+import { rapidCloseTarget,type RapidClose } from '../ui/rapidClose';
 import { TAB_ROW_HEIGHT, TOP_TAB_HEIGHT, tabSizeOf } from '../runtime/tabSize';
 import { decideAxis,rowPoint,type DragAxis } from '../ui/tabDragAxis';
 import { createEdgeScroller,type EdgeScroller } from '../ui/dragEdgeScroll';
@@ -30,6 +31,8 @@ import { tabGroupColor } from '../ui/theme';
 import './BrowserTabs.css';
 import '../styles/tab-close-appear.css';
 import { TabGroupSurface,TabGroupSurfaces } from './TabGroupSurfaces';
+import { AgentForkMark } from './AgentForkMark';
+import { useAgentPages } from '../ui/agentTabs';
 import { SplitGroupHeader,splitMemberIcons } from './SplitGroupHeader';
 import { TabGroupDropFeedback,TabGroupHeader,type TabStripDrag } from './TabGroupTray';
 import { canLiveReorder,captureTabDrag,captureTabDropIntent,releaseTabDrag,tabDropAtPoint } from './tabGroupDrag';
@@ -126,6 +129,7 @@ const StripTab=memo(function StripTab({entry,index,present,controls,width,space,
  const key=stripValue(entry),copy=!!entry.linked,home=entry.homeGroup,linkTip=copy?tr("acirasidebar.linkedInGroup",{group:home?.name||tr('acirasidebar.unnamedGroup')}):entry.linkedIn?tr("acirasidebar.linkedInSplit"):undefined;
  const leaveSplit=()=>live.current.props.dispatch({type:'split.separate',tabId:tab.id});
  const selected=useSyncExternalStore(store.subscribe,()=>store.get()===tab.id),cardMode=useTabHoverCardMode();
+ const fork=useAgentPages().forks.includes(entry.tab.id);// Round 101 (4.3): the tab of a forked chat wears the fork glyph after its title
  const movement=useMemo(()=>reduced?{duration:0}:{type:'spring' as const,stiffness:360,damping:38,mass:1},[reduced]);
  const transition=useMemo(()=>({...movement,opacity:{duration:reduced?0:.14}}),[movement,reduced]);
  const exit=useMemo(()=>reduced?{opacity:0,transition:{duration:0}}:stripLeave(),[reduced]);// content leaves first, the room closes on the strip spring, unmount only once it has
@@ -154,9 +158,10 @@ const StripTab=memo(function StripTab({entry,index,present,controls,width,space,
   onAuxClick={event=>{if(event.button===1){event.preventDefault();if(copy)leaveSplit();else live.current.props.dispatch({type:'tab.close',id:tab.id});}}}
   onKeyDown={event=>{const L=live.current,{dispatch,onContext}=L.props;if(event.target!==event.currentTarget)return;if(event.key==='F2'&&!event.altKey&&!event.ctrlKey&&!event.shiftKey){event.preventDefault();requestTabRename(tab.id);return;}if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();const b=event.currentTarget.getBoundingClientRect();onContext(tab.id,{x:b.x,y:b.y,width:b.width,height:b.height});return;}if(entry.splitGroup&&event.key==='Enter'&&event.shiftKey){event.preventDefault();toggleSolo(L.props.state,dispatch,tab.id,entry.splitGroup);return;}if(event.key==='Enter'||event.key===' '){event.preventDefault();selectStripTab(L.props.state,dispatch,tab.id,entry.splitGroup);}if(event.key==='Delete'){event.preventDefault();if(copy)leaveSplit();else dispatch({type:'tab.close',id:tab.id});}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(event.key)){event.preventDefault();if(event.altKey){/* A linked copy has no place of its own to move: Alt+arrow belongs to the tab's chip in its group. */if(copy)return;const ids=L.ids,position=ids.indexOf(tab.id),direction=['ArrowLeft','ArrowUp'].includes(event.key)?-1:1,target=ids[event.key==='Home'?0:event.key==='End'?ids.length-1:(position+direction+ids.length)%ids.length];dispatch({type:'tab.reorder',from:tab.id,to:target});L.focusEntry(entry);}else L.navigateEntry(entry.key,event.key);}}}
   onContextMenu={event=>{event.preventDefault();const box=event.currentTarget.getBoundingClientRect();/* A linked tab has two chips: its menu opens at the one that was clicked. */live.current.props.onContext(tab.id,entry.linked||entry.linkedIn?{x:box.x,y:box.y,width:box.width,height:box.height}:undefined);}}>
-  {withMark(L.props.render(tab),shownPrivacy(tab)?<TabPrivacyMark key="privacy-mark" privacy={shownPrivacy(tab)!} className={isNewTabState(tab.url)?"tab-privacy-mark tab-privacy-icon":"tab-privacy-mark"} size={isNewTabState(tab.url)?16:14}/>:linkTip?<span key="link-mark" className="tab-link-mark" data-role={copy?'group':'split'} title={linkTip} aria-hidden="true">{copy?<Link2 size={12}/>:<Columns2 size={12}/>}</span>:null,shownPrivacy(tab)?isNewTabState(tab.url):false,copy?tr("acirasidebar.removeFromSplit"):undefined)}
+  {withMark(L.props.render(tab),shownPrivacy(tab)?<TabPrivacyMark key="privacy-mark" privacy={shownPrivacy(tab)!} className={isNewTabState(tab.url)?"tab-privacy-mark tab-privacy-icon":"tab-privacy-mark"} size={isNewTabState(tab.url)?16:14}/>:linkTip?<span key="link-mark" className="tab-link-mark" data-role={copy?'group':'split'} title={linkTip} aria-hidden="true">{copy?<Link2 size={12}/>:<Columns2 size={12}/>}</span>:fork?<AgentForkMark key="fork-mark"/>:null,shownPrivacy(tab)?isNewTabState(tab.url):false,copy?tr("acirasidebar.removeFromSplit"):undefined)}
   {/* R4-30: icon-only, pinned and narrow tabs have no close slot for the equaliser, so it sits on the site icon (tab-sound.css); a roomier tab has it inside its close button (App render). A muted tab's speaker-off glyph takes the same places: the button in a roomy tab, the icon's corner otherwise. */}{sound==='playing'&&<TabSoundMeter badge reducedMotion={reduced}/>}{sound==='muted'&&<TabMutedBadge/>}
-  {/* An icon-only active tab shows its X over the icon. Beta 14: a pinned tab's X puts it to sleep and keeps its place (runtime/pinnedClose.ts). */}{iconOnly&&selected&&<button type="button" className="standard-tab-icon-close" title={tab.pinned?tr("tabpin.sleepTip"):controlTitle("Close tab")} aria-label={tab.pinned?tr("tabpin.sleepName",{name:tab.title}):tr("app.closeTitle", { title: tab.title })} onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();live.current.props.dispatch({type:'tab.close',id:tab.id});}}><LineIcon name="x" size={14}/></button>}
+  {/* An icon-only active tab shows its X over the icon. Beta 14 P: a pinned tab's X puts it to sleep and keeps its place (runtime/pinnedClose.ts).
+     14.9: every icon-only tab has the button, shown only while its tab is the current one (BrowserTabs.css), so it fades in and out with the icon instead of appearing at full strength in the frame its tab is chosen; the others are out of the tab order and hidden from assistive tech. */}{iconOnly&&<button type="button" className="standard-tab-icon-close" tabIndex={selected?undefined:-1} aria-hidden={!selected||undefined} title={selected?tab.pinned?tr("tabpin.sleepTip"):controlTitle("Close tab"):undefined} aria-label={tab.pinned?tr("tabpin.sleepName",{name:tab.title}):tr("app.closeTitle", { title: tab.title })} onPointerDown={event=>event.stopPropagation()} onClick={event=>{event.stopPropagation();live.current.props.dispatch({type:'tab.close',id:tab.id});}}><LineIcon name="x" size={14}/></button>}
  </Reorder.Item>;
 },sameRow);
 const OPACITY_FROM={opacity:0},OPACITY_TO={opacity:1},NO_ELASTIC={left:0,right:0,top:0,bottom:0};
@@ -168,6 +173,8 @@ export function BrowserTabsHorizontal({state,dispatch,render,onContext,onBlankCo
  const stripDrag=useRef<TabStripDrag|null>(null),dragCancelled=useRef(false);const [draggingTab,setDraggingTab]=useState<string|null>(null);
  const dragged=useRef<string|null>(null),reordered=useRef(''),orderNow=useRef(''),axis=useRef<DragAxis|null>(null),edge=useRef<EdgeScroller|null>(null),suppressClick=useRef(false),downSelect=useRef<string|null>(null),scrollFrame=useRef(0),scrollGoal=useRef(0),lastPixelWheel=useRef(-Infinity),userScroll=useRef(false),settleTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [available,setAvailable]=useState(1200),[closingWidth,setClosingWidth]=useState<number|null>(null),[edges,setEdges]=useState({left:false,right:false});
+ // 14.9: closing tabs in a row with the x, the pointer still (ui/rapidClose.ts, Chromium's TabStrip::CloseTab): the last x press, and a press to keep from the tab under it.
+ const rapid=useRef<RapidClose|null>(null),swallowClick=useRef(false);
  const previousCount=useRef(state.tabs.length),reduced=state.settings.reducedMotion,speed=frequentSpeed(state.settings);
  const entries=tabStripEntries(state.tabs,state.tabGroups,false,state.windowUi.splitGroups),ordered=entries.filter(entry=>!entry.header).map(entry=>entry.tab),ids=entries.filter(entry=>!entry.header).map(stripValue),inventory=entries.map(entry=>`${entry.key}:${entry.pinned}:${entry.group?.id}:${entry.group?.collapsed}:${entry.splitGroup?.id}:${entry.splitGroup?.collapsed}`).join('|');
  // Revealed group members enter too; existing visible tabs never re-enter on a DOM move.
@@ -205,7 +212,7 @@ export function BrowserTabsHorizontal({state,dispatch,render,onContext,onBlankCo
  },[pitch,moveScroll,updateEdges]);
  // Seamless keeps the toolbar's rows out of the layout (display:none) while its top bar is away: a strip that is not drawn has no width to read, so it
  // keeps its last real one. When the bar comes back the strip takes its room in that same frame, with no width motion for its first frames, so it
- // arrives laid out (the team, Beta 14 on 13.10: the group label grew 'N..' -> 'New gr...', the '<' flashed and the tabs slid while the bar slid in).
+ // arrives laid out (founder, Beta 14 on 13.10: the group label grew 'N..' -> 'New gr...', the '<' flashed and the tabs slid while the bar slid in).
  const availableNow=useRef(available),returnFrames=useRef<number[]>([]),returningNow=useRef(false),[returning,setReturning]=useState(false);availableNow.current=available;
  useLayoutEffect(()=>{const node=container.current;if(!node)return;let drawn=node.getClientRects().length>0;
   const observer=new ResizeObserver(()=>{const was=drawn;drawn=node.getClientRects().length>0;if(!drawn)return;const width=node.clientWidth;if(was){setAvailable(width);return;}
@@ -272,8 +279,16 @@ export function BrowserTabsHorizontal({state,dispatch,render,onContext,onBlankCo
     </Reorder.Group>
  );
  return <div ref={container} className="tab-strip-container" data-scrollable={metrics.overflow} data-dragging={!!draggingTab} data-groups={blocks.some(block=>block.header)} data-peek-pitch={pitch} data-overflow-left={edges.left} data-overflow-right={edges.right} data-reduced-motion={reduced||standing||returning}
-  onPointerLeave={()=>setClosingWidth(null)}
-  onClickCapture={event=>{if(event.detail>0&&(event.target as HTMLElement).closest('.tab-close,.standard-tab-icon-close'))setClosingWidth(metrics.width);else if((event.target as HTMLElement).closest('.tab-strip-add'))setClosingWidth(null);}}
+  onPointerLeave={()=>{setClosingWidth(null);rapid.current=null;}}
+  onPointerDownCapture={event=>{swallowClick.current=false;const last=rapid.current;if(!last)return;if(event.button!==0||event.pointerType==='touch'){rapid.current=null;return;}
+   const {props}=live.current,root=container.current,leaving=(id:string)=>!!root?.querySelector(`.browser-tab[data-leaving][data-tab-id="${CSS.escape(id)}"]`),open=(id:string)=>props.state.tabs.some(tab=>tab.id===id);
+   const {hit,next}=rapidCloseTarget(last,{x:event.clientX,y:event.clientY},leaving,open);if(!hit){rapid.current=null;return;}
+   /* a press where the closing tab's x was: the next close, never a press on the tab sliding in under it (it would choose that tab) */event.preventDefault();event.stopPropagation();swallowClick.current=true;
+   if(next){rapid.current={...last,id:next};props.dispatch({type:'tab.close',id:next});}}}
+  onClickCapture={event=>{if(swallowClick.current){swallowClick.current=false;event.preventDefault();event.stopPropagation();return;}
+   const target=event.target as HTMLElement,closer=event.detail>0?target.closest('.tab-close,.standard-tab-icon-close'):null;
+   if(closer){setClosingWidth(metrics.width);const row=closer.closest<HTMLElement>('.browser-tab[data-tab-id]');rapid.current=row&&!row.dataset.linkCopy?{x:event.clientX,y:event.clientY,id:row.dataset.tabId!,order:live.current.ids}:null;}
+   else if(target.closest('.tab-strip-add'))setClosingWidth(null);}}
   onAuxClickCapture={event=>{if(event.button===1&&(event.target as HTMLElement).closest('.browser-tab'))setClosingWidth(metrics.width);}}>
   <motion.button type="button" className="standard-tabs-scroll previous tab-width-motion" style={{width:metrics.overflow?24:0,marginRight:metrics.overflow?2:0,flex:'0 0 auto',overflow:'hidden'}} aria-hidden={!metrics.overflow||undefined} aria-label={tr("compacttabs.scrollTabsLeft")} disabled={!metrics.overflow||!edges.left} tabIndex={metrics.overflow&&edges.left?0:-1} onClick={event=>{event.stopPropagation();scroll(-1);}}><ChevronLeft size={16}/></motion.button>
   <motion.div style={{width:metrics.viewport,overflowX:draggingTab&&metrics.overflow?'hidden':undefined}} className="tab-strip-viewport tab-width-motion" ref={viewport} layoutScroll initial={false} onScroll={updateEdges}>

@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14 rule 4: the personal one-click link acira://insider/activate?t=<token> (one use; the token is 32 random characters). It reaches Acira three ways, and every one ends in
+// Beta 14 AH rule 4: the personal one-click link acira://insider/activate?t=<token> (one use; the token is 32 random characters). It reaches Acira three ways, and every one ends in
 // the SAME place: the confirmation sheet ("Activate Insider on this profile?", Activate / Not now). NOTHING ACTIVATES WITHOUT THAT TAP: a web page can open the link, so opening it
 // only ever shows the question.
 //  1. From the operating system (a click in a chat app or another browser): macOS hands it over with 'open-url', Windows and Linux start Acira (or a second instance) with the link
@@ -7,7 +7,7 @@
 //  2. From a page inside Acira (a click on the link in a web chat): main's external-protocol path (desktop/main.cjs externalProtocol) hands it here instead of refusing the scheme.
 //  3. Pasted into "Enter Insider code" (insider-code.cjs parseEntry) when the link cannot be opened.
 // Strict on purpose: the scheme acira, the host insider, the path /activate, ONE parameter t, the token's shape. Anything else is not this link and is ignored.
-// Beta 14.5 (the team's row 11): a member's INVITE can travel the same way, acira://insider/invite?c=<code> (the code as the invite screen shows it, ACIRA-XXXX-XXXX): from the system, from a page inside Acira, or
+// Beta 14.5 (founder's row 11): a member's INVITE can travel the same way, acira://insider/invite?c=<code> (the code as the invite screen shows it, ACIRA-XXXX-XXXX): from the system, from a page inside Acira, or
 // pasted into "Enter Insider code". Same strictness (host insider, path /invite, ONE parameter c, the code's shape), the same end (the confirmation sheet, nothing redeemed without the tap), and a profile that is
 // already a member never opens it (main says so calmly). The code is the friend's own to redeem: the link carries nothing else.
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;

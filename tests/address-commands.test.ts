@@ -6,7 +6,7 @@ import type { BrowserSnapshot } from '../src/runtime/types';
 import { addressCommandListed, matchCommands, type AddressCommand } from '../src/ui/addressCommands';
 import { addressCompletion, rankAddressSuggestions } from '../src/ui/addressSuggestions';
 
-// Decided (6 Nov, Zia research idea 5): the address list offers commands by strict word-start matching, also by initials, in the
+// Founder (6 Nov, Zia research idea 5): the address list offers commands by strict word-start matching, also by initials, in the
 // language in use and in English; the typed row stays first, so Enter on a URL or a search does what it always did.
 const catalog = (lang: string) => JSON.parse(readFileSync(new URL(`../src/i18n/${lang}.json`, import.meta.url), 'utf8')) as Record<string, string>;
 const en = catalog('en');
@@ -68,14 +68,17 @@ test('the typed row stays first for a command word: Enter still searches what wa
   assert.equal(list[1].url, '');
 });
 
-test('an answer comes first, then the typed row (which is still what Enter opens when the person moves down)', () => {
+test('Beta 15: the typed row comes first (Enter searches), the answer right under it to click or reach with the arrow keys', () => {
   const list = rows('12*14');
-  assert.deepEqual([list[0].kind, list[0].title, list[0].copy], ['answer', '168', '168']);
-  assert.equal(list[1].kind, 'search'); assert.equal(list[1].title, '12*14');
+  assert.equal(list[0].kind, 'search'); assert.equal(list[0].title, '12*14');
+  assert.deepEqual([list[1].kind, list[1].title, list[1].copy], ['answer', '168', '168']);
+  for (const query of ['24/7', '9/11']) { const typed = rows(query); assert.equal(typed[0].kind, 'search', query); assert.ok(typed.every(row => row.kind !== 'answer'), query + ': no answer at all'); }
+  const asked = rows('24/7=');
+  assert.equal(asked[0].kind, 'search', 'Enter still searches'); assert.equal(asked[1].kind, 'answer'); assert.equal(asked[1].title, '3.42857143');
 });
 
 test('URLs and ordinary searches get no extra rows and keep the order they had', () => {
-  for (const query of ['example.com', 'https://example.com/a?b=1', 'localhost:3000', 'how to tie a tie', 'youtube', '1/2/2024', '555-1234', '2024-11-06', 'weather tomorrow', 'a.b/sett']) {
+  for (const query of ['example.com', 'https://example.com/a?b=1', 'localhost:3000', 'how to tie a tie', 'youtube', '1/2/2024', '555-1234', '2024-11-06', 'weather tomorrow', 'a.b/sett', '24/7', '9/11']) {
     const list = rows(query), plain = rankAddressSuggestions(query, state());
     assert.ok(list.every(row => row.kind !== 'answer' && row.kind !== 'command'), query);
     assert.deepEqual(list, plain, query + ': the same rows as without the extras');

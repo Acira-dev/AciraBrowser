@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14, Zap: the person points at a part of a page, clicks, and it is gone for good on that site. This is the main-process side: the rules (what is removed, where), the
+// Beta 14 S, Zap: the person points at a part of a page, clicks, and it is gone for good on that site. This is the main-process side: the rules (what is removed, where), the
 // style sheet a page starts with, and the requests the site controls and Settings use. The page side (picking, the leave animation, the watch for parts that come back) is
 // zap-preload.cjs; the picker's layer above the page is desktop/zap-layer.cjs.
 //

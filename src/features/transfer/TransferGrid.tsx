@@ -37,7 +37,7 @@ export function TransferGrid({ preset, rows, cols, fraction = 0, held = false, l
   return <DotMatrix preset={shown} rows={rows} cols={cols} width={width} height={height} progress={Math.min(1, Math.max(0, fraction))} reducedMotion={reducedMotion ?? reducedMotionNow()} label={label} className={`tx-grid ${className}`.trim()} />;
 }
 
-/** The done mark (S5 "Sent", the saved screen): the update's dotted tick on its faint grid (features/updates/UpdateMark.tsx, `check`, panel size: the team's pick of 8 Nov 2026), above the text. It plays its finish once and rests. */
+/** The done mark (S5 "Sent", the saved screen): the update's dotted tick on its faint grid (features/updates/UpdateMark.tsx, `check`, panel size: the founder's pick of 8 Nov 2026), above the text. It plays its finish once and rests. */
 export function CheckGrid({ reducedMotion, label }: { reducedMotion?: boolean; label?: string }) {
   return <div className="tx-grid-check" role={label ? 'img' : undefined} aria-label={label}><UpdateMark panel preset="check" tone="accent" reducedMotion={reducedMotion ?? reducedMotionNow()} /></div>;
 }

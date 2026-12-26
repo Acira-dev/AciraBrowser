@@ -133,6 +133,53 @@ test('Arc: discovered with its Favorites and Spaces; import makes workspaces, bo
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test('Arc imported twice: the Spaces already here are not made again; Undo of one import keeps the folders of another; after Undo the Spaces come back (23 Dec)', () => {
+  const { root, userData } = arcFixture();
+  const { importer, state, close } = importerFor(root, { roots: [['Arc', userData]] });
+  const arc = importer.discover().find((source) => source.name === 'Arc');
+  const first = importer.run(arc.id, ['spaces']);
+  const count = () => state().workspaces.length;
+  const after1 = count();
+  const second = importer.run(arc.id, ['spaces']);
+  assert.equal(count(), after1, 'no "Work · Arc" second time');
+  assert.equal(second.results.find((row) => row.category === 'spaces').workspaces, 0);
+  assert.ok(second.results.find((row) => row.category === 'spaces').skipped >= 2, 'the Spaces already here are counted as skipped');
+  // Undo the first: its Spaces go, and a new import brings them again
+  importer.undo(first.id);
+  const third = importer.run(arc.id, ['spaces']);
+  assert.equal(third.results.find((row) => row.category === 'spaces').workspaces, 2);
+  // a folder of the same name in another workspace keeps its tabs when one import is undone
+  const profile = state().activeBrowserProfileId;
+  state().workspaces.push({ id: 'workspace-mine', name: 'Mine', browserProfileId: profile });
+  state().tabGroups.push({ id: 'group-mine', name: 'Research', color: 'grey', collapsed: true, browserProfileId: profile, workspaceId: 'workspace-mine' });
+  state().tabs.push({ ...state().tabs.find((tab) => third.tabIds.includes(tab.id)), id: 'tab-mine', group: 'Research', workspaceId: 'workspace-mine', pinned: false });
+  importer.undo(third.id);
+  assert.equal(state().tabs.find((tab) => tab.id === 'tab-mine')?.group, 'Research');
+  close();
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('Arc with a sidebar file that cannot be read: the profile\u2019s own bookmarks and history still come over (23 Dec)', () => {
+  const { root, userData } = arcFixture();
+  fs.writeFileSync(path.join(userData, 'Default', 'Bookmarks'), JSON.stringify({ roots: { bookmark_bar: { type: 'folder', name: 'Bookmarks bar', children: [{ type: 'url', name: 'Kept', url: 'https://kept.example.com/', date_added: '13300000000000000' }] } } }));
+  fs.writeFileSync(path.join(root, 'Arc', 'StorableSidebar.json'), '{"sidebar": {"containers": [');
+  const { importer, state, close } = importerFor(root, { roots: [['Arc', userData]] });
+  const arc = importer.discover().find((source) => source.name === 'Arc');
+  assert.equal(arc.available.spaces, false);
+  const batch = importer.run(arc.id, ['bookmarks', 'history']);
+  assert.deepEqual(batch.results.map((row) => [row.category, row.status]), [['bookmarks', 'imported'], ['history', 'imported']]);
+  assert.ok(state().bookmarkNodes.some((node) => node.url === 'https://kept.example.com/' && node.importBatchId === batch.id));
+  close();
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('a Space name longer than a workspace name is cut at its last whole word, with an ellipsis', () => {
+  const { fitName } = require('../desktop/browser-services/import-spaces.cjs');
+  assert.equal(fitName('Holidays, travel plans and everything for the long trip next summer across the north coast', 40), 'Holidays, travel plans and everything\u2026');
+  assert.equal(fitName('Work', 40), 'Work');
+  assert.ok(fitName('x'.repeat(60), 40).length <= 40);
+});
+
 test('Arc: a Space named like a workspace here gets its own name, and Spaces past the last workspace (MAX_WORKSPACES, 16) become tab groups', () => {
   const { root, userData } = arcFixture();
   const { importer, state, close } = importerFor(root, { roots: [['Arc', userData]] }, (initial) => {

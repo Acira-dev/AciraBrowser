@@ -19,12 +19,20 @@
 .app .tab-strip-container:not(.vertical) .browser-tab{container-type:inline-size}
 .app .tab-strip-container:not(.vertical) .browser-tab[data-icon-only=true]{justify-content:center;gap:0}
 .tab-strip-container:not(.vertical) .browser-tab[data-icon-only=true]>.tab-title,.tab-strip-container:not(.vertical) .browser-tab[data-icon-only=true]>.tab-close{display:none}
-.standard-tab-icon-close{position:absolute;left:calc(50% - 12px);top:calc(50% - 12px);width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:inherit;opacity:0;pointer-events:none;transition:opacity .1s}
-.browser-tab[data-icon-only=true].selected:is(:hover,:focus-within)>.standard-tab-icon-close{opacity:1;pointer-events:auto}
+/* An icon-only tab's x (only the current tab offers one, as in Chromium's narrow tabs). 14.9 (founder, 9 Dec, try build 11: "that x is up there even though im not hovering"):
+   - it showed for :focus-within, and a mouse press on a tab gives the tab the focus (it is the strip's focusable tab) while the keyboard stays in the interface, so after one
+     press the x stayed over the icon wherever the pointer went. It shows on hover, and for the keyboard only when the focus is visible (as the sidebar's rows and the sound badge do);
+   - the icon under it stayed drawn when it was not one of the listed kinds: the New Tab's logo (.acira-symbol), the loading dots and the agent's lights (.tab-agent-icon), the private
+     New Tab's mask. Every icon-slot kind now fades out with the x coming in, on the same time;
+   - the x is drawn at the control size (--tab-control, 20 px) but was placed for 24 px (calc(50% - 12px)), 2 px up and left of the icon's centre: it is centred by its box now;
+   - it was made only once the tab was the current one, so a press on a tab under the pointer put it up at full strength in one frame while the icon took .1 s to go: every icon-only
+     tab has it (hidden, out of the tab order, until its tab is the current one), so it fades in and out with the icon. */
+.standard-tab-icon-close{position:absolute;inset:0;margin:auto;width:24px;height:24px;display:grid;place-items:center;border-radius:6px;color:inherit;opacity:0;pointer-events:none;transition:opacity .1s}
+.browser-tab[data-icon-only=true].selected:is(:hover,:focus-visible,:has(:focus-visible))>.standard-tab-icon-close{opacity:1;pointer-events:auto}
 .app .browser-tab>.standard-tab-icon-close:hover{background:transparent;color:inherit}
-.browser-tab[data-icon-only=true].selected:is(:hover,:focus-within)>:is(.site-identity-icon,.agent-glyph,svg,img){opacity:0}
-.browser-tab[data-icon-only=true]>:is(.site-identity-icon,.agent-glyph,svg,img){transition:opacity .1s}
+.browser-tab[data-icon-only=true].selected:is(:hover,:focus-visible,:has(:focus-visible))>:is(.site-identity-icon,.acira-symbol,.tab-agent-icon,.agent-glyph,.tab-privacy-mark,.agent-fork-mark){opacity:0}
+.browser-tab[data-icon-only=true]>:is(.site-identity-icon,.acira-symbol,.tab-agent-icon,.agent-glyph,.tab-privacy-mark,.agent-fork-mark){transition:opacity .1s}
 .tab-strip-container[data-reduced-motion=true] *{transition:none}
-@container(max-width:104px){.tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true])>.tab-close{position:absolute;right:3px;opacity:0;pointer-events:none}.tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-close{opacity:1;pointer-events:auto;background:var(--frame)}.tab-strip-container:not(.vertical) .browser-tab.selected:not([data-icon-only=true]):is(:hover,:focus-within)>.tab-close{background:var(--tab-close-patch,var(--frame-selection-bg))}}
+@container(max-width:104px){.tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true])>.tab-close{position:absolute;right:3px;opacity:0;pointer-events:none}.tab-strip-container:not(.vertical) .browser-tab:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-close{opacity:1;pointer-events:auto;background:var(--frame)}.tab-strip-container:not(.vertical) .browser-tab.selected:not([data-icon-only=true]):is(:hover,:focus-visible,:has(:focus-visible))>.tab-close{background:var(--tab-close-patch,var(--frame-selection-bg))}}
 
 .tab-strip-container[data-dragging=true]>.tab-strip-viewport{mask-image:none}

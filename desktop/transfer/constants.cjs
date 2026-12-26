@@ -1,7 +1,7 @@
 'use strict';
 // Profile transfer, protocol 2: every number the two computers and the relay must agree on (the design notes, section 7).
-// The relay function repeats the ones it enforces; the relay tests and
-// fail if a copy drifts from this file or from the migration.
+// The relay function (supabase-transfer/supabase/functions/transfer/handler.mjs) repeats the ones it enforces; tests/transfer-relay-handler.test.mjs and
+// tests/supabase-transfer.test.mjs fail if a copy drifts from this file or from the migration.
 const SECOND = 1000, MINUTE = 60 * SECOND;
 const CHUNK_PLAIN = 512 * 1024;
 const MAX_CHUNKS = 48;

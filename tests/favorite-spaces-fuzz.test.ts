@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createInitialState, makeTab, persistedSnapshot, reduceBrowser, restoreSnapshot } from '../src/runtime/core';
 import { scopeToWorkspace, workspaceCounts, workspaceIdOf } from '../src/runtime/workspaces';
 import { listedTabs, rowTabs } from '../src/runtime/favoriteTabs';
+import { isEmptyPage } from '../src/runtime/emptyPage';
 import { bulkCloseTargets } from '../src/runtime/profileActions';
 import { tabNumbers } from '../src/runtime/tabNumbers';
 import { groupForTab } from '../src/runtime/tabGroups';
@@ -64,11 +65,13 @@ function violations(state: BrowserSnapshot): string[] {
   // tab: the keys walk it (after the rows), the shown counts include it and the page counts as open (Delete workspace asks by pages). In the list mode every tab is a row.
   const tileOnly = state.settings.favoriteTabsInList !== true && !!state.settings.verticalTabs, counts = workspaceCounts(state);
   const listed = listedTabs(state), rows = rowTabs(state);
-  if (scopeToWorkspace(state).tabs.some(tab => !listed.includes(tab))) out.push('a tab of the Space is not walked by the keys');
+  // 14.1/14.11: the empty page a close can show (a Space's blank last tab closed) is no tab: no row, no key stop, no count (runtime/emptyPage.ts)
+  if (scopeToWorkspace(state).tabs.some(tab => !isEmptyPage(tab) && !listed.includes(tab))) out.push('a tab of the Space is not walked by the keys');
+  if (listed.some(isEmptyPage) || rows.some(isEmptyPage)) out.push('the empty page is in the list');
   if (tileOnly && rows.some(tab => !!tab.favoriteId)) out.push('a tile-only favorite tab has a row');
   if (tileOnly && listed.slice(0, rows.length).some((tab, i) => tab !== rows[i])) out.push('the keys do not walk the rows first');
   for (const space of state.workspaces) {
-    const inSpace = state.tabs.filter(tab => tab.browserProfileId === space.browserProfileId && workspaceIdOf(state, tab) === space.id);
+    const inSpace = state.tabs.filter(tab => !isEmptyPage(tab) && tab.browserProfileId === space.browserProfileId && workspaceIdOf(state, tab) === space.id);
     const shown = inSpace.length, pages = inSpace.filter(tab => tab.url !== 'acira://new').length;
     if (counts[space.id]?.tabs !== shown) out.push(`${space.id.slice(-4)} shows ${counts[space.id]?.tabs} tabs, the list holds ${shown}`);
     if (counts[space.id]?.pages !== pages) out.push(`${space.id.slice(-4)} has ${pages} open pages, counted ${counts[space.id]?.pages}`);
@@ -84,13 +87,15 @@ function violations(state: BrowserSnapshot): string[] {
 
 const shape = (state: BrowserSnapshot) => state.tabs.map(tab => `${tab.id}|${workspaceIdOf(state, tab)}|${tab.favoriteId ?? ''}|${tab.pinned ? 'p' : ''}`).sort().join(';') + '#' + state.activeTabId + '#' + state.activeWorkspaceId;
 
-function walk(seed: number, steps: number, mode: Mode): { log: string[]; problem?: string } {
+function walk(seed: number, steps: number, mode: Mode): { log: string[]; problem?: string; sawEmpty?: boolean } {
   const random = rng(seed), pick = <T,>(list: readonly T[]): T => list[Math.floor(random() * list.length)];
   let state = start(mode), recent: BrowserSnapshot[] = [state];
   const log: string[] = [];
+  let sawEmpty = false;
   for (let step = 0; step < steps; step++) {
     const spaces = state.workspaces.filter(workspace => workspace.browserProfileId === state.activeBrowserProfileId);
-    const tabs = state.tabs.filter(tab => tab.browserProfileId === state.activeBrowserProfileId);
+    // a step that picks a tab picks a row (the empty page has none); "close the active tab" still reaches it (Cmd/Ctrl+W on it does nothing)
+    const own = state.tabs.filter(tab => tab.browserProfileId === state.activeBrowserProfileId), listedOwn = own.filter(tab => !isEmptyPage(tab)), tabs = listedOwn.length ? listedOwn : own;
     const roll = random();
     let label: string, next = state;
     if (roll < 0.34) { const app = pick(apps); label = `click ${app.id}`; next = click(state, app); }
@@ -101,7 +106,7 @@ function walk(seed: number, steps: number, mode: Mode): { log: string[]; problem
     else if (roll < 0.72) { const tab = pick(tabs); label = `tab.pin ${tab.id}`; next = run(state, { type: 'tab.pin', id: tab.id }); }
     else if (roll < 0.75) { const tab = pick(tabs); label = `tab.group.create ${tab.id}`; next = run(state, { type: 'tab.group.create', tabId: tab.id, name: 'G' + Math.floor(random() * 2) }); }
     else if (roll < 0.79) { const tab = pick(tabs), space = pick(spaces); label = `move ${tab.id} -> ${space.id.slice(-4)}`; next = run(state, { type: 'workspace.move-tabs', tabIds: [tab.id], workspaceId: space.id }); }
-    else if (roll < 0.82) { const mine = scopeToWorkspace(state).tabs.filter(tab => !tab.pinned); if (mine.length > 1) { const a = pick(mine), b = pick(mine.filter(tab => tab.id !== a.id)); label = `split ${a.id} ${b.id}`; next = run(state, { type: 'split.open', tabIds: [a.id, b.id] }); } else label = 'noop'; }
+    else if (roll < 0.82) { const mine = scopeToWorkspace(state).tabs.filter(tab => !tab.pinned && !isEmptyPage(tab)); if (mine.length > 1) { const a = pick(mine), b = pick(mine.filter(tab => tab.id !== a.id)); label = `split ${a.id} ${b.id}`; next = run(state, { type: 'split.open', tabIds: [a.id, b.id] }); } else label = 'noop'; }
     else if (roll < 0.85) { const tab = pick(tabs), app = pick(apps); label = `tab.favorite ${tab.id} ${app.id}`; next = run(state, { type: 'tab.favorite', id: tab.id, favoriteId: random() < 0.8 ? app.id : null }); }
     else if (roll < 0.89) { label = 'tab.restore'; next = run(state, { type: 'tab.restore' }); }
     else if (roll < 0.93) { const tab = pick(tabs); label = `plain tab.select ${tab.id}`; next = run(state, { type: 'tab.select', id: tab.id }); }
@@ -110,18 +115,23 @@ function walk(seed: number, steps: number, mode: Mode): { log: string[]; problem
     else { label = `close the active tab ${state.activeTabId}`; next = run(state, { type: 'tab.close', id: state.activeTabId }); }
     log.push(label);
     state = next; recent = [...recent.slice(-5), state];
+    if (state.tabs.some(isEmptyPage)) sawEmpty = true;
     const bad = violations(state);
     if (bad.length) return { log, problem: bad.join('; ') };
   }
-  return { log };
+  return { log, sawEmpty };
 }
 
 for (const mode of ['in the list', 'tile only'] as const) {
   test(`favorites across three Spaces, tabs ${mode}: a seeded random walk keeps one tab per favorite, the Space on screen, honest lists and counts, and a faithful save`, () => {
+    let walksWithEmptyPage = 0;
     for (let seed = 1; seed <= 150; seed++) {
-      const { log, problem } = walk(seed, 70, mode);
+      const { log, problem, sawEmpty } = walk(seed, 70, mode);
       assert.equal(problem, undefined, `seed ${seed}, after step ${log.length}: ${problem}\n${log.slice(-12).join('\n')}`);
+      if (sawEmpty) walksWithEmptyPage++;
     }
+    // 14.11: closing a Space's blank last tab shows the empty page, so the walk meets it and the rules above hold with it on screen and off
+    assert.ok(walksWithEmptyPage > 0, 'no walk reached the empty page');
   });
 }
 

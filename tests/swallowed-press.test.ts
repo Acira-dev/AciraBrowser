@@ -1,4 +1,4 @@
-// 13.5, a report: "I hide the sidebar with the button and when I click it again to show it, nothing happens" (sidebar on the right). Cause (measured on 13.4, Mac and the Windows stand-in, left and right
+// 13.5, a tester: "I hide the sidebar with the button and when I click it again to show it, nothing happens" (sidebar on the right). Cause (measured on 13.4, Mac and the Windows stand-in, left and right
 // alike): while the sidebar's slide (a view transition) plays, about half a second, every pointer event lands on the root element, so a second press reached nothing. The press is now handed to the
 // sidebar button when the pointer is over it. The real-app proof is the rig's press-timing sweep; these are the rules.
 import test from 'node:test';
@@ -166,7 +166,7 @@ test('13.6 final run: a forwarded press that lands on the hidden duplicate butto
   assert.equal(toggled.length, 2);
 });
 
-// D135 (22 Nov): the one-time warm-up (a view transition of kind `edge`, data-edge-warming) swallows presses like a layout switch does: a press on the sidebar button that started in it never reached the button.
+// D135 (an earlier pass, 22 Nov): the one-time warm-up (a view transition of kind `edge`, data-edge-warming) swallows presses like a layout switch does: a press on the sidebar button that started in it never reached the button.
 // A press that starts in the warm-up lets it go (a real input) and its click, which lands on the root because the press began there, is handed to the sidebar button.
 function warmRig(buttons: { left: number; top: number; right: number; bottom: number }[], warming = true) {
   const root = { dataset: {} as { modeSwitch?: string }, querySelectorAll: (selector: string) => selector === SIDEBAR_BUTTON ? buttons.map(box => ({ getBoundingClientRect: () => box })) : [] };

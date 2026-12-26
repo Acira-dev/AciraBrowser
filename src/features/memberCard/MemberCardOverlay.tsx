@@ -9,7 +9,7 @@ import {copyCardImage,saveCardPicture,saveCardVideo,type ShareResult} from './sh
 import {useMemberCardData} from './useMemberCardData';
 import './member-card.css';
 
-/** "Your card" (Beta 14): the person's member card, large, turning with the pointer, and the three things to do with it: Copy image, Save picture, Save video.
+/** "Your card" (Beta 14 AN): the person's member card, large, turning with the pointer, and the three things to do with it: Copy image, Save picture, Save video.
  * The saved and copied picture is the flat, front-on card; the video is one slow tilt. */
 export function MemberCardOverlay({state,profileId,close}:{state:BrowserSnapshot;profileId:string;close:()=>void}){
  const data=useMemberCardData(state,profileId),card=useRef<CardHandle|null>(null);

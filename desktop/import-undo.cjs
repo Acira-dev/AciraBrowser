@@ -18,7 +18,7 @@ function createImportUndo({getState,importer,setupService,removeProfile,profileO
     if(!status?.progress?.pendingSetup||profileOpen(id)||!emptyImportedProfile(getState(),id))continue;
     const result=await removeProfile(id);if(result?.ok)removed++;
    }
-   return toast(profileIds.length?(removed?`Import undone. Removed ${removed} unused ${removed===1?'profile':'profiles'}.`:'Import undone. Your profiles were kept.'):'Import undone');
+   const {tm}=require('./tm.cjs');return toast(profileIds.length?(removed?tm('imports.undoneRemoved',{count:removed}):tm('imports.undoneKept')):tm('main.importUndone'));
   }catch(error){return toast(String(error?.message||error).slice(0,200),'error');}
  };
 }

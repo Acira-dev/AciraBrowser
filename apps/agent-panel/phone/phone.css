@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The phone's approve / Stop page in the browser's design language (90-target-design.md laws; DS §2.2 Porcelain values,
+   inlined because this standalone page is served to the phone without the browser bundle): one ink at opacities, hairlines,
+   radius 4/6/8, Inter on the browser's type scale, the decision-card layout (kicker, a 17/22 question, the facts as a
+   label/value list, one ink "Allow once"), no colour except a failure's danger text and the one caution line.
+   Q-SEC2 layout kept: the material facts come first and whole (values wrap, nothing is truncated); masking is the PC's. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: swap; src: url('/fonts/InterVariable.woff2') format('woff2'); }
+
+:root {
+  color-scheme: light dark;
+  --font-ui: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --ink: 31 31 31;
+  --shade: 12 22 44;
+  --bg: rgb(243 243 244);
+  --raised: rgb(254 254 254);
+  --text-1: rgb(0 0 0 / .88);
+  --text-2: rgb(0 0 0 / .61);
+  --text-3: rgb(0 0 0 / .58);
+  --line: rgb(var(--ink) / .075);
+  --line-2: rgb(var(--ink) / .14);
+  --well: rgb(var(--ink) / .045);
+  --link: rgb(44 88 201);
+  --caution-ink: rgb(107 84 32);
+  --danger: rgb(160 43 57);
+  --primary: rgb(37 38 43);
+  --on-primary: rgb(255 255 255);
+  --focus: rgb(52 94 197);
+  --card: 0 0 0 1px rgb(var(--ink) / .06), 0 10px 24px -14px rgb(var(--shade) / .3);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: 237 237 239;
+    --shade: 0 0 0;
+    --bg: rgb(15 16 18);
+    --raised: rgb(44 44 47);
+    --text-1: rgb(237 237 239);
+    --text-2: rgb(237 237 239 / .64);
+    --text-3: rgb(237 237 239 / .58);
+    --link: rgb(157 189 255);
+    --caution-ink: rgb(230 201 138);
+    --danger: rgb(255 180 182);
+    --primary: rgb(227 229 235);
+    --on-primary: rgb(22 24 28);
+    --focus: rgb(157 189 255);
+    --card: 0 0 0 1px rgb(var(--ink) / .06), 0 10px 24px -14px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .08), inset 0 1px 0 rgb(255 255 255 / .05);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text-1); font: 400 15px/22px var(--font-ui); font-feature-settings: 'cv11', 'ss03'; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+#app { min-height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* the bar: Acira and the connection in words */
+.bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 0 12px; }
+.brand { font: 600 17px/24px var(--font-ui); letter-spacing: -.01em; }
+.status { font: 400 13px/18px var(--font-ui); color: var(--text-3); text-align: right; }
+.status.connected { color: var(--text-2); }
+.status.revoked, .status.clock { color: var(--danger); }
+
+.list { display: flex; flex-direction: column; gap: 12px; flex: 1; padding-bottom: 16px; }
+/* an empty or unpaired state: one left-aligned line, no art */
+.empty { margin: 0; padding: 24px 0; font: 400 15px/22px var(--font-ui); color: var(--text-2); }
+/* a notice is plain words in the bar's place, never a tinted box */
+.notice { margin: 0 0 8px; font: 400 14px/20px var(--font-ui); color: var(--text-2); }
+
+/* the decision card (the panel's approval card): kicker, question, where, facts, answers */
+.card { display: flex; flex-direction: column; padding: 14px 16px 12px; border-radius: 8px; background: var(--raised); box-shadow: var(--card); }
+.card-head { display: flex; align-items: center; gap: 8px; min-width: 0; font: 400 13px/18px var(--font-ui); color: var(--text-3); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--ink) / .4); }
+.who { color: var(--text-2); font-weight: 500; }
+.email { margin-left: auto; overflow-wrap: anywhere; text-align: right; }
+/* the one caution fact: a line of caution ink, no box */
+.banner { margin: 10px 0 0; font: 500 14px/20px var(--font-ui); color: var(--caution-ink); }
+.title { margin: 8px 0 2px; font: 600 19px/25px var(--font-ui); letter-spacing: -.01em; color: var(--text-1); }
+.where { margin: 0 0 4px; font: 400 14px/20px var(--font-ui); color: var(--text-2); overflow-wrap: anywhere; }
+/* Q-SEC2: material facts first and in full - values wrap anywhere, nothing is clipped or ellipsized */
+.details { display: grid; grid-template-columns: minmax(84px, max-content) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 4px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--line); font: 400 14px/20px var(--font-ui); }
+.details dt { color: var(--text-3); }
+.details dd { margin: 0; min-width: 0; color: var(--text-1); overflow-wrap: anywhere; white-space: pre-wrap; }
+.group-items { margin: 0 0 4px; padding: 0 0 0 18px; font: 400 14px/20px var(--font-ui); color: var(--text-1); overflow-wrap: anywhere; }
+.group-items li + li { margin-top: 2px; }
+.shot { display: block; width: 100%; height: auto; margin: 10px 0 4px; border-radius: 6px; background: var(--well); box-shadow: 0 0 0 1px var(--line-2); }
+.shot-note { margin: 10px 0 4px; font: 400 14px/20px var(--font-ui); color: var(--text-2); }
+.sending { margin: 12px 0 2px; font: 500 14px/20px var(--font-ui); color: var(--text-2); }
+
+/* answers: Deny (hairline) · Allow once (the one ink button), thumb-sized; Stop is a quiet line under them */
+.actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 12px; padding-top: 12px; box-shadow: inset 0 1px 0 var(--line); }
+.actions > .btn:not(.primary) { order: -1; }
+.btn { min-height: 48px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); color: var(--text-1); font: 500 16px/20px var(--font-ui); -webkit-tap-highlight-color: transparent; transition: transform 80ms ease, background-color 120ms ease; }
+.btn:active { transform: scale(.98); background: var(--well); }
+.btn.primary { background: var(--primary); box-shadow: none; color: var(--on-primary); }
+.btn.primary:active { background: var(--primary); opacity: .9; }
+.btn.link { width: 100%; min-height: 44px; margin-top: 4px; box-shadow: none; color: var(--text-2); font-weight: 400; }
+.btn.danger { width: 100%; }
+.btn.link-neutral { box-shadow: none; color: var(--text-2); font-weight: 400; }
+
+/* the foot: how many tasks run, and Stop all (a hairline button; the ink stays the card's answer) */
+.foot { position: sticky; bottom: 0; padding: 12px 0 16px; background: linear-gradient(to top, var(--bg) 72%, transparent); }
+.runs { margin: 0 0 8px; font: 400 13px/18px var(--font-ui); color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
+
+/* notifications: a section on a hairline, not a card */
+.push { margin-top: 8px; padding: 14px 0 0; box-shadow: inset 0 1px 0 var(--line); }
+.push-title { margin: 0 0 2px; font: 500 15px/22px var(--font-ui); color: var(--text-1); }
+.push-text { margin: 0 0 10px; font: 400 14px/20px var(--font-ui); color: var(--text-2); }
+.push .btn { width: 100%; min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .btn { transition: none; } }

@@ -1,0 +1,125 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Acira > Audit log (R101 UI-9, spec 105 §2.23). The page wears Activity's own classes (`ap-activity`: History's rows, the quiet chips, the detail card, the menus, the empty
+   states) so the three pages are one family; only what Activity does not have is here: the session row's counts and recording mark, the step row's offset column, the windowed list,
+   the session head with its back link, the pick box of the Backtest page, and the retention line. Tokens only: no colour of its own. */
+
+/* ---- head: a session replaces the list in the same column; its title never pushes the buttons off ---- */
+/* a row that wraps at every width (the History head turns into a column in a narrow container, which also shrink-wraps the title and pushes it off the left edge); the actions go to the right edge */
+.app .ap-audit .lib-head { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+.app .ap-audit .lib-head > div:first-child:not(.ap-audit__title) { flex: 1 1 auto; min-width: 0; }
+/* the History head: the title and lede, the button at the right edge; when the column is too narrow for both the button drops under the lede on the SAME left edge (space-between puts a lone wrapped item at the start) */
+.app .ap-audit .lib-head-actions { flex: none; flex-wrap: wrap; }
+/* a session's head is one column on one left edge: the back link, the title (the full width, two lines at most), the quiet meta line, then the actions on their own row (never beside the title) */
+.app .ap-audit .lib-head.ap-audit__head { display: block; }
+.app .ap-audit .ap-audit__title { display: flex; flex-direction: column; align-items: flex-start; width: 100%; min-width: 0; }
+.app .ap-audit .ap-audit__title h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; text-wrap: pretty; }
+.app .ap-audit .ap-audit__title p { max-width: 100%; }
+.app .ap-audit .ap-audit__acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin: 16px 0 0; }
+.app .ap-audit__back { display: inline-flex; align-items: center; gap: 4px; height: 20px; margin: 0 0 8px -4px; padding: 0 4px; border: 0; border-radius: 4px; background: none; color: var(--menu-t2); font: 500 12px/16px var(--font-ui); cursor: default; transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-audit__back:hover { background: var(--menu-hover); color: var(--text-1); }
+.app .ap-audit__back:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+
+/* ---- rows: History's 40 px row; a step row's first column is the offset into the run ---- */
+.app .ap-audit .lib-row { height: 40px; min-height: 40px; }
+.app .ap-audit .lib-open { gap: 12px; }
+.app .ap-audit__off { flex: none; width: 40px; font: 400 12px/16px var(--font-ui); font-variant-numeric: tabular-nums; color: var(--menu-t3); }
+.app .ap-audit .lib-text { gap: 8px; }
+.app .ap-audit .lib-title { max-width: 100%; }
+.app .ap-audit__step .lib-title { max-width: 100%; }
+.app .ap-audit .ap-audit__step .lib-host { flex: 1 1 0; }
+.app .ap-audit .ap-audit__step .lib-title { flex: 0 1 auto; }
+.app .ap-audit__step[data-group='run'] .lib-title, .app .ap-audit__step[data-group='helpers'] .lib-title, .app .ap-audit__step[data-group='tabs'] .lib-title { color: var(--menu-t2); }
+.app .ap-audit__step[data-group='errors'] .lib-title { color: var(--btn-danger-ink, var(--danger)); }
+
+/* the windowed list: its box is the full height, only the rows near the viewport are in it */
+.app .ap-audit__list { padding-top: 6px; }
+.app .ap-audit__window { position: relative; }
+.app .ap-audit__slot { position: absolute; left: 0; right: 0; }
+
+/* a step's trailing cell: the decision word at rest, "Watch at 0:42" (icon and words) in the same place on hover or keyboard focus, so nothing moves (Activity swaps its time for its actions the same way) */
+.app .ap-audit__end { display: grid; align-items: center; justify-items: end; flex: none; min-width: 128px; }
+.app .ap-audit__end > * { grid-area: 1 / 1; }
+.app .ap-audit__end .ap-activity__decision { transition: opacity 0.1s; }
+.app .ap-audit__watchbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-inline-end: -8px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: var(--menu-t2); font: 500 12px/16px var(--font-ui); white-space: nowrap; cursor: default; transition: opacity 0.1s, background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-audit__end .ap-audit__watchbtn { opacity: 0; pointer-events: none; }
+.app .ap-audit__watchbtn > svg { flex: none; }
+.app .ap-audit__watchbtn:hover { background: rgb(var(--ink) / 0.07); color: var(--text-1); }
+.app .ap-audit__watchbtn:active { background: rgb(var(--ink) / 0.1); }
+.app .ap-audit__watchbtn:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 1px; }
+.app .ap-audit__step:is(:hover, :has(:focus-visible)) .ap-audit__end .ap-audit__watchbtn { opacity: 1; pointer-events: auto; }
+.app .ap-audit__step:is(:hover, :has(:focus-visible)) .ap-audit__end[data-watch] .ap-activity__decision { opacity: 0; }
+.app .ap-audit__count { margin: 4px 0 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+
+/* ---- a session row ---- */
+.app .ap-audit__counts { display: flex; align-items: center; gap: 8px; font: 500 12px/16px var(--font-ui); white-space: nowrap; color: var(--text-1); }
+.app .ap-audit__counts > [data-tone='danger'] { color: var(--btn-danger-ink, var(--danger)); }
+.app .ap-audit__rec { display: inline-flex; align-items: center; color: var(--menu-t2); }
+/* UI-PASS: a row without a recording keeps the mark's 14px slot, so the counts column ends at the same x on every row (it was 26px further right on rows with no recording) */
+.app .ap-audit__rec[data-empty] { width: 14px; height: 14px; }
+.app .ap-audit__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app .ap-audit .lib-trail { gap: 12px; }
+/* a session's leading mark is the agent's own (the dot matrix the chats rows wear, 14 px in the 16 px slot), in the quiet ink; never a stock speech bubble */
+.app .ap-audit .ap-audit__mark { display: grid; place-items: center; color: var(--lib-muted); }
+/* the sessions' trailing cell: the time at rest; on hover or focus the open-chat arrow and "Watch recording" take its place, one fixed width so the counts and the recording mark never move */
+.app .ap-audit .ap-audit__when[data-wide] { width: 168px; }
+/* C16 (agent UI pass): in a narrow page (or a language with long words) the title keeps a few words and the counts give way (in a narrow panel they are left to the opened session) instead of the title squeezed to nothing and the time pushed past the edge. Rows keep their one height (the list is windowed). */
+.app .ap-audit .ap-audit__session > .lib-open { flex: 1 1 9rem; min-width: 9rem; }
+.app .ap-audit .ap-audit__session > .lib-trail { flex: 0 1 auto; min-width: 0; }
+.app .ap-audit .ap-audit__session .ap-audit__counts { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 520px) { .app .ap-audit .ap-audit__session .ap-audit__counts { display: none; } }
+/* the quiet line after a session's title ("7 actions · 5 sec") is never cut: the title gives way first */
+.app .ap-audit .ap-audit__session .lib-text .lib-host { flex: none; }
+.app .ap-audit .ap-audit__session .lib-text .lib-title { flex: 0 1 auto; min-width: 0; }
+.app .ap-audit .ap-audit__when[data-wide] .lib-time { width: auto; }
+.app .ap-audit .ap-audit__when[data-wide] .lib-actions { justify-content: flex-end; }
+.app .ap-audit .ap-audit__when .lib-actions .ap-audit__watchbtn { margin-inline-end: -4px; }
+
+/* ---- the Backtest page's pick box: a 28 px hit target (the browser's smallest) round a 16 px square on the row's leading edge; the selection check is the accent (the one place accent is a resting fill) ---- */
+.app .ap-audit__box { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin: 0 -8px 0 -6px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: default; }
+.app .ap-audit__tick { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line-strong, rgb(var(--ink) / 0.22)); color: var(--on-accent); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), box-shadow 120ms cubic-bezier(.2, 0, 0, 1); }
+.app .ap-audit__box:hover .ap-audit__tick { box-shadow: inset 0 0 0 1px var(--menu-t2); }
+.app .ap-audit__box[aria-checked='true'] .ap-audit__tick { background: var(--accent); box-shadow: none; }
+.app .ap-audit__box:focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: 0; }
+
+/* ---- Sessions | Recordings (R101 W-REC): the one segmented control on the page's left edge, under the head (the head keeps its 20 px; the control sits 8 px under the lede) ---- */
+.app .ap-audit__views { display: flex; margin: -12px 0 8px; }
+.app .ap-audit__views .acira-seg { width: 224px; max-width: 100%; }
+
+/* ---- the Recordings view: History's rows made 56 px tall for a 64 x 40 first picture; the trailing cell keeps one fixed width (the time at rest, Watch / Open chat / Delete on hover or focus) ---- */
+.app .ap-audit.ap-rec .lib-row { height: 56px; min-height: 56px; }
+.app .ap-audit.ap-rec .lib-open { gap: 12px; }
+.app .ap-rec__thumb { flex: none; display: grid; place-items: center; width: 64px; height: 40px; border-radius: 4px; overflow: hidden; background: var(--ip-well, rgb(var(--ink) / 0.05)); box-shadow: inset 0 0 0 1px var(--ip-line-2, rgb(var(--ink) / 0.12)); color: var(--lib-muted); }
+.app .ap-rec__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.app .ap-audit.ap-rec .lib-text { flex-direction: column; align-items: flex-start; gap: 0; }
+.app .ap-audit.ap-rec .lib-title, .app .ap-audit.ap-rec .lib-host { max-width: 100%; }
+.app .ap-audit.ap-rec .ap-audit__session .lib-text .lib-host { flex: none; font: 400 12px/16px var(--font-ui); }
+.app .ap-audit.ap-rec .ap-audit__when { width: 168px; }
+.app .ap-audit.ap-rec .ap-audit__when .lib-time { width: auto; }
+.app .ap-audit.ap-rec .ap-audit__when .lib-actions { justify-content: flex-end; }
+.app .ap-audit.ap-rec .ap-audit__when .lib-actions .ap-audit__watchbtn { margin-inline-end: 0; }
+.app .ap-rec__trash:disabled { opacity: 0.4; }
+/* a recording that went through a sensitive page: a small lock before the quiet line (its tooltip says those pages stay locked) */
+.app .ap-rec__some { display: inline-block; margin-inline-end: 4px; vertical-align: -2px; color: var(--menu-t3); }
+/* the header line (size, retention, Delete all) and its two variants, the selection and the confirmation, share one place so the list never jumps when they swap */
+.app .ap-rec__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 4px 0 12px; min-height: 40px; }
+/* (Settings' own paragraph rule is 12/16, 470px, fg-2: the header line is put back to the History scale, like the head's lede) */
+.app .ap-settings--embedded .ap-settings__page .ap-rec__bar p { max-width: none; margin: 0; font: 400 13px/20px var(--font-ui); color: var(--lib-text); text-wrap: pretty; }
+.app .ap-settings--embedded .ap-settings__page .ap-rec__bar p b { font-weight: 500; color: inherit; }
+.app .ap-rec__sum { min-width: 0; }
+.app .ap-settings--embedded .ap-settings__page .ap-rec__sum p.ap-audit__note { font: 400 12px/16px var(--font-ui); color: var(--menu-t3); }
+/* the buttons' text sits on the column's right edge, as the rows' times do (a quiet button carries 12 px of its own padding, like a row's hover fill) */
+.app .ap-rec__bar-actions { display: flex; align-items: center; flex: none; flex-wrap: wrap; gap: 8px; }
+.app .ap-rec__bar:not(.ap-rec__confirm) .ap-rec__bar-actions { margin-inline-end: -12px; gap: 0; }
+.app .ap-rec__confirm { flex-wrap: wrap; align-items: center; padding: 12px; border-radius: 8px; background: var(--ip-well, rgb(var(--ink) / 0.05)); }
+.app .ap-rec__confirm > p:first-child { flex: 1 1 280px; min-width: 0; }
+.app .ap-rec__confirm > .ap-activity__error { flex: 1 1 100%; padding: 0; }
+
+/* ---- the retention line: one quiet line under the list, aligned with the rows' text edge ---- */
+.app .ap-audit__note { margin: 24px 0 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3); text-wrap: pretty; }
+/* R101 S2: the history's hash-chain status line: the same quiet note; the caution tone (as the limited-isolation badge) when something was changed after it was written */
+.app .ap-audit__integrity { margin: 12px 0 0; }
+.app .ap-audit__integrity[data-state="broken"] { color: var(--acira-caution-ink, var(--menu-t1)); }
+.app .ap-settings--embedded .ap-settings__page .ap-audit p.ap-audit__note, .app .ap-settings--embedded .ap-settings__page .ap-audit p.ap-audit__count { max-width: none; font: 400 12px/16px var(--font-ui); }
+.app .ap-settings--embedded .ap-settings__page .ap-audit .ap-audit__title p { margin: 4px 0 0; max-width: 100%; font: var(--subtitle-weight, 420) 13px/20px var(--font-subtitle, var(--font-ui)); color: var(--lib-muted); }
+.app .ap-audit .ap-activity__loading { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.app .ap-audit .ap-activity__loading .ac-spinner { flex: none; }

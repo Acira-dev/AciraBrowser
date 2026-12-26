@@ -8,7 +8,7 @@ import type { BrowserSnapshot } from '../runtime/types';
  *  goes true after the key has been held alone for a short moment and false at once on release, on any other key and when the
  *  window loses focus; `keys` are the digits whose chord still goes to a tab; `typed` is the first digit of a two-digit number that is
  *  waiting for its second (1…9, tabs 10…19 for 1), or absent. Not part of the BrowserEvent union (main's own message, like 'overlay-warmup'). */
-/** What main last said about the held key, as the sidebar draws it. `leaving`: Ctrl/Cmd was let go and the figures are fading out (Beta 14: they fade in and
+/** What main last said about the held key, as the sidebar draws it. `leaving`: Ctrl/Cmd was let go and the figures are fading out (Beta 14 A9: they fade in and
  *  out, they do not pop). They stay in the tree for FADE_MS and go with the fade; pressing again while they fade brings them back from where they are (the CSS
  *  transition reverses). */
 export interface HeldShape { keys: readonly number[]; typed: number | null; leaving: boolean }

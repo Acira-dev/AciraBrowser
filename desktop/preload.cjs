@@ -38,11 +38,15 @@ contextBridge.exposeInMainWorld('acira',{
  service:request=>invoke('acira:service',request),
  native:request=>invoke('acira:native',request),
  feedback:request=>invoke('acira:feedback',request),
- /* Beta 14, the one-time Welcome: the page's requests (opened, leave, save, copy-image, show) and main's events (the frost has begun, a click away, leave-request): desktop/welcome-service.cjs */welcome:request=>invoke('acira:welcome',request),subscribeWelcome:subscription('acira:welcome-event'),
- /* Easy Files (Beta 14): the pop-up's answer. */easyFiles:request=>invoke('acira:easy-files',request),
+ /* Beta 14 AL, the one-time Welcome: the page's requests (opened, leave, save, copy-image, show) and main's events (the frost has begun, a click away, leave-request): desktop/welcome-service.cjs */welcome:request=>invoke('acira:welcome',request),subscribeWelcome:subscription('acira:welcome-event'),
+ /* Easy Files (Beta 14 AB): the pop-up's answer. */easyFiles:request=>invoke('acira:easy-files',request),
  rewind:request=>invoke('acira:rewind',request), secured:request=>invoke('acira:secured',request),
  peek:request=>invoke('acira:peek',request), sidePanel:request=>invoke('acira:side-panel',request),
  passwords:request=>invoke('acira:passwords',request),
+ subscribePasswordsLock:listener=>subscription('acira:browser-event')(event=>{
+  if(event?.type==='passwords-locked'&&event.locked===true&&Number.isSafeInteger(event.generation)&&event.generation>=0&&Object.keys(event).every(key=>['type','locked','generation'].includes(key)))listener({locked:true,generation:event.generation});
+ }),
+ /* 14.11: the workspace-swipe video rig (qa/b1411-swipe-follow) may step the sidebar's pages frame by frame; true only when main passed --acira-qa-pager (ACIRA_QA_PAGER=1 on a test profile; a released build drops it, desktop/test-hooks.cjs) */qaPager:(process.argv||[]).includes('--acira-qa-pager'),
  openWindow:kind=>send('acira:open',kind),windowControl:command=>ipcRenderer.send('acira:window',command),exportData:(name,content)=>{void invoke('acira:export',name,content);}
 });
 
@@ -78,6 +82,6 @@ if(process.platform==='win32'||process.platform==='linux'||(process.argv||[]).in
  if((process.argv||[]).includes('--acira-web-swipe'))enable(true);   // scripted runs on a Mac only
 }
 
-// Battery: whether this view can be seen at all. Chromium marks the page hidden when its window is minimised, hidden, fully covered or on another Space; main's edge poller
+// Battery (b144): whether this view can be seen at all. Chromium marks the page hidden when its window is minimised, hidden, fully covered or on another Space; main's edge poller
 // (edge-reveal.cjs) sleeps for such a window and wakes when it is seen again. Told only when it changes; main listens to the window's own interface view only.
 {let seenLast=true;const tellSeen=()=>{const seen=document.visibilityState!=='hidden';if(seen===seenLast)return;seenLast=seen;ipcRenderer.send('acira:ui-seen',seen);};if(typeof document!=='undefined'&&typeof document.addEventListener==='function')document.addEventListener('visibilitychange',tellSeen);}

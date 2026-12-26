@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" data-look="pending">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acira</title>
+    <!-- agent-ui-shell (white flash on the first open): until the browser has told this page its real look nothing of it paints, and the page itself never paints a ground of its own (the body is see-through; the panel's root paints the ground). Before this the first frames were the stylesheet's light default, then the boot look, then the real one. -->
+    <style>html[data-look="pending"] #root { visibility: hidden; }</style>
+  </head>
+  <body style="background: transparent">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+/* TABCHAT1 (founder, 16 Dec): the chat tab of a chat's own tab group (acira://chat) wears the chat bubble of the sidebar's Chats section, in the colour of the group it sits in.
+   Only the chat bubble is touched: ordinary tabs and groups are drawn exactly as before. The strip's tabs carry the group's colour name (data-group-color, the horizontal strip and the compact strip);
+   the sidebar's rows (vertical tabs and the mini rail) sit inside a block that carries --group-color. A chat tab in no group has neither and keeps the tab's own ink.
+   The group colour is mixed with the tab's own ink so the bubble keeps its contrast on every finish (a yellow bubble on a light strip, a pale one on a dark strip). */
+.chat-tab-icon{flex:none;color:inherit}
+[data-group-color=grey] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-grey,#8E8E93) 78%,currentColor)}
+[data-group-color=blue] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-blue,#0088FF) 78%,currentColor)}
+[data-group-color=red] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-red,#FF383C) 78%,currentColor)}
+[data-group-color=yellow] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-yellow,#FFCC00) 78%,currentColor)}
+[data-group-color=green] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-green,#34C759) 78%,currentColor)}
+[data-group-color=pink] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-pink,#FF2D55) 78%,currentColor)}
+[data-group-color=purple] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-purple,#CB30E0) 78%,currentColor)}
+[data-group-color=cyan] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-cyan,#00C0E8) 78%,currentColor)}
+[data-group-color=orange] .chat-tab-icon{color:color-mix(in srgb,var(--tab-group-orange,#FF8D28) 78%,currentColor)}
+.sb-group .chat-tab-icon{color:color-mix(in srgb,var(--group-color) 78%,currentColor)}
+
+/* The chat tab keeps its bubble in every state. "Needs you" adds the accent dot at the icon's corner (the strip wraps the bubble in .chat-tab-mark, the sidebar sets data-chat-tab on its icon slot); working shows nothing more: the lights stay on the group's head. */
+.tab-agent-icon.chat-tab-mark,
+.sb-tab-icon[data-chat-tab][data-agent=needs] { position: relative; }
+.tab-agent-icon.chat-tab-mark[data-agent=needs]::after,
+.sb-tab-icon[data-chat-tab][data-agent=needs]::after { content: ''; position: absolute; top: -2px; right: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ed-blue, var(--accent, #3b82f6)); box-shadow: 0 0 0 1.5px var(--ed-bg, var(--surface, #fff)); pointer-events: none; }
+/* RAIL (founder 23 Dec, circled): inside a split the chat's bubble is in the row's own ink, as a split looks outside a group (the group's colour stays on the group's chip and line) */
+.browser-tab[data-split-member] .chat-tab-icon, .acira-compact-tab[data-split-member] .chat-tab-icon { color: inherit; }

@@ -25,7 +25,7 @@ const resting = (state: Pick<BrowserSnapshot, 'tabGroups'>, tab: TabSession): bo
 export function trailAfter(previous: BrowserSnapshot, next: BrowserSnapshot, forget: readonly string[] = []): string[] {
   const open = new Set(next.tabs.map(tab => tab.id)), gone = new Set(forget);
   const was = previous.windowUi.tabTrail ?? [];
-  // A tab that went to sleep in this very step was left on purpose: it is not "the tab before".
+  // A tab that went to sleep in this very step (Beta 14: closing a pinned tab puts it to sleep in place) was left on purpose: it is not "the tab before".
   const left = next.tabs.find(tab => tab.id === previous.activeTabId), slept = !!left?.sleeping && !previous.tabs.find(tab => tab.id === left.id)?.sleeping;
   const list = previous.activeTabId !== next.activeTabId && !slept ? [previous.activeTabId, ...was] : was;
   const seen = new Set<string>(), kept: string[] = [];
@@ -41,7 +41,7 @@ export function trailAfter(previous: BrowserSnapshot, next: BrowserSnapshot, for
 /** `next` with its trail brought up to date from `previous` (the same object when nothing changed). */
 export function withTrail(previous: BrowserSnapshot, next: BrowserSnapshot, action: BrowserAction): BrowserSnapshot {
   if (next === previous) return next;
-  // a tab the person unloaded, or a tab a close left open, is not "the tab before"
+  // a tab the person unloaded, or a tab a close left open (Beta 14: a pinned tab's close puts it to sleep in place), is not "the tab before"
   const trail = trailAfter(previous, next, action.type === 'tab.unloaded' ? action.ids : action.type === 'tab.close' ? [action.id] : []);
   const have = next.windowUi.tabTrail ?? [];
   if (trail.length === have.length && trail.every((id, at) => id === have[at])) return next;

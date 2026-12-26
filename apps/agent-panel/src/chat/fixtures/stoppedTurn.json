@@ -1,0 +1,98 @@
+{
+ "note": "DSNB13c REAL54: what the store (chats.get) kept of a turn stopped in the middle of its second text (real Electron run, mock model): the parts of the one assistant message, text as LENGTHS only. Written by the real core, read back by the panel.",
+ "parts": [
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "text",
+   "len": 58,
+   "state": "done"
+  },
+  {
+   "type": "tool-set_progress",
+   "state": "output-available",
+   "tool": "set_progress"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "tool-tabs",
+   "state": "output-available",
+   "tool": "tabs"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "tool-read",
+   "state": "output-available",
+   "tool": "read"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "text",
+   "len": 71,
+   "state": "done"
+  },
+  {
+   "type": "tool-run_parallel",
+   "state": "output-available",
+   "tool": "run_parallel"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "text",
+   "len": 829,
+   "state": "done"
+  },
+  {
+   "type": "tool-set_progress",
+   "state": "output-available",
+   "tool": "set_progress"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "tool-snapshot",
+   "state": "output-available",
+   "tool": "snapshot"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "text",
+   "len": 40,
+   "state": "done"
+  },
+  {
+   "type": "tool-set_progress",
+   "state": "output-available",
+   "tool": "set_progress"
+  },
+  {
+   "type": "step-start"
+  },
+  {
+   "type": "text",
+   "len": 216,
+   "state": "streaming"
+  }
+ ],
+ "states": [
+  "running",
+  "quarantined",
+  "running",
+  "awaiting_rules",
+  "running",
+  "stopping",
+  "stopped"
+ ]
+}

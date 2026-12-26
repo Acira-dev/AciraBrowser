@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DI-3 the Acira box's shared parts (New Tab box and address bar): the mode button, its glyph swap, its menu, the screen-reader text.
+   The New Tab's own geometry and states stay in new-tab-page.css. Every rule ends in a class (tests/costly-selectors.test.mjs).
+   Round 101 (spec 105 §2.6): ONE AI mode. The New Tab box is the browser's own box, nothing else; with Ask Acira on it only swaps its glyph and adds one word. The ring is
+   the person's Active border in every mode (active-border.css draws it; nothing here touches --ab-c or the field's shadow). */
+.acira-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.acira-box-mode-wrap { position: relative; display: inline-grid; flex: none; margin: 0 -4px 0 -2px; }
+.acira-box-mode { position: relative; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--ip-fg-2, var(--nt-text-2)); cursor: default; transition: background-color 120ms var(--nt-ease, cubic-bezier(.2, 0, 0, 1)), color 120ms var(--nt-ease, cubic-bezier(.2, 0, 0, 1)); }
+.acira-box-mode:hover { background: var(--nt-hover, rgb(var(--ink) / .05)); color: var(--text-primary, var(--text-1)); }
+.acira-box-mode:focus-visible { outline: 2px solid var(--nt-ring, var(--focus-ring-color)); outline-offset: 1px; }
+.acira-box-mode[data-manual]::after, .acira-box-mode[data-sensitive]::after { content: ''; position: absolute; top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; background: rgb(var(--ink)); }
+.acira-box-mode[data-sensitive]::after { background: var(--warning); }
+.acira-box-glyph { display: grid; place-items: center; width: 16px; height: 16px; animation: acira-box-glyph-in 160ms cubic-bezier(.16, 1, .3, 1); }
+.acira-box-glyph .ed-editor-icon { width: 16px; height: 16px; }
+@keyframes acira-box-glyph-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+.app[data-reduced-motion='true'] .acira-box-glyph { animation: none; }
+@media (prefers-reduced-motion: reduce) { .acira-box-glyph { animation: none; } }
+.acira-box-menu { position: absolute; top: calc(100% + 16px); left: -16px; z-index: 30; width: 232px; }
+.acira-box-menu .acira-menu-row { cursor: default; }
+/* One highlight for keyboard and pointer: the menu's hover fill on the active row (no outline box); the current mode carries the trailing check only. */
+.acira-box-menu .acira-box-menu-row { height: 30px; grid-template-columns: 16px minmax(0, 1fr) auto 16px; cursor: default; outline: none; }
+.acira-box-menu .acira-box-menu-row[data-active] { background: var(--menu-hover, rgb(var(--ink) / .05)); }
+.acira-box-menu .acira-box-check { display: grid; place-items: center; width: 16px; height: 16px; color: var(--accent); }
+.acira-box-menu .acira-box-kbd.acira-box-kbd { justify-self: end; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--radius-kbd, 3px); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--menu-t2, var(--text-2)); font: 500 11px / 1 var(--font-ui, 'Inter', 'Segoe UI', sans-serif); }
+.acira-box-brand { color: inherit; }
+.address-box-mode { margin: 0 2px; }
+.acira-box-menu .acira-box-keycol { display: flex; justify-content: flex-end; min-width: 0; }
+/* Not connected: the same glyph with a hollow 4px ring (no accent). */
+.acira-box-mode[data-connect]::after { content: ''; position: absolute; top: 2px; right: 2px; width: 4px; height: 4px; border-radius: 50%; background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+/* 96 §4.1 the address bar's trailing label says where Enter goes ("Go to github.com", "Search Google", "Ask about github.com", "Connect your AI"): 12/16 words in the quiet ink, the
+   destination in the text ink, no keycap (round 101 G4), no accent (the accent means "needs you"). A change of destination fades in over 120ms. */
+.nt-box-label.nt-box-label { display: flex; align-items: center; flex: none; gap: 6px; min-width: 0; max-width: 46%; font: 500 13px / 18px var(--font-ui, 'Inter', 'Segoe UI', sans-serif); color: var(--nt-text-2, var(--text-secondary)); white-space: nowrap; user-select: none; animation: acira-box-label-in 120ms linear; }
+.nt-box-label .nt-box-words { display: inline-block; white-space: pre; }
+/* A long destination keeps its end (the registrable domain) and fades out at its start over 24px (96 §10 text rule; sidebar.css titles fade the same way). */
+.nt-box-label .nt-box-dest[data-long] { display: inline-flex; justify-content: flex-end; max-width: 24ch; overflow: hidden; vertical-align: bottom; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px); mask-image: linear-gradient(90deg, transparent, #000 24px); }
+.nt-box-label .nt-box-dest { color: var(--nt-box-ink, var(--text-primary)); }
+.nt-box-label .nt-box-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px 0 6px; border-radius: 4px; background: rgb(var(--ink) / .06); vertical-align: middle; }
+.nt-box-label .nt-box-favicon { flex: none; }
+@keyframes acira-box-label-in { from { opacity: 0; } to { opacity: 1; } }
+.app[data-reduced-motion='true'] .nt-box-label { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nt-box-label.nt-box-label { animation: none; } }
+/* The address bar's copy: a 28px row, 12/16 words. */
+.address-bar .nt-box-label.nt-box-label { margin-right: 6px; font-size: 12px; line-height: 16px; }
+.address-bar .nt-box-label .nt-box-chip { height: 20px; }
+.address-bar .address-chat-mark { color: var(--text-primary, var(--text)); }
+
+/* ---- The New Tab box (round 101, spec 105 §2.6) ---- */
+/* The leading glyph: the browser's own 18px search glyph, cross-fading to the Acira mark (16px, in the same ink) in Ask Acira. Opacity and scale .9 to 1 in 160ms, back out in 120ms. */
+.nt-box-lead { position: relative; flex: none; display: inline-grid; width: 18px; height: 18px; place-items: center; }
+.nt-box-lead-layer { grid-area: 1 / 1; display: grid; place-items: center; width: 18px; height: 18px; opacity: 1; transform: none; transition: opacity 120ms cubic-bezier(.4, 0, 1, 1), transform 120ms cubic-bezier(.4, 0, 1, 1); }
+.nt-box-lead-layer .nt-box-lead-svg { width: 18px; height: 18px; }
+.nt-box-lead-layer[data-glyph=ask] { opacity: 0; transform: scale(.9); }
+.nt-box-lead[data-ai] .nt-box-lead-layer[data-glyph=ask] { opacity: 1; transform: none; transition-duration: 160ms; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+.nt-box-lead[data-ai] .nt-box-lead-layer[data-glyph=search] { opacity: 0; transform: scale(.9); }
+.app[data-reduced-motion='true'] .nt-box-lead-layer, .app[data-reduced-motion='true'] .nt-box-lead[data-ai] .nt-box-lead-layer { transition: opacity 120ms linear; transform: none; }
+@media (prefers-reduced-motion: reduce) { .nt-box-lead-layer, .nt-box-lead[data-ai] .nt-box-lead-layer { transition: opacity 120ms linear; transform: none; } }
+/* The word before the submit square in Ask Acira ("Ask Acira" / "Connect your AI"): the browser's `.nt-hint` look. It takes the flex gap's 12px as its own left padding (margin-left -12px)
+   so it grows from nothing without the square jumping: width and opacity 160ms in, 120ms out. --nt-word-w is its measured width (AciraBox.tsx BoxAiWord). */
+.nt-box-word { margin-left: calc(-1 * var(--space-3, 12px)); overflow: hidden; width: var(--nt-word-w, auto); animation: nt-word-in 160ms cubic-bezier(.23, 1, .32, 1) both; }
+.nt-box-word[data-state=out] { animation: nt-word-out 120ms cubic-bezier(.4, 0, 1, 1) both; }
+.nt-box-word-text { display: block; padding-left: var(--space-3, 12px); white-space: nowrap; animation: nt-word-swap 160ms cubic-bezier(.23, 1, .32, 1); }
+.nt-box-word[data-mode=ask] .nt-box-word-text { color: var(--nt-text-2); }
+@keyframes nt-word-in { from { width: 0; opacity: 0; } to { width: var(--nt-word-w, auto); opacity: 1; } }
+@keyframes nt-word-out { from { width: var(--nt-word-w, auto); opacity: 1; } to { width: 0; opacity: 0; } }
+@keyframes nt-word-swap { from { opacity: 0; } to { opacity: 1; } }
+.app[data-reduced-motion='true'] .nt-box-word, .app[data-reduced-motion='true'] .nt-box-word-text { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nt-box-word, .nt-box-word-text { animation: none; } }
+@container (max-width: 560px) { .nt-box-word { display: none; } }
+/* The hint row in the suggestions ("Ask Acira to do this", Tab): the last row, after THE divider (panels.css --divider: 1px, 24px fade at both ends). */
+.address-suggestion[data-hint]::before { content: ''; position: absolute; top: 0; left: 6px; right: 6px; height: 1px; background: var(--divider, rgb(var(--ink) / .08)); pointer-events: none; }
+/* N10 (founder; spec 105 §4.5): the highlighted row of the New Tab's suggestions no longer touches the dropdown's border: it is inset 4px each side like the browser's own menu rows (popup padding 4, rows radius 4, panels.css). */
+.address-suggestions[data-align=newtab] .address-suggestion-selection { left: 4px; right: 4px; border-radius: 4px; }
+.address-suggestions[data-align=newtab] ul .address-suggestion { padding-left: 16px; padding-right: 10px; gap: 14px; border-radius: 4px; } /* spec 105 §4.5 N10: glyph at x=16, text on the field's text edge (46), the keycap 4px inside the highlight's edge */
+.address-suggestions[data-align=newtab] .address-suggestion[data-hint]::before { left: 10px; right: 10px; }

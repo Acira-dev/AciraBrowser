@@ -126,7 +126,9 @@ test("machine registration targets machine chooser and real default check remain
   let uri,
     selected = false;
   const service = createDefaultBrowserService({
-    app: { isPackaged: true, isDefaultProtocolClient: () => selected },
+    app: { isPackaged: true, isDefaultProtocolClient: () => false },
+    // Windows' own answer is the real check (the old-style class that isDefaultProtocolClient reads is not: Acira writes it itself since 14.9)
+    getWindowsDefault: () => selected,
     platform: "win32",
     windowsBuild: 22631,
     getRegistration: () => ({ hive: "HKLM", name: "Acira Browser" }),
@@ -142,6 +144,7 @@ test("machine registration targets machine chooser and real default check remain
     "ms-settings:defaultapps?registeredAppMachine=Acira%20Browser",
   );
   selected = true;
+  await service.refreshDefault();
   assert.equal(service.status().isDefault, true);
   assert.equal((await service.request()).requested, false);
 });
@@ -172,6 +175,7 @@ test("development builds and unavailable registry status do not require an accou
     },
     shell: {},
   });
+  await unavailable.refreshDefault();
   assert.equal(unavailable.status().statusKnown, false);
   assert.equal(unavailable.status().supported, false);
 });

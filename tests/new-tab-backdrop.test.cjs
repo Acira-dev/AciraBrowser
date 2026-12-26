@@ -1,5 +1,5 @@
 'use strict';
-// 13.8, the Windows laptop's hand check on a packaged 13.8 candidate (Windows 11, dark): Tabrr as the New Tab page showed a WHITE frame at 9 of 9 new tabs, from 141-203 ms after the press for 229-445 ms.
+// 13.8, the Windows laptop's hand check on the packaged final-2 (Windows 11, dark): Tabrr as the New Tab page showed a WHITE frame at 9 of 9 new tabs, from 141-203 ms after the press for 229-445 ms.
 // Chromium paints the theme's New Tab colour into the view until the page's first frame, and paints it AGAIN for every new render view (ContentsWebView::RenderViewReady -> UpdateBackgroundColor,
 // chrome/browser/ui/views/frame/contents_web_view.cc), because that colour belongs to the view the page is painted into. In Acira the extension's page is its own site: loading it swaps the tab's
 // frame for a new one, with a new view whose background is Electron's default white until a frame arrives (shell/browser/api/electron_api_web_contents.cc: HandleNewRenderFrame applies the colour to

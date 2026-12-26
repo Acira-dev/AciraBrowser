@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Real-site form markup</title>
+<style>body{font:14px sans-serif;margin:16px}.row{margin:8px 0}.sw{position:relative;display:inline-block;width:44px;height:24px}.sw input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#ccc;border-radius:24px}.sw input:checked+.slider{background:#2a6}#fake{display:inline-block;width:24px;height:24px;border:1px solid #333}#fake.on{background:#2a6}.form-control{width:240px}</style></head>
+<body>
+<!-- the-internet.herokuapp.com/checkboxes: bare inputs, no ids, no labels -->
+<form id="checkboxes"><input type="checkbox"> checkbox 1<br><input type="checkbox" checked> checkbox 2</form>
+
+<!-- httpbin.org/forms/post: labels wrap the inputs, radios share a name, tel / email / textarea -->
+<form id="pizza"><p><label>Customer name: <input name="custname"></label></p>
+<p><label>Telephone: <input type="tel" name="custtel"></label></p>
+<p><label>E-mail address: <input type="email" name="custemail"></label></p>
+<fieldset><legend>Pizza Size</legend>
+<p><label><input type="radio" name="size" value="small"> Small</label></p>
+<p><label><input type="radio" name="size" value="medium"> Medium</label></p>
+<p><label><input type="radio" name="size" value="large"> Large</label></p></fieldset>
+<fieldset><legend>Pizza Toppings</legend>
+<p><label><input type="checkbox" name="topping" value="bacon"> Bacon</label></p>
+<p><label><input type="checkbox" name="topping" value="cheese"> Extra Cheese</label></p></fieldset>
+<p><label>Delivery time: <input type="time" name="delivery"></label></p>
+<p><label>Delivery instructions: <textarea name="comments"></textarea></label></p></form>
+
+<!-- demoqa.com/text-box: React-style rows, label in one column, input with a class in the other, email input -->
+<div class="row"><div><label id="userName-label" for="userName" class="form-label">Full Name</label></div>
+<div><input autocomplete="off" placeholder="Full Name" type="text" id="userName" class="mr-sm-2 form-control"></div></div>
+<div class="row"><div><label id="userEmail-label" for="userEmail" class="form-label">Email</label></div>
+<div><input autocomplete="off" placeholder="name@example.com" type="email" id="userEmail" class="mr-sm-2 form-control"></div></div>
+<div class="row"><textarea placeholder="Current Address" id="currentAddress" class="form-control"></textarea></div>
+
+<!-- styled controls made of plain elements -->
+<div class="row"><label class="sw"><input type="checkbox" id="swin" aria-label="Notifications"><span class="slider"></span></label></div>
+<div class="row"><div id="fake" onclick="this.classList.toggle('on')" aria-label="Fake checkbox"></div></div>
+<script>window.__sink = 0;</script>
+</body></html>

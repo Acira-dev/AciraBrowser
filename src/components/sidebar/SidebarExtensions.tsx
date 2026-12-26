@@ -51,7 +51,7 @@ function useGroupGlide(row:RefObject<HTMLElement|null>,active:boolean){
  * toolbar button's menu (Unpin included), and a private window shows what its own session runs. The toolbar keeps its own copy: nothing that was there moved.
  * Only the toolbar's copy answers action.openPopup() and an extension's shortcut (handlesPopupEvents), so one request opens one popup.
  * The whole sidebar is an empty column while it is hidden, so the row mounts again at every reveal: its buttons are kept between (keepAs) and its target comes from the hook's memory.
- * Beta 14: the row is ONE line at the buttons' own size. When more are pinned than the line holds, the last slot is a "more" button and the rest are behind it in a list
+ * Beta 14 AD2: the row is ONE line at the buttons' own size. When more are pinned than the line holds, the last slot is a "more" button and the rest are behind it in a list
  * (ExtensionMoreList); the order is the pinned order and what does not fit is taken from the end. The row's height never changes with the number of extensions.
  * 14.1 (a Discord ask; the team chose option B from the pictures): while every pinned button fits (no "more" button) the buttons sit in the middle of the row
  * (`data-centred`, sidebar.css), so one to five pinned extensions no longer leave the row half empty on one side; a row with the "more" button is as before.
@@ -68,7 +68,7 @@ export function SidebarExtensions({tab,place='top'}:{tab:TabSession|null;/** Cus
 /** In the holder every pinned button counts as shown: a button that is "shown" here is not "coming back" when the row takes the list, so none of them fades in during the slide. */
 const WARM_LIMIT=99;
 /**
- * Beta 14: the first reveal of a window whose sidebar started hidden had no list to bring (every later one does: keepAs). While the sidebar is hidden (the empty column) the list
+ * Beta 14 AD1: the first reveal of a window whose sidebar started hidden had no list to bring (every later one does: keepAs). While the sidebar is hidden (the empty column) the list
  * waits here, in a holder that is not drawn, asked once for the page the sidebar started with (and again when the extensions change): its buttons and their icons are loaded before
  * the first reveal, and the reveal moves them to the row in the call that mounts it. The holder is the kept list's other place, never a second copy: the row's handle takes the list
  * over, and nothing here answers a pop-up request (handlesPopupEvents is false), so one request still opens one pop-up.

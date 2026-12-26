@@ -1,5 +1,5 @@
 'use strict';
-// Beta 14: the layer over the page that the page screenshot draws on: the area picker (the page dims, a box is dragged clear, its size shows at its corner) and the cover (a still
+// Beta 14 R: the layer over the page that the page screenshot draws on: the area picker (the page dims, a box is dragged clear, its size shows at its corner) and the cover (a still
 // of the page held over it while the page is scrolled through to wake its lazy pictures, so the person never sees the page jump). A transparent view of its own over the page
 // view; a page view's capture never contains it. It lives only while it is needed: the web contents is closed when the layer has faded out.
 const path=require('node:path');

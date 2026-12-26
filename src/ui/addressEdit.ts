@@ -8,6 +8,7 @@
  * so "the field lost focus" has two cases the page can tell apart. When the interface's view loses the keyboard (a press on the suggestion
  * list, which is its own view; a page main handed the keyboard to; another window), the field stays the document's focused element and gets
  * a blur with no related target while the document has no focus: that is a blur of the view, not of the field. */
+import { isChatPageUrl } from './addressIdentity';
 
 /** `view`: only the interface's view lost the keyboard while the person has an edit (they typed: user_input_in_progress); the edit and its
  *  selection are kept until focus comes back (or the field is left).
@@ -32,8 +33,13 @@ export function afterViewBlurGrace(fieldStillFocused: boolean): 'close-list' | '
  *  - Otherwise the new address replaces the text, and if the field is in use it is selected in full (SelectAll), so the next letter replaces
  *    it. Before 13.8 the selection was lost with the old text, so a click on the field of a site that rewrites its address (a single-page
  *    site, a search results page) and then typing added the letters to the end of the new address.
+ *  - The tab has just ARRIVED at the chat page (`arrivedAtChat`: its address became `acira://chat`, the New Tab's Enter turning the tab into the chat, or a
+ *    switch to a chat tab): the page's own address wins over any edit flag the New Tab left behind. The field at rest then reads `Acira / <chat title>`
+ *    (ui/addressIdentity.ts); before this the New Tab's focused empty field kept "Search or enter address" on the chat page (98 D18). Only the moment
+ *    of arrival: a person typing in the field of a chat tab is an ordinary edit and wins as always.
  *  null: nothing to change. */
-export function addressOnNewUrl({ shown, current, editing, focused, listOpen }: { shown: string; current: string; editing: boolean; focused: boolean; listOpen: boolean }): { text: string; selectAll: boolean } | null {
+export function addressOnNewUrl({ shown, current, editing, focused, listOpen, arrivedAtChat = false }: { shown: string; current: string; editing: boolean; focused: boolean; listOpen: boolean; arrivedAtChat?: boolean }): { text: string; selectAll: boolean } | null {
+  if (arrivedAtChat && isChatPageUrl(shown)) return shown === current ? null : { text: shown, selectAll: false };
   if (editing) return null;
   if (focused && listOpen) return null;
   if (shown === current) return null;

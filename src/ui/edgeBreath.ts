@@ -1,12 +1,13 @@
+import { systemReducedMotion } from './sharedMotion';
 /**
  * The edge light's slow breathing (Beta 14, F5): the sidebar's light drifts and swells a few pixels in place over many seconds (styles/site-glow.css, `.st-glow-rail::after`).
  * It is the one thing in the browser that moves while nothing else does, so it runs ONLY when everything says it should, and costs nothing otherwise:
  *   - the window is the active one (`data-window-active`: main tells every view on focus and blur);
  *   - motion is not Off (Settings > Appearance > Animation speed, or the system's reduced motion);
  *   - the battery is not low (not charging and at or under 20%, the level the systems' own battery savers switch on at: `navigator.getBattery`);
- *   - the page is visible, and a site glow is showing at all;
+ *   - the page is visible and its window is on screen (`data-window-shown`, desktop/composition.cjs: a covered or minimised window's page is not always told), and a site glow is showing at all;
  *   - (Beta 14.1) the person touched the browser in the last REST_AFTER_MS (desktop/input-rest.cjs: main says `input-idle`), unless a sidebar or layout motion
- *     runs: then it never rests. (Until 14.7 media playing with the Now Playing card open kept it breathing for ever. Since 14.7, by choice, sound
+ *     runs: then it never rests. (Until 14.7 media playing with the Now Playing card open kept it breathing for ever. Since 14.7, the founder's choice, sound
  *     does not: it rests after the quiet time like at any other moment. A video on screen holds it in any case, see below.)
  *   - (Beta 14.7) the page under it is still: while it scrolls, is typed in or shows a playing video the light holds where it is (desktop/light-hold.cjs: main
  *     says `light-hold`), and goes on from the same step after.
@@ -93,8 +94,8 @@ export function installEdgeBreath(): void {
     const app = document.querySelector('.app.style-acira:not(.native-layer)');
     return {
       windowActive: root.getAttribute('data-window-active') !== 'false', // not told yet (a dev page, a window that has not reported): active
-      reducedMotion: app?.getAttribute('data-reduced-motion') === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches,
-      batterySaver: saver, visible: document.visibilityState !== 'hidden', glowing: root.hasAttribute('data-site-glow') && !root.hasAttribute('data-noel'),   // Noël: the light is one still icy light, it does not breathe
+      reducedMotion: app?.getAttribute('data-reduced-motion') === 'true' || systemReducedMotion(),
+      batterySaver: saver, visible: document.visibilityState !== 'hidden' && root.getAttribute('data-window-shown') !== 'false', glowing: root.hasAttribute('data-site-glow') && !root.hasAttribute('data-noel'),   // Noël: the light is one still icy light, it does not breathe
 
       idle: root.hasAttribute('data-input-idle'), pageMoving: root.hasAttribute('data-page-moving'), moving: moving(root), settled: root.hasAttribute('data-window-settled'),
     };
@@ -116,7 +117,7 @@ export function installEdgeBreath(): void {
     if (app && app !== watched) { watched = app; new MutationObserver(apply).observe(app, { attributes: true, attributeFilter: ['data-reduced-motion'] }); }
   };
   // `data-noel` too: with the Christmas theme the light does not breathe, so switching the theme must be heard (before 14.7 it was not: the light went on breathing, or stayed still, until something else here changed).
-  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-window-active', 'data-window-settled', 'data-site-glow', 'data-noel', 'data-input-idle', 'data-page-moving', ...MOTION_FLAGS] });
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-window-active', 'data-window-shown', 'data-window-settled', 'data-site-glow', 'data-noel', 'data-input-idle', 'data-page-moving', ...MOTION_FLAGS] });
   document.addEventListener('visibilitychange', apply);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', apply);
   try {

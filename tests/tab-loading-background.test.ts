@@ -1,4 +1,4 @@
-// Reported bug (27 Oct): the loading dot matrix showed only on the current tab's row. Every tab row — sidebar, horizontal
+// Founder bug (27 Oct): the loading dot matrix showed only on the current tab's row. Every tab row — sidebar, horizontal
 // strip, compact strip, tab viewer — shows it while that tab's page loads, current or not, and its icon after.
 // Native proof: qa/tab-loading-background.mjs (slow local server, three background tabs, capturePage per layout).
 import test from 'node:test';
@@ -53,15 +53,21 @@ test('the row rule: loading web pages only, never sleeping, failed or Acira page
 });
 
 test('every tab row uses the one rule: sidebar, horizontal strip, compact strip, tab viewer',()=>{
+  // 16 Dec (the agent line's TABCHAT1): a chat page's own tab shows its chat bubble first; every other tab keeps the same order (agent lights, done check, loader, site icon)
   const sidebar=read('src/components/sidebar/AciraSidebar.tsx');
   assert.match(sidebar,/useLoadingSignal\(tabShowsLoading\(tab\)\)/,'sidebar rows');
   assert.doesNotMatch(sidebar,/useLoadingSignal\([^)]*active/,'the sidebar no longer gates the dots on the current tab');
   assert.doesNotMatch(sidebar,/useLoadingSignal\([^)]*progress/,'nor on progress, which main withholds off screen');
   const app=read('src/App.tsx');
-  assert.match(app,/const chipIcon = \(t: TabSession\) => tabShowsLoading\(t\)\?<span className="tab-agent-icon"><DotMatrix preset="loader"/,'compact strip (R5-11: the loader, in the full text colour)');
+  // before the loader, only the agent's two states on a tab it is on (its lights while it works there, a check when it ends); main names no tab while the agent is off
+  assert.match(app,/const chipIcon = \(t: TabSession\) => (?:isChatPageUrl\(t\.url\)\?\(.*?\):)?agentLiveOf\(t\.id\)\?<span className="tab-agent-icon" data-agent=\{agentLiveOf\(t\.id\)\}><AgentTabLights state=\{agentLiveOf\(t\.id\)!\} reducedMotion=\{s\.reducedMotion\}\/><\/span>:agentTabs\[t\.id\]\?\.state==='done'\?<span className="tab-agent-icon is-done" data-agent="done"><CheckMark size=\{14\}\/><\/span>:tabShowsLoading\(t\)\?<span className="tab-agent-icon"><DotMatrix preset="loader"/,'compact strip (R5-11: the loader, in the full text colour)');
+  assert.match(app,/const agentLiveOf = \(id: string\) => \{ const state = agentTabs\[id\]\?\.state; return agentLive\(state\) \? state : undefined; \};/);
+  assert.match(app,/agentTabs = useAgentTabsWithAcira\(state\.tabs\)/);
+  assert.match(read('src/ui/agentTabs.ts'),/export const agentBridge = \(\): AgentBridge \| undefined => agentApi<AgentBridge>\(\);/);
   assert.match(app,/renderIcon=\{chipIcon\}/,'the compact chips and (Beta 14 AA) the Focus chip draw the same icon');
   assert.doesNotMatch(app,/<span className="tab-agent-icon"[^>]*><DotMatrix preset="pulse"/,'R5-11: no strip shows the sparse pulse as its loading signal');
-  assert.match(app,/\{tabShowsLoading\(t\) \? <span className="tab-agent-icon"/,'horizontal strip');
+  assert.match(app,/\{(?:isChatPageUrl\(t\.url\) \? \(.*?\) : )?agentLive\(agent\) \? <span className="tab-agent-icon" data-agent=\{agent\}><AgentTabLights state=\{agent\} reducedMotion=\{state\.settings\.reducedMotion\}\/><\/span> : agent === 'done' \? <span className="tab-agent-icon is-done" data-agent="done"><CheckMark size=\{14\}\/><\/span> : tabShowsLoading\(t\) \? <span className="tab-agent-icon"/,'horizontal strip');
+  assert.match(app,/render=\{t => \{ const agent = agentTabs\[t\.id\]\?\.state;/);
   assert.match(read('src/components/sidebar/TabSwitcher.tsx'),/tabShowsLoading\(tab\)\?<DotMatrix/,'tab viewer');
   // The dots are painted by DotMatrix's one shared loop: a row re-renders on start and stop only, not per frame.
   assert.match(read('src/components/DotMatrix.tsx'),/One animation loop serves every visible matrix/);
@@ -84,5 +90,9 @@ test('R5-11: a loading row lights its dots in the full foreground, not the dim i
   const css = read('src/components/sidebar/sidebar.css');
   assert.match(css, /\.acira-sidebar \.sb-tab \.sb-tab-icon\[data-loading\]\{opacity:1;color:var\(--sb-fg\)\}/);
   const sidebar = read('src/components/sidebar/AciraSidebar.tsx');
-  assert.equal((sidebar.match(/<span className="sb-tab-icon" data-loading=\{loading\|\|undefined\}>\{loading\?/g) || []).length, 2, 'both row renderings mark the loading icon');
+  // RAIL (23 Dec): a row inside a split in an agent group keeps its site icon while the agent works there (`quiet`); the loader rule is the same
+  // the full row asks first whether the agent is on the tab (`agent` is undefined while it is off, so the attribute is not written and the loader is next)
+  const plain = sidebar.match(/<span className="sb-tab-icon" data-loading=\{loading\|\|undefined\}>\{loading\?/g) || [];
+  const withAgent = sidebar.match(/<span className="sb-tab-icon" data-loading=\{loading\|\|undefined\} data-agent=\{agent\}(?: data-chat-tab=\{isChatPageUrl\(tab\.url\)\|\|undefined\})?>\{(?:isChatPageUrl\(tab\.url\)&&!markInIcon\?<SiteIdentityIcon url=\{tab\.url\} size=\{16\}\/>:)?agentLive\(agent\)(?:&&!\(quiet&&agent==='working'\))?\?<AgentTabLights state=\{agent\} size=\{13\} reducedMotion=\{state\.settings\.reducedMotion\}\/>:agent==='done'\?<CheckMark size=\{14\}\/>:loading\?/g) || [];
+  assert.deepEqual([plain.length, withAgent.length], [1, 1], 'both row renderings mark the loading icon');
 });

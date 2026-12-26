@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.8 item 9, the half the fakes cannot prove: the page probe of extension-popup-follow.cjs, run in a real Electron page on the popup-follow fixture
 // (tests/fixtures/ext-popup-follow, the same page the real-app rig uses). The window is 600 x 600, as tall as a popup may be, and the page's
 // content is a few hundred pixels: for every layout the probe must read the CONTENT'S height (what Chromium's auto-size measures), not the window's, wherever the

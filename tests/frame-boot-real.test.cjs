@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.5, real Electron: with the app's real page-start preloads a frame asks the main process ONE synchronous question (frame-boot), not one per preload, and the page still gets every
 // script those questions produce. Before 13.5 the main frame asked six questions and every iframe three; each is a blocked round trip before the page's first script.
 const {test} = require('node:test'), assert = require('node:assert/strict'), {spawnSync} = require('node:child_process'), path = require('node:path'), fs = require('node:fs');

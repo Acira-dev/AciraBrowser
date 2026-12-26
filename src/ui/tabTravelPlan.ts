@@ -1,4 +1,4 @@
-/* The tabs' travel in a layout switch that moves them between the strip along the top and the sidebar's list (D102; the team, 19 Nov: "approach it the same way u approached how the icons float
+/* The tabs' travel in a layout switch that moves them between the strip along the top and the sidebar's list (D102; founder, 19 Nov: "approach it the same way u approached how the icons float
  * from sidebar to mini... that nice morph with no overlapping and glitches"). The arithmetic, as pure numbers (no DOM): ui/tabTravel.ts measures the window and plays it inside the layout morph
  * (ui/sidebarMorph.ts), on the morph's own clock.
  *

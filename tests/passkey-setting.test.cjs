@@ -1,5 +1,5 @@
 'use strict';
-// "Passkeys and security keys" (28 Oct): the choice is off by default for new and existing profiles, persists, reaches the guard through the
+// "Passkeys and security keys" (28 Oct; Beta 15: on for Windows unless the person turned it off): the choice persists, reaches the guard through the
 // main process, backs the guard up with a Permissions-Policy header while off, and has a searchable Settings > Privacy row in all 13 languages
 // (Windows and Linux; a Mac has no such choice: its guard answers with no setting, so the row did nothing there and is not shown, 4 Nov).
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFile}=require('node:child_process'),{promisify}=require('node:util');
@@ -8,28 +8,53 @@ const {passkeyPolicyPatch,DENY}=require('../desktop/browser-services/passkey-pol
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 const directory=()=>fs.mkdtempSync(path.join(os.tmpdir(),'acira-passkeys-'));
 
-test('the choice is off in a new profile and in one saved before the choice existed (nothing to migrate: a missing key reads as off)',()=>{
- assert.equal(DEFAULTS.passkeys,false);
- const fresh=directory();
- assert.equal(createPrivacyPlus({directory:fresh}).get().passkeys,false,'no file: off');
- const legacy=directory();
- const old={cnameUncloaking:true,skipTrackingRedirects:false,stripTrackingParams:true,deAmp:true,fingerprint:'strict',phishingLists:true,pageWarnings:true};
- fs.writeFileSync(path.join(legacy,'privacy-plus.json'),JSON.stringify({version:1,choice:old}));
- const store=createPrivacyPlus({directory:legacy}).get();
- assert.equal(store.passkeys,false,'a profile saved by the previous version is off');
- assert.equal(store.fingerprint,'strict');assert.equal(store.skipTrackingRedirects,false,'its other choices are kept');
+test('Beta 15: the choice is on for Windows in a new profile and in every profile whose stored value the person never chose; off elsewhere',()=>{
+ assert.equal(DEFAULTS.passkeys,process.platform==='win32','this platform\'s defaults');
+ for(const [platform,on] of [['win32',true],['darwin',false],['linux',false]]){
+  const fresh=directory();
+  assert.equal(createPrivacyPlus({directory:fresh,platform}).get().passkeys,on,platform+': no file');
+  // Saved before the choice existed (28 Oct): no passkeys key.
+  const legacy=directory();
+  const old={cnameUncloaking:true,skipTrackingRedirects:false,stripTrackingParams:true,deAmp:true,fingerprint:'strict',phishingLists:true,pageWarnings:true};
+  fs.writeFileSync(path.join(legacy,'privacy-plus.json'),JSON.stringify({version:1,choice:old}));
+  const store=createPrivacyPlus({directory:legacy,platform}).get();
+  assert.equal(store.passkeys,on,platform+': a profile saved before the choice existed');
+  assert.equal(store.fingerprint,'strict');assert.equal(store.skipTrackingRedirects,false,'its other choices are kept');
+  // 28 Oct to Beta 15: set() wrote the whole choice, so passkeys:false stood in the file of anyone who changed any other switch.
+  const written=directory();
+  fs.writeFileSync(path.join(written,'privacy-plus.json'),JSON.stringify({version:1,choice:{...old,passkeys:false}}));
+  assert.equal(createPrivacyPlus({directory:written,platform}).get().passkeys,on,platform+': a stored false the person never chose is the default');
+  assert.equal(createPrivacyPlus({directory:written,platform}).get().fingerprint,'strict');
+ }
+});
+
+test('Beta 15: a person\'s own choice is marked in the file and kept, off included; another switch never marks it',()=>{
+ const dir=directory(),file=path.join(dir,'privacy-plus.json');
+ const store=createPrivacyPlus({directory:dir,platform:'win32'});
+ assert.equal(store.get().passkeys,true);
+ store.set({fingerprint:'strict'});
+ assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')).chosen,['fingerprint']);
+ assert.equal(createPrivacyPlus({directory:dir,platform:'win32'}).get().passkeys,true,'changing another switch leaves passkeys at the default');
+ store.set({passkeys:false});
+ assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')).chosen,['fingerprint','passkeys']);
+ assert.equal(createPrivacyPlus({directory:dir,platform:'win32'}).get().passkeys,false,'the person\'s own off stays off');
+ createPrivacyPlus({directory:dir,platform:'win32'}).set({pageWarnings:false});
+ assert.equal(createPrivacyPlus({directory:dir,platform:'win32'}).get().passkeys,false,'and stays off after other changes');
+ // A marked "on" on a platform whose default is off is kept too; a hand-made list naming unknown keys is ignored.
+ fs.writeFileSync(file,JSON.stringify({version:1,choice:{passkeys:true},chosen:['passkeys','nonsense',5]}));
+ assert.equal(createPrivacyPlus({directory:dir,platform:'linux'}).get().passkeys,true);
 });
 
 test('the choice persists, takes only on/off, and leaves the other anti-tracking choices alone',()=>{
  const dir=directory();
- const first=createPrivacyPlus({directory:dir});
+ const first=createPrivacyPlus({directory:dir,platform:'linux'});
  assert.equal(first.set({passkeys:true}).passkeys,true);
- assert.equal(createPrivacyPlus({directory:dir}).get().passkeys,true,'saved to the profile');
- assert.equal(createPrivacyPlus({directory:dir}).get().fingerprint,'standard');
+ assert.equal(createPrivacyPlus({directory:dir,platform:'linux'}).get().passkeys,true,'saved to the profile');
+ assert.equal(createPrivacyPlus({directory:dir,platform:'linux'}).get().fingerprint,'standard');
  assert.throws(()=>first.set({passkeys:'yes'}),/on or off/);assert.throws(()=>first.set({passkeys:1}),/on or off/);
  assert.equal(first.get().passkeys,true,'a refused value changes nothing');
  assert.equal(first.set({passkeys:false}).passkeys,false);
- assert.equal(createPrivacyPlus({directory:dir}).get().passkeys,false);
+ assert.equal(createPrivacyPlus({directory:dir,platform:'linux'}).get().passkeys,false);
  assert.equal(first.set({pageWarnings:false}).passkeys,false,'another choice does not turn it on');
 });
 
@@ -56,7 +81,8 @@ test('the main process answers the guard and applies the header in every session
  assert.match(blocking,/pipeline\.useHeaders\(passkeyPolicy,\{scope:'documents'\}\)/,'every attached session (ordinary, private, secured, Tor) gets the header');
  assert.match(blocking,/passkeyPolicy=details=>passkeyPolicyPatch\(details,passkeysAllowed\(\)\)/);
  const guard=read('desktop/browser-services/passkey-guard-preload.cjs');
- assert.match(guard,/sendSync\('acira:passkeys-allowed'\)===true/);
+ assert.match(guard,/sendSync\('acira:passkeys-allowed'\)===true/,'only an explicit true opens it: the browser\'s own question, as in 14.9');
+ assert.match(guard,/ipcRenderer\.send\('acira:passkey-asked',kind,activated===true\)/,'what is asked is told on its own one-way message (the agent listens; with it off nothing does)');
  const tor=read('desktop/browser-services/tor-window.cjs');
  assert.match(tor,/contentBlocking\.attach\(session,profileId,true\)/,'Tor windows go through the same attach()');
  const main=read('desktop/main.cjs');

@@ -96,7 +96,7 @@ function createPointerSource({ platform = process.platform, env = process.env, o
   return source;
 }
 
-// 13.10 (Discord, several Windows users: "many times the sidebar does not appear when I go to the left, I have to click the window first"): the edge reveal stood down for every
+// 13.10 (Discord, several Windows testers: "many times the sidebar does not appear when I go to the left, I have to click the window first"): the edge reveal stood down for every
 // window that did not hold the keyboard, however plainly the pointer was on it (a second monitor, a snapped pair, after a popup or a toast: the window is visible and under the
 // pointer but not the active one). The pointer's screen position cannot say whether ANOTHER window covers this one there, but the window's own views can: a pointer over the
 // window reaches its pages and its interface as pointer events, active or not, and one over a covering window does not. The witness keeps the last of those events (the same

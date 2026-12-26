@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Buttons that must not be "typed into"</title>
+<style>body{font:14px sans-serif;margin:16px}.row{margin:8px 0}#comp{position:relative;width:320px;height:80px;border:1px solid #888;padding:4px}</style></head>
+<body>
+<h1>Inbox</h1>
+<div class="row">
+  <button id="del" onclick="window.__deleted=(window.__deleted||0)+1">Delete</button>
+  <a href="#" role="button" id="lnk" onclick="window.__lnk=(window.__lnk||0)+1;return false">Delete account</a>
+  <input type="submit" id="sub" value="Send" onclick="window.__sub=(window.__sub||0)+1;return false">
+  <div role="button" tabindex="0" id="dv" onclick="window.__dv=(window.__dv||0)+1">Pay</div>
+</div>
+<div class="row">
+  <input type="text" id="note" aria-label="Note">
+  <label><input type="checkbox" id="cb" aria-label="Agree"> Agree</label>
+  <label><input type="radio" name="size" id="rm" aria-label="Medium"> Medium</label> <label><input type="radio" name="size" id="rl" aria-label="Large"> Large</label>
+</div>
+<!-- an editable composer with a Send button in the middle of it: a click at the field's centre would press the button -->
+<div id="comp" contenteditable="true" role="textbox" aria-label="Message"><p id="draft">Draft</p><button id="sendin" contenteditable="false" style="position:absolute;left:35%;top:25%;width:30%;height:50%" aria-label="Send now" onclick="window.__sendin=(window.__sendin||0)+1"></button></div>
+<script>window.__deleted=0;window.__lnk=0;window.__sub=0;window.__dv=0;window.__sendin=0;</script>
+</body></html>

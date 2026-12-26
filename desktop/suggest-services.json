@@ -1,5 +1,5 @@
 {
-  "_about": "Beta 14: the built-in search suggestion services (Settings, Search, \"Get suggestions from\"). One address per service, %s where the typed text goes, HTTPS only. `hosts` are the search sites whose own engine entry uses this service (stock or added by the person, e.g. Kagi), so such an engine finds it without a suggestion address of its own. Every address was fetched live on `checked` (reply shape: [\"typed\",[\"one\",\"two\"]]); they change, so this is the one place to update. Read by desktop/search-suggest.cjs and src/runtime/searchSuggest.ts.",
+  "_about": "Beta 14 W: the built-in search suggestion services (Settings, Search, \"Get suggestions from\"). One address per service, %s where the typed text goes, HTTPS only. `hosts` are the search sites whose own engine entry uses this service (stock or added by the person, e.g. Kagi), so such an engine finds it without a suggestion address of its own. Every address was fetched live on `checked` (reply shape: [\"typed\",[\"one\",\"two\"]]); they change, so this is the one place to update. Read by desktop/search-suggest.cjs and src/runtime/searchSuggest.ts.",
   "services": [
     {
       "id": "duckduckgo",

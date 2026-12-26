@@ -316,7 +316,7 @@ function createBillboard({ directory, keys = PRODUCTION_KEYS, url = '', fetchTex
   /** Fetches, checks and keeps the file. A failed fetch or an unacceptable file changes nothing (the last good copy stays). Resolves status(). */
   async function refresh() {
     load();
-    // No trusted key (none ships until the team give one): a file could never be verified, so nothing is asked of the network at all.
+    // No trusted key (none ships until the founders give one): a file could never be verified, so nothing is asked of the network at all.
     if (!url || !fetchText || !keys.length) return status();
     if (!refreshing) refreshing = (async () => {
       lastTry = now();

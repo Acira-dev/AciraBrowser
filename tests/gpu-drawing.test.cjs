@@ -114,3 +114,90 @@ test('other processes going away, a throwing listener and a stopped watch change
   assert.equal(app.listenerCount('gpu-info-update'), 0);
   assert.equal(app.listenerCount('child-process-gone'), 0);
 });
+
+// ---- Beta 15 (Linux): the one line in main.log that says how this machine draws ----
+const { drawingReport, logDrawingState } = require(process.env.GPU_DRAWING_PATH || '../desktop/gpu-drawing.cjs');
+
+function reportApp({ info, status = { gpu_compositing: 'enabled', webgl: 'enabled', video_decode: 'disabled_software' }, switches = {}, accel = true } = {}) {
+  const app = fakeApp(status);
+  app.isHardwareAccelerationEnabled = () => accel;
+  app.getGPUInfo = async () => { if (info instanceof Error) throw info; return info; };
+  app.commandLine = { hasSwitch: name => name in switches, getSwitchValue: name => String(switches[name] ?? '') };
+  return app;
+}
+
+test('the drawing line holds the feature words, the device, the display server and the switches, and nothing personal', async () => {
+  const app = reportApp({ info: { gpuDevice: [{ active: true, vendorId: 32902, deviceId: 18086, driverVendor: 'Mesa' }], auxAttributes: { glRenderer: 'llvmpipe (LLVM 15.0.7, 128 bits)' } }, switches: { 'ozone-platform': 'wayland', 'disable-gpu': '' } });
+  const text = await drawingReport({ app, platform: 'linux', env: { XDG_SESSION_TYPE: 'wayland', XDG_CURRENT_DESKTOP: 'sway', HOME: '/home/someone', USER: 'someone' }, software: true });
+  assert.match(text, /features: gpu_compositing=enabled video_decode=disabled_software webgl=enabled/);
+  assert.match(text, /software=true/);
+  assert.match(text, /hardwareAcceleration=true/);
+  assert.match(text, /gpu\(active\)=32902:18086 Mesa/);
+  assert.match(text, /renderer=llvmpipe \(LLVM 15\.0\.7, 128 bits\)/);
+  assert.match(text, /switches: ozone-platform=wayland disable-gpu/);
+  assert.match(text, /session=wayland desktop=sway/);
+  assert.doesNotMatch(text, /someone|\/home/);
+});
+
+test('the drawing line says nothing off Linux, survives a failing graphics query and a silent one, and keeps unsafe characters out', async () => {
+  assert.equal(await drawingReport({ app: reportApp({ info: {} }), platform: 'darwin' }), '');
+  assert.equal(await drawingReport({ app: reportApp({ info: {} }), platform: 'win32' }), '');
+  assert.match(await drawingReport({ app: reportApp({ info: new Error('boom') }), platform: 'linux', env: {} }), /gpu: not reported.*session=unknown/);
+  const fake = fakeTimers();
+  const never = reportApp({}); never.getGPUInfo = () => new Promise(() => {});
+  const pending = drawingReport({ app: never, platform: 'linux', env: { DISPLAY: ':0' }, waitMs: 5, ...fake });
+  fake.fire();
+  assert.match(await pending, /gpu: not reported.*session=x11/);
+  const odd = await drawingReport({ app: reportApp({ info: { auxAttributes: { glRenderer: 'a\nb "c" /home/x' } } }), platform: 'linux', env: { XDG_CURRENT_DESKTOP: 'KDE\nplasma;rm -rf' } });
+  assert.doesNotMatch(odd, /\n/);
+  assert.doesNotMatch(odd, /;rm|"c"/);
+  const broken = reportApp({ info: {}, status: new Error('before ready') }); broken.isHardwareAccelerationEnabled = () => { throw new Error('x'); };
+  assert.match(await drawingReport({ app: broken, platform: 'linux', env: {} }), /features: unknown/);
+});
+
+test('the line is written once, after the first gpu-info-update has settled (or after the wait when it never comes), and again only when the answer changes', async () => {
+  const wrote = [];
+  const timers = fakeTimers(), app = reportApp({ info: { gpuDevice: [] } }), watch = createDrawingWatch({ app, ...timers });
+  const stop = logDrawingState({ app, watch, platform: 'linux', env: {}, record: (kind, text) => wrote.push({ kind, text }), ...timers });
+  assert.equal(wrote.length, 0, 'nothing is written at once: the first reading may still be the one before the graphics process reported in');
+  app.emit('gpu-info-update');
+  app.emit('gpu-info-update');
+  timers.fire(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(wrote.length, 1);
+  assert.equal(wrote[0].kind, 'Drawing (start)');
+  assert.match(wrote[0].text, /gpu_compositing=enabled/);
+  timers.fire(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(wrote.length, 1, 'no second line while nothing changed');
+  app.status = { gpu_compositing: 'disabled_software' };   // a fallback to software in the middle of a session
+  app.emit('child-process-gone', {}, { type: 'GPU' });
+  timers.fire(); await new Promise(resolve => setImmediate(resolve));
+  assert.equal(wrote.length, 2);
+  assert.equal(wrote[1].kind, 'Drawing (changed)');
+  assert.match(wrote[1].text, /software=true/);
+  stop();
+  assert.equal(watch.listening(), 0);
+  watch.dispose();
+});
+
+test('without the event the line still comes, off Linux nothing is listened for, and a log that cannot be written changes nothing', async () => {
+  const timers = fakeTimers(), wrote = [], app = reportApp({ info: {} });
+  logDrawingState({ app, platform: 'linux', env: {}, record: (kind, text) => wrote.push(kind), ...timers });
+  timers.fire(); await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(wrote, ['Drawing (start)']);
+  const quiet = reportApp({ info: {} });
+  logDrawingState({ app: quiet, platform: 'darwin', record: () => assert.fail('nothing is written on a Mac'), ...timers });
+  logDrawingState({ app: quiet, platform: 'win32', record: () => assert.fail('nothing is written on Windows'), ...timers });
+  assert.equal(quiet.listenerCount('gpu-info-update'), 0);
+  const throwing = reportApp({ info: {} });
+  logDrawingState({ app: throwing, platform: 'linux', env: {}, record: () => { throw new Error('disk full'); }, ...timers });
+  timers.fire(); await new Promise(resolve => setImmediate(resolve));
+});
+
+test('main.cjs writes it on Linux only, once per process, through the main.log recorder', () => {
+  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'desktop', 'main.cjs'), 'utf8');
+  const hook = main.split('\n').find(line => line.includes('logDrawingState'));
+  assert.ok(hook, 'main.cjs starts the drawing line');
+  assert.match(hook, /process\.platform!=='linux'\)return/);
+  assert.match(hook, /processErrors\.record\(kind,text\)/);
+  assert.equal(main.split('logDrawingState').length - 1, 1, 'one place starts it, so one line per launch');
+});

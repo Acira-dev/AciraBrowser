@@ -10,6 +10,9 @@ import { usePinnedFoot } from './pinnedFoot';
 import { useEffect, useRef, useState } from 'react';
 import { EditorGlyph } from '../../components/EditorGlyph';
 import { t } from '../../i18n';
+import { releaseVersion } from '../../ui/releaseVersion';
+/** REVIEW H23: the first release that can move a profile, written as people see the version everywhere ("Beta 14", as About says "Beta 14.11"; the raw build number is for support only). */
+const TRANSFER_SINCE = '0.1.0-beta.14';
 import { EMPTY_STATUS, useTransferStatus } from './client';
 import { EndStateView, type EndAction, type EndRow } from './EndState';
 import { FileFlow } from './FileFlow';
@@ -104,6 +107,17 @@ export function TransferSheetView({ status, refresh, close, reducedMotion }: Tra
     event.preventDefault(); event.stopPropagation();
     setAsking(action === 'ask');
   };
+  // The key comes to this sheet, not to main (desktop/main.cjs). When what had the focus has just gone with its screen, nothing in the sheet would hear it: then the page does.
+  useEffect(() => {
+    const unheard = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.target !== document.body) return;
+      event.preventDefault();
+      const action = escapeAction(active, asking);
+      if (action === 'close') close(); else setAsking(action === 'ask');
+    };
+    document.addEventListener('keydown', unheard);
+    return () => document.removeEventListener('keydown', unheard);
+  }, [active, asking, close]);
 
   const stop = async () => {
     setAsking(false);
@@ -147,7 +161,7 @@ export function ChoiceScreen({ onPick }: { onPick: (screen: Screen) => void }) {
         <button type="button" className="tx-card" data-initial-focus="true" onClick={() => onPick('send')}><EditorGlyph name="Send" className="tx-card-icon" /><b className="tx-card-name">{t('transfer.choice.send')}</b><span className="tx-card-desc">{t('transfer.choice.sendDesc')}</span></button>
         <button type="button" className="tx-card" onClick={() => onPick('receive')}><EditorGlyph name="Download" className="tx-card-icon" /><b className="tx-card-name">{t('transfer.choice.receive')}</b><span className="tx-card-desc">{t('transfer.choice.receiveDesc')}</span></button>
       </div>
-      <p className="tx-note dim">{t('transfer.choice.version')}</p>
+      <p className="tx-note dim">{t('transfer.choice.version', { version: releaseVersion(TRANSFER_SINCE) })}</p>
     </div>
   );
 }

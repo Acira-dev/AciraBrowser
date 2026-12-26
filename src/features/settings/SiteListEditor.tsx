@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { X } from '../../components/AppIcons';
 import { useListMotion } from '../../ui/sharedMotion';
+import { systemReducedMotion } from '../../ui/sharedMotion';
 import { t } from '../../i18n';
 import { addSites, removeSite, siteLimit } from './siteList';
 import './site-list.css';
@@ -37,7 +38,7 @@ export function SiteListEditor({ sites, onChange, label, disabled }: { sites: st
     setProblem('');
     // The global motion speed (--motion-scale on .app: Premium 1.7, Fast 1, Off 0; 1 until it exists) times the base duration; Off and the OS setting skip the exit.
     const app = document.querySelector('.app'), scale = parseFloat(getComputedStyle(app ?? document.documentElement).getPropertyValue('--motion-scale')), factor = Number.isFinite(scale) ? scale : 1;
-    if (factor === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches || app?.getAttribute('data-reduced-motion') === 'true') { onChange(removeSite(sites, site)); return; }
+    if (factor === 0 || systemReducedMotion() || app?.getAttribute('data-reduced-motion') === 'true') { onChange(removeSite(sites, site)); return; }
     setLeaving(site);
     timer.current = setTimeout(() => { setLeaving(''); onChange(removeSite(sites, site)); }, leaveMs * factor);
   };

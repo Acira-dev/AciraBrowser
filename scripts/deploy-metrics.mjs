@@ -1,4 +1,4 @@
-// Deploys Acira's anonymous usage backend (daily usage counts, feature ratings, the Windows uninstall message, the off and survey messages) to Supabase in one command. Never run from a build session: only with the team's go. Runbook: docs/SUPABASE_SETUP.md.
+// Deploys Acira's anonymous usage backend (daily usage counts, feature ratings, the Windows uninstall message, the off and survey messages) to Supabase in one command. Never run from a build session: only with the founder's go. Runbook: docs/SUPABASE_SETUP.md.
 //
 //   SUPABASE_PROJECT_REF=<20 letters> SUPABASE_ACCESS_TOKEN=<personal access token> node scripts/deploy-metrics.mjs [--dry-run] [--write] [--skip-smoke]
 //

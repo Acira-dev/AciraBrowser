@@ -39,7 +39,7 @@
   --nt-field: rgb(14 14 16 / .72); --nt-field-hover: rgb(14 14 16 / .82); --nt-field-line: rgb(255 255 255 / .2); --nt-field-rim: inset 0 1px 0 rgb(255 255 255 / .08);
   --nt-text-2: rgb(255 255 255 / .9); --nt-text-3: rgb(255 255 255 / .74); --text-placeholder: rgb(255 255 255 / .74);
 }
-.app.style-acira .nt-page[data-style=full][data-art=on] :is(.nt-search, .nt-search .address-field input) { color: #fff; }
+.app.style-acira .nt-page[data-style=full][data-art=on] :is(.nt-search, .nt-search .address-field input) { color: var(--nt-on-art, #fff); } /* --nt-on-art: the look's plain box names the ink of its floor (agent-soft-look.css); unset, the painting's white */
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile-icon { background: var(--nt-field); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile:hover .nt-tile-icon { background: var(--nt-field-hover); }
 .app.style-acira .nt-page[data-style=full][data-art=on] :is(.nt-letter, .nt-tile:hover) { color: #fff; }
@@ -52,6 +52,14 @@
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile-label[data-ink=light] { color: #fff; filter: drop-shadow(0 1px 2px rgb(0 0 0 / .65)) drop-shadow(0 0 7px rgb(0 0 0 / .45)); }
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile-label[data-ink=dark] { color: var(--nt-ink-pale); filter: drop-shadow(0 1px 2px rgb(255 255 255 / .65)) drop-shadow(0 0 7px rgb(255 255 255 / .45)); }
 .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile:active .nt-tile-icon { background: var(--nt-field-hover); }
+/* EVERY WORD READABLE (Beta 15): where neither ink reads over the picture by itself (a middle tone, or rain and halftone dots behind small type), a soft shade lies behind the WORDS only,
+   as strong as they need and no more (newtab/labelInk.ts labelShade: data-shade is the ink it serves, --nt-shade its strength, --nt-words their width). It fades out on every side before it could show
+   an edge: no pill, no box, no line. It is the tile's own, not the label's, whose ellipsis box would clip it. */
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile[data-shade] { position: relative; }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile[data-shade]::before { content: ''; position: absolute; left: 50%; bottom: -3px; width: calc(min(var(--nt-words, 60px), 100% - 4px) + 36px); height: 34px; translate: -50% 0; z-index: -1; pointer-events: none; background: rgb(0 0 0 / var(--nt-shade, 0)); -webkit-mask: linear-gradient(90deg, transparent, rgb(0 0 0 / .35) 7px, #000 16px, #000 calc(100% - 16px), rgb(0 0 0 / .35) calc(100% - 7px), transparent), linear-gradient(transparent, rgb(0 0 0 / .35) 4px, #000 10px, #000 calc(100% - 10px), rgb(0 0 0 / .35) calc(100% - 4px), transparent); -webkit-mask-composite: source-in; mask-composite: intersect; animation: nt-shade-in calc(360ms * var(--motion-f, 1)) var(--nt-ease) backwards; }
+.app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile[data-shade=dark]::before { background: rgb(255 255 255 / var(--nt-shade, 0)); }
+@keyframes nt-shade-in { from { opacity: 0; } }
+@media (forced-colors: active) { .app.style-acira .nt-page[data-style=full][data-art=on] .nt-tile[data-shade]::before { display: none; } }
 .nt-art[data-reduced] > img { transition: opacity 90ms linear; }
 
 /* ---- composition: one centred column. Framed: search ~18vh from the top, 32px to the art, 12px to the caption ---- */
@@ -122,7 +130,7 @@
 @container (max-width:479px) {
  .nt-workspace-title h1 { font-size:22px; }
 }
-/* The wash has two lobes, left and bottom (the team's notes 17 Nov, A4: its right lobe, a faint circle of about 680 px beside the profile picture, read as "a badly blurred circle" and is removed). */
+/* The wash has two lobes, left and bottom (founder's notes 17 Nov, A4: its right lobe, a faint circle of about 680 px beside the profile picture, read as "a badly blurred circle" and is removed). */
 .nt-glow {
   position: absolute; z-index: 0; left: 50%; top: 50%; width: max(min(1500px, 124%), calc(100% + 160px)); height: 124%; translate: -50% -50%; /* taller than the page, so the wash never ends in a visible edge above the bottom; and never narrower than the page plus 80px each side: on a page wider than ~1340px the old 1500px cap ended the wash in a hard edge with a hue-less strip between it and the sidebar (item 34) */ pointer-events: none; opacity: var(--nt-glow-opacity, .12); transition: opacity calc(600ms * var(--motion-pace, 1)) var(--nt-ease, cubic-bezier(.2, 0, 0, 1)); animation: nt-glow-in calc(520ms * var(--motion-pace, 1)) var(--nt-ease, cubic-bezier(.2, 0, 0, 1)) calc(380ms * var(--motion-pace, 1)) backwards;
   background:
@@ -130,6 +138,14 @@
     radial-gradient(54% 60% at 50% 92%, var(--g3, transparent) 0%, color-mix(in srgb, var(--g3, transparent) 52%, transparent) 22%, color-mix(in srgb, var(--g3, transparent) 20%, transparent) 46%, transparent 76%);
 }
 .nt-glow[data-leaving] { opacity: 0; }
+/* 24 Dec (one window): the wash is the painting's own colours as light. In Light it never darkens the glass: the painting's colours are taken toward white (they were laid on as they are and left round grey smudges), and with a colour source on the field is the colour, so the wash is not drawn (Light or Dark). Dark with Off is as before. */
+.app.style-acira:not([data-theme='dark']) .nt-page .nt-glow {
+  --gl1: color-mix(in srgb, var(--g1, white) 34%, white); --gl3: color-mix(in srgb, var(--g3, white) 34%, white);
+  background:
+    radial-gradient(40% 54% at 24% 46%, var(--gl1) 0%, color-mix(in srgb, var(--gl1) 52%, transparent) 22%, color-mix(in srgb, var(--gl1) 20%, transparent) 46%, transparent 76%),
+    radial-gradient(54% 60% at 50% 92%, var(--gl3) 0%, color-mix(in srgb, var(--gl3) 52%, transparent) 22%, color-mix(in srgb, var(--gl3) 20%, transparent) 46%, transparent 76%);
+}
+:root[data-frame-field] .nt-page .nt-glow { display: none; }
 .nt-frame {
   position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius-panel, 8px); background: var(--nt-art-bg, transparent);
   box-shadow: 0 0 0 1px rgb(var(--ink) / .08), 0 1px 2px rgb(0 0 0 / .12), 0 8px 24px -8px rgb(0 0 0 / .28), 0 24px 56px -20px rgb(0 0 0 / .40);
@@ -146,6 +162,9 @@
 .nt-credit { container: nt-credit / inline-size; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 32px; align-items: center; column-gap: 16px; height: 32px; margin-top: 12px; }
 .nt-credit-text { display: grid; align-content: center; gap: 2px; min-width: 0; border-radius: 4px; outline-offset: 2px; }
 .nt-credit-text[hidden] { display: none; }
+/* Under the "Make it yours" sheet the line steps back in its place (its words read through the sheet's foot) and returns as the sheet leaves. On its two parts: the line itself has its entrance's opacity. */
+.nt-credit > .nt-credit-text, .nt-credit > .nt-art-controls { transition: opacity calc(200ms * var(--motion-f, 1)) var(--nt-ease), visibility calc(200ms * var(--motion-f, 1)); }
+.nt-credit[data-away] > .nt-credit-text, .nt-credit[data-away] > .nt-art-controls { opacity: 0; visibility: hidden; }
 .nt-credit-text:focus-visible { outline: 2px solid var(--nt-ring); }
 .nt-credit-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/15px var(--font-ui, 'Inter', sans-serif); color: var(--nt-text-2); }
 .nt-credit-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 11px/15px var(--font-ui, 'Inter', 'Segoe UI', sans-serif); font-variant-numeric: tabular-nums; color: var(--nt-text-3); }
@@ -181,25 +200,27 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 @container (max-width: 639px) { .app.style-acira .nt-page .nt-tile { flex-basis: 64px; padding: 6px 8px; } .app.style-acira .nt-page .nt-tile-icon { width: 48px; height: 48px; } }
 
 /* ---- reveal: everything rises 4px and fades in. The small, flat elements (title, links, caption) also condense out of a 3px blur (bible vapor); the search and the image never do, because a filter there would re-render the glass and the passes under it every frame, and nothing keeps a filter once it settles ---- */
+/* Reduced motion never swaps an animation for another (a new name restarts it from its first frame: switching the setting with a New Tab on screen made the
+   picture and the search field vanish for a frame and come back). The same animations run in both; reduced motion takes their movement away through these
+   variables (--nt-rise, --nt-vapor-blur, --nt-swap-scale, --nt-loading-scale) and shortens them, so a finished entrance stays finished whichever way it is set. */
 @keyframes nt-form {
-  0% { opacity: 0; translate: 0 4px; }
+  0% { opacity: 0; translate: 0 var(--nt-rise, 4px); }
   100% { opacity: 1; translate: 0 0; }
 }
 @keyframes nt-vapor {
-  0% { opacity: 0; filter: blur(0); translate: 0 4px; }
-  40% { opacity: .55; filter: blur(3px); }
+  0% { opacity: 0; filter: blur(0); translate: 0 var(--nt-rise, 4px); }
+  40% { opacity: .55; filter: blur(var(--nt-vapor-blur, 3px)); }
   100% { opacity: 1; filter: none; translate: 0 0; }
 }
-@keyframes nt-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes nt-glow-in { from { opacity: 0; } }
 .nt-vapor { animation: nt-form calc(240ms * var(--motion-pace, 1)) var(--nt-ease, cubic-bezier(.2, 0, 0, 1)) calc(var(--nt-i, 0) * 50ms * var(--motion-pace, 1)) backwards; }
 .nt-page :is(.nt-head, .nt-tiles, .nt-credit).nt-vapor { animation-name: nt-vapor; }
-.app[data-reduced-motion='true'] .nt-page .nt-vapor { animation: nt-fade 90ms linear 0s backwards; }
-.app[data-reduced-motion='true'] .nt-page .nt-glow { animation: none; }
+.app[data-reduced-motion='true'] .nt-page .nt-vapor { animation-duration: 90ms; animation-timing-function: linear; animation-delay: 0s; --nt-rise: 0px; --nt-vapor-blur: 0px; }
+.app[data-reduced-motion='true'] .nt-page .nt-glow { animation-duration: 0s; animation-delay: 0s; }
 .app[data-reduced-motion='true'] .nt-page :is(.nt-frame-wrap, .nt-art, .nt-caption, .nt-change, .nt-hide, .nt-search, .nt-glow, .nt-art > img) { transition-duration: 0ms; }
 @media (prefers-reduced-motion: reduce) {
-  .app.style-acira .nt-page .nt-vapor { animation: nt-fade 90ms linear 0s backwards; }
-  .nt-glow { animation: none; }
+  .app.style-acira .nt-page .nt-vapor { animation-duration: 90ms; animation-timing-function: linear; animation-delay: 0s; --nt-rise: 0px; --nt-vapor-blur: 0px; }
+  .nt-glow { animation-duration: 0s; animation-delay: 0s; }
   .nt-art > img, .nt-art, .nt-caption, .nt-hide, .nt-frame-wrap, .nt-change, .nt-search, .nt-glow { transition-duration: 0ms; }
 }
 
@@ -219,13 +240,18 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 }
 
 /* A scrim sits under every glass element over the painting (bible 3.5: add a scrim, not more blur). */
-.nt-art:not([data-framed])::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgb(0 0 0 / .30), rgb(0 0 0 / .10) 38%, rgb(0 0 0 / .10) 62%, rgb(0 0 0 / .38)); }
+.nt-page { --nt-scrim: linear-gradient(rgb(0 0 0 / .30), rgb(0 0 0 / .10) 38%, rgb(0 0 0 / .10) 62%, rgb(0 0 0 / .38)); }
+.nt-art:not([data-framed])::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--nt-scrim); }
 .app.style-acira .nt-page .nt-hide { background: rgb(0 0 0 / .5); }
 .app.style-acira .nt-page .nt-change { margin-left: auto; }
 
 /* ---- framed layout (26 Oct): the room measured under the search and links sets the stack's width at 16:9, so the frame,
    the caption row and the controls share both edges, and the search is min(640px, that width), as in the approved layout.
    The page never scrolls; a very short window shrinks the picture instead. ---- */
+/* 14.10: the full-picture page keeps its stack under the notice card (--nt-band-push, NewTabPage.tsx: 0 unless the card would reach the heading or the search field), gliding as the framed page's room does */
+.nt-page[data-style=full] .nt-scroll { padding-top: calc(var(--space-8, 32px) + var(--nt-band-push, 0px)); transition: padding-top calc(320ms * var(--motion-pace, 1)) cubic-bezier(.16, 1, .3, 1); }
+.app[data-reduced-motion='true'] .nt-page[data-style=full] .nt-scroll { transition: none; }
+@media (prefers-reduced-motion: reduce) { .nt-page[data-style=full] .nt-scroll { transition: none; } }
 .nt-page[data-style=framed] .nt-scroll { overflow: hidden; padding-top: max(24px, calc(var(--nt-top, 18cqh) - var(--nt-head, 0px)), var(--nt-band-room, 0px)); padding-bottom: 44px; scrollbar-gutter: auto; transition: padding-top calc(320ms * var(--motion-pace, 1)) cubic-bezier(.16, 1, .3, 1); }
 /* The notice band is a layer over the page (band.css): only a page too SHORT for the card to sit above the heading makes room for it (--nt-band-room = the card's height + 32 px, set by NewTabPage.tsx); on a tall page the
    term never wins, so closing the card moves nothing. Closing glides the room away (the picture is fitted again every frame meanwhile). */
@@ -245,14 +271,14 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 .nt-art > img { position: absolute; inset: 0; }
 .nt-art[data-state=ready] > img[data-current] { animation: nt-image-swap calc(360ms * var(--motion-pace, 1)) cubic-bezier(.23, 1, .32, 1) both; }
 .nt-art[data-state=ready] > img.nt-art-previous { opacity: 1; }
-@keyframes nt-image-swap { from { opacity: 0; transform: scale(1.008); } to { opacity: 1; transform: none; } }
+@keyframes nt-image-swap { from { opacity: 0; transform: scale(var(--nt-swap-scale, 1.008)); } to { opacity: 1; transform: none; } }
 /* A page that is resumed (a tab coming back, or a workspace switch landing on it) does not replay its reveal: it is the page that was there, and the crossfade into it never dips to the bare ground. */
 .nt-page[data-resumed][data-resumed] :is(.nt-vapor, .nt-glow) { animation: none; }
 /* A page that starts from a picture it already has (its own tab's, or the one the page it replaced was showing) paints it on the first frame, with no entrance. */
 .nt-art[data-seeded] > img[data-current] { animation: none; }
 /* Round 3: the picture that replaces a carried one fades on the workspace length (130ms x --motion-scale, the same curve) once it has decoded, over the one it replaces. */
 .nt-art[data-crossfade] > img[data-current] { animation-duration: calc(130ms * var(--motion-scale, 1)); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
-.nt-art[data-reduced] > img[data-current] { animation: nt-fade 80ms linear; }
+.nt-art[data-reduced] > img[data-current] { animation-duration: 80ms; animation-timing-function: linear; --nt-swap-scale: 1; }
 
 /* ---- collection loading: the classic square DotMatrix on a small glass chip at the frame's centre. It waits 120ms, so a
    cached picture never flashes it, then condenses in; the painting already shown stays until the new one is decoded. ---- */
@@ -261,7 +287,7 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
   border-radius: 8px; background: var(--menu-surface); -webkit-backdrop-filter: var(--menu-backdrop); backdrop-filter: var(--menu-backdrop); box-shadow: var(--menu-rim), var(--menu-e2);
   color: var(--text-primary); pointer-events: none; animation: nt-loading-in calc(200ms * var(--motion-pace, 1)) var(--motion-ease-expo, cubic-bezier(.16, 1, .3, 1)) calc(120ms * var(--motion-pace, 1)) both;
 }
-@keyframes nt-loading-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes nt-loading-in { from { opacity: 0; transform: scale(var(--nt-loading-scale, .92)); } to { opacity: 1; transform: none; } }
 
 /* Next picture, the cover browser's arrow and the eye: three quiet buttons (buttons.css), no borders of their own.
    Both fit the existing 32px caption row without crowding the credit. */
@@ -278,6 +304,9 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 .app.style-acira .nt-page .nt-art-controls .nt-collection { padding-inline-end: 6px; }
 /* At the 240px stack floor (short window or 150%) the label would leave the credit about 44px: the next-picture button keeps only its icon so the title stays readable. */
 .nt-art-controls .nt-next-icon { display: none; }
+/* an earlier pass D3 (an old fault of the page in a narrow pane, 14.9 included): a caption row too narrow for its title beside the five buttons (the controls never wrap below the caption: tests/newtab-caption-row) keeps the two that matter, the next picture
+   and the eye, and lets the star, the collection and the cover choice go, so the title stays readable instead of being cut to a letter. Both are in Settings > Appearance > New tab background. Only under 340 px of caption row. */
+@container nt-credit (max-width: 340px) { .app.style-acira .nt-page .nt-credit .nt-art-controls :is(.nt-pick, .nt-collection, .nt-cover-choose) { display: none; } }
 @container nt-credit (max-width: 320px) {
   .app.style-acira .nt-page .nt-next { width: 30px; justify-content: center; padding-inline: 0; }
   .nt-next-label { display: none; }
@@ -320,9 +349,10 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 .nt-credit-tip > strong { font-weight: 500; }
 .nt-credit-tip > span { color: var(--menu-t2); }
 
-.app[data-reduced-motion='true'] .nt-art > img[data-current] { animation: nt-fade 80ms linear; }
-.app[data-reduced-motion='true'] .nt-art-loading { animation: nt-fade 80ms linear 120ms both; }
-@media (prefers-reduced-motion: reduce) { .nt-art > img[data-current] { animation: nt-fade 80ms linear; } .nt-art-loading { animation: nt-fade 80ms linear 120ms both; } }
+.app[data-reduced-motion='true'] .nt-art > img[data-current] { animation-duration: 80ms; animation-timing-function: linear; --nt-swap-scale: 1; }
+.app[data-reduced-motion='true'] .nt-art-loading { animation-duration: 80ms; animation-timing-function: linear; --nt-loading-scale: 1; animation-delay: 120ms; }
+/* M03 (hunt round 2, 23 Dec): the 120 ms wait is not motion: it keeps a cached picture from flashing the chip (2 frames of a dark square with Reduce motion, where the pace scaled it away) */
+@media (prefers-reduced-motion: reduce) { .nt-art > img[data-current] { animation-duration: 80ms; animation-timing-function: linear; --nt-swap-scale: 1; } .nt-art-loading { animation-duration: 80ms; animation-timing-function: linear; --nt-loading-scale: 1; animation-delay: 120ms; } }
 @media (forced-colors: active) {
   .nt-artwork-material, .nt-full-art-controls .nt-art-controls, .nt-art-loading { background: Canvas; color: CanvasText; outline: 1px solid CanvasText; backdrop-filter: none; }
   .app.style-acira .nt-page .nt-full-art-controls .nt-change { color: ButtonText; }
@@ -371,3 +401,20 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 @media (forced-colors: active) { .nt-art-pending { color: CanvasText; } }
 /* Off (and the OS setting) is instant and moves nothing: the pressed fill alone says the click landed. */
 .app[data-reduced-motion='true'] .nt-page { --nt-press-scale: 1; }
+/* A theme's picture credited as a painting is (the art lead's THEME-DESIGN-STUDY, P5): one quiet line at the bottom left, 28 px in, "<title> · Acira, <month year>",
+   12/16, the name at 500, white at .82 and .62 with a 1 px shadow; on the picture itself, so the same in Dark and Light */
+.nt-page > .nt-credit.nt-credit-theme { position: absolute; z-index: 3; inset-inline-start: 28px; inset-block-end: 28px; display: block; height: auto; margin: 0; container-type: normal; width: max-content; max-width: calc(50% - 28px); }   /* (the painting credit is a size container: placed on its own, it would have no width) */
+.nt-credit-theme .nt-credit-text { display: flex; align-items: baseline; gap: 0; min-width: 0; }
+.nt-credit-theme :is(.nt-credit-title, .nt-credit-meta) { font-size: 12px; line-height: 16px; text-shadow: 0 1px 2px rgb(0 0 0 / .35), 0 0 12px rgb(0 0 0 / .30); }   /* the wider one keeps it on a bright part of a picture (the art lead, fonts mark 3), the same for every theme */
+.nt-credit-theme .nt-credit-title { flex: none; font-weight: 500; font-size: 13px; color: rgb(255 255 255 / calc(.82 + .18 * var(--nt-credit-ink, 0))); transition: color calc(360ms * var(--motion-f, 1)) var(--nt-ease); }   /* the name in the theme's own face, at 13/16 (STUDY-2 1c) */
+.nt-credit-theme .nt-credit-meta { font-weight: 400; color: rgb(255 255 255 / calc(.62 + .32 * var(--nt-credit-ink, 0))); transition: color calc(360ms * var(--motion-f, 1)) var(--nt-ease); }
+/* Over a bright part of the picture the words are lifted by what the picture behind them asks for (newtab/creditInk.ts): stronger ink first, then a soft shade that has no edge (the shadow of
+   a line without height behind the words; 1.36 makes up for what its softness loses at the words' upper and lower edge). Over a dark part both are 0: nothing is drawn. */
+.nt-credit-theme::before { content: ''; position: absolute; z-index: -1; inset-inline: 0; top: 50%; height: 0; pointer-events: none; box-shadow: 0 0 44px 26px rgb(0 0 0 / calc(1.36 * var(--nt-credit-shade, 0))); transition: box-shadow calc(360ms * var(--motion-f, 1)) var(--nt-ease); }
+.nt-credit-theme .nt-credit-meta::before { content: ' · '; white-space: pre; }
+/* 14.9: the frozen glass (newtab/FrozenGlass.tsx): while a picture moves under the page, each glass surface at rest has a patch under it holding what its glass shows over the still,
+   and its own backdrop blur is off; its fill, hover and press stay its own. The layer sits just over the picture (and its loop) and under everything else. */
+.nt-frozen-glass { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* a patch lies above the picture's scrim, so it carries the same scrim over its own picture, at its own place in it (FrozenGlass.tsx sets the size and the offset) */
+.nt-frozen-patch { position: absolute; display: block; background-repeat: no-repeat; }
+.app.style-acira .nt-page [data-frozen] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

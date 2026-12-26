@@ -166,7 +166,7 @@ function createIdentity({session,getWindow=()=>null,createWindow=defaultAuthWind
 function createSidePanel({getExtension,host,emit,pageOf=tabId=>tabId}){
  const state=new Map();
  /* The tab each open panel was opened for, by extension id ({tabId}), for a host that does not say (the real one does: list() carries each panel's tab). Options are read for THAT tab, as Chromium's per-tab panels are: an
-    extension that only has per-tab options (an AI assistant extension: no manifest side_panel, setOptions({tabId, path, enabled}) on every click) had its open panel closed by its own next setOptions, which read the options without a tab. */
+    extension that only has per-tab options (Claude: no manifest side_panel, setOptions({tabId, path, enabled}) on every click) had its open panel closed by its own next setOptions, which read the options without a tab. */
  const panelTabs=new Map();
  const of=id=>{let entry=state.get(id);if(!entry){entry={behavior:{openPanelOnActionClick:false},global:{},tabs:new Map()};state.set(id,entry);}return entry;};
  const manifestPath=id=>getExtension(id)?.manifest?.side_panel?.default_path;
@@ -519,7 +519,7 @@ function installExtensionApis(runtime,{session,userData,storeKey='default',sourc
   try{const running=Object.values(session.serviceWorkers?.getAllRunning?.()||{}).some(info=>String(info.scope||'').startsWith(origin+'/'));if(worker&&running)out.push({contextType:'BACKGROUND',contextId:crypto.createHash('sha256').update(id+'|bg').digest('hex').slice(0,32),tabId:-1,windowId:-1,frameId:-1,documentUrl:extensionURL(id,worker),documentOrigin:origin,incognito:false});}catch{}
   const doc=offscreen.documents.get(id);
   if(doc&&!doc.webContents.isDestroyed?.())out.push({contextType:'OFFSCREEN_DOCUMENT',contextId:doc.contextId,tabId:-1,windowId:-1,frameId:0,documentId:doc.documentId,documentUrl:doc.webContents.getURL?.()||doc.url,documentOrigin:origin,incognito:false});
-  /* every panel the extension has alive, the one in front and the kept ones of other tabs (Chromium lists a hidden tab's panel too; its page tells the tab in its URL, as the AI assistant extension's does) */
+  /* every panel the extension has alive, the one in front and the kept ones of other tabs (Chromium lists a hidden tab's panel too; its page tells the tab in its URL, as Claude's does) */
   const panels=(()=>{try{if(typeof sidePanelHost?.list==='function')return sidePanelHost.list(id);const now=sidePanelHost?.current?.(id);return now?[now]:[];}catch{return [];}})().filter(item=>item?.webContents&&!item.webContents.isDestroyed());
   for(const panel of panels)out.push({contextType:'SIDE_PANEL',contextId:crypto.createHash('sha256').update(id+'|panel|'+panel.webContents.id).digest('hex').slice(0,32),tabId:-1,windowId:panel.windowId??-1,frameId:0,documentUrl:panel.webContents.getURL(),documentOrigin:origin,incognito:false});
   try{

@@ -1,0 +1,7 @@
+{
+  "_note": "Template. Copy to integrations-config.json in this folder and fill in PUBLIC values only. googleClientId/googleClientSecret: an OAuth client of type 'Desktop app' in YOUR Google Cloud project (Google documents that an installed-app secret is not confidential; Gmail/Drive scopes need Google's verification before more than 100 test users can sign in). microsoftClientId: an Entra app registration, platform 'Mobile and desktop applications', redirect URI http://localhost/oauth/callback, delegated Graph permissions Mail.ReadWrite Mail.Send Calendars.ReadWrite Files.Read offline_access (a public client has no secret). The vendor credentials of the managed platforms (Pipedream, Klavis) do NOT go here: they live only in Acira Cloud (services/acira-cloud/.env.example, section I3). Leave a value empty until you have it: that sign-in then says 'not set up in this build' and people can still paste their own OAuth client.",
+  "googleClientId": "",
+  "googleClientSecret": "",
+  "microsoftClientId": "",
+  "microsoftTenant": "common"
+}

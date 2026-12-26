@@ -66,8 +66,9 @@ export const sidebarModeHeader = (chrome: boolean, blockShown: boolean): Sidebar
  * Seamless (13.5, `sidebarMode` is then the setting itself: Seamless has no Sidebar-mode header): nothing is docked, the page fills the window and the sidebar only floats in from its edge, so the buttons are the notch on either side.
  * Before 13.5 Seamless kept the caption hidden and waited for a top edge that Sidebar mode switches off (desktop/main.cjs edgeItem.edges), so hovering the top never showed it and only the 1.2 s corner fallback did. */
 export const ADDRESS_STRIP = 6;
-/** The caption notch's height: Windows' three 46 px buttons in a 34 px band (the caption overlay's height; desktop/caption-notch.cjs NOTCH has the same number). */
-export const NOTCH_HEIGHT = 34;
+/** The caption notch's height: Windows' three 46 px buttons in one slim 24 px row (desktop/caption-notch.cjs NOTCH has the same number; 14.9: it was 34). Main does not scale it with the interface (Windows' own buttons do not
+ * scale): buttons that stand alone over the page are this tall at every interface size (desktop/main.cjs setCaption). */
+export const NOTCH_HEIGHT = 24;
 /** Windows, Sidebar mode (the header is the block's, not Seamless's, and the window is not fullscreen) with the corner over the page (the sidebar on the left, or away): the caption buttons are a notch, not an empty strip.
  * With the sidebar docked on the right the corner is over the sidebar, which has the room for the buttons, so there is no notch. `side` is the side the strip is laid out for (App.tsx passes 'left' while the sidebar is away or floating). */
 export const captionNotchWanted = (platform: string, sidebarMode: boolean, fullscreen: boolean, side: 'left' | 'right' = 'left', seamless = false): boolean => platform === 'win32' && sidebarMode && !fullscreen && (side === 'left' || seamless);

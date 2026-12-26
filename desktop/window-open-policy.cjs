@@ -111,7 +111,7 @@ function popupShowsNothing({url = '', frames = 1, hasContent = false} = {}) {
  *   'deny'             anything else that is not a web address
  * background: the tab opens behind the current one. privateTab: carry the opener's privacy to the new tab or window.
  */
-function routeWindowOpen(details, {link = false, privateTab = false, tor = false, sameSession = true, openInFront = false} = {}) {
+function routeWindowOpen(details, {link = false, privateTab = false, tor = false, sameSession = true, openInFront = false, agentHeld = false} = {}) {
   const url = String(details?.url ?? '');
   const web = /^https?:\/\//i.test(url);
   if (!web && url !== 'about:blank' && !isPageBlob(url)) return {route: 'deny', background: false, privateTab};
@@ -119,9 +119,14 @@ function routeWindowOpen(details, {link = false, privateTab = false, tor = false
   const privateKind = Boolean(privateTab || tor);
   if (!web) return {route: 'popup', background: false, privateTab};
   if (verdict.kind === 'window') return {route: 'window', background: false, privateTab};
-  if (verdict.kind === 'popup') return {route: 'popup', background: false, privateTab};
-  if (verdict.noopener || link) return {route: 'tab', background: verdict.background, privateTab};
-  if (!privateKind && sameSession) return {route: 'tab-with-opener', background: verdict.background, privateTab};
+  // R1-ACTSAFE: a pop-up a page an agent run holds opens (a button's window.open(url, '_blank', 'width=420,height=300'); sign-in, payment and checkout
+  // pop-ups keep their window and opener: main.cjs does not pass agentHeld for them) is a TAB of the run, not a window: only tabs are on the agent's tab list, so a details window the agent just opened could not be read ("Acira
+  // didn't expose the details window in its tab list"). It opens in front of nothing the person sees: the opener is the agent's own tab, and the new tab inherits agentOnly from it.
+  // 14.10 (an earlier pass): it opens BEHIND. The agent works in its own tab behind the person's (UX3 b4: no tab the agent opens is brought to the front by us), so a tab opened in front
+  // took the person's view to the agent's pop-up and closed the agent side panel of their tab; the run's tab list has it all the same. The same for a new tab of a page the run holds.
+  if (verdict.kind === 'popup') return agentHeld && !privateKind ? {route: 'tab', background: true, privateTab} : {route: 'popup', background: false, privateTab};
+  if (verdict.noopener || link) return {route: 'tab', background: verdict.background || agentHeld, privateTab};
+  if (!privateKind && sameSession) return {route: 'tab-with-opener', background: verdict.background || agentHeld, privateTab};
   return {route: 'popup', background: false, privateTab};
 }
 

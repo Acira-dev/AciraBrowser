@@ -1,6 +1,6 @@
 import type { Beat } from './beat';
 
-/** The sound bars' own loop (14.7, battery, the team's choice): 10 steps a second, wherever they are shown, one loop for all of them. A step is every third beat of
+/** The sound bars' own loop (14.7, battery, the founder's choice): 10 steps a second, wherever they are shown, one loop for all of them. A step is every third beat of
  * the shared beat (ui/beat.ts), so it falls in a frame the Now Playing card's glow is drawn in too. Between steps the loop sleeps on a timer and asks for no frame.
  * Bars that are cross-fading (coming back after the window was away, or after a change of appearance) are painted on every beat until they have landed. */
 export const SOUND_BEATS = 3;

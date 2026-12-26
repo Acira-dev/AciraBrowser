@@ -1,3 +1,4 @@
+import '../qa/hidden-launch-guard.cjs'; // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";

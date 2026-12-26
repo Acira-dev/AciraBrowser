@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import fs from 'node:fs';import path from 'node:path';import{fileURLToPath}from'node:url';
-import{releaseVersion,chromiumSuffix}from'../src/ui/releaseVersion';
+import{releaseVersion,chromiumSuffix,betaNumber}from'../src/ui/releaseVersion';
 import{version}from'../package.json';
 import{createRequire}from'node:module';
 const semver=createRequire(import.meta.url)('semver');
@@ -66,4 +66,7 @@ test('every language file builds "Acira Beta 12 (Chromium 152)" from the same ca
   assert.equal(line.replace('{aciraVersion}',releaseVersion('0.1.0')).replace('{chromium}',chromiumSuffix('152')),'Acira 0.1 (Chromium 152)',file+' stable');
   assert.equal(line.replace('{aciraVersion}',releaseVersion('0.1.0')).replace('{chromium}',chromiumSuffix(undefined)),'Acira 0.1',file+' without Chromium');
  }
+});
+test('the beta a version belongs to',()=>{
+ assert.deepEqual(['0.1.0-beta.15','0.1.0-beta.14.11','0.1.0-beta.15.local.1','1.0.0',''].map(betaNumber),[15,14,15,null,null]);
 });

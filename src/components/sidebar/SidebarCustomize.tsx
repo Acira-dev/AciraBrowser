@@ -30,7 +30,7 @@ const THRESHOLD=3,BAND=28;
 const GRIP=[0,1,2,3,4,5].map(at=><i key={at} className="sb-cz-gd"/>);
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t,clamp=(v:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,v));
 const rtl=()=>typeof document!=='undefined'&&getComputedStyle(document.documentElement).direction==='rtl';
-/** THE HAND (reported 19 Nov): the blocks and chips show the open hand at rest (customize.css); from the PRESS to the release the whole interface shows the closed one. A shield over the window (one element, taken
+/** THE HAND (founder, 19 Nov): the blocks and chips show the open hand at rest (customize.css); from the PRESS to the release the whole interface shows the closed one. A shield over the window (one element, taken
  * away at the release) makes every element under the pointer, a title, the Done button, a gap, the page's edge, answer with the same cursor, so no arrow or beam can flicker through while a block is carried. */
 let shield:HTMLElement|null=null;
 const grab=(on:boolean)=>{if(typeof document==='undefined')return;if(on&&!shield){shield=document.createElement('div');shield.className='sb-cz-shield';shield.setAttribute('aria-hidden','true');document.body.appendChild(shield);}else if(!on&&shield){shield.remove();shield=null;}};

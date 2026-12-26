@@ -4,7 +4,7 @@ import test from 'node:test';
 
 // Settings › Passwords at 150% in a 900×600 window: the search field was squeezed to "Passw…" beside "Add password" (10 of 13 languages,
 // English too), and the Settings search placeholder was cut ("Einstellungen durchsuche"). Measured in the app on 4 Nov, 13 languages at
-// 100% and 150% interface size and at 200% page zoom, 900×600: nothing cut now. How:
+// 100% and 150% interface size and at 200% page zoom, 900×600: nothing cut now (NOTES/settings-text-evidence). How:
 // - the Passwords search asks for its whole placeholder's width; the button goes under it only where both don't fit on one line;
 // - the Settings search's "/" hint gives way in the narrowest field (the 200% case);
 // - three placeholders that could not fit at 200% even with the whole line say the same in fewer words.

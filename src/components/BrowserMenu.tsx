@@ -6,7 +6,7 @@ import { menuShortcut } from '../ui/shortcutKeys';
 import {runtime} from '../runtime/client';
 import { defaultMenuLayout,platformMenuLayout,menuSections,type MenuItemId,type MenuLayout } from '../ui/menuPrefs';
 import { ArrowLeftRight } from 'lucide-react';
-import { Activity,ChevronLeft,Code2,FocusRow,Monitor,PanelLeft,SeamlessRow,Link2,MessageSquare,Printer,Trash2,MoreHorizontal,ChevronRight,Columns2,Command,Download,History,Layers3,LayoutGrid,PanelTop,Plus,PrivateWindow,Search,Settings2,Sparkles,SparklesOff,Star,Undo2,Zap } from './AppIcons';
+import { Activity,ChevronLeft,Code2,Copy,Eye,FocusRow,Monitor,PanelLeft,PanelLeftClose,SeamlessRow,Link2,MessageSquare,Printer,Trash2,MoreHorizontal,ChevronRight,Columns2,Command,Download,History,Layers3,LayoutGrid,PanelTop,Plus,PrivateWindow,Search,Settings2,Sparkles,SparklesOff,Star,Undo2,Zap } from './AppIcons';
 import { ExtensionsIcon } from './ToolbarIcon';
 import { TorCircuitGlyph, TorGlyph } from '../features/tor/TorChip';
 import { copyPageLink } from '../ui/linkShare';
@@ -18,7 +18,7 @@ import '../styles/submenu.css';import './Segmented.css';import '../styles/menu-l
 import type { WindowView } from '../runtime/windowView';import { setTabsLayout,shownView,tabsLayoutOf,viewsOfLayout,type TabsLayout } from '../ui/sidebarMode';import { windowViewName } from '../ui/windowViewText';import { shortcutFor } from '../ui/shortcutKeys';
 import { t, type MessageId } from '../i18n';
 import type { SidebarChoice, SidebarRow } from '../ui/sidebarClosedChoice';
-import { LockKeyhole } from './AppIcons';
+import { KeyRound, LockKeyhole } from './AppIcons';
 import { restartToUpdate,useUpdateReady } from '../features/updates/useUpdateReady';
 import { openTransferSheet } from '../features/transfer/client';
 import { profileFiltersBlocked, transferBlocked } from '../features/transfer/entryPoints';
@@ -39,10 +39,10 @@ function AiFreeRow({ask=true}:{/** False in a private or Tor window (entryPoints
 const TorIdentityGlyph=({size=16}:{size?:number})=><svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M12.5 1.8v3h-3"/></svg>;
 /** While an update is downloaded and waiting: "Restart to update" tops the menu (the same action as the toolbar pill). Nothing otherwise. */
 const UpdateGlyph=({size=16}:{size?:number})=><svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3.5M4 7.25 8 3.25l4 4"/></svg>;
-function UpdateRow({row}:{row:MenuParts['row']}){
+function UpdateRow({row,close}:{row:MenuParts['row'];close?:()=>void}){
   const version=useUpdateReady();
   if(!version)return null;
-  return <>{row(t("update.restartRow"),UpdateGlyph,()=>{void restartToUpdate();},undefined,t("update.pillTip",{version}))}<hr/></>;
+  return <>{row(t("update.restartRow"),UpdateGlyph,()=>{/* 14.10 (PL-14): held by a running agent task: the menu is left (as Transfer leaves it) and Acira's toast says why; a toast does not show over an open menu */void restartToUpdate().then(words=>{if(!words)return;if(close)close();else runtime.closeOverlay();void runtime.dispatch({type:'toast',text:words,tone:'info'});});},undefined,t("update.pillTip",{version}))}<hr/></>;
 }
 /** "Move to another computer…" (spec 4.1), the last row of the library group: lucide ArrowLeftRight at the 1.5 stroke the design pictures use, no key. While a send is waiting (its code is out) a small
  * accent dot follows the label, in the slot the menu's trailing marks use. A private or Tor window never draws the row (menuPrefs platformMenuLayout). */
@@ -88,11 +88,13 @@ export interface MenuParts {
    * Settings › Window view and Make it yours. Absent (tests, the preview) means no rows. The Tabs choice is one of three layouts (ui/sidebarMode.ts), and
    * the View row lists only the views that look different in it. */
   view?:WindowView;setView?:(view:WindowView)=>void;tabsLayout?:TabsLayout;setTabsLayout?:(layout:TabsLayout)=>void;
-  /** Beta 14: the "Sidebar: Open · Mini · Hidden" row of the Layout group (ui/sidebarClosedChoice.ts). Absent, or null where the layout has no sidebar: no row. */
+  /** Beta 14 F3: the "Sidebar: Open · Mini · Hidden" row of the Layout group (ui/sidebarClosedChoice.ts). Absent, or null where the layout has no sidebar: no row. */
   sidebarRow?:SidebarRow|null;setSidebarState?:(choice:SidebarChoice)=>void;
   /** "Report a problem…" under Settings: the menu turns into the report form (about this site or about Acira). Absent while this build
    * cannot send reports, and in Tor (App.tsx reportSubjects); the menu is then as before. */
   report?:()=>void;
+  /** The Acira account's one row, first in the menu: Sign in to Acira…, or the address that is signed in (features/accounts/AccountMenuBlock.tsx). */
+  account?:ReactNode;
   /** "Move to another computer…" leaves through this when it runs (App's close of this popup); absent, the overlay in front is closed. */
   close?:()=>void;
   /** A private or Tor window: the transfer row is not drawn (and the popup's height does not count it). Absent, BrowserMenu reads it from the window's first snapshot. */
@@ -122,6 +124,8 @@ export function menuNodes(p:MenuParts):Record<MenuItemId,ReactNode>{
     recentlyClosed:<button type="button" className="menu-row menu-row-more" aria-haspopup="dialog" title={t("browsermenu.reopenClosedTab")} onClick={()=>p.open('recent-closed')}><Undo2 size={16}/><span>{t("rewind.recentlyClosed")}</span><kbd>{menuShortcut(t("browsermenu.reopenClosedTab"),'Ctrl Shift T')}</kbd><ChevronRight size={14} aria-hidden="true"/></button>,
     rewind:row(t("browsermenu.rewind"),Layers3,()=>p.navigate('acira://rewind'),'Ctrl Shift H',t("shortcuthints.rewind")),
     downloads:row(t("browsermenu.downloads"),Download,()=>p.open('downloads'),'Ctrl J'),
+    // Beta 15 (founder's old note): the passwords page beside History and Downloads, the same page as Settings › Passwords.
+    passwords:row(t('section.passwords'),KeyRound,()=>p.openSettingsAt?.({section:'Passwords'})),
     transfer:<TransferRow close={p.close}/>,
     allTabs:row(t("browsermenu.allOpenTabs"),LayoutGrid,()=>p.open('tabs'),'Alt T'),
     commands:row(t("browsermenu.searchAndCommands"),Command,()=>p.open('palette'),'Ctrl Shift K'),
@@ -141,7 +145,7 @@ const ViewCompactGlyph=glyph(<><rect x="2" y="2.75" width="12" height="10.5" rx=
 const TabsTopGlyph=glyph(<><rect x="2" y="2.75" width="12" height="10.5" rx="2"/><path d="M2 6.25h12M6.5 2.75v3.5"/></>);
 /** The window with its sidebar and the address field drawn inside the sidebar: the third Tabs answer. */
 const TabsSideAddressGlyph=glyph(<><rect x="2" y="2.75" width="12" height="10.5" rx="2"/><path d="M6.25 2.75v10.5M3.5 5.1h1.4"/></>);
-/** Beta 14: the window with a top band and a left column: Top + sidebar, the second Tabs answer (between Along the top and In a sidebar). */
+/** Beta 14 K: the window with a top band and a left column: Top + sidebar, the second Tabs answer (between Along the top and In a sidebar). */
 const TabsTopSideGlyph=glyph(<><rect x="2" y="2.75" width="12" height="10.5" rx="2"/><path d="M6.25 2.75v10.5M6.25 6.25H14M9.5 2.75v3.5"/></>);
 /** The four Tabs answers as the segments of a MenuSegment: the main menu's Tabs row and the Layout row of the sidebar's and the tab bar's right-click menus draw the same options, so the three always agree. */
 export const tabsLayoutOptions=(choose:(layout:TabsLayout)=>void)=>[{id:'top' as const,tip:t("yours.tabsTop"),Icon:TabsTopGlyph,choose:()=>choose('top')},{id:'top-sidebar' as const,tip:t("yours.tabsTopSide"),Icon:TabsTopSideGlyph,choose:()=>choose('top-sidebar')},{id:'sidebar' as const,tip:t("yours.tabsSide"),Icon:PanelLeft,choose:()=>choose('sidebar')},{id:'sidebar-address' as const,tip:t("yours.tabsSideAddress"),Icon:TabsSideAddressGlyph,choose:()=>choose('sidebar-address')}] as const;
@@ -150,7 +154,7 @@ const viewGlyph:Record<(typeof menuLayoutViews)[number],BrowserMenuIcon>={full:V
 const viewShortcut:Record<(typeof menuLayoutViews)[number],[string,string]>={full:['view-full',''],compact:['compact-toolbar',''],seamless:['seamless-mode','Ctrl Shift L']};
 /** One joined segmented control on the menu grid (the shared .acira-seg track and sliding thumb, sized for a 30px row). Also the report
  * form's "About" row (SiteReport.tsx), with words and no glyphs. */
-export function MenuSegment<T extends string>({label,value,options}:{label:string;value:T|undefined;options:readonly {id:T;text?:string;tip:string;Icon?:BrowserMenuIcon;choose:()=>void;/** Not available in this setup (Beta 14): dimmed, never chosen, and its tooltip says why. */disabled?:boolean}[]}){
+export function MenuSegment<T extends string>({label,value,options}:{label:string;value:T|undefined;options:readonly {id:T;text?:string;tip:string;Icon?:BrowserMenuIcon;choose:()=>void;/** Not available in this setup (Beta 14 F3): dimmed, never chosen, and its tooltip says why. */disabled?:boolean}[]}){
   const index=options.findIndex(option=>option.id===value);
   return <div className={`acira-seg menu-seg${options.some(option=>option.text)?' menu-seg-labelled':''}`} role="radiogroup" aria-label={label} data-empty={index<0||undefined} style={{'--seg-count':options.length,'--seg-index':Math.max(0,index)} as CSSProperties}>
     <span className="acira-seg-thumb" aria-hidden="true"/>
@@ -163,18 +167,18 @@ function LayoutRows({view,setView,tabsLayout='top',setTabsLayout,sidebarRow,setS
   const tip=(mode:(typeof menuLayoutViews)[number])=>{const [id,written]=viewShortcut[mode],key=shortcutFor(id,written||undefined);return key?`${windowViewName(mode)} · ${key}`:windowViewName(mode);};
   const views=viewsOfLayout(tabsLayout,menuLayoutViews) as readonly (typeof menuLayoutViews)[number][];
   return <div className="menu-layout" role="group" aria-label={`${t("browsermenu.view")} · ${t("yours.tabs")}`}>
-    <div className="menu-layout-row"><span>{t("browsermenu.view")}</span><MenuSegment label={t("browsermenu.view")} value={view&&shownView(tabsLayout,view)} options={views.map(mode=>({id:mode,tip:tip(mode),Icon:viewGlyph[mode],choose:()=>setView(mode)}))}/></div>
-    <div className="menu-layout-row"><span>{t("yours.tabs")}</span><MenuSegment label={t("yours.tabs")} value={tabsLayout} options={tabsLayoutOptions(setTabsLayout)}/></div>
-    {sidebarRow&&setSidebarState&&<div className="menu-layout-row"><span>{t("acirasidebar.sidebar")}</span><MenuSegment<SidebarChoice> label={t("acirasidebar.sidebar")} value={sidebarRow.value} options={sidebarChoices.map(([id,text])=>{const why=sidebarRow.reasons[id];return {id,text:t(text),tip:why?`${t(text)} · ${t(why)}`:t(text),disabled:!!why,choose:()=>setSidebarState(id)};})}/></div>}
+    <div className="menu-layout-row"><Eye size={16} className="menu-layout-icon"/><span className="menu-layout-label">{t("browsermenu.view")}</span><MenuSegment label={t("browsermenu.view")} value={view&&shownView(tabsLayout,view)} options={views.map(mode=>({id:mode,tip:tip(mode),Icon:viewGlyph[mode],choose:()=>setView(mode)}))}/></div>
+    <div className="menu-layout-row"><Copy size={16} className="menu-layout-icon"/><span className="menu-layout-label">{t("yours.tabs")}</span><MenuSegment label={t("yours.tabs")} value={tabsLayout} options={tabsLayoutOptions(setTabsLayout)}/></div>
+    {sidebarRow&&setSidebarState&&<div className="menu-layout-row"><PanelLeftClose size={16} className="menu-layout-icon"/><span className="menu-layout-label">{t("acirasidebar.sidebar")}</span><MenuSegment<SidebarChoice> label={t("acirasidebar.sidebar")} value={sidebarRow.value} options={sidebarChoices.map(([id,text])=>{const why=sidebarRow.reasons[id];return {id,text:t(text),tip:why?`${t(text)} · ${t(why)}`:t(text),disabled:!!why,choose:()=>setSidebarState(id)};})}/></div>}
     {openSettings&&<button type="button" className="menu-row" onClick={openSettings}><Settings2 size={16}/><span>{t('settings.layoutSettingsRow')}</span></button>}
   </div>;
 }
-const sidebarChoices:readonly (readonly [SidebarChoice,MessageId])[]=[['open','app.open'],['mini','sidebar.closedMini'],['hidden','sidebar.closedHidden']];
-/** The Tabs row on its own (Beta 14): "Tabs" and the four answers as icons, for the right-click menus of the sidebar and of the tab bar (the main menu has the same row inside LayoutRows). The change moves the sidebar and the tab strip,
+const sidebarChoices:readonly (readonly [SidebarChoice,MessageId])[]=[['open','sidebar.stateOpen'],['mini','sidebar.closedMini'],['hidden','sidebar.closedHidden']];
+/** The Tabs row on its own (Beta 14 K2): "Tabs" and the four answers as icons, for the right-click menus of the sidebar and of the tab bar (the main menu has the same row inside LayoutRows). The change moves the sidebar and the tab strip,
  * so the menu closes with it, as the main menu does. */
 export function TabsLayoutRow({state,dispatch,close}:{state:BrowserSnapshot;dispatch:(action:BrowserAction)=>void;close:()=>void}){
   return <div className="menu-layout" role="group" aria-label={t("yours.tabs")}>
-    <div className="menu-layout-row"><span>{t("yours.tabs")}</span><MenuSegment label={t("yours.tabs")} value={tabsLayoutOf(state.settings)} options={tabsLayoutOptions(layout=>{setTabsLayout(state,dispatch,layout);close();})}/></div>
+    <div className="menu-layout-row"><Copy size={16} className="menu-layout-icon"/><span className="menu-layout-label">{t("yours.tabs")}</span><MenuSegment label={t("yours.tabs")} value={tabsLayoutOf(state.settings)} options={tabsLayoutOptions(layout=>{setTabsLayout(state,dispatch,layout);close();})}/></div>
   </div>;
 }
 /** Where the Layout rows sit: after Split view (or Zoom, or Find) in the person's main list; nowhere when the page group is gone. */
@@ -191,7 +195,8 @@ export function BrowserMenu({layout=defaultMenuLayout,torActive=false,torIdentit
   const anchor=menuLayoutAnchor(layout.main),layoutRows=anchor&&parts.setView&&parts.setTabsLayout?{after:anchor,node:<LayoutRows view={parts.view} setView={parts.setView} tabsLayout={parts.tabsLayout} setTabsLayout={parts.setTabsLayout} sidebarRow={parts.sidebarRow} setSidebarState={parts.setSidebarState} openSettings={parts.openSettingsAt&&(()=>parts.openSettingsAt!({section:'Layout'}))}/>}:undefined;
   return <>
     {import.meta.env?.DEV&&<><div className="menu-preview-label">{t('menu.localPreview')}</div><button type="button" className="menu-row" onClick={()=>{const channel=new BroadcastChannel('acira-live-preview');channel.postMessage('refresh');channel.close();}}><UpdateGlyph size={16}/><span>{t('menu.refreshPreview')}</span></button><hr/></>}
-    <UpdateRow row={row}/>
+    <UpdateRow row={row} close={parts.close}/>
+    {parts.account}
     <MenuList ids={layout.main} nodes={nodes} extra={torRows} after={identity&&layout.main.includes('newTorWindow')?'newTorWindow':undefined} insert={layoutRows}/>
     {layout.main.length>0&&<hr/>}
     {layout.more.length>0&&<button type="button" className="menu-row menu-row-more" aria-haspopup="menu" onClick={()=>parts.open('more-tools')}><MoreHorizontal size={16}/><span>{t("browsermenu.moreTools")}</span><ChevronRight size={14} aria-hidden="true"/></button>}
@@ -219,9 +224,9 @@ export function menuTools(tab:TabSession,close:()=>void,dispatch:(action:Browser
   return {
     print:{label:t("browsermenu.print"),Icon:Printer,action:run('print'),hint:'Ctrl P',disabled:!page},
     savePage:{label:t("browsermenu.savePageAs"),Icon:Download,action:run('save-page'),disabled:!page},
-    /* Beta 14: opens the small menu the shortcut opens (Area, Visible page, Full page) */
+    /* Beta 14 R: opens the small menu the shortcut opens (Area, Visible page, Full page) */
     screenshot:{label:t("shortcutCmd.screenshot"),Icon:Monitor,action:()=>{void runtime.browserCommand(screenshotMenuCommand(tab.id));close();},hint:'Ctrl Shift 7'},
-    // Beta 14: Zap element starts picking a part of this page to remove for good; only a website has parts. The key is the registry's, so a changed one shows here.
+    // Beta 14 S: Zap element starts picking a part of this page to remove for good; only a website has parts. The key is the registry's, so a changed one shows here.
     zap:{label:t('zap.menu'),Icon:Zap,action:()=>{void dispatch({type:'zap.start'});close();},hint:zapKey&&'Ctrl Alt Z',shown:zapKey,disabled:!isWebsite(tab)||!!tab.error},
     copyAddress:{label:t("browsermenu.copyPageAddress"),Icon:Link2,hint:'Ctrl Shift C',disabled:!page,action:()=>{void copyPageLink(tab).then(()=>dispatch({type:'toast',text:t("browsermenu.linkCopied")}),()=>dispatch({type:'toast',text:t("browsermenu.couldNotCopyTheLink"),tone:'error'}));close();}},
     devtools:{label:t("browsermenu.developerTools"),Icon:Code2,action:run('devtools'),hint:'F12',disabled:!page},

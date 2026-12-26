@@ -1,0 +1,23 @@
+/* MOTION-D row 7: every panel menu grows out of the button that was pressed (scale .96 -> 1 and 4 px, the browser's menu.grow spring) and leaves on menu.shrink.
+   Springs come from ui/motion/d-menu.ts (the browser's table, written on #root). The #root prefix makes these win over the older ap-pop-in rules whatever the load order.
+   Reduced motion / the browser's Off: no animation (the state still changes). */
+/* SMOOTH 1: the surface (its frost) is opaque from the first frame: only position and scale move; the rows inside fade for 90 ms. */
+@keyframes d-menu-in { from { transform: translateY(var(--d-menu-dy, 4px)) scale(.96); } }
+@keyframes d-menu-out { 0%, 55% { opacity: 1; } 100% { opacity: 0; transform: translateY(var(--d-menu-dy, 4px)) scale(.96); } } /* SMOOTH 2: the exit ENDS invisible (it was removed while fully opaque and popped off); it stays opaque for its first part */
+@keyframes d-menu-kids-in { from { opacity: 0; } }
+@keyframes d-menu-kids-out { to { opacity: 0; } }
+#root :is(.ap-pop, .ap-ctxmenu) > * { animation: d-menu-kids-in 90ms ease-out both; }
+/* REVIEW LOGIC L6 (24 Dec): a leaving surface keeps exactly what it had until it is gone: its rows stay as they are and leave with the plate (d-menu-out), never before it */
+#root .ap-pop, #root .ap-ctxmenu {
+  animation: d-menu-in var(--d-grow-ms, calc(170ms * var(--motion-scale, 1))) var(--d-grow-ease, cubic-bezier(.2, .8, .2, 1)) both;
+  --d-menu-dy: 4px;
+}
+#root .ap-pop--bottom, #root .ap-ctxmenu { --d-menu-dy: -4px; }
+#root :is(.ap-pop, .ap-ctxmenu)[data-closing] { animation: d-menu-out var(--d-shrink-ms, calc(115ms * var(--motion-scale, 1))) var(--d-shrink-ease, cubic-bezier(.4, 0, 1, 1)) both; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  #root .ap-pop, #root .ap-ctxmenu, #root :is(.ap-pop, .ap-ctxmenu)[data-closing] { animation: none; }
+  #root :is(.ap-pop, .ap-ctxmenu) > *, #root :is(.ap-pop, .ap-ctxmenu)[data-closing] > * { animation: none; }
+}
+#root .app[data-reduced-motion="true"] .ap-pop, #root .app[data-reduced-motion="true"] .ap-ctxmenu, #root .app[data-reduced-motion="true"] .ap-pop[data-closing] { animation: none; }
+/* the two menus of the top line grow out of their button (ui/topMenu.ts) */
+#root .ap-pop.au-top.au-top, #root .ap-pop.au-top.au-top > * { animation: none; }

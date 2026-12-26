@@ -1,0 +1,6 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Settings > Acira > Behaviour > Chat > Text size (audit 99 SET-1). The answer text scales; nothing else of the chat moves (the column, the composer and the cards keep the browser's sizes). */
+html[data-text-size="small"] .ap-md { zoom: .92; }
+html[data-text-size="large"] .ap-md { zoom: 1.12; }
+/* the quiet line that separates the everyday rows from the fine-tuning ones (U1-14) */
+.app .ap-settings__page .ap-behaviour .ap-behaviour__fine { margin: 40px 0 -12px; padding: 0; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); }

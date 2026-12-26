@@ -14,13 +14,13 @@ const DEFAULT_ROWS = Object.freeze(['look', 'spaces', 'bookmarks', 'history', 's
 // ---------------------------------------------------------------- 9.1 Settings (src/runtime/types.ts `Settings`)
 
 /** Row "Look and layout": theme, colors, glass, site colour, scale. Run through the reducer's material normalization. */
-const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'materialSplit', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial']);
+const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'materialSplit', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial', 'ownThemes', 'colourSource', 'colourSaved']);
 /** Row "Look and layout": window view, the sidebar (side, size, tabs layout), toolbar, menu. The Tabs layout is verticalTabs + addressInSidebar + the rail's `tabs` switch (9.1). */
 const LAYOUT_SETTINGS = Object.freeze(['windowView', 'toolbarLayout', 'seamlessEdges', 'sidebarPeek', 'verticalTabs', 'addressInSidebar', 'hideToolbar', 'sidebarWidth', 'sidebarSide', 'favoriteTabsInList', 'panelWidth', 'compactTabTitles', 'showHome', 'showTabOverview', 'showZoomIcon', 'showBookmarkStar', 'shelf', 'sidebarRail', 'bookmarksBar', 'bookmarksOnNewTabOnly', 'tabViewerDensity', 'tabSize', 'tabHoverCard', 'sidebarShortcut', 'spaces', 'sidebarReveal', 'sidebarHandleAt', 'sidebarClosed', 'screenshotButton']);
 /** Row "Look and layout": motion. */
 const MOTION_SETTINGS = Object.freeze(['animationSpeed', 'reducedMotion']);
 /** Row "Settings, search and shortcuts": behaviour. */
-const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'memorySaverChosen', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'fullscreenFillsWindow', 'touchpadSwipe', 'closeTabLanding']);
+const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'memorySaverChosen', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'sidePanelCloseOnOutside', 'fullscreenFillsWindow', 'touchpadSwipe', 'closeTabLanding']);
 /** Row "Settings, search and shortcuts": search. */
 const SEARCH_SETTINGS = Object.freeze(['searchEngine', 'searchProviders', 'engineSuggestions', 'engineSuggestionsFrom', 'engineSuggestionsService', 'engineSuggestionsAddress', 'imageSearch', 'imageSearchCustom', 'imageSearchCustomPost']);
 /** Never applied silently: the Done screen offers "Switch to <language>". */
@@ -36,6 +36,7 @@ const MOVED_SETTINGS = Object.freeze([...LOOK_ROW_SETTINGS, ...BEHAVIOUR_SETTING
 const POLICY_SETTINGS = Object.freeze(['blocking']);
 /** Not a choice to move, with the reason. */
 const NEVER_SETTINGS = Object.freeze({
+  pictureColoursFor: 'From my picture: which New Tab picture this computer last took the colours from; nothing about the picture leaves this computer, the other computer works out its own',
   onboardingComplete: 'setup state of this install',
   defaultProfileId: 'which local profile starts; ids differ per install',
   sidebarPeekDefault: 'one-time migration marker',
@@ -51,17 +52,24 @@ const NEVER_SETTINGS = Object.freeze({
   screenshotLast: 'the kind of screenshot this computer took last (area, visible or full); a memory of use, not a row in Settings',
   pinnedCloseHinted: 'set once the "Pinned tabs stay" hint has been shown on this computer',
   reducedMotionChosen: 'a marker that the person (not this computer\'s software drawing) chose Reduce motion; each computer decides it for itself',
-  imageSearchUploadOk: 'the person\'s OK to send a picture to an image search service ("Don\'t ask again"): asked again on each computer, whatever the file says'
+  imageSearchUploadOk: 'the person\'s OK to send a picture to an image search service ("Don\'t ask again"): asked again on each computer, whatever the file says',
+  template: 'the theme in use (Themes, b149): themes are kept on this computer only (the shop\'s rule, 7 Dec); the other computer gets the colours, not the theme',
+  templateSaved: 'what the theme in use overwrote on this computer, put back when it is taken off here; meaningless without the theme',
+  themesOwned: 'the themes got in the shop on this computer (local only, no account: the shop\'s rule, 7 Dec)',
+  themeTweaks: 'the dials of the themes got on this computer (Make it yours, 8 Dec): local, like the list of yours',
+  windowGlass: 'the Windows glass (Acrylic, Mica, Mica Alt, 14.12): a choice about this computer\'s Windows 11 backdrop; a Mac, a Linux PC or another Windows PC keeps its own'
 });
 
 /** One realistic value per moved key, so the guard can run each through `validateSettings` (many optional keys have no default). */
 const SAMPLE_SETTINGS = Object.freeze({
+  colourSource: 'own', colourSaved: { own: { browserTint: '#8e7cc3', accentColor: '#7b61c9', frameGradient: ['#f0c6e4'] }, plain: { colorPreset: 'Porcelain', browserTint: '#f8fbff' } },
   appearance: 'dark', style: 'acira',
   stylePreferences: { acira: { appearance: 'dark', accentColor: '#3b82f6', browserTint: '#101827', colorPreset: 'ocean' } },
   accentColor: '#3b82f6', browserTint: '#101827', colorPreset: 'ocean', glassOpacity: 64, translucentOpacity: 64,
   surfaceColor: '#101827', sidebarColor: '#0b1220', tabColor: '#16213a', toolbarColor: '#0f172a',
   reducedTransparency: false, materialSplit: true, systemTheme: false, interfaceScale: 100, siteColor: 'soft', websiteAppearance: 'dark', activeBorder: 'hairline', ambientMode: true, noelOn: true, noelSnow: 'window', noelHat: false, noelKeepSnowing: false,
   ownColours: ['#8b5cf6', '#14b8a6'], frameGradient: ['#14b8a6'], frameGlow: true, frameMaterial: 'glossy',
+  ownThemes: [{ id: 'tmine', name: 'Violet and Teal', look: { colorPreset: 'Own', accentColor: '#8b5cf6', browserTint: '#8b5cf6', frameGradient: ['#14b8a6'], frameMaterial: 'glossy', frameGlow: true } }],
   windowView: 'full', toolbarLayout: 'expanded', seamlessEdges: { top: true, side: true }, sidebarPeek: { full: false, compact: true, focus: true },
   verticalTabs: true, addressInSidebar: false, hideToolbar: true, sidebarWidth: 240, sidebarSide: 'left', favoriteTabsInList: true, panelWidth: 360,
   compactTabTitles: true, showHome: true, showTabOverview: true, showZoomIcon: false, showBookmarkStar: false, shelf: false, sidebarRail: true, bookmarksBar: false, bookmarksOnNewTabOnly: true,
@@ -69,7 +77,7 @@ const SAMPLE_SETTINGS = Object.freeze({
   animationSpeed: 'premium', reducedMotion: false,
   askBeforeClosing: true, linkPreview: true, openTabsInFront: false, commandSearchNewTab: false, addressSuggestions: true,
   memorySaver: { enabled: true, idleMinutes: 30, neverSleep: [] }, memorySaverChosen: true, securedLockMinutes: 5, onStartup: 'continue',
-  sidebarReveal: 'handle', sidebarHandleAt: 0.5, sidebarClosed: 'hidden', screenshotButton: 'top', loadAhead: 'pinned', autoPictureInPicture: true, sidePanelKeepMinutes: 15, sidePanelCloseOnSwitch: false, fullscreenFillsWindow: true, touchpadSwipe: true, closeTabLanding: 'empty',
+  sidebarReveal: 'handle', sidebarHandleAt: 0.5, sidebarClosed: 'hidden', screenshotButton: 'top', loadAhead: 'pinned', autoPictureInPicture: true, sidePanelKeepMinutes: 15, sidePanelCloseOnSwitch: false, sidePanelCloseOnOutside: false, fullscreenFillsWindow: true, touchpadSwipe: true, closeTabLanding: 'empty',
   engineSuggestions: true, engineSuggestionsFrom: 'service', engineSuggestionsService: 'duckduckgo', engineSuggestionsAddress: 'https://suggest.example.com/complete?q=%s',
   imageSearch: 'tineye', imageSearchCustom: 'https://images.example.com/search?url=%s', imageSearchCustomPost: 'source=acira',
   searchEngine: 'google', searchProviders: null, language: 'en'
@@ -95,18 +103,23 @@ const UI_PREFS = Object.freeze([
  * A key with a per-profile suffix (`acira-live-prs-seen:<profile>`) is listed without the colon; the guard compares names without a trailing ':'.
  */
 const NEVER_UI_KEYS = Object.freeze({
+  'acira-picture-shown': 'From my picture: the picture this computer\'s New Tab last showed (its key and its local address), so the window\'s colours can follow it; never leaves this computer',
+  'acira-ai-name': 'cache of the connected AI\'s name for the first frame (premium pass: the browser\'s sentences name it); read again from the agent, and cleared when the agent is switched off',
+  'acira.chats.seen.v1': 'when each chat was last opened from a door (the quiet unread dot on a finished chat), learned on this computer; chat ids and times only, never text',
   'acira-other-tabs-viewer': 'round 4 (S2): whether the tab viewer shows the tabs open on the person\'s other computers: this computer\'s own choice, on unless switched off (Settings > Account)',
+  'acira-template-sheet': 'cache of the theme in use\'s stylesheet for the first frame (templates/TemplateRoot.tsx); made again from the theme', 'acira-template-newtab': 'cache of the theme in use\'s New Tab picture choice for the first frame; made again from the theme', 'acira-template-sheet-light': 'cache of the theme in use\'s Light stylesheet (its second appearance); made again from the theme',
   'acira-noel-offer': 'the season the Noël offer was answered in (14.3): this computer\'s own answer; another computer may ask once itself',
   'acira-edit-favorite': 'not stored: the window event the Favorites menu sends to open the editor (E10)',
   'acira-own-turn': 'whose turn it is in the round of the person\'s own New Tab pictures (14.1): a counter of this computer; the next computer starts its own round',
   'acira-autohide-toolbar': 'a legacy flag that Seamless replaced (R3-68): read once at start and cleared, so there is nothing to move',
-  'acira-seamless-tip': 'hint shown once', 'acira-hide-toolbar-tip': 'hint shown once', 'acira.rewind.intro.v3': 'intro shown once', 'acira-protected-media-seen': 'hint shown once',
+  'acira-seamless-tip': 'hint shown once', 'acira-hide-toolbar-tip': 'hint shown once', 'acira-window-strip-tip': 'hint shown once', 'acira.rewind.intro.v3': 'intro shown once', 'acira-protected-media-seen': 'hint shown once',
   'acira-palette-recent': 'recent commands', 'acira-tab-mru': 'recent tab order', 'acira-tab-switcher-order': 'legacy switcher state', 'acira-tab-switcher-open': 'switcher session state', 'acira-tab-switcher-released': 'switcher session state',
   'acira-workspace-target': 'where the next tab goes right now', 'acira-settings-target': 'one-shot scroll target',
   'acira-locale': 'cache of the interface language', 'acira-locale-reloads': 'reload guard', 'acira-icon-colors': 'cache of site icon colours', 'acira-first-frame': 'performance mark', 'acira-render-begin': 'performance mark', 'acira-ui-recovery': 'crash recovery guard',
   'acira-live-prs-seen': 'read marks of the Pull requests folder', 'acira-downloads-seen': 'read marks of the Downloads dot',
   'acira-favorite-edit': 'one-shot hand-off', 'acira-imported-favorites': 'one-shot hand-off (import receipts)', 'acira-sidebar-apps-undo': 'undo state', 'acira-sidebar-section-undo': 'undo state',
   'acira-sidebar-request': 'one-shot hand-off', 'acira-customize-sidebar': 'one-shot hand-off', 'acira-toast-dismissed': 'dismissed toasts',
+  'acira.box.corrections.v1': 'the Acira box correction counts (rule ids and times only, never text), learned on this computer', 'acira.box.preferAsk.v1': 'the Acira box "when unsure: Ask" choice, answered on this computer', 'acira.box.preferAskHint.v1': 'hint shown once', 'acira.box.tabUsed.v1': 'hint shown once (the "Tab switches" hint, until Tab was pressed in the box in this profile)',
   'acira-lab-dot-click': 'developer flag', 'acira.dev.siteTint': 'developer flag', 'acira-offline-game': 'game state', 'acira-offline-game-best': 'game high score',
   'acira-browser-v1': 'web-only fallback store', 'acira-study-cover': 'legacy key, folded into acira-new-tab when read', 'acira-imported-ui': 'the transfer\'s own undo record',
   'acira-sidebar-reveal-never-tip': 'hint shown once (the "never reveal" tip)', 'acira-setup-layout-picker': 'a developer flag for the setup layout picker (dev builds only)', 'acira-icon-plates-1': 'cache of computed icon plates', 'acira-suggestion-rows': 'a QA override of the address suggestions rows',
@@ -132,14 +145,37 @@ const MOVED_STORES = Object.freeze({
 });
 /** Everything else found under desktop/**, with the reason it is not a preference to move. */
 const NEVER_STORES = Object.freeze({
+  'removed-profiles.json': 'the browser profiles removed on this computer whose agent data still has to be erased here (Beta 15, desktop/removed-profiles.cjs): work left for this computer\'s next start, and on another computer it could only erase what was not meant',
+  'agent-person-only.json': 'the marks of the payment and sign-in tabs Acira opened for the person here (Beta 15 payments, desktop/agent/person-only.cjs): one-time page addresses of this computer\'s own tabs, kept so the agent never takes them; never moved',
+  'agent-switch.json': 'whether the agent exists in this browser at all (the first-run "Just the browser" / "With the secure agent" choice and the profiles whose AI-free mode that choice turned on): a choice about this computer\'s install, never copied',
+  // Enterprise controls (desktop/agent/managed-policy.cjs): the administrator's machine-wide policy lives in ProgramData / /Library/Application Support/Acira / /etc/acira, never in a person's profile (only a test profile points it at its own folder).
+  'managed-policy.json': "the administrator's machine-wide policy: it belongs to this computer and its administrator, not to a person's profile, so a profile move must never carry it to (or take it from) another computer",
+  // Acira Agentic MVP (desktop/agent, desktop/import-hub): the agent's own stores (runs, providers, cloud sign-in, vault bridges...) never move:
+  // they hold sign-ins and keys bound to this computer. The rest are other apps' files the agent and the import hub read, not Acira stores.
+  ...Object.fromEntries(['agent.sqlite','runs.json','providers.json','cloud-account.json','cloud-config.json','cloud-session.json','integrations-config.json','model-catalog.json','mcp-discovery.json','vault-bridges.json','keepassxc-association.json','safety-report.json','reporting.json','counts.json'].map((name) => [name, "the agent's own store on this computer (agentic MVP)"])),
+  // The safety server's own files on this computer (packages/agent-core/src/guard/net, all in <userData>/guard) and the note of each sign-in's Insider link (desktop/agent/cloud-auth.cjs): bound to this install or to a sign-in, and neither moves.
+  'guard-install.key.json': "the key that names this install to Acira's safety server, locked by this computer's own protection: another computer makes its own",
+  'guard-keychain.json': "the server certificates and the newest list of revoked keys this install has seen, signed by its own key: another computer asks the server again",
+  'guard-offline.json': 'how many tasks this install may still start while the safety server is away, signed by its own key: a copy would hand out the same allowance twice',
+  'acp-pending-kills.json': "the programs the agent started on this computer that a Stop or quit had not finished ending (process number and start time), so the next launch can end them: they exist only on this computer",
+  'guard-registered.json': "whether this install has registered with Acira's safety server, by the name of its own key: another computer registers for itself",
+  'guard-open-tasks.json': "the agent tasks this install started at the safety server and has not ended there yet, so its next launch can end them: only this install's own signed call can end one, so another computer has nothing to do with it",
+  '.credit.json': "which account this profile's Insider status was linked to on this computer, and when that was last renewed, kept beside the sign-in: a sign-in never moves", 'insider-credit.json': 'the same note from a build before sign-ins were kept per profile: taken over or removed at the next start',
+  ...Object.fromEntries(['.claude.json','claude_desktop_config.json','cline_mcp_settings.json','mcp_config.json','mcp_settings.json','openclaw.json','opencode.json','application_default_credentials.json','auth.json','certificate_config.json','cookies.sqlite','logins.json','package.json','project.json','versions.json'].map((name) => [name, "another app's file the agent or the import hub reads, not an Acira store"])),
+  '.acira-audit-head.json': "where the agent's audit export left off, kept in the export folder beside this computer's audit files: it belongs to this computer's export, not to a profile",
+  'config.json': "OpenCode's own configuration file, one of the names the agent looks for when it reads that program's settings: not an Acira store",
+  'oauth_creds.json': "the Gemini CLI's own sign-in file: the agent only asks whether it is there, to say whether that program is signed in; never an Acira store, and a sign-in never moves",
+  'json-schema-draft-07.json': 'a schema that is part of a library inside the built agent runtime: program code, not a store',
   'signin.json': 'accounts and sign-ins', 'metrics.json': 'install id', 'signedInUser.json': 'Firefox import source file',
-  'window-state.json': 'window bounds of this screen', 'devtools-dock.json': 'the side and sizes of Developer tools, and its window place on this screen', 'pip-window.json': 'where the video pop-out window was left, on this screen', 'peek-hint.json': 'hint shown once', 'processes.json': 'running process list', 'browser-state.json': 'session state (the database holds profiles)', 'browser.sqlite': 'the profile database (moves through the payload, never as a file)', 'removed-partitions.json': 'cleanup bookkeeping', 'closed.json': 'closed-tabs log',
-  'onboarding.json': 'setup state', 'preview-build.json': 'build marker',
+  'window-state.json': 'window bounds of this screen', 'startup-tint.json': 'the start-up screen\'s colour, made from the theme in use whenever the look changes (desktop/startup-tint.cjs): made again on the other computer', 'devtools-dock.json': 'the side and sizes of Developer tools, and its window place on this screen', 'pip-window.json': 'where the video pop-out window was left, on this screen', 'peek-hint.json': 'hint shown once', 'processes.json': 'running process list', 'browser-state.json': 'session state (the database holds profiles)', 'browser.sqlite': 'the profile database (moves through the payload, never as a file)', 'removed-partitions.json': 'cleanup bookkeeping', 'closed.json': 'closed-tabs log',
+  'onboarding.json': 'setup state', 'preview-build.json': 'build marker', 'build-stamp.json': 'build marker (the commit this build was made from, next to the app, not in the profile)',
   'update-info.json': 'update state', 'update-stub-log.json': 'update state', 'update.json': 'update state', 'update.part.json': 'update state', 'updater.json': 'update state', 'blockmaps.json': 'update state', 'download-recovery.json': 'paths on this disk', 'extension-download-ids.json': 'extension bookkeeping',
   'current.json': 'filter cache', 'previous.json': 'filter cache', 'resources.json': 'filter cache', 'resources-cache.json': 'filter cache', 'query-filter.json': 'filter cache', 'debounce.json': 'filter cache', 'safe-browsing.json': 'protection data', 'threat-lists.json': 'protection data', 'site-allowlist.json': 'protection data', 'meta.json': 'protection data bookkeeping',
   'extension-compat.json': 'extension internals', 'rules.json': 'extension rules (DNR)', 'manifest.json': 'not a store (extension and web app manifests)', 'messages.json': 'not a store (extension locale files)', 'native-manifest.json': 'Tor engine files',
   'bridges.json': 'Tor bridges are private by design',
   '.account.json': 'the account: its sign-in file (a refresh token and the data key, locked by this computer\'s own protection) never moves; the account itself is how a profile reaches another computer (desktop/account/account-store.cjs)',
+  '.unfinished.json': 'the address of an account whose code was entered on this computer and whose password was not set yet (Beta 15, desktop/account/account-store.cjs): it leads this computer\'s next start back to that one step; an account never moves',
+  '.signed-out.json': 'a mark that one account file on THIS disk is signed out although the system would not let it be deleted: it goes with that file and says nothing on another computer (desktop/account/account-store.cjs)',
   'sync.json': 'sync: this computer\'s own state for the profile (its id, switches, versions seen) and its base-<section>.json copies; they belong to this computer and are rebuilt by the first sync (desktop/sync/sync-service.cjs)',
   'endpoints.json': 'the saved copy of the signed address list (browser-services/endpoints.cjs): this install\'s own cache, fetched again by every computer',
   'artwork-given.json': 'new-tab picture cache: which tab of this computer was given which collection picture, and the one waiting for the next new tab (desktop/artwork-remote.cjs); open tabs do not move',
@@ -150,7 +186,7 @@ const NEVER_STORES = Object.freeze({
   'data.json': 'the v1 export file name', 'acira-export.json': 'export file name', 'acira-web-app.json': 'web app marker', 'package.json': 'not a store (the running app\'s own package.json, which build-identity.cjs reads for its identity)', 'StorableSidebar.json': 'Arc import source file', 'favicons.sqlite': 'Firefox import source file', 'places.sqlite': 'Firefox import source file'
 });
 /**
- * Beta 14, the guard one level down: what is INSIDE a record that moves only in part. A key added to one of these records has to be classified here, or the build fails
+ * Beta 14 AM, the guard one level down: what is INSIDE a record that moves only in part. A key added to one of these records has to be classified here, or the build fails
  * (tests/transfer-inventory.test.cjs, guards 8 and 9). `moved` = names carried; `never` = name -> the reason it stays on its computer.
  * `source` + `type` (or `literal`) say where the guard reads the record's own key list from.
  */
@@ -173,7 +209,7 @@ const STORE_FIELDS = Object.freeze({
     never: { folder: 'a path on this computer', lastSaveFolder: 'a path on this computer (the last folder a Save dialog used)', screenshotFolder: 'a path on this computer (the screenshots folder)' }
   },
   'privacy-plus.json': {
-    source: 'desktop/browser-services/privacy-plus.cjs', pattern: /const DEFAULTS = Object\.freeze\(\{/,
+    source: 'desktop/browser-services/privacy-plus.cjs', pattern: /const defaultsFor = platform => Object\.freeze\(\{/,
     moved: ['cnameUncloaking', 'skipTrackingRedirects', 'stripTrackingParams', 'deAmp', 'fingerprint', 'phishingLists', 'pageWarnings', 'passkeys'], never: {}
   },
   'native-network-preferences.json': {
@@ -182,7 +218,7 @@ const STORE_FIELDS = Object.freeze({
   }
 });
 /**
- * What the plan (point 4) names, with where each one moves. `setting:<key>`, `ui:<pref>.<field>`, `store:<file>.<key>`, `payload:<dotted place in the payload>` (its last name must
+ * What brief AM (point 4) names, with where each one moves. `setting:<key>`, `ui:<pref>.<field>`, `store:<file>.<key>`, `payload:<dotted place in the payload>` (its last name must
  * be read by payload.cjs) and `identity:<part>`. The guard checks every place is real, so a named item cannot quietly stop travelling.
  */
 const BETA14_ITEMS = Object.freeze([
@@ -191,7 +227,7 @@ const BETA14_ITEMS = Object.freeze([
   ['ambient mode', ['setting:ambientMode']],
   ['Favorites tiles and stack', ['ui:sidebarApps.limit', 'ui:sidebarApps.place', 'ui:sidebarApps.hidden', 'setting:favoriteTabsInList', 'payload:favorites']],
   ['nested groups and their order', ['payload:tabGroups', 'ui:railPrefs.folders', 'ui:railPrefs.folded']],
-  ['pinned side panel sites', ['payload:profile.sidePanelSites', 'setting:sidePanelKeepMinutes', 'setting:sidePanelCloseOnSwitch']],
+  ['pinned side panel sites', ['payload:profile.sidePanelSites', 'setting:sidePanelKeepMinutes', 'setting:sidePanelCloseOnSwitch', 'setting:sidePanelCloseOnOutside']],
   ['Zap rules', ['payload:sites.zap']],
   ['the hidden sidebar\'s handle place', ['setting:sidebarReveal', 'setting:sidebarHandleAt']],
   ['load-ahead', ['setting:loadAhead']],

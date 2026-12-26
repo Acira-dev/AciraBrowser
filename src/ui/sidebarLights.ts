@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SidebarModeHeader } from './addressInSidebar';
 
-/** Beta 14.0 re-release (reported 18 Nov): Sidebar + address on the Mac. The window's three buttons (the "traffic lights") are native and sit at the top left of the sidebar. With the sidebar away
+/** Beta 14.0 re-release (founder, 18 Nov): Sidebar + address on the Mac. The window's three buttons (the "traffic lights") are native and sit at the top left of the sidebar. With the sidebar away
  * (the 'bare' header: nothing over the page but its 6 px margin) the page would cover them, or leave one of them half under it, so they travel with the sidebar: hidden while it is away, back
  * when it is on screen. They cannot ride a slide (native buttons), so they wait for the sidebar to land, as Seamless's top bar does (chromeEdge.ts topLanding); a hide takes them away at its first frame.
  * A sidebar on the right does not carry them (they stay at the window's left, over the page column's top left, where the docked layout keeps a strip clear for them): with it floating in from the right
@@ -13,6 +13,16 @@ export function addressLightsAway(input: { platform: string; header: SidebarMode
   if (input.landing) return true;
   return !input.docked && input.side === 'right';
 }
+
+/** 14.9 (founder, 10 Dec 01:20, Seamless: "I cannot close Acira ... these icons should show there, the red, yellow, green"): the header the window buttons follow. Sidebar mode's own where there is one; in Seamless with
+ * the address in the sidebar (which has no Sidebar-mode header and no top bar to carry the buttons) the same two states, from whether the sidebar is out: 'block' while it is (pointed at its edge, or asked for by a key),
+ * 'bare' while it is away. So they come with the sidebar, wait for it to land and leave with it, as in Sidebar mode (addressLightsAway, useSidebarLanding, useSidebarLeaving). Undefined anywhere else. Pure. */
+export const lightsHeaderOf = (input: { sbHeader: SidebarModeHeader | undefined; seamless: boolean; addressInSidebar: boolean; sidebarOut: boolean }): SidebarModeHeader | undefined =>
+  input.sbHeader ?? (input.seamless && input.addressInSidebar ? (input.sidebarOut ? 'block' : 'bare') : undefined);
+/** 14.9: whether Seamless's sidebar has the Mac's window buttons now: the sidebar is out and landed, and addressLightsAway does not keep them away (it does with the sidebar on the right: they stay at the window's left,
+ * over the page). While it does, the hidden top bar no longer hides the caption (App.tsx). The Mac only (Windows has its notch at the top right, Linux its strip at the top edge) and never in full screen. Pure. */
+export const seamlessLightsShown = (input: { platform: string; seamless: boolean; addressInSidebar: boolean; header: SidebarModeHeader | undefined; away: boolean; fullscreen: boolean }): boolean =>
+  input.platform === 'darwin' && input.seamless && input.addressInSidebar && input.header === 'block' && !input.away && !input.fullscreen;
 
 /** How long the replica buttons stay drawn after the native ones come back (ms): the swap is one frame in the same place, the extra moment covers the native buttons' own show. */
 export const LIGHTS_SWAP_MS = 120;

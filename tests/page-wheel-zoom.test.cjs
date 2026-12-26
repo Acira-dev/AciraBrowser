@@ -39,12 +39,12 @@ test('malformed gesture input cannot change page zoom',()=>{
 // "Ctrl+wheel zooms once over the website" check there (the page stayed at 100% and scrolled). The preload now zooms on the wheel while the
 // Control key is held; a pinch (a ctrl+wheel with no Control key) and a page that cancels the wheel itself are left alone.
 const fs=require('node:fs'),path=require('node:path');
-function preload(platform){
+function preload(platform,argv){
  const listeners=new Map(),sent=[],add=(type,fn)=>{if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn);},
   win={addEventListener:(type,fn)=>add(type,fn),removeEventListener:(type,fn)=>listeners.get(type)?.delete(fn)},
   doc={addEventListener:()=>{},removeEventListener:()=>{}},handlers={},ipc={send:(...args)=>{if(!String(args[0]).startsWith('acira:key-ack'))sent.push(args);},on:(channel,fn)=>{handlers[channel]=fn;},invoke(){return Promise.resolve();}};
  const src=fs.readFileSync(path.join(__dirname,'../desktop/page-input-preload.cjs'),'utf8');
- new Function('require','window','document','process','navigator','location',src)(()=>({ipcRenderer:ipc}),win,doc,{platform,isMainFrame:true},{},{href:'https://a.test/'});
+ new Function('require','window','document','process','navigator','location',src)(()=>({ipcRenderer:ipc}),win,doc,{platform,isMainFrame:true,argv},{},{href:'https://a.test/'});
  const fire=(type,event)=>{for(const fn of [...(listeners.get(type)||[])])fn(event);};
  return {sent,fire,handlers,wheelListeners:()=>listeners.get('wheel')?.size||0};
 }
@@ -64,6 +64,14 @@ test('macOS: a pinch (ctrl+wheel with no Control key), a page that cancels the w
  for(const event of [wheel(-120,{defaultPrevented:true}),wheel(-120,{metaKey:true}),wheel(-120,{altKey:true}),wheel(-120,{isTrusted:false}),wheel(-120,{ctrlKey:false}),wheel(0)]){page.fire('wheel',event);assert.equal(event.prevented,false);}
  assert.equal(page.sent.filter(m=>m[0]==='acira:page-wheel-zoom').length,0);
  page.fire('blur',{});assert.equal(page.wheelListeners(),idle,'losing focus lets go of a Control key whose keyup never arrives');
+});
+test('macOS, a side panel site: the wheel with Cmd held zooms too (14.9); in a tab Cmd+wheel stays the page\'s',()=>{
+ const panel=preload('darwin',['--acira-side-panel-site']),tab=preload('darwin'),idle=tab.wheelListeners();
+ panel.fire('keydown',{key:'Meta'});tab.fire('keydown',{key:'Meta'});
+ panel.fire('wheel',wheel(-120,{ctrlKey:false,metaKey:true}));
+ assert.deepEqual(panel.sent.filter(m=>m[0]==='acira:page-wheel-zoom').map(m=>m[1]),[{deltaY:-120,deltaMode:0}]);
+ assert.equal(tab.wheelListeners(),idle);
+ panel.fire('keyup',{key:'Meta'});assert.equal(panel.wheelListeners(),idle);
 });
 test('other platforms keep Chromium\'s own Ctrl+wheel zoom (zoom-changed): the preload adds nothing',()=>{
  const page=preload('win32'),idle=page.wheelListeners();page.fire('keydown',{key:'Control'});assert.equal(page.wheelListeners(),idle);

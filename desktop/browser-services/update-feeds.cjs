@@ -9,6 +9,10 @@
 //      retry ladder runs), and it can never pull a downloaded update, switch the app to "up to date" or look like a halt. Once GitHub is frozen it says
 //      beta.11, so for beta.11 and later it can only help in an emergency (a one-off newer build written there, docs/launch/UPDATE_HOST.md).
 //   4. Nothing is remembered: every check starts with the first address. A file is downloaded from the address its own document names.
+//   5. (An Insider copy: a valid pass and the channel on.) The first address is the Insider feed, marked `together`: it is asked AT THE SAME TIME as the ordinary list that follows
+//      it (rules 1 to 4 hold inside that list), and the NEWER document wins; the same version on both goes to the Insider feed's. One of the two failing is not a failure of the look
+//      (the other answered); both failing is one. The ordinary list's answer is only taken when it is strictly newer than what the Insider feed said (and the copy runs and has
+//      found nothing newer), so an Insider build is never moved back to an older public one. A list whose first address is not marked is read as before.
 // This module is pure (no electron-updater import at load); createFeedProviderClass builds the electron-updater provider that applies the rules.
 const PRIMARY_WITHIN=15*1000,FALLBACK_WITHIN=30*1000; // the whole look is given up after 60 s (app-updater.cjs CHECK_WITHIN)
 const VERSION=/^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -59,7 +63,31 @@ const channelUrl=(feedUrl,channelFile)=>new URL(channelFile,feedUrl.endsWith('/'
  * downloaded (or null). Resolves {info, feed, failures}; throws one error when no address gave a usable, acceptable answer (code ERR_UPDATE_FEEDS_UNAVAILABLE
  * when there was more than one address, otherwise the address's own error).
  */
-async function readChannel({feeds,channelFile,request,parse,current,floor=()=>null,primaryWithin=PRIMARY_WITHIN,fallbackWithin=FALLBACK_WITHIN,makeToken=null}){
+async function readChannel(options){
+ if(options.feeds.length>1&&options.feeds[0]?.together===true)return readTogether(options);
+ return readInOrder(options);
+}
+/** Rule 5: the marked address and the rest of the list are read together; the newer document wins, a tie goes to the marked address. */
+async function readTogether(options){
+ const [marked,...ordinary]=options.feeds,floor=options.floor||(()=>null);
+ const [first,second]=await Promise.allSettled([readInOrder({...options,feeds:[marked]}),readInOrder({...options,feeds:ordinary})]);
+ const failures=[...(first.status==='rejected'?first.reason?.failures||[{feed:marked.name,error:first.reason}]:first.value.failures),...(second.status==='rejected'?second.reason?.failures||[{feed:ordinary[0]?.name,error:second.reason}]:second.value.failures)];
+ if(first.status==='fulfilled'&&second.status==='fulfilled'){
+  // the ordinary list's answer is its own (final, whatever it says: rule 2): it wins when it is strictly newer than the Insider feed's, a tie goes to the Insider feed. What the copy has found already does not enter: it may well come from that very answer.
+  const take=lowerThan(first.value.info.version,second.value.info.version);
+  return {...(take?second.value:first.value),failures};
+ }
+ if(first.status==='fulfilled')return {...first.value,failures};
+ if(second.status==='fulfilled'){
+  // the Insider feed gave nothing: the ordinary answer stands (the same version as an update already found is that update still on offer), unless it is OLDER than one this copy has found: that one is not pulled by a look that could not ask the Insider feed
+  const found=floor();
+  if(!found||!lowerThan(second.value.info.version,found))return {...second.value,failures};
+  throw coded('ERR_UPDATE_FEED_NOT_NEWER','The ordinary feed offers '+second.value.info.version+', which is older than '+found+', and the Insider feed did not answer.');
+ }
+ const error=first.reason;
+ throw Object.assign(new Error(String(error?.message||error).replace(/\s+/g,' ').slice(0,160)+' (the ordinary list did not answer either)'),{code:'ERR_UPDATE_FEEDS_UNAVAILABLE',failures});
+}
+async function readInOrder({feeds,channelFile,request,parse,current,floor=()=>null,primaryWithin=PRIMARY_WITHIN,fallbackWithin=FALLBACK_WITHIN,makeToken=null}){
  const failures=[];
  for(let index=0;index<feeds.length;index++){
   const feed=feeds[index],url=channelUrl(feed.url,channelFile);

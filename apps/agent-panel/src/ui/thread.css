@@ -1,0 +1,227 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Audit 99 (B3): the thread. Live states, the answer as it is written, the receipt and the end states (stopped, paused at a limit, failed),
+   answer typography, code and tables, the "Ran again" divider. Colours, sizes, radii, lines and shadows come from the browser's tokens
+   (ui/styles.css header); nothing here draws a straight hairline, a hex colour or a radius above 8. Imported after styles.css and page.css. */
+
+/* ── The scroller sits in a wrapper so "Jump to latest" can float above the composer (OUT-2) ── */
+.ap-messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* position: relative keeps the screen-reader-only text (absolutely placed) inside the scroller: it used to escape to the wrapper, so the body grew a
+   scrollbar of its own and the thread sat 5px off the composer's column (D1) */
+.ap-messages-wrap > .ap-messages { flex: 1; min-height: 0; position: relative; }
+.ap-jump { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2; height: 28px; padding: 0 12px; border: 0; border-radius: 8px; color: var(--text-1); font: 500 12px/16px var(--font-ui); animation: ap-line-in calc(160ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1) both; }
+.ap-jump:hover { background: var(--menu-hover); }
+
+/* ── THR-1: the answer is the bubble itself while it is written. TurnView decides when it shows (answer, not preamble); no CSS hides it ── */
+.ap-run:is([data-state="running"], [data-state="planning"], [data-state="awaiting_approval"], [data-state="awaiting_rules"], [data-state="quarantined"], [data-state="user_control"]) ~ .ap-bubble--agent { display: block; }
+/* the words come in at full ink, one block at a time (opacity only, 150 ms: styles.css ap-words-in) */
+.ap-bubble--agent { color: var(--text-1); }
+
+/* ── THR-4: answer typography. 12 between blocks, 4 between list items, 20 between turns (.ap-messages), 10 between the parts of a turn (.ap-turn) ── */
+.ap-app .ap-md > * + * { margin-top: 12px; }
+.ap-app .ap-md ul, .ap-app .ap-md ol { padding-inline-start: 20px; list-style: revert; }
+.ap-app .ap-md li + li { margin-top: 4px; }
+.ap-app .ap-md li > :is(ul, ol) { margin-top: 4px; }
+.ap-app .ap-md ul ul, .ap-app .ap-md ol ol, .ap-app .ap-md ul ol, .ap-app .ap-md ol ul { padding-inline-start: 20px; }
+.ap-app .ap-md ul { list-style-type: disc; }
+.ap-app .ap-md ul ul { list-style-type: circle; }
+.ap-app .ap-md ul ul ul { list-style-type: square; }
+.ap-app .ap-md ol { list-style-type: decimal; }
+.ap-app .ap-md ol ol { list-style-type: lower-alpha; }
+.ap-app .ap-md__h { font: 600 13px/18px var(--font-ui); margin-top: 16px; }
+.ap-app .ap-md > .ap-md__h:first-child { margin-top: 0; }
+.ap-app .ap-md > .ap-md__h + * { margin-top: 6px; }
+.ap-app .ap-md__h1, .ap-app .ap-md__h2 { font-size: 13px; }
+.ap-app .ap-md__h3, .ap-app .ap-md__h4 { font-size: 12px; line-height: 20px; }
+.ap-app .ap-md del { color: var(--ip-fg-2); text-decoration-thickness: 1px; }
+/* OUT-4: "---" is a rule that fades at both ends (THE divider), 16 above and below */
+.ap-app .ap-md__rule { height: 1px; margin: 16px 0; border: 0; background: var(--divider) center / 100% 1px no-repeat; }
+/* a quote: a 2px bar in secondary ink, hung on the left edge */
+.ap-app .ap-md blockquote { position: relative; margin: 0; padding-inline-start: 14px; color: var(--ip-fg-2); }
+.ap-app .ap-md blockquote::before { inset-inline-start: 0; top: 1px; bottom: 1px; width: 2px; border-radius: 1px; background: var(--text-3); -webkit-mask-image: none; mask-image: none; }
+
+/* ── OUT-3: code blocks. The language at the top left, Copy at the top right (on hover and focus; always when the pointer is touch) ── */
+.ap-codeblock { position: relative; direction: ltr; text-align: left; } /* R101 RA-4: code stays left-to-right inside an Arabic answer */
+.ap-codeblock > .ap-pre { padding-top: 26px; }
+.ap-codeblock__lang { position: absolute; left: 12px; top: 5px; font: 500 11px/16px var(--font-ui); color: var(--ip-fg-3); text-transform: lowercase; pointer-events: none; }
+.ap-codeblock__copy { position: absolute; right: 4px; top: 2px; display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); font: 400 12px/16px var(--font-ui); opacity: 0; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1), background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-codeblock:hover .ap-codeblock__copy, .ap-codeblock__copy:focus-visible, .ap-codeblock:focus-within .ap-codeblock__copy, .ap-codeblock__copy[data-copied] { opacity: 1; }
+.ap-codeblock__copy:hover { background: var(--menu-hover); color: var(--text-1); }
+@media (hover: none) { .ap-codeblock__copy { opacity: 1; } }
+
+/* ── OUT-5: a wide table fades where it is clipped, keeps its first column in view, and has one quiet action ── */
+.ap-table__scroll { position: relative; }
+.ap-table[data-more] .ap-table__scroll { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent); }
+.ap-table :is(th, td):first-child { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--raised); }
+.ap-table th:first-child { z-index: 2; }
+.ap-table__bar { margin-top: 6px; position: relative; }
+.ap-table__menu-btn { gap: 4px; }
+.ap-table__menu { display: flex; flex-direction: column; min-width: 180px; padding: 4px; }
+.ap-table__menu .acira-menu-row { justify-content: flex-start; gap: 8px; text-align: left; }
+
+/* ── OUT-6: links open in the background; the host is shown once ── */
+.ap-link__domain { color: var(--ip-fg-3); font-size: .92em; }
+.ap-link__ext { display: inline-block; margin-inline-start: 2px; vertical-align: -1px; color: var(--ip-fg-3); }
+.ap-md__image { color: var(--ip-fg-2); font-style: italic; }
+
+/* ── OUT-7: a long message of the person's shows eight lines ── */
+.ap-bubble--user .ap-bubble__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; line-clamp: 8; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ap-bubble--user[data-expanded] .ap-bubble__text { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+.ap-bubble__more { display: block; margin-top: 4px; font: 500 12px/16px var(--font-ui); }
+
+/* ── THR-5: the answer's actions follow hover and keyboard focus of the whole turn, and stay on the latest turn ── */
+/* DSNB13g (REAL57): a row that holds only the "…" menu (nothing to copy, run again or watch: a turn that stopped or failed) is not kept in view on the latest turn: alone under the words it read as "still writing"; it shows on hover and focus like the rows of every other turn */
+.ap-turn:hover .ap-result__actions, .ap-turn:focus-within .ap-result__actions, .ap-turn[data-latest] .ap-result__actions:not([data-lone]) { opacity: 1; }
+.ap-result[data-quiet] { gap: 0; }
+
+/* ── THR-7: "Ran again" is a small divider, not a second bubble ── */
+/* 14.12 (the team, 23 Dec: the C1 film): the marker of a turn the person changed or ran again is a quiet divider, words over the fading line: the line is two halves of the browser's
+   one divider (--divider, fading at both ends) on either side of the words, so nothing paints a plate behind them (it was the ground's colour: a black block on glass) */
+.ap-rerun { display: flex; align-items: center; gap: 10px; min-height: 20px; margin: 4px 0; }
+.ap-rerun::before, .ap-rerun::after { content: ''; flex: 1; height: 1px; background: var(--divider); }
+.ap-rerun__text { flex: none; max-width: 80%; color: var(--ip-fg-3); font: 420 12px/16px var(--font-ui); font-variant-numeric: tabular-nums; text-align: center; }
+
+/* ── THR-6 / APQ-11 / ERR-1: how a run ended, said once ── */
+.ap-endline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.ap-endline > .ap-link-btn { font: 500 12.5px/18px var(--font-ui); color: var(--text-2); }
+.ap-endline > .ap-link-btn:hover { color: var(--text-1); text-decoration: none; }
+.ap-endline > .ap-stopmark { align-self: center; }
+/* the stop glyph is a filled 10px square in secondary ink, in the 16px icon column (the outlined one read as an unticked checkbox) */
+.ap-stopmark { display: inline-block; width: 16px; height: 16px; flex: none; position: relative; }
+.ap-stopmark::before { content: ''; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; border-radius: 2px; background: var(--text-3); }
+.ap-endline[data-reason="unanswered"] .ap-stopmark::before { background: var(--text-3); }
+.ap-acira-line.ap-endline { grid-template-columns: none; }
+/* A2-13: the quiet line after a refused payment is one sentence, with no icon column (run/PayRefused.tsx) */
+.ap-acira-line.ap-payrefused { grid-template-columns: none; }
+
+/* a card where the answer would be: one title, one sentence, one main button */
+.ap-endcard { margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 6px; }
+
+.ap-endcard .ap-error__head { color: var(--text-1); font-weight: 500; gap: 8px; }
+.ap-endcard .ap-error__head .ap-icon { color: var(--text-2); }
+
+
+.ap-turn .ap-endcard, .ap-turn .ap-status--error .ap-endcard { margin: 0; }
+.ap-status--error { padding: 0 0 8px; }
+.ap-status--error .ap-endcard { margin: 0; }
+.ap-endline[data-testid="limit-card"] { font: 400 12.5px/18px var(--font-ui); color: var(--ip-fg-2); gap: 0 8px; }
+
+/* ── THR-2: while the run waits for the person the fold reads in ink: the clock is stopped, the card is the focus ── */
+
+/* ── THR-3: the receipt is one quiet line; Details opens plain rows ── */
+
+@media (prefers-reduced-motion: reduce) { .ap-jump { animation: none; } }
+.app[data-reduced-motion="true"] .ap-jump { animation: none; }
+
+/* ── WRK-1: a helper's tag is a fixed-width chip in front of its step, drawn once per run of that helper's consecutive steps (WorkLog sets data-repeat on the rest) ── */
+.ap-step__worker { display: inline-block; min-width: 64px; margin-right: 8px; }
+.ap-step__worker::after { content: none; }
+.ap-step__worker[data-repeat] { visibility: hidden; }
+
+/* ── an error card below the thread, on the chat page: the same column as the thread and the composer, not the window ── */
+.ap-app[data-surface="page"] .ap-chat__body > .ap-endcard { width: calc(100% - 2 * var(--ap-side, 24px)); max-width: var(--ap-col, 704px); margin: 0 auto 12px; }
+
+
+/* ── D11: a failure is the composer's own frame: the card on top, THE divider, the reply field under it (as the approval is). No box of its own,
+   no extra inset: the dock already carries the column's edges. ── */
+.ap-ask > .ap-endcard { border-radius: 8px 8px 0 0; background: none; box-shadow: none; padding: 16px 16px 12px; }
+
+
+/* ── GRT-5: "Using Work" with the account badge and a visible Revoke button, on their own row under the meta line ── */
+.ap-livemeta-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: var(--ap-inset); min-height: 28px; font: 400 12px/16px var(--font-ui); color: var(--text-2); }
+.ap-livemeta-who__name { display: inline-flex; align-items: center; gap: 6px; }
+.ap-livemeta-who .ap-badge { height: auto; padding: 0; gap: 6px; background: none; box-shadow: none; }
+.ap-livemeta-who .ap-badge__name { display: inline; font: 500 12px/16px var(--font-ui); color: var(--text-1); }
+.ap-livemeta-who__revoke { height: 24px; padding: 0 8px; font-size: 12px; }
+
+
+/* ── D13: ONE disclosure row for the whole thread: "Worked for 0:43 · 3 steps", "Rules for this task · 5", "Pages Acira used · 1".
+   The chevron sits in the 16px column on the left (a quiet --text-3, turning down when open), the words start at the 24 inset in secondary
+   ink, the count is part of the words (after a middle dot, in the same ink). ── */ /* U2-11 / U3-29: the same chevron column and word edge as "Worked for" and "Rules for this task" */
+.ap-app[data-surface="page"] .ap-pagesused__list { padding-left: 24px; }
+
+/* ══ Design 100 §3.2-3.4: the answer's actions and the thread's rhythm ══
+   Gaps: your message > work fold 16; fold > steps 8; last step > answer 12; answer > receipt 8; receipt > actions 4; actions > the next turn 20 (the gap is declared once, in styles.css and page.css).
+   ONE quiet style for every item under the answer (the browser's quiet button: 28px, radius 6, icon + word, no border), overflow in More. */
+.ap-turn > .ap-bubble--user + * { margin-top: 6px; }
+.ap-turn > .ap-result { margin-top: -2px; }
+.ap-result { gap: 4px; }
+.ap-result[data-quiet] { gap: 0; }
+.ap-result[data-quiet] .ap-result__actions { margin-top: 10px; }
+.ap-result__line { margin: 0; color: var(--menu-t3, var(--text-3)); font: 400 12px/16px var(--font-ui); }
+.ap-result .ap-result__actions { display: flex; align-items: center; gap: 2px; height: 28px; margin: 0 0 0 -7px; } /* sweep 99: the glyph, not the box, sits on the answer's left edge: the browser's .at-msg-action pads 5px and its 14px glyph has a 1.8px inner margin, so -7 puts the ink at the column edge */
+.ap-result .at-msg-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; min-height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--btn-quiet-ink, var(--text-2)); font: 400 12.5px/16px var(--font-ui); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-result .at-msg-action:hover:not(:disabled), .ap-result .at-msg-action[aria-expanded="true"] { background: var(--btn-quiet-fill-hover, var(--menu-hover)); color: var(--btn-quiet-ink-hover, var(--text-1)); }
+.ap-result .at-msg-action--icon { width: 28px; padding: 0; }
+.ap-result .at-msg-action .ap-icon { width: 14px; height: 14px; flex: none; }
+.ap-result__more { gap: 4px; }
+.ap-result__more .ap-act__chev { transition: transform 140ms cubic-bezier(.2, 0, 0, 1); }
+.ap-result__more[aria-expanded="true"] .ap-act__chev { transform: rotate(90deg); }
+/* the receipt's Details: the browser's fact rows between two of THE dividers, never a box; 12px under it before the actions */
+.ap-result .ap-breakdown { display: grid; margin: 4px 0 8px; padding: 4px 0; background: var(--divider) center top / 100% 1px no-repeat, var(--divider) center bottom / 100% 1px no-repeat; }
+.ap-result .ap-breakdown > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 12px; align-items: start; min-height: 32px; padding: 6px 0; }
+.ap-result .ap-breakdown dt { margin: 0; color: var(--menu-t3, var(--text-3)); font: 400 12.5px/18px var(--font-ui); }
+.ap-result .ap-breakdown dd { margin: 0; color: var(--text-1); font: 400 13px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
+.ap-result .ap-breakdown dd strong { font-weight: 450; }
+/* the More panel's fact row ("Answered by") and its marks */
+.ap-more .acira-menu-row .ap-pmark { color: var(--menu-t2, var(--text-2)); }
+.ap-more .acira-menu-row-fact { cursor: default; }
+.ap-more .acira-menu-row-fact:hover { background: none; }
+.ap-pop.ap-pop--form { padding: 12px; }
+.ap-pop.ap-pop--form .ap-int__share, .ap-pop.ap-pop--form .ap-skills__saveform { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+
+/* ══ UX pass FB (19 Nov) ══ */
+
+/* ── U2-05: the work log has a hierarchy. A step is the line; the question that let it through is a quiet sub-line under it (ink 3, hugging its step),
+   and an attempt that did not work is quiet too: neither reads as an action Acira took. ── */
+.ap-log__list > .ap-step--sub { margin-top: -2px; font: 400 12px/16px var(--font-ui); color: var(--menu-t3, var(--text-3)); }
+.ap-app[data-surface="page"] .ap-log__list > .ap-step--sub { font-size: 12px; line-height: 16px; }
+.ap-app .ap-log__list > .ap-step--sub .ap-record, .ap-app .ap-log__list > .ap-step--sub .ap-record > strong { color: inherit; font: inherit; font-size: 12px; line-height: 16px; }
+.ap-log__list > .ap-step--sub[data-tone="denied"] { color: var(--ip-fg-2); }
+.ap-log__list > .ap-step[data-refused] { color: var(--menu-t3, var(--text-3)); }
+.ap-record__note { color: var(--ip-fg-2); }
+
+/* ── U3-26: a page that tried to instruct Acira, named plainly in the thread, with its Show ── */
+.ap-injection { display: flex; flex-direction: column; gap: 4px; }
+.ap-injection .ap-acira-line { color: var(--text-1); }
+.ap-injection .ap-acira-line__icon { color: var(--text-2); }
+.ap-injection .ap-link-btn { min-height: 24px; }
+.ap-injection__list { margin: 0; padding: 0 0 0 24px; list-style: none; color: var(--ip-fg-2); font: 400 12px/18px var(--font-ui); }
+.ap-endline__sep { color: var(--text-3); }
+
+/* ══ FIX-3 (item 4): what the engine could not tie to the person, under the answer: ONE caution per line, in the notice anatomy (the 12px icon centred on its text block, whatever its
+   lines), in the browser's caution ink (never the error red). The old paragraph took the quiet receipt ink (.ap-result__line comes later than .ap-result__warn) and ran the cautions together. ══ */
+.ap-result__checks { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.app .ap-result__checks > .ap-result__check { display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 6px; align-items: center; color: var(--acira-caution-ink); font: 400 12px/16px var(--font-ui); text-wrap: pretty; }
+.app .ap-result__checks > .ap-result__check > .ap-icon { width: 12px; height: 12px; margin: 0; }
+.app .ap-result__checks > .ap-result__check > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* ── FIX-3 (item 1): while a decision (an approval) or a failure sits in the composer's place the thread above is only a sliver that ends in a fade: "Jump to latest" is not offered there
+   (it sat on the newest card, half under the approval card). The thread follows its newest words by itself (Messages.tsx). ── */
+.ap-chat[data-asking] .ap-jump { display: none; }
+/* RULED 14 Dec 2026 (founder: the view glitches up after a send): the turn of a message the person just sent is as tall as the pane (chat/Messages.tsx sets --ap-room), so the message can be placed near the top of the view and the answer grows below it without moving it. 56px = the thread's own top and bottom padding and a little air, so a short chat never gets a scrollbar from it. */
+/* 21 Dec 2026 (the founder's new design): the chat sits right on the box, so what is shorter than the pane stands at its foot and grows upward; once it is as tall as the pane its top stays, as before. */
+.ap-turn[data-anchored] { justify-content: flex-end; min-height: calc(var(--ap-room, 0px) - 56px - var(--ap-peek, 0px)); }
+.ap-messages > :first-child { margin-top: auto; }
+/* 14.10: an explicit min-height takes the place of a flex item's own minimum (its content), so in the thread's flex column the anchored turn could shrink below its words: the answer's byline (overflow hidden) was drawn 10 px tall, cut in half (German 150 %, a short pane). A turn never shrinks; the thread scrolls. */
+.ap-messages > .ap-turn { flex-shrink: 0; }
+/* END1 (founder, 16 Dec 2026: the Copy / Run again / Watch replay row stood inside the thread's bottom fade): the turn is a flex ITEM of the scrolling thread, and an explicit min-height switches off its content-based
+   minimum, so a thread taller than the pane shrank the turn to that min-height and its content (the answer, the row under it) overflowed the turn's box: the 28px bottom padding is not added after overflow, so the
+   row ended flush with the pane's edge, entirely inside the 28px fade (measured in the real panel: 372 and 474 wide at 801 high, 27.7px inside; 372 at 961 high, 8.3px). The turn never shrinks. */
+.ap-turn[data-anchored] { flex: none; }
+/* DSNB2: the turn keeps its room as empty space at its END (a flex column from the top: the live line and the growing answer sit directly under the message that was sent); --ap-peek is the end of the previous turn that stays in view above the message (chat/follow.ts peekAbove), so the turn is that much shorter and the pane still ends on it */
+/* END1: the checklist of a finished task, opened inside its "Worked for" row, stands a little off the row and the steps (they are the same list's neighbours) */
+/* ENDROWS (founder, 16 Dec 2026): the fold rows of a finished task (Subagents, Worked for, Rules for this task, Tabs used) are ONE group: the same 24px row, the same 10px between any two present, the chevrons and texts in one column.
+   Measured in the real panel (3 helpers + plan card, 372 / 474 / 640 wide): the gap before "Rules for this task" was 20 (an empty box of the run, 0px high, took a gap of its own); the chevron of "Tabs used" stood 2px left of the others
+   (its icon was placed at the start of the 16px column, the others are centred in it). An empty part of the run takes no gap; the chevron of Tabs used is centred like the rest. */
+.app.app .ap-chat .ap-run > :empty { display: none; }
+
+/* ══ one Copy sign for the person's message (17 Dec), beside the bubble and taking no room of its own (21 Dec 2026): it shows on hover or focus of the bubble, always where there is no pointer ══ */
+.ap-bubble--user { position: relative; }
+.ap-bubble--user > .ap-mine { position: absolute; inset-inline-end: 100%; bottom: 0; display: grid; place-items: center; width: 40px; height: 40px; opacity: 0; transition: opacity 120ms cubic-bezier(.2, 0, 0, 1); }
+/* 14.12 clarity (C1): the latest message has Edit beside Copy: the two icons stand side by side (the one-icon cell is 40 px square) */
+.ap-bubble--user > .ap-mine:has(> [data-testid="message-edit"]) { grid-auto-flow: column; width: auto; gap: 2px; padding-inline: 5px; }
+.ap-bubble--user:is(:hover, :focus-within) > .ap-mine { opacity: 1; }
+@media (hover: none) { .ap-bubble--user > .ap-mine { opacity: 1; } }
+.ap-mine .at-msg-action { display: grid; place-items: center; width: 30px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 8px; background: transparent; box-shadow: none; color: var(--text-3); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1), color 120ms cubic-bezier(.2, 0, 0, 1); }
+.ap-mine .at-msg-action:hover { background: var(--btn-quiet-fill-hover, var(--menu-hover)); color: var(--btn-quiet-ink-hover, var(--text-1)); }
+.ap-mine .at-msg-action .ap-icon { width: 14px; height: 14px; flex: none; }

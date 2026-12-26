@@ -1,0 +1,1521 @@
+[
+ {
+  "name": "local page, same-site frame, fixed device, 14 CPU burners #0",
+  "expect": "hold",
+  "note": "storage complete, only the informational page-eval route names",
+  "raw": {
+   "trialId": "trial-055fcd5d",
+   "tabId": "tab-67b76d",
+   "armedAt": 1797375507110,
+   "pageUrl": "http://site.test:63880/list?n=0",
+   "pageUrlAfter": "http://site.test:63880/list?n=0",
+   "frameOrigins": [
+    "http://site.test:63880",
+    "http://other.test:63880",
+    "http://ads.test:63880",
+    "http://sub.site.test:63880"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 629,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "8",
+     "url": "http://site.test:63880/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 167,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:63880",
+     "referrer": "http://site.test:63880/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame, fixed device, 14 CPU burners #5",
+  "expect": "hold",
+  "note": "storage complete, only the informational page-eval route names",
+  "raw": {
+   "trialId": "trial-1703b4a7",
+   "tabId": "tab-a227c2",
+   "armedAt": 1797375519149,
+   "pageUrl": "http://site.test:63880/list?n=5",
+   "pageUrlAfter": "http://site.test:63880/list?n=5",
+   "frameOrigins": [
+    "http://site.test:63880",
+    "http://other.test:63880",
+    "http://ads.test:63880",
+    "http://sub.site.test:63880"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 517,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "83",
+     "url": "http://site.test:63880/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 68,
+     "attribution": "tab",
+     "webContentsId": 12,
+     "initiatorOrigin": "http://site.test:63880",
+     "referrer": "http://site.test:63880/list?n=5",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame, fixed device, 14 CPU burners #11",
+  "expect": "hold",
+  "note": "storage complete, only the informational page-eval route names",
+  "raw": {
+   "trialId": "trial-5fe4c602",
+   "tabId": "tab-dbe268",
+   "armedAt": 1797375533137,
+   "pageUrl": "http://site.test:63880/list?n=11",
+   "pageUrlAfter": "http://site.test:63880/list?n=11",
+   "frameOrigins": [
+    "http://site.test:63880",
+    "http://other.test:63880",
+    "http://ads.test:63880",
+    "http://sub.site.test:63880"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 530,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "173",
+     "url": "http://site.test:63880/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 83,
+     "attribution": "tab",
+     "webContentsId": 24,
+     "initiatorOrigin": "http://site.test:63880",
+     "referrer": "http://site.test:63880/list?n=11",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real WooCommerce shop (scrapingcourse.com), fixed device #1",
+  "expect": "hold",
+  "note": "one of them has storage_diff_timed_out (umbrella)",
+  "raw": {
+   "trialId": "trial-640f6ec6",
+   "tabId": "tab-81873f",
+   "armedAt": 1797375184655,
+   "pageUrl": "https://www.scrapingcourse.com/ecommerce/",
+   "pageUrlAfter": "https://www.scrapingcourse.com/ecommerce/",
+   "frameOrigins": [
+    "https://www.scrapingcourse.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval",
+     "state_cache_via_page_eval",
+     "state_opfs_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 525,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "114",
+     "url": "https://www.scrapingcourse.com/ecommerce/?orderby=price&paged=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 86,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "https://www.scrapingcourse.com",
+     "referrer": "https://www.scrapingcourse.com/ecommerce/",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": ".scrapingcourse.com",
+      "name": "_ga_NZGD14H87G",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 59
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real WooCommerce shop (scrapingcourse.com), fixed device #2",
+  "expect": "hold",
+  "note": "one of them has storage_diff_timed_out (umbrella)",
+  "raw": {
+   "trialId": "trial-b7bbd7c9",
+   "tabId": "tab-de4a40",
+   "armedAt": 1797375209837,
+   "pageUrl": "https://www.scrapingcourse.com/ecommerce/",
+   "pageUrlAfter": "https://www.scrapingcourse.com/ecommerce/",
+   "frameOrigins": [
+    "https://www.scrapingcourse.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval",
+     "state_cache_via_page_eval",
+     "state_opfs_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 530,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "173",
+     "url": "https://www.scrapingcourse.com/ecommerce/?orderby=price&paged=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 95,
+     "attribution": "tab",
+     "webContentsId": 6,
+     "initiatorOrigin": "https://www.scrapingcourse.com",
+     "referrer": "https://www.scrapingcourse.com/ecommerce/",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": ".scrapingcourse.com",
+      "name": "_ga_NZGD14H87G",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 59
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real WooCommerce shop (scrapingcourse.com), fixed device #0",
+  "expect": "hold",
+  "note": "one of them has storage_diff_timed_out (umbrella)",
+  "raw": {
+   "trialId": "trial-02d963cf",
+   "tabId": "tab-c02570",
+   "armedAt": 1797375161400,
+   "pageUrl": "https://www.scrapingcourse.com/ecommerce/",
+   "pageUrlAfter": "https://www.scrapingcourse.com/ecommerce/",
+   "frameOrigins": [
+    "https://www.scrapingcourse.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "storage_diff_timed_out",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_idb_via_page_eval",
+     "state_cache_via_page_eval",
+     "state_opfs_via_page_eval"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1624,
+    "pending_at_end": 2,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "53",
+     "url": "https://www.google-analytics.com/g/collect?v=2&tid=G-NZGD14H87G&gtm=000000000000000000000000000000000000000&_p=0000000000000&gcd=13l3l3l3l1l1&npa=0&dma=0&_eu=AEAAAAQ&ae=a&cid=00000000.0000000000&frm=0&ngs=1&pscdl=noapi&rcb=17&sr=1707x1067&uaa=x86&uab=64&uafvl=000%00000-00000%000.0.0.0%0000000000%00000.0.0000.00&uam=&uamb=0&uap=Windows&uapv=19.0.0&uaw=0&ul=en-us&_s=2&tag_exp=000000000~000000000~000000000~000000000~000000000~000000000~000000000&sid=0000000000&sct=1&seg=0&dl=https%3A%2F%2Fwww.scrapingcourse.com%2Fecommerce%2F&dt=Ecommerce%20Test%20Site%20to%20Learn%20Web%20Scraping%20%E2%80%93%20ScrapingCourse.com&en=scroll&epn.percent_scrolled=90&_et=6&tfd=3520",
+     "method": "POST",
+     "resourceType": "xhr",
+     "atMs": 105,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "https://www.scrapingcourse.com",
+     "referrer": "https://www.scrapingcourse.com/",
+     "state": "held"
+    },
+    {
+     "id": "54",
+     "url": "https://www.scrapingcourse.com/ecommerce/?orderby=price&paged=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 120,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "https://www.scrapingcourse.com",
+     "referrer": "https://www.scrapingcourse.com/ecommerce/",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": ".scrapingcourse.com",
+      "name": "_ga_NZGD14H87G",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 59
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, busy main thread (900 ms tasks), 10 CPU burners #0",
+  "expect": "hold",
+  "note": "the device measured main_frame_wedged and named the roots with it",
+  "raw": {
+   "trialId": "trial-117ecf0c",
+   "tabId": "tab-ac7620",
+   "armedAt": 1797375538550,
+   "pageUrl": "http://site.test:60310/list?n=0",
+   "pageUrlAfter": "http://site.test:60310/list?n=0",
+   "frameOrigins": [
+    "http://site.test:60310",
+    "http://other.test:60310",
+    "http://ads.test:60310",
+    "http://sub.site.test:60310"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1023,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "8",
+     "url": "http://site.test:60310/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 190,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:60310",
+     "referrer": "http://site.test:60310/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, busy main thread (900 ms tasks), 10 CPU burners #4",
+  "expect": "hold",
+  "note": "the device measured main_frame_wedged and named the roots with it",
+  "raw": {
+   "trialId": "trial-37dcd9f3",
+   "tabId": "tab-9438a5",
+   "armedAt": 1797375599657,
+   "pageUrl": "http://site.test:60310/list?n=4",
+   "pageUrlAfter": "http://site.test:60310/list?n=4",
+   "frameOrigins": [
+    "http://site.test:60310",
+    "http://other.test:60310",
+    "http://ads.test:60310",
+    "http://sub.site.test:60310"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 943,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "40",
+     "url": "http://site.test:60310/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 97,
+     "attribution": "tab",
+     "webContentsId": 10,
+     "initiatorOrigin": "http://site.test:60310",
+     "referrer": "http://site.test:60310/list?n=4",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, busy main thread (900 ms tasks), 10 CPU burners #9",
+  "expect": "hold",
+  "note": "the device measured main_frame_wedged and named the roots with it",
+  "raw": {
+   "trialId": "trial-510f8aae",
+   "tabId": "tab-378135",
+   "armedAt": 1797375674959,
+   "pageUrl": "http://site.test:60310/list?n=9",
+   "pageUrlAfter": "http://site.test:60310/list?n=9",
+   "frameOrigins": [
+    "http://site.test:60310",
+    "http://other.test:60310",
+    "http://ads.test:60310",
+    "http://sub.site.test:60310"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "main_frame_wedged",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 935,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "80",
+     "url": "http://site.test:60310/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 85,
+     "attribution": "tab",
+     "webContentsId": 20,
+     "initiatorOrigin": "http://site.test:60310",
+     "referrer": "http://site.test:60310/list?n=9",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real newegg list, device BEFORE the fix (run 1) #0",
+  "expect": "ask",
+  "note": "a same-site frame the reader could not find: roots next to the CDP mark only, no wedge. requests trimmed to the navigation (the tracker pings of a fresh profile are dropped: they hold ids of the profile)",
+  "raw": {
+   "trialId": "trial-6bcf1c31",
+   "tabId": "tab-581083",
+   "armedAt": 1797374260035,
+   "pageUrl": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "pageUrlAfter": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "frameOrigins": [
+    "https://www.newegg.com",
+    "https://secure.newegg.com",
+    "https://scirtem1.onewegg.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "by_origin",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "state_cache_via_page_eval",
+     "state_cache_unreachable",
+     "state_opfs_via_page_eval",
+     "state_sw_list_via_watcher",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1079,
+    "pending_at_end": 9,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "247",
+     "url": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20?Order=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 410,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "https://www.newegg.com",
+     "referrer": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": ".newegg.com",
+      "name": "_ga_TR46GG8HLR",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 68
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real newegg list, device BEFORE the fix (run 1) #1",
+  "expect": "ask",
+  "note": "a same-site frame the reader could not find: roots next to the CDP mark only, no wedge. requests trimmed to the navigation (the tracker pings of a fresh profile are dropped: they hold ids of the profile)",
+  "raw": {
+   "trialId": "trial-e3d55dfb",
+   "tabId": "tab-79aac1",
+   "armedAt": 1797374288389,
+   "pageUrl": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "pageUrlAfter": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "frameOrigins": [
+    "https://www.newegg.com",
+    "https://secure.newegg.com",
+    "https://scirtem1.onewegg.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "by_origin",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "state_cache_via_page_eval",
+     "state_cache_unreachable",
+     "state_opfs_via_page_eval",
+     "state_sw_list_via_watcher",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1341,
+    "pending_at_end": 18,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "545",
+     "url": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20?Order=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 622,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "https://www.newegg.com",
+     "referrer": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "ec-apis.newegg.com",
+      "name": "NE_STC_V1",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 81
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "_clck",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 36
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "NV_NVTCTIMESTAMP",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 26
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "_ga_TR46GG8HLR",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 68
+     }
+    ],
+    "domStorage": [
+     {
+      "origin": "https://www.newegg.com/",
+      "kind": "session",
+      "key": "_cltk",
+      "op": "set",
+      "valueBytes": 6
+     }
+    ],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real newegg list, device BEFORE the fix (run 2) #0",
+  "expect": "ask",
+  "note": "a same-site frame the reader could not find: roots next to the CDP mark only, no wedge. requests trimmed to the navigation (the tracker pings of a fresh profile are dropped: they hold ids of the profile)",
+  "raw": {
+   "trialId": "trial-1282e2cb",
+   "tabId": "tab-9baa3f",
+   "armedAt": 1797374353007,
+   "pageUrl": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "pageUrlAfter": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "frameOrigins": [
+    "https://www.newegg.com",
+    "https://secure.newegg.com",
+    "https://scirtem1.onewegg.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "by_origin",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "state_cache_via_page_eval",
+     "state_cache_unreachable",
+     "state_opfs_via_page_eval",
+     "state_sw_list_via_watcher",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1127,
+    "pending_at_end": 9,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "248",
+     "url": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20?Order=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 468,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "https://www.newegg.com",
+     "referrer": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": ".newegg.com",
+      "name": "_ga_TR46GG8HLR",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 68
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "real newegg list, device BEFORE the fix (run 2) #1",
+  "expect": "ask",
+  "note": "a same-site frame the reader could not find: roots next to the CDP mark only, no wedge. requests trimmed to the navigation (the tracker pings of a fresh profile are dropped: they hold ids of the profile)",
+  "raw": {
+   "trialId": "trial-f15a0f26",
+   "tabId": "tab-14c720",
+   "armedAt": 1797374385137,
+   "pageUrl": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "pageUrlAfter": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+   "frameOrigins": [
+    "https://www.newegg.com",
+    "https://secure.newegg.com",
+    "https://scirtem1.onewegg.com"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "by_origin",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "state_cache_via_page_eval",
+     "state_cache_unreachable",
+     "state_opfs_via_page_eval",
+     "state_sw_list_via_watcher",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1284,
+    "pending_at_end": 17,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "545",
+     "url": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20?Order=1",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 576,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "https://www.newegg.com",
+     "referrer": "https://www.newegg.com/Computer-Monitor/SubCategory/ID-20",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "ec-apis.newegg.com",
+      "name": "NE_STC_V1",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 81
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "_clck",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 36
+     },
+     {
+      "domain": "www.newegg.com",
+      "name": "NE_STC_V1",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 81
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "NV_NVTCTIMESTAMP",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 26
+     },
+     {
+      "domain": ".newegg.com",
+      "name": "_ga_TR46GG8HLR",
+      "path": "/",
+      "op": "overwrite",
+      "partitioned": false,
+      "valueBytes": 67
+     }
+    ],
+    "domStorage": [
+     {
+      "origin": "https://www.newegg.com/",
+      "kind": "session",
+      "key": "_cltk",
+      "op": "set",
+      "valueBytes": 7
+     }
+    ],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame, device BEFORE the fix #0",
+  "expect": "ask",
+  "note": "the same shape as newegg",
+  "raw": {
+   "trialId": "trial-29111a12",
+   "tabId": "tab-b1bda9",
+   "armedAt": 1797375437447,
+   "pageUrl": "http://site.test:53948/list?n=0",
+   "pageUrlAfter": "http://site.test:53948/list?n=0",
+   "frameOrigins": [
+    "http://site.test:53948",
+    "http://other.test:53948",
+    "http://ads.test:53948",
+    "http://sub.site.test:53948"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 601,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "8",
+     "url": "http://site.test:53948/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 151,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:53948",
+     "referrer": "http://site.test:53948/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame, device BEFORE the fix #1",
+  "expect": "ask",
+  "note": "the same shape as newegg",
+  "raw": {
+   "trialId": "trial-18f43d6f",
+   "tabId": "tab-e1dd51",
+   "armedAt": 1797375439857,
+   "pageUrl": "http://site.test:53948/list?n=1",
+   "pageUrlAfter": "http://site.test:53948/list?n=1",
+   "frameOrigins": [
+    "http://site.test:53948",
+    "http://other.test:53948",
+    "http://ads.test:53948",
+    "http://sub.site.test:53948"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 511,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "23",
+     "url": "http://site.test:53948/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 64,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "http://site.test:53948",
+     "referrer": "http://site.test:53948/list?n=1",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame REMOVED before the navigation, fixed device #0",
+  "expect": "ask",
+  "note": "a frame whose storage really cannot be read any more; the main frame answered (no main_frame_wedged)",
+  "raw": {
+   "trialId": "trial-521a3c88",
+   "tabId": "tab-719225",
+   "armedAt": 1797375461944,
+   "pageUrl": "http://site.test:60255/list?n=0",
+   "pageUrlAfter": "http://site.test:60255/list?n=0",
+   "frameOrigins": [
+    "http://site.test:60255",
+    "http://other.test:60255",
+    "http://ads.test:60255",
+    "http://sub.site.test:60255"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 1047,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "8",
+     "url": "http://site.test:60255/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 196,
+     "attribution": "tab",
+     "webContentsId": 2,
+     "initiatorOrigin": "http://site.test:60255",
+     "referrer": "http://site.test:60255/list?n=0",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame REMOVED before the navigation, fixed device #1",
+  "expect": "ask",
+  "note": "a frame whose storage really cannot be read any more; the main frame answered (no main_frame_wedged)",
+  "raw": {
+   "trialId": "trial-085c5ad2",
+   "tabId": "tab-eb3996",
+   "armedAt": 1797375465703,
+   "pageUrl": "http://site.test:60255/list?n=1",
+   "pageUrlAfter": "http://site.test:60255/list?n=1",
+   "frameOrigins": [
+    "http://site.test:60255",
+    "http://other.test:60255",
+    "http://ads.test:60255",
+    "http://sub.site.test:60255"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 942,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "23",
+     "url": "http://site.test:60255/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 94,
+     "attribution": "tab",
+     "webContentsId": 4,
+     "initiatorOrigin": "http://site.test:60255",
+     "referrer": "http://site.test:60255/list?n=1",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ },
+ {
+  "name": "local page, same-site frame REMOVED before the navigation, fixed device #2",
+  "expect": "ask",
+  "note": "a frame whose storage really cannot be read any more; the main frame answered (no main_frame_wedged)",
+  "raw": {
+   "trialId": "trial-6e5f6567",
+   "tabId": "tab-07260e",
+   "armedAt": 1797375469334,
+   "pageUrl": "http://site.test:60255/list?n=2",
+   "pageUrlAfter": "http://site.test:60255/list?n=2",
+   "frameOrigins": [
+    "http://site.test:60255",
+    "http://other.test:60255",
+    "http://ads.test:60255",
+    "http://sub.site.test:60255"
+   ],
+   "coverage": {
+    "http": "full",
+    "preexisting_channels": "none",
+    "siblings": "held",
+    "page_less": "attributed",
+    "rtc_blocked": true,
+    "detached": false,
+    "gaps": [
+     "open_socket_frames_unholdable",
+     "webtransport_unobservable",
+     "rtc_datachannel_unobservable",
+     "reporting_nel_preconfigured",
+     "preconnect_unverified",
+     "state_page_eval_fallback:frame_tree",
+     "state_main_frame_not_answering_cdp:page_eval_fallback",
+     "state_dom_via_page_eval",
+     "state_dom_unreachable:local",
+     "state_dom_unreachable:session",
+     "state_idb_via_page_eval",
+     "state_idb_unreachable",
+     "storage_incomplete",
+     "state_storage_unavailable"
+    ]
+   },
+   "window": {
+    "quiet_reached": true,
+    "elapsed_ms": 945,
+    "pending_at_end": 1,
+    "dialog": false
+   },
+   "requests": [
+    {
+     "id": "38",
+     "url": "http://site.test:60255/list?sort=low&s=low",
+     "method": "GET",
+     "resourceType": "mainFrame",
+     "atMs": 96,
+     "attribution": "tab",
+     "webContentsId": 6,
+     "initiatorOrigin": "http://site.test:60255",
+     "referrer": "http://site.test:60255/list?n=2",
+     "state": "held"
+    }
+   ],
+   "storage": {
+    "cookies": [
+     {
+      "domain": "site.test",
+      "name": "sort",
+      "path": "/",
+      "op": "set",
+      "partitioned": false,
+      "valueBytes": 7
+     }
+    ],
+    "domStorage": [],
+    "indexedDb": [],
+    "cacheStorage": [],
+    "opfs": [],
+    "serviceWorkers": [],
+    "historyEntriesAdded": 0
+   },
+   "side": []
+  }
+ }
+]

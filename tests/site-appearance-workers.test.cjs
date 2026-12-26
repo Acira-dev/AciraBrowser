@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // 13.4: "Always dark" killed the whole browser. In 13.3 desktop/site-appearance.cjs asked Chromium to attach the page's debugger session to everything the page starts
 // (Target.setAutoAttach) and sent Target.detachFromTarget for every Web Worker; on any site that starts workers (Cloudflare's check page, YouTube, Maps, Twitter...) Electron's
 // MAIN process died with a SIGSEGV (EXC_BAD_ACCESS at 0x50) a few seconds later. A unit test with a stand-in debugger cannot see that, so this one runs the real module in a real

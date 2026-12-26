@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Canvas spreadsheet (fixture)</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}#grid{display:block;width:100vw;height:100vh}#cellinput{position:absolute;left:0;top:0;width:3px;height:3px;opacity:0;border:0;padding:0}</style></head>
+<body>
+<!-- Like Google Sheets: the cells are pixels on a canvas, text input goes to a hidden element. -->
+<canvas id="grid"></canvas>
+<textarea id="cellinput" aria-label="Cell input"></textarea>
+<script>
+  var c = document.getElementById('grid');
+  c.width = innerWidth; c.height = innerHeight;
+  var g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = '#ccc';
+  for (var x = 0; x < c.width; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); }
+  for (var y = 0; y < c.height; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
+  g.fillStyle = '#000'; g.font = '14px sans-serif'; g.fillText('Q3 revenue', 8, 17); g.fillText('42,000', 108, 17);
+  window.__typed = '';
+  document.getElementById('cellinput').addEventListener('input', function (e) { window.__typed = e.target.value; });
+  c.addEventListener('click', function () { document.getElementById('cellinput').focus(); });
+</script></body></html>

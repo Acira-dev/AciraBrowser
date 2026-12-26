@@ -133,7 +133,13 @@ button.tx-row:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-
 :root[data-transfer-reveal][data-mode-switch] .app .update-pill,
 :root[data-transfer-reveal][data-mode-switch] .app .toolbar-actions>[data-toolbar-item],
 :root[data-transfer-reveal][data-mode-switch] .app svg.sidebar-page-rim-svg,
-:root[data-transfer-reveal][data-mode-switch] .app .edge-warm-layer{view-transition-name:none!important}
+:root[data-transfer-reveal][data-mode-switch] .app .edge-warm-layer,
+:root[data-transfer-reveal][data-mode-switch] .app .themes-plate[data-vt],
+:root[data-transfer-reveal][data-mode-switch] .app .themes-face[data-vt],
+:root[data-transfer-reveal][data-mode-switch] .app .themes-room[data-vt],
+:root[data-transfer-reveal][data-mode-switch] .app .themes-name[data-vt],
+:root[data-transfer-reveal][data-mode-switch] .app .themes-face-print[data-vt],
+:root[data-transfer-reveal][data-mode-switch] .app .themes-pic[data-vt]{view-transition-name:none!important}
 :root[data-transfer-reveal][data-mode-switch]::view-transition-group(root){animation:none}
 :root[data-transfer-reveal][data-mode-switch]::view-transition-old(root),
 :root[data-transfer-reveal][data-mode-switch]::view-transition-new(root){animation:none;mix-blend-mode:normal}

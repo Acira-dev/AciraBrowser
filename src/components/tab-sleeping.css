@@ -14,11 +14,26 @@
 }
 .browser-tab[data-sleeping] .site-identity-icon, .acira-compact-tab-icon[data-sleeping] .site-identity-icon { transition: opacity .12s; }
 .browser-tab[data-sleeping]>.tab-title, .acira-compact-tab-icon[data-sleeping]~.acira-compact-tab-label { transition: opacity .12s; }
-/* A group whose tabs are all asleep goes quiet the same way: its name, its count and its chevron (the strip and the compact strip; the sidebar's is in sidebar.css). */
+/* A group whose tabs are all asleep goes quiet the same way: its name, its count and its chevron (the strip and the compact strip; the sidebar's is in sidebar.css).
+   READABLE (25 Dec), in the three rules after it: the name never goes under the frame's own floor (--side-ink-floor, the same frame: at .6 it read 4.0:1 on a light one), five points over it for the strip's own shade and the tray's tint under it. The count is in the quieter ink
+   already, 5.9:1 awake on the plain Light frame, and keeps .9 of it (2.6:1 at .6); the chevron is a mark (3:1) and keeps .72. */
 @media not (forced-colors: active) {
   .tab-group-header[data-all-asleep] .tab-group-label:not(:hover):not(:focus-visible)>:is(span,small,svg) { opacity: 0.6; }
+  .tab-group-header[data-all-asleep] .tab-group-label:not(:hover):not(:focus-visible)>span { opacity: max(.6, calc(var(--side-ink-floor, 0) + .05)); }
+  .tab-group-header[data-all-asleep] .tab-group-label:not(:hover):not(:focus-visible)>small { opacity: .9; }
+  .tab-group-header[data-all-asleep] .tab-group-label:not(:hover):not(:focus-visible)>svg { opacity: .72; }
 }
 .tab-group-header[data-all-asleep] .tab-group-label>:is(span,small,svg) { transition: opacity .12s; }
+.tab-group-label>:is(span,small,svg) { transition: opacity .12s; } /* awake too, so a folder wakes the way it fell asleep: its name was full again in one frame */
+/* READABLE (25 Dec): the other places where a dim lay over a name or a mark that already rests on the look's floor, each beside the rule that dims it (split-groups.css, CompactTabs.css, tab-viewer.css).
+   Along the top a tab rests at 80 % of the frame's ink: the name of a tab that is also open in a split read 3.2:1 at .7 and the count of a split 3.5:1 at .65; the speaker of a muted tab laid its 62 % over the strip's gray, and wears the full ink under it now, as in the sidebar and in Compact. The cross in the tab list,
+   on the popup's own sheet, read 2.3:1 at .55. Names and counts keep 4.5:1, marks 3:1, off the same two floors as a sleeping tab (--side-ink-floor, --side-mark-floor). */
+@media not (forced-colors: active) {
+  .app.style-acira .browser-tab.link-copy:not(.selected) .tab-title, .app.style-acira .acira-compact-tab.link-copy:not(.selected) .acira-compact-tab-label { opacity: max(.72, calc((var(--side-ink-floor, 0) + .02) / .8)); }
+  .app.style-acira .split-group-open>.split-group-count { opacity: max(.65, calc((var(--side-ink-floor, 0) + .05) / .94)); }
+  .app .tab-audio.sound-toggle[data-sound=muted]>.st-icon { color: var(--st-ink); }
+  :root:root:root .browser-popup.popup-content-tabs .tab-result-list[data-density=comfortable] .tab-result-row:not(:hover):not([data-cursor=true]):not(:focus-within) .tab-result-close { opacity: .78; }
+}
 /* A tab using the camera, microphone or screen shows a recording dot; the sidebar row also gets a one-click stop. */
 .sb-tab-capture > span, .browser-tab[data-capturing]::before { width: 7px; height: 7px; border-radius: 50%; background: var(--danger, #d93025); }
 .sb-tab-capture { display: grid; place-items: center; }

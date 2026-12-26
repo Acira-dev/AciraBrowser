@@ -10,7 +10,7 @@ import { askPeek, goToPreview, isPreviewRow, previewRowDispatch, usePreviewMedia
 import { NowPlayingCard, useOpenCard } from './NowPlaying';
 import './sidebar-media.css';
 
-/** The now-playing block above the sidebar footer (Beta 14, which replaced the 27 Oct media rows): one card per tab that plays
+/** The now-playing block above the sidebar footer (Beta 14 N, which replaced the 27 Oct media rows): one card per tab that plays
  * sound, or that was paused from here. The main sound (the latest to begin) is first; every card is compact until a click opens
  * it (one open at a time). Main decides what counts (desktop/media-controls.cjs sets `tab.media` and `tab.mediaAt`); the card
  * itself is NowPlaying.tsx. This is the block around them: it rises in with its first card, settles away after its last, and
@@ -38,7 +38,7 @@ function useListTouches(block: RefObject<HTMLElement | null>, on: boolean): bool
 }
 
 export function SidebarMedia({ state, dispatch }: { state: BrowserSnapshot; dispatch: (action: BrowserAction) => void }) {
-  // Beta 14: a side panel site's sound is a card too, as a tab-shaped row (ui/sidePanelSites.ts); "Go to tab" opens its panel, the volume's mute reaches its page.
+  // Beta 14 AF: a side panel site's sound is a card too, as a tab-shaped row (ui/sidePanelSites.ts); "Go to tab" opens its panel, the volume's mute reaches its page.
   const siteRows = useSiteMediaRows(state), previewRows = usePreviewMediaRows(state), panelState = useSidePanelState(), everything = useMemo<TabSession[]>(() => [...mediaTabsOf(state), ...siteRows, ...previewRows], [state.tabs, state.otherWorkspaceTabs, siteRows, previewRows]);
   const live = orderCards(everything), held = useRef<TabSession[]>([]), block = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);

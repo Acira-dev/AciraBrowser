@@ -14,7 +14,8 @@ test('the open Acira menu re-hangs from its button once a layout change has sett
   assert.match(effect, /kind !== 'menu' && kind !== 'more-tools'/, 'only the Acira menu and More tools, which outlive a layout change');
   assert.match(effect, /steady >= 3/, 'read once the button has stopped moving (the new row arrives by a transform)');
   assert.match(effect, /popupAnchorRef\.current = \{ \.\.\.held, bounds: now \}; setMenuAnchorMoved/);
-  assert.match(app, /ratingHidden, menuAnchorMoved\]\);/, 'and the popup is placed again');
+  // after it, only the agent box's own rows (undefined while the agent is off)
+  assert.match(app, /ratingHidden, menuAnchorMoved, boxRows\?\.mode, boxRows\?\.attach, boxRows\?\.field\]\);/, 'and the popup is placed again');
 });
 
 test('the address suggestions follow the field when the tab layout or the sidebar changes', () => {

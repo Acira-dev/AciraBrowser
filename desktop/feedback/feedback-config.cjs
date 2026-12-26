@@ -1,5 +1,5 @@
 'use strict';
-// Where the Beta 14 feedback messages go: Acira Cloud's `feedback` function: `report`, `contributor` and `delete_me`.
+// Where the Beta 14 feedback messages go: Acira Cloud's `feedback` function (supabase-insider/): `report`, `contributor` and `delete_me`.
 // The addresses are no longer constants: each is asked from the signed address list every time it is used (browser-services/endpoints.cjs; the built-in answer is Acira Cloud,
 // packaging/endpoints.services.json). While one is empty the report pop-up's Send is not offered ("Reports are not available in this version") and no request is ever made; the marks,
 // ranks and the viewer still show what is on the device. A test profile uses only addresses QA names itself

@@ -1,6 +1,6 @@
 /** The Favorites behind the panel disperse at its advancing edge (Beta 14, L5), and the panel forms out of them.
  *
- *  the team's description: the panel grows from the stack with a soft edge. Where that edge reaches a Favorite, the tile itself disperses, starting from the side the
+ *  The founder's description: the panel grows from the stack with a soft edge. Where that edge reaches a Favorite, the tile itself disperses, starting from the side the
  *  edge reaches first and moving across it, smooth and continuous in the character of our blur-and-fade (never grain, particles, clouds or smoke), its substance drawn off in
  *  the direction of travel and thinning out; that matter becomes the panel.
  *

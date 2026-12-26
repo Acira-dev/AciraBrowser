@@ -4,16 +4,16 @@
 // A test profile (ACIRA_BROWSER_TEST_DATA) never uses what is written here: only what QA names itself,
 //   ACIRA_SYNC_ENABLED=1   turns sync on for that run (the account variables then say where the service is; sync talks to the account's own service address).
 // The variable is listed among the test hooks a real build drops (desktop/test-hooks.cjs HOOK_ENV).
-const SYNC_ENABLED = false;
+const SYNC_ENABLED = true;
 
 // Round 4 (S2): three kinds of thing have a switch of their own, all OFF in a shipped build. While one is false its section is "not available": it is never read, never sent, never applied and has no row.
 //   FAVORITES_SYNC_ENABLED   the sidebar Favorites (the interface's own storage, reached through the renderer bridge: desktop/sync/renderer-bridge.cjs)
 //   CUSTOMIZE_SYNC_ENABLED   the portable layouts of Customize (toolbar, menu, sidebar sections, New Tab page): same bridge
 //   TABS_SYNC_ENABLED        each computer's own list of open tabs, shown read-only on the other computers (History and the tab viewer)
 // A test profile follows its own variable alone (ACIRA_SYNC_FAVORITES=1, ACIRA_SYNC_CUSTOMIZE=1, ACIRA_SYNC_TABS=1); the three are listed among the test hooks a real build drops (HOOK_ENV).
-const FAVORITES_SYNC_ENABLED = false;
-const CUSTOMIZE_SYNC_ENABLED = false;
-const TABS_SYNC_ENABLED = false;
+const FAVORITES_SYNC_ENABLED = true;
+const CUSTOMIZE_SYNC_ENABLED = true;
+const TABS_SYNC_ENABLED = true;
 
 /** Is sync on for this run? A test profile follows ACIRA_SYNC_ENABLED alone; every other run follows the shipped switch (so a stray variable does nothing there). */
 function syncEnabled(env = process.env, shipped = SYNC_ENABLED) {
@@ -30,9 +30,9 @@ function syncEnabled(env = process.env, shipped = SYNC_ENABLED) {
 //   IDENTITY_SYNC_ENABLED    the profile's anonymous key, Insider certificate and recognition (with the one-time choice when both sides have their own)
 // A test profile (ACIRA_BROWSER_TEST_DATA) follows only its own variable, as for SYNC_ENABLED: ACIRA_SYNC_PASSWORDS=1, ACIRA_SYNC_HISTORY=1, ACIRA_SYNC_SIGNINS=1, ACIRA_SYNC_IDENTITY=1 (all in HOOK_ENV).
 const PASSWORDS_SYNC_ENABLED = false;
-const HISTORY_SYNC_ENABLED = false;
-const SIGNINS_SYNC_ENABLED = false;
-const IDENTITY_SYNC_ENABLED = false;
+const HISTORY_SYNC_ENABLED = true;
+const SIGNINS_SYNC_ENABLED = true;
+const IDENTITY_SYNC_ENABLED = true;
 // (the variables are read by their literal names, so the test-hooks inventory can see every one)
 const KIND_SWITCHES = Object.freeze({
   passwords: { shipped: PASSWORDS_SYNC_ENABLED, test: (env) => env.ACIRA_SYNC_PASSWORDS === '1' },

@@ -7,8 +7,9 @@
  *  Nothing else about the line changes (its 96 x 4 px, its 124 px under the pointer, the hit area of the pill button above it). */
 export type LineLook = 'run' | 'held' | 'ready';
 /** How the update looks on the line, or null for the line as it always was (no update, or an update that is only being looked for). A download that stopped is held, as the pill is. */
-export function lineLookOf(phase: 'downloading' | 'paused' | 'ready' | 'error' | null | undefined): LineLook | null {
-  return phase === 'downloading' ? 'run' : phase === 'paused' || phase === 'error' ? 'held' : phase === 'ready' ? 'ready' : null;
+export function lineLookOf(phase: 'available' | 'downloading' | 'paused' | 'ready' | 'error' | null | undefined): LineLook | null {
+  // Beta 15: an update that waits for Download (automatic download off) shows on the line as a finished one does: the accent.
+  return phase === 'downloading' ? 'run' : phase === 'paused' || phase === 'error' ? 'held' : phase === 'ready' || phase === 'available' ? 'ready' : null;
 }
 
 /** The dots: a 4 px pitch (the line's own height, so a dot row fills it), each dot 66% of its cell (the mark's 58% closed the gaps into bars at 2x; 4 px cells keep a clear gap).

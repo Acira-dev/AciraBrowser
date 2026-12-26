@@ -1,4 +1,4 @@
-/* Beta 14, the one-time "Welcome to Beta 14": the welcome page's side of desktop/welcome-service.cjs. The page asks main ('acira:welcome', window.acira.welcome)
+/* Beta 14 AL, the one-time "Welcome to Beta 14": the welcome page's side of desktop/welcome-service.cjs. The page asks main ('acira:welcome', window.acira.welcome)
    and hears main's events ('acira:welcome-event', window.acira.subscribeWelcome). The frost behind the welcome and the click-away live in main (the card's Copy image / Save picture /
    Save video go through the member card's own share, src/features/memberCard/share.ts); the page only says what it is doing and shows what main tells it. */
 
@@ -15,9 +15,9 @@ export type WelcomeEvent={type:'frost';phase:'in'}|{type:'away'}|{type:'leave-re
 
 declare module './types'{
  interface BrowserRuntime{
-  /** Beta 14: the one-time welcome's requests (desktop/welcome-service.cjs). */
+  /** Beta 14 AL: the one-time welcome's requests (desktop/welcome-service.cjs). */
   welcome?(request:WelcomeRequest):Promise<WelcomeAnswer>;
-  /** Beta 14: main's events for the welcome ('frost', 'away', 'leave-request'). Returns the way to stop listening. */
+  /** Beta 14 AL: main's events for the welcome ('frost', 'away', 'leave-request'). Returns the way to stop listening. */
   subscribeWelcome?(listener:(event:WelcomeEvent)=>void):()=>void;
  }
 }

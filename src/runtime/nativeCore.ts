@@ -14,6 +14,7 @@ export type NativeRequest=
  | {type:'shortcuts.import';json:string}
  | {type:'shortcuts.run';id:string}
  | {type:'profiles.remove';id:string}
+ | {type:'profiles.kept'}
  | {type:'permissions.list'|'permissions.reset-all'}|{type:'permissions.reset';requester:string;embedder:string;permission:string}
  | {type:'downloads.preferences'|'downloads.choose-folder'|'downloads.choose-screenshot-folder'}|{type:'downloads.preferences.set';askWhere?:boolean;folder?:string|null;screenshotFolder?:string|null;offerFiles?:boolean;offerFilesPrivate?:boolean}
  | {type:'tor.vault-status'|'tor.vault-bookmark'|'tor.vault-list'|'tor.vault-reopen'|'tor.vault-clear'}|{type:'tor.vault-set';enabled:boolean}|{type:'tor.vault-remove';id:string}
@@ -34,4 +35,4 @@ export interface TorBridgeLineError{line:number;code:'long'|'characters'|'transp
 export interface TorBridgesStatus{mode:'off'|'builtin'|'custom';builtin:TorBridgeType;custom:string[];types:{id:TorBridgeType;count:number}[];recommended:TorBridgeType;installed:boolean;ok?:boolean;code?:string;errors?:TorBridgeLineError[]}
 /** Moat ("Request a bridge" from bridges.torproject.org): a CAPTCHA (base64 JPEG) to answer, then the outcome. */
 export interface TorMoatResult{transport?:string;image?:string;challenge?:string;ok?:boolean;wrong?:boolean;count?:number}
-export interface NativeResult{torMoat?:TorMoatResult;torBridges?:TorBridgesStatus;torBridgeCheck?:{count:number;errors:TorBridgeLineError[];empty:boolean};torVault?:TorVaultStatus;saved?:'saved'|'already';reopened?:number;torUpdate?:TorUpdateStatus;permissions?:{rows:SitePermission[]};downloads?:{preferences:DownloadPreferences;cancelled?:boolean};profiles?:ProfileRemoval;spellcheck?:SpellcheckStatus;shortcuts?:ShortcutChange&Partial<ShortcutProbe>&{ran?:string;commands?:ShortcutCommand[];recording?:boolean;hints?:Record<string,string>;json?:string}}
+export interface NativeResult{/** What there is on this computer beside the browser's own records: `agent`, the agent was used here (its switch may be off now). */kept?:{agent:boolean};torMoat?:TorMoatResult;torBridges?:TorBridgesStatus;torBridgeCheck?:{count:number;errors:TorBridgeLineError[];empty:boolean};torVault?:TorVaultStatus;saved?:'saved'|'already';reopened?:number;torUpdate?:TorUpdateStatus;permissions?:{rows:SitePermission[]};downloads?:{preferences:DownloadPreferences;cancelled?:boolean};profiles?:ProfileRemoval;spellcheck?:SpellcheckStatus;shortcuts?:ShortcutChange&Partial<ShortcutProbe>&{ran?:string;commands?:ShortcutCommand[];recording?:boolean;hints?:Record<string,string>;json?:string}}

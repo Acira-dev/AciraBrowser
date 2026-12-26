@@ -248,7 +248,7 @@ function relocateTabs(s: BrowserSnapshot, asked: Set<string>, target: Workspace,
   return { moving, from };
 }
 
-/** A favorite's tile never changes the Space you are in (13.4: favorites work like global tabs). The tile's click selects the
+/** A favorite's tile never changes the Space you are in (13.4, tester G0lD1N: "favourite tabs should function like a global tab"). The tile's click selects the
  *  favorite's one tab with `here`; when that tab lives in another Space of this window it comes to the Space on screen first, the way Move to workspace
  *  takes a tab (same tab id, so the same page, history and scroll; a split comes whole, a group's tab leaves its group). It stays where it is when that would
  *  cross into a secured Space (its pages live in their own session, and it would turn the tab secured), for a private, Tor or secured tab, or for another profile
@@ -298,7 +298,8 @@ export function applyWorkspaceAction(s: BrowserSnapshot, action: BrowserAction, 
       const other = space && s.browserProfiles.find(item => item.id === space.browserProfileId && item.id !== tab?.browserProfileId);
       if (!tab || !other) return 'ignore';
       const name = { name: other.name };
-      say(s, 'workspaces.tabsStayInProfile', undefined, { tone: 'info', ...(tab.privacy ? {} : { action: { label: formatMessage('en', (enMessages as Record<string, string>)['workspaces.openInProfile'], name), labelId: 'workspaces.openInProfile', labelParams: name, command: { type: 'tab.new', url: tab.url, browserProfileId: other.id } } }) });
+      // a payment or sign-in page is not offered there, as a private one is not (main's profile switch carries neither): over there its address would open as a tab like any other
+      say(s, 'workspaces.tabsStayInProfile', undefined, { tone: 'info', ...(tab.privacy || tab.personOnly ? {} : { action: { label: formatMessage('en', (enMessages as Record<string, string>)['workspaces.openInProfile'], name), labelId: 'workspaces.openInProfile', labelParams: name, command: { type: 'tab.new', url: tab.url, browserProfileId: other.id } } }) });
       return true;
     }
     if (action.type !== 'workspace.select' && action.type !== 'workspace.lock' && action.type !== 'workspace.secured-lock') return 'ignore';
@@ -356,6 +357,9 @@ export function applyWorkspaceAction(s: BrowserSnapshot, action: BrowserAction, 
       const workspace = mine.find(item => item.id === action.id);
       if (!workspace || workspace.id === s.activeWorkspaceId) return 'ignore';
       activate(s, entryTab(s, workspace.id, fresh));
+      // 14.10: "…is ready. Your other tabs are in Main · Go back" stayed over Main once the person went back there another way (the key, the sidebar): its offer is done.
+      const offer = s.toast?.action?.command;
+      if (offer?.type === 'workspace.select' && offer.id === workspace.id) s.toast = null;
       return true;
     }
     case 'workspace.move': {

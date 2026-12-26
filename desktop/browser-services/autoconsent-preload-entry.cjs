@@ -51,7 +51,7 @@ if(/^https?:/.test(location.href)){
   };
   // The library's prehide appends its rule with `styleEl.innerText += rule`. Reading innerText makes the page bring its style and layout up to date at that moment,
   // and in this preload the document does not exist yet when the library starts, so prehide waits for DOMContentLoaded: every page paid one forced full layout
-  // there (a speed pass: 6 ms on a large page, 1.6 ms on an article, consent banner or not). The same rule, written to the same <style id="autoconsent-prehide">,
+  // there (Beta 14 speed pass: 6 ms on a large page, 1.6 ms on an article, consent banner or not). The same rule, written to the same <style id="autoconsent-prehide">,
   // through textContent, which reads nothing from layout. The library's undoPrehide removes that element as before. (A <style> is never rendered: its innerText is its text.)
   const prehideWrite=selector=>{
    const id='autoconsent-prehide';let styleEl=document.querySelector('style#'+id);

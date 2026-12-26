@@ -1,5 +1,5 @@
 'use strict';
-// 13.5: a private window that shows only its New Tab page had NO extension buttons at all, even for extensions allowed in private.
+// 13.5, review D item 13: a private window that shows only its New Tab page had NO extension buttons at all, even for extensions allowed in private.
 // main.cjs 'extensions.toolbar-target' answered null in a private window unless a website tab was loaded. An ordinary window shows the buttons of the
 // profile there (target -1); a private window now shows those of its own private session (the pinned ones that run in it), and a click with no
 // website tab opens the popup in that window (the engine has not met a private window until a website page is handed to it).

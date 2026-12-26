@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 
-// 13.6 "room in the address field" (a Windows report): the zoom level and the bookmark star sat in the field for good and left no room to click, and the
+// 13.6 "room in the address field" (EDICT, Windows): the zoom level and the bookmark star sat in the field for good and left no room to click, and the
 // suggestion list printed "From your history" beside every title, so in a narrow sidebar a title was cut to "List...".
 //   1. The zoom level shows as a figure for two seconds after a zoom change, then rests as a small magnifier that still opens the zoom controls.
 //   2. The magnifier and the star can be hidden: right-click > Hide, Customize toolbar, Settings (the same two switches everywhere).

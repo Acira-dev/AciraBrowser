@@ -1,0 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The app logo tile (R101 LOGOS). Sized like the browser's own site icons in lists (16px mark, 6px radius like its inputs and chips) on the quiet
+   neutral input fill, so a near-black or near-white mark never vanishes in dark or light. Browser tokens only; nothing animates. */
+.ap-logo { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--input-fill); color: var(--text-1); }
+.ap-logo[data-size="lg"] { width: 32px; height: 32px; border-radius: 8px; }
+.ap-logo img, .ap-logo__mask { display: block; width: 16px; height: 16px; }
+.ap-logo[data-size="lg"] img, .ap-logo[data-size="lg"] .ap-logo__mask { width: 20px; height: 20px; }
+.ap-logo__mask { background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.ap-logo__letter { font: 500 12px/16px var(--font-ui); color: var(--ip-fg-2); }
+.ap-logo[data-size="lg"] .ap-logo__letter { font-size: 14px; line-height: 20px; }

@@ -1,0 +1,96 @@
+{
+ "name": "quiet-overgrowth",
+ "title": "Quiet Overgrowth",
+ "version": 1,
+ "appearance": "dark",
+ "image": {
+  "file": "image.jpg",
+  "rigFile": "work/rig-image.jpg"
+ },
+ "newTab": {
+  "artStyle": "full"
+ },
+ "settings": {
+  "appearance": "dark",
+  "colorPreset": "Own",
+  "browserTint": "#363c4c",
+  "accentColor": "#c6db7a",
+  "ownColours": [
+   "#363c4c",
+   "#464d5c",
+   "#2c3142"
+  ],
+  "frameGradient": [
+   "#464d5c",
+   "#2c3142"
+  ],
+  "frameMaterial": "matte",
+  "frameGlow": false,
+  "activeBorder": "lit-edge"
+ },
+ "light": {
+  "sun": "#ecfdff",
+  "gold": "#fbfffb",
+  "rose": "#c6db7a",
+  "sky": "#a7b1cc",
+  "deep": "#050608",
+  "bodyA": "#363c4c",
+  "bodyB": "#444b4b"
+ },
+ "side": {
+  "light": [
+   {
+    "at": 0.28,
+    "colour": "#475066",
+    "strength": 0.04
+   },
+   {
+    "at": 0.46,
+    "colour": "#5e6973",
+    "strength": 0.04
+   },
+   {
+    "at": 0.7,
+    "colour": "#b8d1c5",
+    "strength": 0.28
+   },
+   {
+    "at": 0.82,
+    "colour": "#70808c",
+    "strength": 0.12
+   }
+  ],
+  "sky": 0.04,
+  "shadow": 0.4,
+  "foot": 0.52
+ },
+ "rows": {
+  "tint": 0.32,
+  "top": 0.07,
+  "shade": 0.26,
+  "bloom": 0.24,
+  "bloomRose": 0.13,
+  "glow": 0.14,
+  "glowSun": 0.22,
+  "rimAngle": 240,
+  "hoverBloom": 0.11,
+  "sheen": 0.28,
+  "lampAt": [
+   1.0,
+   0.3
+  ]
+ },
+ "tiles": {
+  "bloom": 0.24,
+  "hover": 0.17,
+  "rimAngle": 255,
+  "lampAt": [
+   1.0,
+   0.25
+  ]
+ },
+ "ring": {
+  "highlightAt": 60
+ },
+ "grain": true
+}

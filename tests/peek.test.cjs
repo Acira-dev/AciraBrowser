@@ -286,7 +286,7 @@ test('a menu that cannot be built never breaks the preview',()=>{
  const view=h.children.at(-1);assert.doesNotThrow(()=>view.webContents.emit('context-menu',{},{x:1,y:1}));assert.equal(h.peek.active,true);
 });
 
-// Reported in 13.3 (Windows): the preview's menu stayed open, and a second right-click did nothing. A tab's page closes the open menu on every
+// Founder-reported by a tester in 13.3 (Windows): the preview's menu stayed open, and a second right-click did nothing. A tab's page closes the open menu on every
 // press (main.cjs ensurePage, before-mouse-event); the preview's page and frame did not.
 test('a press in the preview or in its frame closes the preview\'s page menu; so does closing or opening it as a tab; moving or letting go does not',()=>{
  let gone=0;const h=harness({dismissMenu:()=>{gone++;}}),source=h.state.activeTabId;
@@ -323,7 +323,7 @@ test('a menu that cannot be closed never breaks the preview',()=>{
 test('main closes only the preview\'s own page menu when the preview asks (a press in it, or it going away), never another open popup',()=>{
  const main=require('node:fs').readFileSync(require('node:path').join(__dirname,'../desktop/main.cjs'),'utf8');
  assert.match(main,/dismissMenu:\(\)=>\{if\(previewMenuUp\(layout\.overlay,pageContextMenu\)\)closeOverlay\(\);\}/,'only a page-context overlay that was opened from the preview');
- assert.match(main,/wc\.on\('before-mouse-event',\(_event,input\)=>\{[^]*?if\(input\.type==='mouseDown'\)\{closeOverlay\(false,false,undefined,'dismiss'\);/,'a tab\'s page keeps closing any open menu on a press (17 Nov: named a dismissal, the answer of a question card waiting for one)');
+ assert.match(main,/wc\.on\('before-mouse-event',\(_event,input\)=>\{[^]*?if\(input\.type==='mouseDown'\)\{if\(!questionToast\.holdsQuestion\(layout\.overlay\)\)closeOverlay\(false,false,undefined,'dismiss'\);/,'a tab\'s page keeps closing any open menu on a press (17 Nov: named a dismissal, the answer of a question card waiting for one; 17 Dec: never the notice of a task that waits for the person)');
  // 13.4: a menu belongs to the page it was opened over (the tab's page or the preview's page)
  assert.match(main,/pageContextMenu=\{tabId,run:menu\.run,at:Date\.now\(\),owner:wc\.id,/,'the menu knows its page');
  assert.match(main,/function closePageMenuOf\(wc\)\{try\{if\(pageMenuOf\(layout\.overlay,pageContextMenu,wc\.id\)\)\{closeOverlay\(\);return true;\}\}catch\{[^}]*\}return false;\}/,'only a page-context overlay opened over that very page (14.6 D197: it says whether it closed one, so a side panel page can close its own menu first)');

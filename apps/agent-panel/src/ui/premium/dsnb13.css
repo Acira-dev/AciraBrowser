@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* DSNB13 (founder, 16 Dec 2026, the original complaint: "when I am expanding the menu for the controls card shit flies upward in a very weird way"). The decision card sits at the BOTTOM of the dock, so a part that
+   opens BELOW its row pushes everything above the new content up: measured on the real app at 320 px, pressing "Details" moved the pressed row 104 px in ONE frame, Allow once / Deny and the composer 96 px, and Deny
+   stood under the pointer at the end of the press. The rule for a fold in the dock: the pressed row, the answers and the composer keep their place (0 to 1 px); the opened part grows UPWARD from the row (the card
+   rises over the conversation), in the calm 180 ms of the other folds; where the card has no more room the part scrolls inside itself with the browser's fade at its foot or head; closing is the same backwards;
+   reduced motion: at once. */
+
+/* ── the plan card's pencil: the title turns into a field that stands exactly where the title stood (same top, same width: the pencil's 28 px stay reserved, same font, as many lines as the words need, the cursor at the
+   end); what shows that it is being edited is the well's own outline, not a box of another size. Enter / Esc / leaving go back the same way (PermissionCard.tsx). ── */
+
+/* "View" on a helper's question card (the real-AI tester: the pressed row moved 18 px and the question's facts re-wrapped for 150 ms). Cause (measured, rig, 320 px): the helper's sheet rises 4 px (ap-d-rise) from the foot of
+   .ap-main, and for those 150 ms its box lies 4 px outside the page, so the DOCUMENT gets a vertical scrollbar; the page is 15 px narrower, the card's "Form" fact wraps to a third line (+18 px) and goes back when the sheet has
+   arrived. Every sheet that rises (helper view, replay, activity, rules) did the same. The region the sheets live in clips what leaves it (clip, not hidden: it is no scroll container and moves no focus). */
+.app.app .ap-main { overflow: clip; }
+

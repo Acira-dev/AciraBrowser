@@ -1,4 +1,5 @@
 'use strict';
+require('../qa/hidden-launch-guard.cjs'); // 14.9: no app start without the hidden-window hook (test windows stay hidden)
 // "Allow in private tabs" on the real engine: an allowed extension of an ordinary profile runs inside a temporary private session, with its settings copied in one
 // way; a memory-only private session gets nothing (and the engine still refuses to load an extension there); the temporary folder is deleted with the session.
 const {test}=require('node:test'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process'),path=require('node:path'),fs=require('node:fs');

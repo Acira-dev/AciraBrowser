@@ -145,7 +145,7 @@ export const USAGE_FIELD_GROUPS: Readonly<Record<UsageGroup, readonly UsageField
     { name: 'setupPath', line: 'In an install\'s first message only: how setup ended: completed, defaults, skipped or abandoned.' },
     { name: 'setupStepReached', line: 'The last setup step that was shown.' },
     { name: 'setupSeconds', line: 'How long setup took, as a range.' },
-    { name: 'noticeSeen', line: 'How the usage notice ended: x, link, timeout, undoneThenX or none.' },
+    { name: 'noticeSeen', line: 'How the usage notice ended: x, timeout, undoneThenX or none (link: only from an older version).' },
   ],
   billboard: [
     { name: 'billboard', line: 'What happened to an announcement card: shown, x, undo, cta, secondary or timeout, with the card\'s own id. No per-person link.' },

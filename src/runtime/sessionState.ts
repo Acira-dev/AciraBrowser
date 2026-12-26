@@ -17,8 +17,16 @@ export function windowUiState(input:unknown,tabs:readonly Pick<TabSession,'id'>[
  return {...(raw.app===true?{app:true as const}:{}),...(typeof raw.zoomTargetTabId==='string'&&tabs.some(tab=>tab.id===raw.zoomTargetTabId)?{zoomTargetTabId:raw.zoomTargetTabId}:{}),focusMode:own==='focus',...(own?{view:own}:{}),workspaceOpen:raw.workspaceOpen===true,webWorkspaceOpen:raw.webWorkspaceOpen===true,
   split:normalizeSplit(kept,tabs.map(tab=>tab.id),activeId),...(groups.length?{splitGroups:groups}:{}),...lastTabsOf(raw.lastTabs,tabs),
   /* 14.6: where this window's floating side panel stands (a drag puts it at the page area's left or right edge); anything else is the sidebar's side */
-  ...(raw.sidePanelPlace==='left'||raw.sidePanelPlace==='right'?{sidePanelPlace:raw.sidePanelPlace}:{})};
+  ...(raw.sidePanelPlace==='left'||raw.sidePanelPlace==='right'?{sidePanelPlace:raw.sidePanelPlace}:{}),
+  /* Beta 15: a docked side panel's width on each side, as its edge was last dragged (340 to 4000 interface px; main keeps it inside the page area's room) */
+  ...dockWidthsOf(raw.sidePanelDockWidth)};
 }
+const dockWidthsOf=(raw:unknown):{sidePanelDockWidth?:{left?:number;right?:number}}=>{
+ if(!raw||typeof raw!=='object')return {};
+ const out:{left?:number;right?:number}={};
+ for(const side of ['left','right'] as const){const value=(raw as Record<string,unknown>)[side];if(typeof value==='number'&&Number.isFinite(value)&&value>=340&&value<=4000)out[side]=Math.round(value);}
+ return out.left!==undefined||out.right!==undefined?{sidePanelDockWidth:out}:{};
+};
 /** The tab each workspace showed last: only real tabs survive (runtime/workspaces.ts settles the rest). */
 function lastTabsOf(value:unknown,tabs:readonly Pick<TabSession,'id'>[]):{lastTabs?:Record<string,string>}{
  const entries=Object.entries(object(value)).filter((entry):entry is [string,string]=>typeof entry[1]==='string'&&tabs.some(tab=>tab.id===entry[1])).slice(0,16);

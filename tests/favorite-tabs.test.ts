@@ -8,7 +8,7 @@ import { favoriteTabOf, listedTabs } from '../src/runtime/favoriteTabs';
 import { scopeToWorkspace, workspaceCounts, workspaceIdOf } from '../src/runtime/workspaces';
 import type { BrowserAction, BrowserSnapshot } from '../src/runtime/types';
 
-// A favorite is linked to one tab (reviewer, 2 Nov: "fav tabs aren't a tab … it's basically a bookmark"; reported 6 Nov: "the tab must not
+// A favorite is linked to one tab (reviewer, 2 Nov: "fav tabs aren't a tab … it's basically a bookmark"; founder, 6 Nov: "the tab must not
 // disappear when it's added to Favorites"). The tab is an ordinary tab of the list, where it was; the tile reaches it. The reducer half:
 // runtime/favoriteTabs.ts and its uses in core.ts.
 const run = (state: BrowserSnapshot, ...actions: BrowserAction[]) => actions.reduce(reduceBrowser, state);
@@ -103,7 +103,7 @@ test('favorites are per profile: another profile\'s tab of the same favorite id 
   assert.equal(new Set(owners(state).map(tab => tab.browserProfileId)).size, 2);
 });
 
-// 13.4 (reported on 13.3: open Gmail from Favorites in Space 1, click the same favorite in Space 2 and Acira jumped back to Space 1): a
+// 13.4 (tester G0lD1N on 13.3: open Gmail from Favorites in Space 1, click the same favorite in Space 2 and Acira jumped back to Space 1): a
 // favorite acts like a global tab. Its tile never changes the Space you are in; the favorite's one tab comes to that Space, the same tab
 // (same id, so the same page, history and scroll; nothing reloads, no copy). It is what 2 Nov did (tab.select `here`, bringTabHere) and what
 // 6 Nov's "the tab stays in the list" rework dropped by accident. A plain select (tab search, Ctrl+Tab) still opens a tab's own Space.

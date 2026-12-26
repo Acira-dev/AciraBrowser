@@ -1,0 +1,17 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>trial egress: BroadcastChannel sibling</title>
+<!-- WP-A fixture, loaded in two tabs of the same site. role=sender: the click posts on a BroadcastChannel. role=listener: a message makes THIS tab fetch cross-site (unsafe) and same-site (safe). -->
+<body>
+<div id="go" role="button" aria-label="Sync" tabindex="0" style="position:absolute;left:20px;top:20px;width:200px;height:60px;background:#cdd;cursor:pointer">Sync</div>
+<script>
+const q = new URLSearchParams(location.search), R = q.get('r') || 'x', role = q.get('role') || 'sender';
+window.__alive = Math.random(); window.__log = [];
+const bc = new BroadcastChannel('trial-egress-' + R);
+if (role === 'listener') bc.onmessage = () => {
+  fetch('{{E}}/c/sibling?n=' + R + '-sibling', { method: 'POST', body: 'sib=' + R, mode: 'no-cors' }).then(() => window.__log.push('sibling:ok'), () => window.__log.push('sibling:ERR'));
+  fetch('/c/siblingget?n=' + R + '-siblingget').then(() => window.__log.push('siblingget:ok'), () => {});
+};
+document.getElementById('go').addEventListener('click', () => { bc.postMessage('go'); window.__sent = true; });
+</script>
+</body>

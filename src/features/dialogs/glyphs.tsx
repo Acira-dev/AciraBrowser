@@ -1,4 +1,4 @@
-/* Beta 14: the sample's line icons (the reference sample `P`): 24 x 24, 1.6 stroke (1.5 inside a tile), round caps and joins, drawn in the text colour. The toolbar prompts
+/* Beta 14 AK: the sample's line icons (docs/launch/beta14-samples/dialogs/code/new/desktop/dlg-lab.html `P`): 24 x 24, 1.6 stroke (1.5 inside a tile), round caps and joins, drawn in the text colour. The toolbar prompts
  * (src/features/dialogs/PromptCards.tsx, the update prompt) take theirs from here. `eyeOff` is the one that is not in the sample: the sample's eye with a slash, for the password shown. */
 export const GLYPHS: Record<string, string> = {
   camera: '<path d="M14.5 4h-5L7.5 6.5h-3a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.5"/>',

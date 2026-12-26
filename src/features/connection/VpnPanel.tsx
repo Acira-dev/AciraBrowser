@@ -18,7 +18,7 @@ function description(provider: VpnProviderStatus) {
 }
 
 /** Shared provider actions in setup, ordinary Settings and the toolbar popup. Provider state is never inferred from a running process. */
-export function VpnPanel({ compact = false, setup = false, onNavigate }: { compact?: boolean; setup?: boolean; onNavigate?: (url: string) => void }) {
+export function VpnPanel({ compact = false, setup = false, installedOnly = false, onNavigate }: { compact?: boolean; setup?: boolean; /** Settings (22 Dec): the apps that are not installed are under "Get a VPN app" beside it, so they are not listed twice */ installedOnly?: boolean; onNavigate?: (url: string) => void }) {
   useT();
   const vpn = useVpn();
   const panel = useRef<HTMLDivElement>(null);
@@ -48,7 +48,7 @@ export function VpnPanel({ compact = false, setup = false, onNavigate }: { compa
   return <div ref={panel} className="vpn-panel" data-compact={compact || undefined} data-setup={setup || undefined}>
     <p className="vpn-note">{t('vpn.control.scope')}</p>
     {!vpn.status && <p className="vpn-note" role="status">{t('vpn.control.reading')}</p>}
-    {vpn.status?.providers.map(provider => <section className="vpn-provider" data-provider={provider.id} key={provider.id} aria-label={provider.name}>
+    {vpn.status?.providers.filter(provider => !installedOnly || provider.installed).map(provider => <section className="vpn-provider" data-provider={provider.id} key={provider.id} aria-label={provider.name}>
       {setup ? <button type="button" className="vpn-provider-pick" aria-expanded={selected === provider.id} onClick={() => setChosen(provider.id)} title={t(('vpn.note.' + provider.id) as MessageId)}><strong>{provider.name}</strong><span className="vpn-state" data-state={provider.state}>{provider.id === 'proton' && provider.canOpen ? t('vpn.control.configure') : description(provider)}</span><ChevronDown size={12} aria-hidden="true" /></button> : <div className={compact ? "vpn-provider-title acira-menu-row acira-menu-row-fact" : "vpn-provider-title"}>{compact && <Network size={16} className="acira-menu-icon" />}<strong className={compact ? "acira-menu-title" : undefined} title={t(('vpn.note.' + provider.id) as MessageId)}>{provider.name}</strong><span className={compact ? "vpn-state acira-menu-value" : "vpn-state"} data-state={provider.state}>{description(provider)}</span></div>}
       {!compact && !provider.installed && <p className="vpn-note">{t(('vpn.note.' + provider.id) as MessageId)}</p>}
       {(!setup || selected === provider.id) && <>

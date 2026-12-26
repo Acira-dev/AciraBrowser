@@ -1,5 +1,5 @@
 'use strict';
-// D151 (reported 23 Nov, Seamless with the sidebar floating): a tab that still had to load (restored after the update, or let go while
+// D151 (founder, 23 Nov, Seamless with the sidebar floating): a tab that still had to load (restored after the update, or let go while
 // asleep) showed its page area as the window's own material (grey-green over his desktop) for up to 3.5 s; on Reddit and Instagram it went
 // material, then BLACK (rgb 17,17,17: the empty dark canvas of a first document that draws nothing yet), then the material again (the next
 // document, see-through until it drew), then the site. A page view that has not drawn is see-through on the Mac, and while the sidebar floats

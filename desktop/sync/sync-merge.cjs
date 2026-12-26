@@ -51,15 +51,35 @@ function keepBothByAddress(here, server) {
 }
 
 /**
+ * A mark no sync takes away (`lasting`, the name of a field that is `true` or not there: bookmarks, `personOnly`). A computer with an Acira from before the mark drops the word when it takes a row, and sends the row back without
+ * it: that says nothing about the mark. So the rows are merged without the word, and it is laid back on every item that has it here or on the server, for the address it was put on (another address is another page). A row that only
+ * lacks the word on the server is not sent again for that: the older computer would drop it again, and the two would send each other the same row for good. A new item goes up with its word.
+ */
+function lastingMark(field, { here, server }) {
+  const bare = (item) => { if (!item || typeof item !== 'object' || item[field] === undefined) return item; const { [field]: _word, ...rest } = item; return rest; };
+  const marked = [...(Array.isArray(here) ? here : []), ...(Array.isArray(server) ? server : [])].filter((item) => item && item[field] === true);
+  const place = (id, item) => JSON.stringify([id, item.url ?? null]);
+  // (an item kept aside by `keepBoth` is this computer's own item under a derived id: it has the mark that one had)
+  const places = new Set(marked.flatMap((item) => [place(item.id, item), place(derivedId(bare(item)), item)]));
+  const marks = (item) => places.has(place(item.id, item));
+  return { bare: (list) => (Array.isArray(list) ? list.map(bare) : list), lay: (items) => items.map((item) => (marks(item) ? { ...item, [field]: true } : item)) };
+}
+
+/**
  * @param {{base: object[], here: object[], server: object[]}} sides  the copy last synced, this computer's items now, the server's items now
- * @param {{keepBoth?: (here: object, server: object) => object[], resolve?: (here: object, server: object) => object}} [options]  `resolve` picks the winner of a both-changed item (default: the server's)
+ * @param {{keepBoth?: (here: object, server: object) => object[], resolve?: (here: object, server: object) => object, lasting?: string | null}} [options]  `resolve` picks the winner of a both-changed item (default: the server's); `lasting`: see lastingMark
  * @returns {{items: object[], hereChanged: boolean, serverChanged: boolean, kept: number}}
  *   items          the merged list, sorted by id
  *   hereChanged    the result differs from `here` (apply it on this computer)
  *   serverChanged  the result differs from `server` (upload it)
  *   kept           how many extra items `keepBoth` made
  */
-function merge({ base, here, server }, { keepBoth = null, resolve = null } = {}) {
+function merge({ base, here, server }, { keepBoth = null, resolve = null, lasting = null } = {}) {
+  if (lasting) {
+    const mark = lastingMark(lasting, { here, server }), bare = { base: mark.bare(base), here: mark.bare(here), server: mark.bare(server) };
+    const merged = merge(bare, { keepBoth, resolve }), items = mark.lay(merged.items), own = indexOf(here);
+    return { ...merged, items, hereChanged: merged.hereChanged || items.some((item) => item[lasting] === true && own.get(item.id)?.[lasting] !== true) };
+  }
   const b = indexOf(base), h = indexOf(here), s = indexOf(server);
   const out = new Map();
   let kept = 0;
@@ -100,11 +120,11 @@ function merge({ base, here, server }, { keepBoth = null, resolve = null } = {})
  * base stays what it was, so the next round sees the local items as what they are (new or changed here) and loses nothing. A failure of any callback leaves the same state.
  * Returns {status: 'synced' | 'busy', base, version, items, applied: boolean (this computer's items changed), uploaded: boolean}.
  */
-async function syncRound({ base, here, readServer, writeServer, applyHere, keepBoth = null, resolve = null, tries = 3 }) {
+async function syncRound({ base, here, readServer, writeServer, applyHere, keepBoth = null, resolve = null, lasting = null, tries = 3 }) {
   let current = here, applied = false;
   for (let attempt = 0; attempt < tries; attempt++) {
     const server = await readServer();
-    const merged = merge({ base, here: current, server: server.items }, { keepBoth, resolve });
+    const merged = merge({ base, here: current, server: server.items }, { keepBoth, resolve, lasting });
     if (merged.hereChanged) { await applyHere(merged.items); current = merged.items; applied = true; }
     if (!merged.serverChanged) return { status: 'synced', base: merged.items, version: server.version, items: merged.items, applied, uploaded: false };
     const put = await writeServer(merged.items, server.version);

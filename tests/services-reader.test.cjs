@@ -2,3 +2,16 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{EventEmitter}=require('node:events'),{createReader,pageURL}=require('../desktop/browser-services/reader.cjs');
 test('Reader rejects a result after same-URL navigation or owner reassignment',async()=>{let resolve,owner={profileId:'A',tabId:'t'};const wc=new EventEmitter();Object.assign(wc,{session:{},getURL:()=>'https://example.org/article',isDestroyed:()=>false,executeJavaScriptInIsolatedWorld:()=>new Promise(r=>resolve=r)});const reader=createReader({getContext:()=>owner});const pending=reader.read(wc);wc.emit('did-start-navigation',{},wc.getURL(),false,true);resolve({available:true,html:'<p>stale</p>'});await assert.rejects(pending,/changed/);const next=reader.read(wc);owner={profileId:'B',tabId:'t'};resolve({available:true,html:'<p>other profile</p>'});await assert.rejects(next,/changed/);});
 test('Reader uses an isolated world, keeps source identity and never accepts privileged pages',async()=>{const wc=new EventEmitter();let call;Object.assign(wc,{session:{},getURL:()=>'https://example.org/article',isDestroyed:()=>false,executeJavaScriptInIsolatedWorld:async(...args)=>{call=args;return {available:true,html:'<p>article</p>'};}});const reader=createReader({getContext:()=>({profileId:'A',tabId:'t',privateMode:true})}),result=await reader.read(wc);assert.equal(call[0],998);assert.equal(call[2],false);assert.equal(result.private,true);assert.equal(result.profileId,'A');assert.equal(pageURL('file:///local'),null);assert.equal(pageURL('acira-browser-ui://ui/index.html'),null);assert.equal(pageURL('https://user:secret@example.org/'),null);});
+test('Reader takes the site name off the end of an article title once, and only there',()=>{const {articleTitle}=require('../desktop/browser-services/reader.cjs');
+ assert.equal(articleTitle('History of the Roman Empire - Wikipedia','Wikipedia'),'History of the Roman Empire');
+ assert.equal(articleTitle('A day at sea | The Paper','The Paper'),'A day at sea');
+ assert.equal(articleTitle('Wikipedia - Wikipedia','Wikipedia'),'Wikipedia');
+ assert.equal(articleTitle('Wikipedia','Wikipedia'),'Wikipedia');
+ assert.equal(articleTitle('Notes on Wikipedia and its editors','Wikipedia'),'Notes on Wikipedia and its editors');
+ assert.equal(articleTitle('A title','' ),'A title');
+ assert.equal(articleTitle('History of the Roman Empire - Wikipedia','','en.wikipedia.org'),'History of the Roman Empire');
+ assert.equal(articleTitle('Phones of the year | The Verge','','www.theverge.com'),'Phones of the year');
+ assert.equal(articleTitle('Home - BBC News','','www.bbc.com'),'Home - BBC News');
+ assert.equal(articleTitle('Rome - a city of hills','','en.wikipedia.org'),'Rome - a city of hills');
+});
+test('Reader drops navigation before reading, so a navigation box is never the byline',()=>{const src=require('node:fs').readFileSync(require.resolve('../desktop/browser-services/reader.cjs'),'utf8');assert.match(src,/\[data-acira-filter-control\],nav,\[role="navigation"\]'\)\)node\.remove\(\)/);assert.match(src,/const articleTitle=\$\{articleTitle\.toString\(\)\}/);assert.match(src,/querySelectorAll\('td ul,td ol,th ul,th ol'\)\)list\.setAttribute\('class','reader-cell-list'\)/);});

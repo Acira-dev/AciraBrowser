@@ -39,6 +39,21 @@ function runtimeRenderer(acira) {
         const overrides = {};
         for (const name of ['setUninstallURL', 'openOptionsPage', 'requestUpdateCheck', 'getContexts']) if (typeof built[name] === 'function') overrides[name] = built[name];
 
+        // getManifest: the engine's copy has its __MSG_...__ names in its own fixed language; the strings that hold them are replaced by the chosen language's (desktop/browser-services/extension-locale.cjs).
+        // Nothing else of the manifest is touched, and with the engine's own language (English) or no such string the native call answers as before.
+        if (typeof base.getManifest === 'function') overrides.getManifest = function getManifest(...args) {
+          const manifest = base.getManifest(...args), answer = acira.locale();
+          if (args.length || !manifest || typeof manifest !== 'object' || !answer || !Array.isArray(answer.patches) || !answer.patches.length) return manifest;
+          let copy; try { copy = JSON.parse(JSON.stringify(manifest)); } catch (error) { return manifest; }
+          for (const [trail, value] of answer.patches) {
+            if (!Array.isArray(trail) || !trail.length || typeof value !== 'string') continue;
+            let at = copy;
+            for (let i = 0; i < trail.length - 1 && at && typeof at === 'object'; i++) at = at[trail[i]];
+            if (at && typeof at === 'object' && Object.prototype.hasOwnProperty.call(at, trail[trail.length - 1])) at[trail[trail.length - 1]] = value;
+          }
+          return copy;
+        };
+
         // reload: Chrome keeps a write the extension made just before it reloads itself (HubSpot Sales stores "reloaded at" in storage.sync and reloads
         // at once; its 2 hour guard reads that mark, so a lost write made it reload every 2 seconds). storage.sync here is a read, then a write, so the
         // reload waits for this context's own writes to reach the browser, for 2 seconds at most. With nothing in flight it is the native call, in the same turn.

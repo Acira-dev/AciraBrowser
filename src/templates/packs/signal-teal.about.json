@@ -1,0 +1,53 @@
+{
+  "name": "signal-teal",
+  "title": "Signal Teal",
+  "line": "A night shore with the water glowing.",
+  "sentences": [
+    "Black rocks, and waves lit from inside.",
+    "Dark metal tabs with a teal edge."
+  ],
+  "changes": {
+    "image": "A night shore with glowing teal waves",
+    "light": "A faint teal light along the sidebar",
+    "rows": "The active tab and Favorites in dark brushed metal"
+  },
+  "material": "dark brushed metal",
+  "inspiredBy": {
+    "real": "Returnal",
+    "genre": "a dark alien shore at night"
+  },
+  "colours": [
+    "#021614",
+    "#022820",
+    "#034e3e",
+    "#0ef5c9",
+    "#1fffdc",
+    "#6cffed"
+  ],
+  "mark": null,
+  "order": 6,
+  "points": {
+    "image": [
+      0.7,
+      0.2
+    ],
+    "light": [
+      0.209,
+      0.871
+    ],
+    "rows": [
+      0.1,
+      0.431
+    ]
+  },
+  "quiet": "Dark brushed metal",
+  "focus": [
+    0.4,
+    0.85
+  ],
+  "lineDay": "An overcast shore, a faint glow.",
+  "sentencesDay": [
+    "Black rocks, and the surf still faintly lit.",
+    "Dark metal tabs with a teal edge."
+  ]
+}

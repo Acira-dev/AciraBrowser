@@ -83,7 +83,7 @@ function screenshotName(date = new Date()) {
   return `Acira screenshot ${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} at ${two(date.getHours())}.${two(date.getMinutes())}.${two(date.getSeconds())}.png`;
 }
 
-/** Is this file name one a page screenshot was saved under? `Acira screenshot 2026-11-13 at 15.42.07.png`, or with the " (1)" the downloads folder adds when the name is taken. Easy Files (Beta 14) offers these first. */
+/** Is this file name one a page screenshot was saved under? `Acira screenshot 2026-11-13 at 15.42.07.png`, or with the " (1)" the downloads folder adds when the name is taken. Easy Files (Beta 14 AB) offers these first. */
 const SCREENSHOT_NAME = /^Acira screenshot \d{4}-\d{2}-\d{2} at \d{2}\.\d{2}\.\d{2}(?: \(\d+\))?\.png$/;
 const isScreenshotName = name => typeof name === 'string' && SCREENSHOT_NAME.test(name);
 
