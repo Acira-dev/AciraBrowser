@@ -6,6 +6,7 @@
 // conditions; each one runs in its own module scope, as it did in its own file, and one that throws does not stop the others.
 //   zap (every website's removed parts)          pip-signal                      scriptlets           farbling
 //   store-bar (Chrome Web Store)                passkey guard                    mac-passkey (macOS)  page-risk
+//   privacy (Privacy mode's stub; the script itself comes from main, only while the mode is on)
 // NOT in this file: scripts that only some sessions or some settings have (media-session, de-amp, search-preview, content-filter, autoconsent, protected-media,
 // permission-state, js-dialog, capture-tracker, chrome-identity, user-scripts, the site and secured notification wrappers). They are registered where their
 // condition is known, as before.
@@ -20,6 +21,7 @@ const parts = [
   ['passkey-guard', () => require('./passkey-guard-preload.cjs')],
   ['mac-passkey', () => { if (darwin()) require('./mac-passkey-preload.cjs'); }],
   ['page-risk', () => require('./page-risk-preload.cjs')],
+  ['privacy', () => require('./privacy-preload.cjs')],
 ];
 let first = null;
 for (const [name, run] of parts) {

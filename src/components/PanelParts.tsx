@@ -17,7 +17,7 @@ export function Disclosure({title,sub,icon,value,control,children,className=''}:
  return <details className={`acira-disclosure ${className}`.trim()}><summary className={`acira-menu-row ${sub?'acira-menu-row-identity':'acira-menu-row-fact'}`}>{icon??<span/>}<span className="acira-menu-title">{title}{sub&&<span className="acira-menu-sub">{sub}</span>}</span><span className="acira-trail">{value!==undefined&&value!==''&&<span className="acira-menu-value">{value}</span>}{control}<Chevron/></span></summary><div className="acira-disclosure-body">{children}</div></details>;
 }
 
-/** An action row: the title on the text edge; destructive actions are red text only. */
-export function ActionRow({label,onClick,disabled,danger}:{label:string;onClick:()=>void;disabled?:boolean;danger?:boolean}){
- return <button type="button" className={`acira-menu-row${danger?' acira-menu-row-danger':''}`} disabled={disabled} onClick={onClick}><span/><span className="acira-menu-title">{label}</span><span/></button>;
+/** An action row: its icon in the icon column (every row of a menu has one, Beta 15.1), the title on the text edge; destructive actions are red text only. */
+export function ActionRow({label,onClick,disabled,danger,icon}:{label:string;onClick:()=>void;disabled?:boolean;danger?:boolean;icon?:ReactNode}){
+ return <button type="button" className={`acira-menu-row${danger?' acira-menu-row-danger':''}`} disabled={disabled} onClick={onClick}>{icon??<span/>}<span className="acira-menu-title">{label}</span><span/></button>;
 }

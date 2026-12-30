@@ -7,12 +7,16 @@
 //                                                      computer and never travels; at most 24 tiles (the same cap the interface keeps)
 //               {id:'order', ids:['app:<id>', ...]}     the tiles' order (one item, so a move is one change)
 //               {id:'display', hidden?, place?, limit?} the Favorites' own display choices (hidden, 'bottom', how many show before the stack); present only while one differs from its default
+//   FAVORITE-ICONS (15.1)  {id:'own:<address>', own}  the icon the person gave the tile with this address (src/runtime/ownIcon.ts; '' = back to the site's). A list of its own, under the Favorites switch: an Acira from before own
+//                                                      icons drops a tile with a field it does not know and stops at 26 Favorites items, and a list it does not know it never touches. An address that is not in it says nothing
 //   CUSTOMIZE   {id:'toolbar', items:[{id, visible}]}                          the toolbar buttons and their order
 //               {id:'menu', main:[ids], more:[ids], hidden:[ids]}              the three-dots menu's layout
 //               {id:'rail', tabs, newTabsTop, newTabsTopChosen, folders}       the sidebar's list choices
 //               {id:'rail-sections', order, hidden, shelfHidden?, edges?}      which sidebar sections show and where
 //               {id:'newtab', modules, artwork, artStyle, daily, perTab, hourly, collection, rotation, picks, caption, frequent, shortcuts}   the New Tab page's portable choices
 // Never in Customize: a video wallpaper, the "own pictures" choice, a personal picture's id, the random seed of a collection, the folded state of a sidebar section: anything that belongs to this computer or flips on every click.
+
+const { keptOwnIcon } = require('../../runtime.cjs');
 
 const FAVORITES_MAX = 24;
 const MAX_ITEMS_BYTES = 3 * 1024 * 1024;
@@ -80,6 +84,20 @@ function cleanFavorites(input) {
   const have = new Set(out.map((item) => item.id));
   if (order) { const ids = order.ids.filter((id) => have.has(id)); if (ids.length) out.push({ id: 'order', ids }); }
   if (display) out.push(display);
+  return { items: out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), dropped };
+}
+
+const OWN = 'own:', FAVORITE_ICONS_MAX = 4 * FAVORITES_MAX; // several computers' tiles together
+/** Cleans the tiles' own icons: each address once. Returns {items, dropped}. */
+function cleanFavoriteIcons(input) {
+  const out = [], dropped = [], seen = new Set();
+  for (const raw of Array.isArray(input) ? input : []) {
+    const id = isObject(raw) && typeof raw.id === 'string' ? raw.id : '';
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const url = id.startsWith(OWN) ? id.slice(OWN.length) : '';
+    if (url && only(raw, ['id', 'own']) && addressOf(url) === url && keptOwnIcon(raw.own) && out.length < FAVORITE_ICONS_MAX) out.push({ id, own: raw.own }); else dropped.push(id.slice(0, 90));
+  }
   return { items: out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)), dropped };
 }
 
@@ -157,4 +175,4 @@ function plainBytes(value, max = MAX_ITEMS_BYTES) {
   try { const raw = JSON.stringify(value); return typeof raw === 'string' && raw.length <= max ? raw.length : -1; } catch { return -1; }
 }
 
-module.exports = { FAVORITES_MAX, MAX_ITEMS_BYTES, cleanFavorites, cleanCustomize, plainBytes, addressOf, NEWTAB_MODULES };
+module.exports = { FAVORITES_MAX, FAVORITE_ICONS_MAX, MAX_ITEMS_BYTES, cleanFavorites, cleanFavoriteIcons, cleanCustomize, plainBytes, addressOf, NEWTAB_MODULES };

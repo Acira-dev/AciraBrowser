@@ -3,6 +3,14 @@ export interface FollowBox {x:number;width:number}
 export const followSettleMs=700;
 
 /**
+ * The tab's box in its row. While the bar is away (Seamless, `display: none`) nothing has a box and every rect reads 0 by 0: the tab's computed place stands in, or the surface would
+ * settle at no width and stay there when the bar comes back. A tab still growing in from no width has its height, so it is followed as it is.
+ */
+export function followBox(tab:{left:number;width:number;height:number},row:{left:number},target:FollowBox):FollowBox {
+ return tab.width===0&&tab.height===0?{x:target.x,width:target.width}:{x:tab.left-row.left,width:tab.width};
+}
+
+/**
  * `moved`: write the new box this frame. The first frame after a change has no last box (NaN) and always writes, so a
  * tab that is already in place (the one left of a closed last tab, a reopened tab) is still reached.
  * `settled`: consecutive quiet frames. Quiet frames can precede a layout animation, so the count only grows once the

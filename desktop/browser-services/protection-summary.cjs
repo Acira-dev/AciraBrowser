@@ -12,7 +12,7 @@ function protectionSummary({network,filterLists,antiTracking,safeBrowsing,cookie
   cookieBannerRow(cookieBanners,cookieAnswers),
   aiAnswerRow(aiContent),
   {id:'advertising-apis',title:t('protection.adApis.title'),state:engine.adApis==='available'?'off':'on',detail:t('protection.adApis.detail')},
-  {id:'speculative-loading',title:t('protection.prefetch.title'),state:'on',detail:t('protection.prefetch.detail')},
+  {id:'speculative-loading',title:t('protection.prefetch.title'),state:'on',detail:t(antiTracking?.settings?.pagesUnchanged?'protection.prefetch.unchanged':'protection.prefetch.detail')},
   {id:'webrtc',title:t('protection.webrtc.title'),state:'on',detail:t('protection.webrtc.detail')},
   {id:'gpc',title:t('protection.gpc.title'),state:current.gpc?'on':'off',detail:current.gpc?t('protection.gpc.on'):t('protection.gpc.off')},
   {id:'dns',title:t('protection.dns.title'),state:current.dns?.mode==='secure'?'on':'system',detail:t('protection.dns.detail',{dns})},

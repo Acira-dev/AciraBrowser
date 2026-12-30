@@ -168,7 +168,8 @@ export function NowPlayingCard({ tab, main, full, onOpen, onFold, onGo, active, 
   // 14.5 (battery): while the window is not the active one the glow holds its frame and the dots rest (nobody is looking at them; the title's marquee pauses in now-playing.css)
   const inactive = useWindowInactive(), calm = reduced || inactive;
   // The glow is drawn in both layouts (14.9); paused it eases down and holds still, and a card that is not on screen is not painted (ui/useAura.ts).
-  useAura(wrap, auraColors, true, playing, calm, NP_GLOW);
+  // 15.1: compact, a slow wave runs along it (squeezed that low, its own undulation read as still).
+  useAura(wrap, auraColors, true, playing, calm, NP_GLOW, !full);
 
   // ── Open and fold (the card's `data-full` is owned here, never by render, so a folding card keeps its layout until it lands) ──
   useLayoutEffect(() => { card.current?.toggleAttribute('data-full', full); }, []);// eslint-disable-line react-hooks/exhaustive-deps

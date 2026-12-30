@@ -31,8 +31,8 @@ test('declared sizes, size hints in names, and the rules for what counts as an i
   ], announced: ['https://a.example/i.png', 'https://a.example/extra-48x48.png', 'javascript:alert(1)'] });
   assert.deepEqual(found.map((c) => [c.url, c.px, c.touch, c.vector]), [
     ['https://a.example/i.png', 32, false, false], ['https://a.example/s.ico', 0, false, false], ['https://a.example/t.png', 180, true, false],
-    ['https://a.example/v.svg', 0, false, true], ['https://a.example/extra-48x48.png', 48, false, false]],
-  'only the page\'s plain icons and touch icons, web addresses only, each once; an .ico\'s declared size is not trusted');
+    ['data:image/png;base64,AAAA', 0, false, false], ['https://a.example/v.svg', 0, false, true], ['https://a.example/extra-48x48.png', 48, false, false]],
+  'only the page\'s plain icons and touch icons, web addresses and pictures written into the page (15.1), each once; an .ico\'s declared size is not trusted');
 });
 
 test('the order of attempts: big enough first, then unknown sizes, then the SVG, then smaller; a touch icon only when nothing else is declared', () => {
@@ -121,4 +121,71 @@ test('a tab shows the engine\'s best at once when its page is slow to answer, th
   const stale = [];
   await icons.resolvePageIcon(contents, { announced: set.announced, pageUrl: set.page, need: 48, readLinks: async () => set.links, current: () => false, deliver: (icon) => stale.push(icon) });
   assert.deepEqual(stale, [], 'a tab that has moved on is not told');
+});
+
+// 15.1: pinned tabs that all showed the same globe. Each of these left a tab without its icon.
+const { usable, inlineBytes, MAX_DATA } = require('../desktop/browser-services/icon-pick.cjs');
+const one = (href, extra = {}) => ({ links: [{ rel: 'icon', href, ...extra }], pageUrl: 'https://x.example/a', need: 48 });
+const answering = (rows) => { const calls = []; return { calls, fetch: async (url, init) => { calls.push({ url, init }); const row = rows(url, init, calls.length); if (row instanceof Error) throw row; return row; } }; };
+const refusal = (status) => ({ ok: false, status, headers: { get: () => null }, arrayBuffer: async () => new ArrayBuffer(0) });
+
+test('an icon written into the page is read from its address and asks nobody', async () => {
+  const session = answering(() => new Error('no request was expected')), icons = createTabIcons({ nativeImage });
+  const text = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><path fill="#f00" d="M0 0h8v8H0z"/></svg>';
+  for (const href of ['data:image/svg+xml;base64,' + svg().toString('base64'), 'data:image/svg+xml,' + encodeURIComponent(text), 'data:image/svg+xml;utf8,' + text, 'data:image/svg+xml,' + encodeURIComponent(text) + '#icon']) {
+    const icon = await icons.resolveIcon(session, one(href));
+    assert.equal(icon?.type, 'image/svg+xml', href.slice(0, 40)); assert.match(icon.bytes.toString(), /<\/svg>$/, 'the whole picture, and nothing after it');
+  }
+  assert.equal((await icons.resolveIcon(session, one('data:image/png;base64,' + png(64).toString('base64')))).width, 64);
+  assert.equal(await icons.resolveIcon(session, one('data:text/html,<svg></svg>')), null, 'pictures only');
+  assert.equal(inlineBytes('data:image/png;base64,' + 'A'.repeat(MAX_DATA)), null, 'too long to read');
+  assert.deepEqual(usable(['https://a.example/i.png', 'data:image/png;base64,AAAA', 'data:text/html,x', 'file:///etc/passwd', 'javascript:alert(1)', 5]), ['https://a.example/i.png', 'data:image/png;base64,AAAA']);
+  assert.deepEqual(session.calls, []);
+});
+
+test('the bytes say what a file is: a wrong label no longer costs a site its icon, and a web page is still not a picture', async () => {
+  const icons = () => createTabIcons({ nativeImage });
+  assert.equal((await icons().resolveIcon(answering(() => response(png(64), 'image/jpg')), one('https://x.example/i.png'))).width, 64);
+  assert.equal((await icons().resolveIcon(answering(() => response(ico([16, 48]), 'image/ico')), one('https://x.example/favicon.ico'))).width, 48);
+  assert.equal(await icons().resolveIcon(answering(() => response(Buffer.from('<!doctype html><title>Sign in</title>'), 'image/png')), one('https://x.example/i.png')), null);
+});
+
+test('an uncompressed .ico of 370 KB with every size is read; a file over 1 MB is not, whatever it says', async () => {
+  const all = ico([16, 24, 32, 48, 64, 128, 256]); assert.ok(all.length > 340 * 1024, 'the usual size of such a file: ' + all.length);
+  assert.equal((await createTabIcons({ nativeImage }).resolveIcon(answering(() => response(all, 'image/x-icon')), one('https://x.example/favicon.ico'))).width, 48);
+  const { MAX_BYTES } = require('../desktop/browser-services/tab-icons.cjs');
+  assert.equal(await createTabIcons({ nativeImage }).resolveIcon(answering(() => response(Buffer.concat([png(64), Buffer.alloc(MAX_BYTES)]), 'image/png')), one('https://x.example/i.png')), null);
+});
+
+test('an icon refused without cookies is asked for once more with the page\'s own, on the same origin only and with no redirect', async () => {
+  const signedIn = (_url, init) => (init.credentials === 'include' ? response(png(64), 'image/png') : refusal(403));
+  const own = answering(signedIn);
+  assert.equal((await createTabIcons({ nativeImage }).resolveIcon(own, one('https://x.example/i.png'))).width, 64);
+  assert.deepEqual(own.calls.map((call) => [call.init.credentials, call.init.redirect]), [['omit', 'follow'], ['include', 'error']]);
+  const signInPage = answering((_url, init) => (init.credentials === 'include' ? response(png(64), 'image/png') : response(Buffer.from('<!doctype html>Sign in'), 'text/html')));
+  assert.equal((await createTabIcons({ nativeImage }).resolveIcon(signInPage, one('https://x.example/i.png'))).width, 64, 'a sign-in page in place of the picture counts as refused');
+  for (const other of ['https://cdn.example/i.png', 'https://www.x.example/i.png', 'http://x.example/i.png']) {
+    const session = answering(signedIn);
+    assert.equal(await createTabIcons({ nativeImage }).resolveIcon(session, one(other)), null, other);
+    assert.deepEqual(session.calls.map((call) => call.init.credentials), ['omit'], other + ' is another origin: never with cookies');
+  }
+  for (const status of [404, 500]) { const session = answering(() => refusal(status)); await createTabIcons({ nativeImage }).resolveIcon(session, one('https://x.example/i.png')); assert.equal(session.calls.length, 1, status + ' is not about cookies'); }
+});
+
+test('an icon that failed is asked for again after a moment, not at the next start of the app', async () => {
+  let time = 1000, down = true;
+  const session = { ...answering(() => (down ? refusal(500) : response(png(64), 'image/png'))), storagePath: '/a-profile' }, icons = createTabIcons({ nativeImage, now: () => time });
+  const look = () => icons.resolveIcon(session, one('https://x.example/i.png'));
+  assert.equal(await look(), null); assert.equal(await look(), null);
+  assert.equal(session.calls.length, 1, 'the same document asking twice is one request');
+  down = false; time += 11000;
+  assert.equal((await look()).width, 64); await look();
+  assert.equal(session.calls.length, 2, 'and a found one is kept');
+});
+
+test('a page that was read and declares nothing is asked for the usual /favicon.ico only when we were the ones who looked', async () => {
+  const session = answering(() => response(ico([16, 48]), 'image/x-icon')), icons = createTabIcons({ nativeImage }), base = { links: [], pageUrl: 'https://x.example/deep/page', need: 48 };
+  assert.equal(await icons.resolveIcon(session, base), null); assert.equal(session.calls.length, 0);
+  assert.equal(await icons.resolveIcon(session, { ...base, links: null, usual: true }), null, 'a page that could not be read'); assert.equal(session.calls.length, 0);
+  assert.equal((await icons.resolveIcon(session, { ...base, usual: true })).url, 'https://x.example/favicon.ico');
 });

@@ -14,9 +14,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent
 body{cursor:default;user-select:none;-webkit-user-select:none;font:450 13px/18px 'Acira Inter','Inter',system-ui,sans-serif;font-feature-settings:'cv11','ss03';-webkit-font-smoothing:antialiased}
 body[data-guard]{cursor:not-allowed;background:rgb(0 0 0 / .004)} /* 1/255: the guard's window must be hit everywhere (a layered window lets clicks through fully clear pixels) */
 /* R101 PERF: the light (the two bands and their lit edges) is drawn by the small strip windows of light.html. This page-sized window holds the cursor, the input guard, the pill and the toast, and repaints only when one of them changes. */
-/* The page's one thin line (the new design, 21 Dec 2026): a 2 px line round the page in the run's first light, static, drawn with the cursor in this window. It replaces the two bands of light: nothing moves, and nothing is repainted. */
-#line{position:fixed;inset:0;box-sizing:border-box;border:2px solid var(--line,rgb(120 140 255));border-radius:8px;opacity:0;pointer-events:none;transition:opacity 400ms cubic-bezier(.4,0,.2,1)}
-#line[data-on]{opacity:.9}
+/* The page's one thin line (the new design, 21 Dec 2026): a 2 px line round the page in the run's first light, static, drawn with the cursor in this window: the crisp edge of the soft light of light.html (28 Dec 2026: the light is back beside it). It arrives and leaves with that light, on the same time and curves. */
+#line{position:fixed;inset:0;box-sizing:border-box;border:2px solid var(--line,rgb(120 140 255));border-radius:8px;opacity:0;pointer-events:none;transition:opacity 600ms cubic-bezier(.8,0,.6,1)}
+#line[data-on]{opacity:.9;transition:opacity 600ms cubic-bezier(.4,0,.2,1)}
 #line[data-needs]{border-color:var(--ed-blue)}
 /* the pointer's label: what it is doing, in plain words, beside its tip in the run's own colour */
 #cursor-label{position:absolute;left:30px;top:26px;max-width:220px;padding:3px 10px 4px;border-radius:10px;background:var(--cursor-fill,var(--ed-blue));color:#fff;font:560 13px/18px 'Acira Inter','Inter',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px rgb(0 0 0/.28);box-shadow:0 0 0 1px rgb(255 255 255/.7)}

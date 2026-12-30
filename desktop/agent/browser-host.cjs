@@ -1813,6 +1813,8 @@ function createBrowserHost(options){
    ensureNetworkObserver(wc.session);
    // WP-A (SC-38): the always-on egress sentinel watches every tab an agent run owns, trial or not (same-site traffic passes untouched).
    try{options.trial&&options.trial.watchTab(tabId,wc,runId);}catch(error){log('egress sentinel unavailable',error&&error.message);}
+   // 15.1, web HID: a page of this tab that had a keyboard or an audio device open loses it before the agent's first step (browser-services/device-access.cjs); null for every ordinary tab
+   try{await globalThis[Symbol.for('acira.device-access-v1')]?.agentTook?.(wc);}catch{/* the grants are refused while the tab is held anyway */}
   },
   /** PAR-U2: `opts` (all optional; the lead and every older caller pass none, and then nothing below applies): `workerId` (the worker whose claim ends), `changed` (the core's record: did a write effect happen on this
    *  tab; true keeps it, false allows the close, absent = the host's own watch of the agent's clicks and typing), `takenOver` (the person has the tab). A HELPER's page that nothing changed on closes now, quietly;

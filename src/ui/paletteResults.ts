@@ -5,7 +5,7 @@ import { t } from '../i18n';
 /** Command bar contents (bible §5.4, F39). Pure: the component supplies the registry, tabs in recently-used order,
  * history, Acira pages and the recent command ids. */
 export interface PaletteCommand { id: string; label: string; category: string; shortcut?: string; /** A workspace row: the workspace's own name, so a query equal to it ranks the row first (13.5, review 11). */ name?: string; /** English words that also find the command without being part of its name ("move", "transfer"); never shown. */ keywords?: readonly string[] }
-export interface PaletteTab { id: string; title: string; url: string; favicon?: string }
+export interface PaletteTab { id: string; title: string; url: string; favicon?: string; /** 15.1: what its own icon is drawn from (components/SiteIdentityIcon.tsx) */ ownIcon?: string; favoriteId?: string; browserProfileId?: string }
 export interface PaletteLink { url: string; title: string }
 interface Base { key: string; title: string; indices: number[]; meta: string; score: number; /** 13.5 (review 11): a command that closes or ends things without a question, and the query does not clearly name it. It is listed after the rest and Enter never runs it by default. */ guard?: true; /** R3-65: one plain sentence under a command that is easy to confuse with another (Focus mode vs Compact toolbar). */ hint?: string }
 export type PaletteItem =

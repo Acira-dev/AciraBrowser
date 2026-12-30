@@ -2,6 +2,8 @@
 // Only an authorized, signed Mac build enables this bridge. Without that gate,
 // nothing in the page is changed. No credential/Keychain data is read here.
 const {ipcRenderer,contextBridge}=require('electron');
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
 function installPasskeys(start,cancel){
  const container=window.CredentialsContainer,key=window.PublicKeyCredential;
  if(!container||!key)return;
@@ -76,6 +78,6 @@ function installPasskeys(start,cancel){
  const capabilities=key.getClientCapabilities;
  if(typeof capabilities==='function')Object.defineProperty(key,'getClientCapabilities',{configurable:true,writable:true,value:async()=>({...await capabilities.call(key),passkeyPlatformAuthenticator:true,conditionalGet:false,conditionalCreate:false})});
 }
-if(process.platform==='darwin'&&process.isMainFrame&&/^https:\/\//.test(location.href)){
+if(process.platform==='darwin'&&process.isMainFrame&&/^https:\/\//.test(location.href)&&!keptUnchanged()){
  try{if(ipcRenderer.sendSync('acira:mac-passkey-ready')===true)contextBridge.executeInMainWorld({func:installPasskeys,args:[input=>ipcRenderer.invoke('acira:mac-passkey-start',input),id=>ipcRenderer.invoke('acira:mac-passkey-cancel',id)]});}catch{/* A closing frame or unavailable native integration. */}
 }

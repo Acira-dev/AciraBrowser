@@ -118,7 +118,7 @@ export function agentGroupMenuRows(groupId: string | undefined): number {
 /** 98 D16: the chrome's EFFECTIVE look, pushed to the agent surfaces through aciraAgentic.look(): the appearance settings main already knows plus the three
  *  values it cannot derive from the stored settings (the desktop's accent, the toolbar's frame tint, the private / Tor finish). Plain booleans, numbers and
  *  short strings only: nothing else of the settings leaves the interface. */
-export const AGENT_LOOK_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'glassOpacity', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor', 'interfaceScale', 'reducedTransparency', 'reducedMotion', 'animationSpeed', 'systemAccent', 'frameTint', 'windowFinish', 'frameMaterial', 'template', 'colourSource'] as const;
+export const AGENT_LOOK_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'glassOpacity', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor', 'interfaceScale', 'reducedTransparency', 'reducedMotion', 'animationSpeed', 'systemAccent', 'frameTint', 'windowFinish', 'frameMaterial', 'frameAngle', 'template', 'colourSource'] as const;
 export function agentLookOf(effective: unknown): Record<string, boolean | number | string> {
   const source = (effective && typeof effective === 'object' ? effective : {}) as Record<string, unknown>, out: Record<string, boolean | number | string> = {};
   for (const key of AGENT_LOOK_KEYS) {

@@ -1,0 +1,29 @@
+/* 15.1: the icon picker of a pinned tab or a Favorite (TabIconPicker.tsx). One height for both tabs, so switching between Icons and Emoji never moves the panel; the list takes what the fixed rows leave. */
+.tabicon { display: flex; flex-direction: column; gap: 8px; height: 392px; min-height: 0; }
+/* While the sheet grows out of the menu the picker is laid out at the width the sheet has at that moment, not at its last one: its tabs, search field and rows are whole in every frame, never cut at the edge. */
+.sheet-popup [data-popup-scene$=':tab-icon'] { width: 100% !important; }
+.tabicon > .acira-seg { flex: none; }
+:root:root:root:root .app .browser-popup .tabicon-search { flex: none; margin: 0; }
+.tabicon > .scroll-region { flex: 1; min-height: 0; }
+.tabicon-colors { flex: none; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+.tabicon-color { display: grid; place-items: center; height: 26px; min-width: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; }
+.tabicon-dot { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--dot); }
+.tabicon-color:not([data-none]) > .tabicon-dot { color: #fff; }
+.tabicon-color[data-none] > .tabicon-dot { background: none; box-shadow: inset 0 0 0 1.25px color-mix(in srgb, currentColor 55%, transparent); }
+.tabicon-color[data-none][aria-checked=true] > .tabicon-dot { box-shadow: inset 0 0 0 1.25px currentColor; background: radial-gradient(currentColor 4px, transparent 4.5px); }
+.tabicon-color:hover { background: var(--menu-hover); }
+.tabicon-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.tabicon-cell { display: grid; place-items: center; height: 34px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; transition: background-color 120ms ease-out; }
+.tabicon-cell:hover { background: var(--menu-hover); }
+.tabicon-cell[aria-checked=true] { background: color-mix(in srgb, currentColor 9%, transparent); box-shadow: inset 0 0 0 1.5px var(--focus-ring-color, var(--accent)); }
+.tabicon-cell > .own-emoji { font-size: 20px; line-height: 24px; }
+.tabicon-part { content-visibility: auto; contain-intrinsic-size: auto 260px; }
+.tabicon-name { margin: 0; padding: 8px 8px 4px; font: 500 12px/16px var(--font-ui, inherit); color: var(--menu-t2); }
+.tabicon-part:first-child > .tabicon-name { padding-top: 0; }
+.tabicon-none { margin: 0; padding: 24px 8px; text-align: center; font: 400 13px/20px var(--font-ui, inherit); color: var(--menu-t2); }
+.tabicon-site { flex: none; border-top: 1px solid var(--menu-line); padding-top: 8px; animation: tabicon-in 120ms ease-out; }
+:is(.tabicon-cell, .tabicon-color):focus-visible { outline: 2px solid var(--focus-ring-color, var(--accent)); outline-offset: -2px; }
+@keyframes tabicon-in { from { opacity: 0; } }
+/* the picker's own first row is its title: no generic title bar above it (as for the Favorite form) */
+:root:root:root .browser-popup.popup-content-tab-icon > .popup-header { display: none; }
+@media (prefers-reduced-motion: reduce) { .tabicon-cell { transition: none; } .tabicon-site { animation: none; } }

@@ -4,7 +4,7 @@ Only `skyvern/webeye/scraper/domUtils.js` is patched. The other files are byte f
 
 `PATCH.json` is the exact record (every changed line, its original text, its new text, the reason). `test/vendor/skyvern-dom.test.ts` undoes the patch from `PATCH.json` and checks that the SHA256 of the result equals the upstream file, so the list below cannot drift from the file.
 
-Size: 18 edited lines, 1 inserted line, 4 header lines, 3 helper lines (plus 2 blank separator lines) = 26 changed or added lines of 4,201 (the file is 4,229 lines now).
+Size: 19 edited lines, 1 inserted line, 4 header lines, 3 helper lines (plus 2 blank separator lines) = 27 changed or added lines of 4,201 (the file is 4,229 lines now).
 
 ## Why
 
@@ -23,6 +23,7 @@ Acira's rule: reading a page must not change what the site can see, and a probe 
 | 2307, 2405 | `setAttribute("data-skyvern-otp-box", "1")` writes the in-memory mark when noStamp | page-visible write |
 | 3186 | `document.documentElement.appendChild(parent)` (the bounding-box overlay) is replaced by a comment | page-visible write, never wanted |
 | 3564 | `await fetch(sheet.href, { mode: "cors" })` becomes `{ ok: false }` | no network request from a probe; the cross-origin sheet is skipped (hover-only styles of such sheets are then not seen) |
+| 3782 | `isDropdownRelatedElement(node)` is asked only of elements (`node.nodeType === Node.ELEMENT_NODE`) | the target of a change directly under a shadow root is the root itself, which has no attributes: the observer threw and missed the new list |
 | after 4158 | one line: `removeAllUniqueIds()` also clears the in-memory registry | forget the ids |
 
 Every patched site names `globalThis._acira` inline (no new top-level function), because some original tests cut a single function out of the file and run it alone.

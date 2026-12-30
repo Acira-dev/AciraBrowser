@@ -5,7 +5,7 @@ const {ipcRenderer,webFrame}=require('electron');
 /* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
 if(window===window.top&&/^https?:/.test(location.href)){
  let enabled=false;
- try{enabled=!!bootAnswer('acira:page-risk-config')?.enabled;}catch{/* A closing window. */}
+ try{enabled=!!bootAnswer('acira:page-risk-config')?.enabled&&bootAnswer('acira:page-changes')?.warnings!==false;/* 15.1: not in a page Google checks (page-changes.cjs) */}catch{/* A closing window. */}
  if(enabled){
   try{const script=bootAnswer('acira:page-risk-script');if(typeof script==='string'&&script)void webFrame.executeJavaScript(script);}catch{/* No guard without the script. */}
   let clipboardReports=0;

@@ -18,7 +18,7 @@ const FILE=path.join(__dirname,'tab-card.html'),PRELOAD=path.join(__dirname,'tab
 // Interface pixels (the card's page is zoomed with the interface, so a view is `px × uiScale` window pixels).
 const WIDTH=264,GAP=6,EDGE=8,MARGIN=24,ESTIMATE={picture:226,bare:76};
 const SHOW_MS=450,SKIP_MS=300,LEAVE_MS=120,IDLE_MS=30000,EXIT_MS=160;
-const KEEP=40,PICTURE_WIDTH=480,JPEG_QUALITY=72;
+/* the newest pictures kept, and how many once All open tabs shows pictures (about 30 KB each) */const KEEP=40,KEEP_PANEL=120,PICTURE_WIDTH=480,JPEG_QUALITY=72;
 const LARGE_KEEP=12,LARGE_WIDTH=960,LARGE_QUALITY=72,BAR_WAIT_MS=150;
 // B14 Mini sidebar: a rail item's name is the house tooltip drawn in this view (over the page): one line, sized to its text, at most TIP_MAX wide.
 const TIP_MAX=260;
@@ -59,18 +59,18 @@ function cardPlacement({anchor,side='below',height,window:win,scale=1,floor=0,ca
   inset:{left:inset.left/scale,top:inset.top/scale}};
 }
 
-function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,blocked=()=>false,pictures:allowed=()=>true,uiScale=()=>1,isDark=()=>true,speed=()=>'premium',reducedMotion=()=>false,say=()=>'Renamed',viewerPictures=()=>false,onPicture=()=>{}}){
+function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,/** a page behind the front one whose last picture must not be used (Privacy mode, page-frames.cjs outdate) */outdated=()=>false,blocked=()=>false,pictures:allowed=()=>true,uiScale=()=>1,isDark=()=>true,speed=()=>'premium',reducedMotion=()=>false,say=()=>'Renamed',viewerPictures=()=>false,panelPictures=()=>false,onPicture=()=>{}}){
  const runtime=()=>require('./runtime.cjs');
  const pictures=new Map(); // tabId -> {data: 'data:image/jpeg;base64,…' (small), large?: 'data:image/jpeg;base64,…', at}
- let view=null,ready=null,readyDone=null,sizeWaiter=null,visible=false,want=null,gen=0,inflight=false,scale=1;
+ let view=null,ready=null,readyDone=null,sizeWaiter=null,visible=false,want=null,gen=0,inflight=false,scale=1,since=0/* counts the clears: a picture asked for before one is not kept (Privacy mode) */;
  let showTimer,hideTimer,exitTimer,idleTimer,lastHide=0;
 
  const windowSize=()=>{try{const box=getWindow().contentView.getBounds();return {width:box.width,height:box.height};}catch{return null;}};
  const profilePrivate=(state,tab)=>Boolean(state.browserProfiles.find(profile=>profile.id===tab?.browserProfileId)?.private);
  const kindOf=(state,tab)=>runtime().tabCardKind(state.settings,tab,profilePrivate(state,tab)||!allowed());
  const motion=()=>reducedMotion()?'off':speed();
- /** Whether a picture may be kept for this tab: the hover card asks for one (its setting), or the Ctrl+Tab viewer does; private and Tor tabs, a private window and Acira's own pages never have one either way. */
- const wantsPicture=(state,tab)=>{if(!tab||tab.sleeping)return false;if(kindOf(state,tab)==='preview')return true;return Boolean(viewerPictures())&&runtime().tabCardKind({tabHoverCard:'preview'},tab,profilePrivate(state,tab)||!allowed())==='preview';};
+ /** Whether a picture may be kept for this tab: the hover card asks for one (its setting), or the Ctrl+Tab viewer or All open tabs as pictures (15.1) does; private and Tor tabs, a private window and Acira's own pages never have one either way. */
+ const wantsPicture=(state,tab)=>{if(!tab||tab.sleeping)return false;if(kindOf(state,tab)==='preview')return true;return Boolean(viewerPictures()||panelPictures())&&runtime().tabCardKind({tabHoverCard:'preview'},tab,profilePrivate(state,tab)||!allowed())==='preview';};
 
  /** The page is built early (while the delay runs) and dropped after a quiet half minute, so a browser that is not hovered pays nothing. */
  function prepare(){
@@ -176,18 +176,18 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
   * viewer is asked for (`current`). One at a time: a burst of tab switches never piles up captures (the bug-bash lesson about capturePage), and the encoding waits a beat so the switch itself stays smooth. */
  function capture(tabId,current=false,behind=false){
   const state=getState(),tab=state.tabs.find(t=>t.id===tabId);
-  if(!tab||inflight||!wantsPicture(state,tab))return;
+  if(!tab||inflight||!wantsPicture(state,tab)||behind&&outdated(tabId))return;
   const wc=pageOf(tabId);if(!wc||wc.isDestroyed()||(wc.isLoading?.()&&!wc.getTitle?.()))return;
-  inflight=true;
+  inflight=true;const born=since;
   let taken;try{taken=behind?wc.capturePage(undefined,{stayHidden:true,stayAwake:false}):wc.capturePage();}catch{inflight=false;return;}
   // the tab on screen is asked for its scrollbar's share now (its page is not going anywhere); a tab being left uses the answer it already gave
   const bar=current?measureBar(tabId):Promise.resolve(bars.get(tabId)??0);
   Promise.all([taken,bar]).then(([picture,share])=>{
-   if(!picture||picture.isEmpty())return;
+   if(!picture||picture.isEmpty()||born!==since)return;
    const image=withoutBar(picture,share);
    setTimeout(()=>{
     try{
-     const now=getState().tabs.find(t=>t.id===tabId);if(!now||!wantsPicture(getState(),now))return;
+     const now=getState().tabs.find(t=>t.id===tabId);if(!now||born!==since||!wantsPicture(getState(),now))return;
      const size=image.getSize(),small=size.width>PICTURE_WIDTH?image.resize({width:PICTURE_WIDTH,quality:'good'}):image,large=size.width>LARGE_WIDTH?image.resize({width:LARGE_WIDTH,quality:'good'}):image;
      const made=remember(tabId,small.toJPEG(JPEG_QUALITY),viewerPictures()?large.toJPEG(LARGE_QUALITY):null);
      if(current&&made)onPicture(tabId,made);
@@ -201,7 +201,7 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
   const encode=bytes=>'data:image/jpeg;base64,'+Buffer.from(bytes).toString('base64');
   const before=pictures.get(tabId);
   pictures.delete(tabId);pictures.set(tabId,{data:encode(jpeg),...(largeJpeg&&largeJpeg.length?{large:encode(largeJpeg)}:before?.large?{large:before.large}:{}),at:Date.now()});
-  while(pictures.size>KEEP)pictures.delete(pictures.keys().next().value);
+  const keep=panelPictures()?KEEP_PANEL:KEEP;while(pictures.size>keep)pictures.delete(pictures.keys().next().value);
   trimLarge();
   const kept=pictures.get(tabId);return {small:kept.data,...(kept.large?{large:kept.large}:{})};
  }
@@ -209,13 +209,14 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
  function trimLarge(){let n=0;for(const key of [...pictures.keys()].reverse()){const entry=pictures.get(key);if(!entry.large)continue;if(++n>LARGE_KEEP)delete entry.large;}}
  /** What the viewer asks for: the pictures kept for these tabs (at most 16), never for a tab that may not have one. */
  /** `take` (the New Tab's task cards): a tab that works behind another was never left, so nothing was kept of it; one is taken now, hidden, and is there for the next question. The rule of who may have one is the same. */
- function picturesOf(ids,take=false){
+ /** `small` (All open tabs as pictures): the small picture only. */
+ function picturesOf(ids,take=false,small=false){
   const state=getState(),out={};
   for(const id of (Array.isArray(ids)?ids:[]).slice(0,16)){
    const tab=state.tabs.find(t=>t.id===id),kept=tab&&pictures.get(id);
    if(take&&tab&&tab.id!==state.activeTabId&&(!kept||Date.now()-kept.at>TAKE_AGAIN_MS))capture(id,false,true);
    if(!kept||!wantsPicture(state,tab)&&!tab.sleeping)continue;
-   out[id]={small:kept.data,...(kept.large?{large:kept.large}:{})};
+   out[id]={small:kept.data,...(kept.large&&!small?{large:kept.large}:{})};
   }
   return {pictures:out};
  }
@@ -224,7 +225,7 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
  function onState(previous,next){
   const mode=next.settings?.tabHoverCard??'preview';
   // the viewer keeps pictures too (Settings > Tabs > While switching, show > Pictures): they go only when neither the hover card nor the viewer asks for them
-  if(mode!=='preview'&&!viewerPictures()&&pictures.size)pictures.clear();
+  if(mode!=='preview'&&!viewerPictures()&&!panelPictures()&&pictures.size)pictures.clear();
   for(const id of [...pictures.keys()]){const tab=next.tabs.find(item=>item.id===id);if(!tab)pictures.delete(id);else if(tab.sleeping&&pictures.get(id).large)delete pictures.get(id).large;}
   for(const id of [...bars.keys()])if(!next.tabs.some(tab=>tab.id===id))bars.delete(id);
   const moved=Boolean(previous)&&previous.activeTabId!==next.activeTabId;
@@ -239,7 +240,7 @@ function createTabCard({WebContentsView,getWindow,getState,pageOf=()=>null,block
   if(blocked()){dismiss();return;}
   try{getWindow().contentView.addChildView(view);}catch{}
  }
- return {command,onState,relayout,capture,remember,picturesOf,clear:()=>pictures.clear(),dismiss,dispose:destroy,
+ return {command,onState,relayout,capture,remember,picturesOf,clear:()=>{since++;inflight=false;pictures.clear();dismiss();},dismiss,dispose:destroy,
   pictureOf:tabId=>pictures.get(tabId)?.data||null,get size(){return pictures.size;},get visible(){return visible;},get webContents(){return view?.webContents||null;}};
 }
 module.exports={createTabCard,cardPlacement,WIDTH,GAP,EDGE,MARGIN,SHOW_MS,SKIP_MS,LEAVE_MS,KEEP,LARGE_KEEP,LARGE_WIDTH};

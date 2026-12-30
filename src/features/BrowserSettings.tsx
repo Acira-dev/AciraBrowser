@@ -18,6 +18,7 @@ import { onSettingsTarget, raiseSettingsIntent, settingsDestination, settingsInt
 import { toolbarLayout, toolbarLayoutPatch } from "../runtime/toolbarLayout";
 import { formatShortcut, isLinux, isMac, isWindows } from "../ui/platform";
 import { WindowGlassRow } from "./settings/WindowGlassRow";
+import { MoveTabsRow, PreviewSizeRow } from "./settings/MovingRows";
 import { newTabInFrontKeys, paletteModifierKey } from "../ui/paletteTarget";
 import { matchesSystemTheme, systemThemeActions, useSystemTheme } from "../ui/systemTheme";
 import { shortcutFor } from "../ui/shortcutKeys";
@@ -68,7 +69,7 @@ import { AppearanceModeRow } from "./settings/AppearanceModeRow";
 import { TabLayoutRow } from "./settings/TabLayoutRow";
 import { isOwnFinish } from "../runtime/ownColours";
 import { profileColorFor } from "../runtime/profileColors";
-import { Behind, Front, Hero, HeroName, Inside, Ring } from "./settings/look/Look";
+import { Behind, Front, Hero, HeroName, Inside, Ring, WindowChoice } from "./settings/look/Look";
 import { PageGround } from "./settings/look/PageGround";
 import { MiniWindow, nowDark, paintingAt, usePainting } from "./settings/look/Window";
 import { EngineMark } from "./settings/look/EngineMark";
@@ -97,6 +98,7 @@ import { useAccountView } from "../runtime/account";
 import { useSyncView } from "../runtime/sync";
 import { isFirstChoicePending } from "./account/firstSyncFlow";
 import MemorySaverPanel from "./settings/panels/memory-saver";
+import { PerformanceMeter } from "./settings/PerformanceMeter";
 import RewindPanel from "./settings/panels/rewind";
 import { SidePanelSettings } from "./settings/SidePanelSettings";
 import { AntiTracking, Passkeys, PhishingLists, PhishingProtection, SafeBrowsing } from "./settings/panels/anti-tracking";
@@ -108,9 +110,11 @@ import { ClearData, Cookies, Https, ListUpdates, Overview, Usage } from "./setti
 import SitePermissionsPanel from "./settings/panels/site-permissions";
 import SiteScriptsPanel from "./settings/panels/site-scripts";
 import ZapPanel from "./settings/panels/zap";
+import { PrivacyModeDetails, PrivacyModeSwitch } from "./settings/panels/privacy-mode";
 import { SecuredSettings } from "./workspaces/SecuredSettings";
 import { ProfileScope, scopedSetting } from "./settings/ProfileScope";
 import {currentSearchProviders,sharedProvidersConfigured} from '../ui/searchSettings';
+import { useIslandTold } from './island/islandStore';
 import "./browser-settings.css";
 import "../styles/neutral-primary.css";
 import "./settings/settings.css";
@@ -386,6 +390,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
   /** Your own window, small, in one of its two looks. */
   const windowOf = (dark: boolean) => <MiniWindow dark={dark} layout={windowShape} right={s.sidebarSide === "right"} picture={painting} />;
   const stockSearch = !sharedProvidersConfigured(state) && ['google','duckduckgo','bing'].includes(currentSearchProviders(state).defaultId);
+  const macTop = useIslandTold(isMac()).notch?.kind;
   const context: SettingsContext = useMemo(
     () => ({
       customGlassColors: customColors,
@@ -393,6 +398,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
       desktop: Boolean(runtime.platform),
       systemTheme: desktopTheme.supported,
       touchpadSwipe: !isMac(),
+      macTop,
       windowsGlass: isWindows(),
       websiteOpen: Boolean(zoomTarget),
       appearanceChanged,
@@ -415,6 +421,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
     [
       customColors,
       profile?.private,
+      macTop,
       Boolean(zoomTarget),
       appearanceChanged,
       toolbarChanged,
@@ -555,7 +562,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
       {section === "Appearance" && (
         // The page's own order (21 Dec): Acira's Light, Dark or Auto as your window with its colours under it, then what is changed most, then everything else behind its row.
         // The colour editor (settings/colourEditor) keeps its preview and its steps behind Your colours; its colours, the material and the opacity stand where they are used.
-        <ColourEditor settings={s} update={update} hasPicture={readNewTabPreferences(state.activeBrowserProfileId ?? "").modules.artwork !== false} layout={tabLayout} opacity={<GlassOpacityControl value={s.glassOpacity!} disabled={isLinux()} onChange={(glassOpacity) => update({ glassOpacity })} />} arrange={({ colours, source, material, opacity, editor }) => (
+        <ColourEditor settings={s} update={update} hasPicture={readNewTabPreferences(state.activeBrowserProfileId ?? "").modules.artwork !== false} layout={tabLayout} opacity={<GlassOpacityControl value={s.glassOpacity!} disabled={isLinux()} onChange={(glassOpacity) => update({ glassOpacity })} />} arrange={({ colours, source, gradient, material, opacity, editor }) => (
         <>
           {/* 14.11 (founder, 18 Dec): Acira's own Light / Dark / Auto, the one control in Settings that changes it (with the top bar's Appearance pop-up). Applies to (this profile or all) is behind Light or dark below. */}
           <AppearanceModeRow value={s.appearance} onChange={(appearance) => scopedSetting(state, dispatch, "appearance", appearance, () => update({ appearance }))} windowOf={windowOf}><div className="sx-swatches" data-setting="glass-finish">{colours}</div></AppearanceModeRow>
@@ -563,6 +570,8 @@ export function BrowserSettings({ state, dispatch }: Props) {
             <SettingGroup title={tr("settings.themeGroup")}>
             {/* 24 Dec (the founder): where the colour comes from, right under the swatches: Off · From my picture · My colors (colourEditor/ColourEditor.tsx) */}
             {source}
+            {/* 27 Dec (the founder): your gradient's colours and its direction, open while My colors is chosen */}
+            {gradient}
             {/* With no theme taken yet there is nothing to choose between: three of the shop's pictures, and the row opens the shop. */}
             {!themesHere ? <SettingAct id="themes" title={tr("appearancecontrols.templates")} detail={tr("themes.lede")} value={<span className="sx-themes" aria-hidden="true">{SHOWN_THEMES.map((theme) => <i key={theme.name} className="sx-themes__one" style={{ backgroundImage: `url(${theme.thumb})` }} />)}</span>} onPress={() => dispatch({ type: "tab.navigate", url: "acira://themes" })} /> :
             <SettingRow id="themes" title={tr("appearancecontrols.templates")} detail={tr("themes.lede")}>
@@ -649,6 +658,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
                 onChange={(speed) => update(speed === "off" ? { reducedMotion: true } : { reducedMotion: false, animationSpeed: speed })}
               />
             </SettingRow>
+            <MoveTabsRow settings={s} still={animationSpeed === "off"} update={update} />
             <SettingCrossLink to="tab-size" section="Layout" title={tr("settings.tabSize")} />
             <SettingCrossLink to="sidebar-size" section="Sidebar" title={tr("sidebar.sizeTitle")} />
           </SettingGroup>
@@ -1043,9 +1053,8 @@ export function BrowserSettings({ state, dispatch }: Props) {
       {section === "Tabs" && (
         <>
           <Hero id="on-startup" label={tr("onstartup.title")}>
-            <Ring size="window" label={tr("onstartup.title")} value={s.onStartup === "newtab" ? "newtab" : "continue"} onPick={(value) => update({ onStartup: value })}
-              items={[{ id: "continue" as const, label: tr("onstartup.optContinue"), art: <MiniWindow dark={dark} layout={windowShape} right={s.sidebarSide === "right"} picture={paintingAt(3)} /> }, { id: "newtab" as const, label: tr("onstartup.optNewTab"), art: windowOf(dark) }]} />
-            <HeroName name={tr(s.onStartup === "newtab" ? "onstartup.optNewTab" : "onstartup.optContinue")} line={tr("onstartup.title")} />
+            <WindowChoice label={tr("onstartup.title")} line={tr("onstartup.title")} value={s.onStartup === "newtab" ? "newtab" : "continue"} onPick={(value) => update({ onStartup: value })}
+              items={[{ id: "continue" as const, word: tr("onstartup.optContinue"), art: <MiniWindow dark={dark} layout={windowShape} right={s.sidebarSide === "right"} picture={paintingAt(3)} /> }, { id: "newtab" as const, word: tr("onstartup.optNewTab"), art: windowOf(dark) }]} />
           </Hero>
           <Front>
             <SettingGroup title={tr("acirasidebar.tabs")}>
@@ -1083,6 +1092,7 @@ export function BrowserSettings({ state, dispatch }: Props) {
           </Front>
           <Behind>
           {/* as drawn: sleep and Rewind right under the rows in front, each showing what it is set to; today's other Tabs rows stay below, folded */}
+          <PerformanceMeter state={state} dispatch={dispatch} />
           <MemorySaverPanel.Component state={state} dispatch={dispatch} />
           <RewindPanel.Component state={state} dispatch={dispatch} />
           <SettingGroup title={tr("onstartup.title")}>
@@ -1141,10 +1151,11 @@ export function BrowserSettings({ state, dispatch }: Props) {
                 onChange={(linkPreview) => update({ linkPreview })}
               />
             </SettingRow>
+            <PreviewSizeRow settings={s} update={update} />
             <SettingRow
               id="tab-viewer-density"
               title={tr("browsersettings.allOpenTabsView")}
-              detail={(s.tabViewerDensity ?? "comfortable") === "compact" ? tr("browsersettings.compactViewDetail") : tr("browsersettings.comfortableViewDetail")}
+              detail={s.tabViewerDensity === "pictures" ? tr("browsersettings.picturesViewDetail") : s.tabViewerDensity === "compact" ? tr("browsersettings.compactViewDetail") : tr("browsersettings.comfortableViewDetail")}
             >
               <Select
                 label={tr("browsersettings.allOpenTabsView")}
@@ -1152,8 +1163,17 @@ export function BrowserSettings({ state, dispatch }: Props) {
                 options={[
                   { value: "comfortable", label: tr("browsersettings.comfortable") },
                   { value: "compact", label: tr("browsersettings.compact") },
+                  { value: "pictures", label: tr("sidebar.ctrlTabShowPictures") },
                 ]}
-                onChange={(value) => update({ tabViewerDensity: value as "comfortable" | "compact" })}
+                onChange={(value) => update({ tabViewerDensity: value as "comfortable" | "compact" | "pictures" })}
+              />
+            </SettingRow>
+            <SettingRow id="shake-for-tabs" title={tr("shakefortabs.title")} detail={tr("shakefortabs.detail")}>
+              <Switch
+                label={tr("shakefortabs.title")}
+                checked={Boolean(s.shakeForTabs)}
+                /* what the shake shows is the pictures, so turning it on brings them; the view can be changed after, above or in the panel */
+                onChange={(shakeForTabs) => update(shakeForTabs ? { shakeForTabs, tabViewerDensity: "pictures" } : { shakeForTabs })}
               />
             </SettingRow>
           </SettingGroup>
@@ -1217,6 +1237,9 @@ export function BrowserSettings({ state, dispatch }: Props) {
         <>
           <Hero id="clear-data" label={tr("privacy.clearBrowsingData")}><Inside><ClearData disabled={Boolean(profile?.private)} /></Inside></Hero>
           <Front>
+            {/* 15.1 */}
+            <PrivacyModeSwitch state={state} dispatch={dispatch} />
+            <PrivacyModeDetails state={state} dispatch={dispatch} />
             <Cookies disabled={Boolean(profile?.private)} />
           </Front>
           <Behind>

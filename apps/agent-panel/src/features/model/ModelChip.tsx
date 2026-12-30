@@ -18,7 +18,7 @@ import { useUsageFeed } from '@browser/features/usage/usage'
 import './usageFeed'
 import { canonPick, joinPick, keepEffort, modelOf, pickWords, splitChipName, splitPick, type MenuCurrent, type MenuOther } from '@browser/features/agent-choice/menu'
 import type { ProviderInfo } from '../../ipc/types'
-import { appStore, codingAgentProviderId, openSettings, patchPrefs, refreshCodingAgent, useApp } from '../../state/app'
+import { appStore, codingAgentProviderId, openSettings, refreshCodingAgent, useApp } from '../../state/app'
 import { activeRunOfChat, isTerminal, runsStore } from '../../state/runs'
 import { useStore, useStoreShallow } from '../../state/store'
 import { Popover } from '../../ui/Popover'
@@ -118,7 +118,7 @@ export function useAiMenu(chatId: string, open: boolean, close: () => void) {
     if (chosen.kind === 'provider' && chosen.provider) void adoptChoice(chatId, chosen.provider, current.modelId, canonPick(modelOf(current.models, current.modelId, sameModel), pick))
   }
   const onAi = (key: string) => {
-    if (key.startsWith('a:')) { if (codingAgent) pickAgent(chatId, codingAgent) } else { const p = providers.find(x => `p:${x.id}` === key); if (p) { const pick = pickOnModel(appStore.get(), p.id, p.model, undefined); patchPrefs(chatId, { providerId: p.id, modelId: undefined, effort: pick }); void adoptChoice(chatId, p, p.model, pick, true) } }
+    if (key.startsWith('a:')) { if (codingAgent) pickAgent(chatId, codingAgent) } else { const p = providers.find(x => `p:${x.id}` === key); if (p) { const pick = pickOnModel(appStore.get(), p.id, p.model, undefined); pickModel(chatId, p, p.model, pick); void adoptChoice(chatId, p, p.model, pick, true) } }
   }
 
   const mark = chosen.kind === 'provider' && chosen.provider ? markOfProvider(chosen.provider) : chosen.kind === 'agent' && chosen.agent ? markOfAgent(chosen.agent.name) : undefined

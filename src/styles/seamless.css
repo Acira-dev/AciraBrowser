@@ -232,7 +232,7 @@
 /* The View group in the toolbar menu (MenuChoice): the choice's check takes the column the switches use, and a shortcut ends before it. */
 :root:root:root .browser-popup .menu-choice > .menu-choice-check { flex: 0 0 28px; display: grid; justify-items: end; margin-left: auto; pointer-events: none; }
 :root:root:root .browser-popup .menu-choice > kbd { margin-left: 8px; margin-right: 0; }
-:root:root:root .browser-popup:has(.menu-toggle) .menu-row.menu-choice > kbd { margin-right: 0; }
+:root:root:root .browser-popup:has(.menu-toggle) .menu-row.menu-choice > .menu-choice-key.menu-choice-key { margin-right: 0; }
 :root:root:root .browser-popup .menu-choice[aria-checked='true'] > :is(svg, .ed-editor-icon):first-child { color: var(--toggle-on, var(--accent)); }
 
 /* Beta 14.0 D34: "Hide the toolbar" with the sidebar in Mini. The toolbar (and its sidebar button) is off screen at rest, so the rail carries its own expand button: the sidebar glyph just above the footer, centred on the rail's icon line, mirrored on the right. It is shown only while the toolbar is not on screen (App sets data-toolbar-away on the root), so a toolbar the pointer brought down is the only control. Same glyph, place and tooltip as the toolbar's button; nothing new designed. */

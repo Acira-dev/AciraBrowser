@@ -28,7 +28,7 @@ export interface AppearanceSettings {
   /** The frame's material when it wears an own colour ('glass' | 'matte' | 'glossy') and the theme pack it wears ('' = none): the panel's glass follows them (glassOf). */
   frameMaterial?: string; template?: string
   /** The own colours after the first (the frame's gradient): the cover of the side pane is the frame's own field (ui/ground/PaneCover.tsx). */
-  frameGradient?: string[]; sidebarSide?: string
+  frameGradient?: string[]; frameAngle?: number; sidebarSide?: string
   /** Settings > Appearance > Colors: 'off' | 'picture' | 'own' (with a theme on, Off still shows plain glass). */
   colourSource?: string
 }
@@ -141,6 +141,7 @@ export function applyAppearance(dark: boolean, raw: AppearanceSettings = current
   if (colors['--finish']) root.dataset.finish = colors['--finish']
   if (colors['--chrome-tone']) root.dataset.chrome = colors['--chrome-tone']
   root.dataset.reducedMotion = String(speed === 'off')
+  root.style.setProperty('--frame-flip', settings.sidebarSide === 'right' ? '-1' : '1') // a direction of your own is mirrored the same way (ui/frameField.ts turnedDir)
   root.style.setProperty('--frame-dir', settings.sidebarSide === 'right' ? 'to bottom left' : 'to bottom right') // the frame's field runs from the sidebar's side (src/styles/own-colours.css)
   installActiveBorder(settings.activeBorder)
   root.dataset.motionSpeed = speed

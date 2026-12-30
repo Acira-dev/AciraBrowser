@@ -9,15 +9,16 @@ import { t } from '../i18n';
  *  shortcuts and a web-app install all come through here, so they decide the same things the same way:
  *   - the address (normalised) and the name (the tab's own name as the list shows it, else what the caller knows);
  *   - the icon: a local image only, the tab's own, else an open tab of the same site's (never fetched);
+ *   - the person's own icon (15.1): a pinned tab that has one hands it to its Favorite;
  *   - a second copy: an address that is already a favorite never makes a second tile;
  *   - the tab in hand: the favorite is linked to it (the tile shows it and goes to it) and it stays in the tab list exactly where it is, with its
  *     group and its place, unless the favorite is already linked to another tab.
  *  `planFavorite` decides and writes nothing; `addFavorite` writes. Pure over the stores it reads, so it is tested without a window. */
-export type FavoriteTab = Pick<TabSession, 'id' | 'url' | 'title' | 'favicon' | 'browserProfileId' | 'contentKind'> & Partial<Pick<TabSession, 'customTitle' | 'favoriteId' | 'privacy'>>;
+export type FavoriteTab = Pick<TabSession, 'id' | 'url' | 'title' | 'favicon' | 'browserProfileId' | 'contentKind'> & Partial<Pick<TabSession, 'customTitle' | 'favoriteId' | 'privacy' | 'ownIcon'>>;
 
 export type FavoritePlan =
   | { kind: 'refuse'; message: string }
-  | { kind: 'add'; url: string; title: string; icon?: string; adopt?: string }
+  | { kind: 'add'; url: string; title: string; icon?: string; own?: string; adopt?: string }
   | { kind: 'exists'; app: SidebarApp; adopt?: string; icon?: string };
 
 export interface FavoriteInput {
@@ -61,7 +62,7 @@ export function planFavorite(input: FavoriteInput): FavoritePlan {
   }
   if (apps.length >= SIDEBAR_APPS_MAX) return { kind: 'refuse', message: `Up to ${SIDEBAR_APPS_MAX} favorites.` };
   const title = (input.title?.trim() || (input.tab ? favoriteTabTitle(input.tab) : '')).slice(0, 80);
-  return { kind: 'add', url, title, ...(icon ? { icon } : {}), ...(input.tab ? { adopt: input.tab.id } : {}) };
+  return { kind: 'add', url, title, ...(icon ? { icon } : {}), ...(input.tab?.ownIcon ? { own: input.tab.ownIcon } : {}), ...(input.tab ? { adopt: input.tab.id } : {}) };
 }
 
 export interface FavoriteResult { plan: FavoritePlan; app?: SidebarApp; /** The tab the favorite is now linked to: the caller sends `tab.favorite` for it. */ adopt?: string; added: boolean }
@@ -75,7 +76,7 @@ export function addFavorite(input: FavoriteInput): FavoriteResult {
     if (plan.icon) updateSidebarApp(input.profileId, input.privateMode, app.id, { icon: plan.icon });
     if (input.index !== undefined) moveSidebarApp(input.profileId, input.privateMode, app.id, input.index);
   } else {
-    const made = addSidebarApp(input.profileId, input.privateMode, { url: plan.url, title: plan.title, icon: plan.icon });
+    const made = addSidebarApp(input.profileId, input.privateMode, { url: plan.url, title: plan.title, icon: plan.icon, own: plan.own });
     if (typeof made === 'string') return { plan: { kind: 'refuse', message: made }, added: false };
     app = made; added = true;
     if (input.index !== undefined) moveSidebarApp(input.profileId, input.privateMode, app.id, input.index);

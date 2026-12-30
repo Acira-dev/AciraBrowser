@@ -1,6 +1,7 @@
 import enMessages from '../i18n/en.json';
 import { format as formatMessage } from '../i18n/format';
 import { navigationTitle } from './navigation';
+import { keptOwnIcon } from './ownIcon';
 import { settleSpaces } from './profileSpaces';
 import { leaveSplit, normalizeSplitGroups } from './splitGroups';
 import { normalizeSplit } from './splitLayout';
@@ -390,8 +391,8 @@ export function applyWorkspaceAction(s: BrowserSnapshot, action: BrowserAction, 
         // The first workspace is where tabs go when a secured one locks; it stays an ordinary one.
         if (mine[0]?.id === workspace.id) { say(s, 'workspaces.securedNotFirst', undefined, { tone: 'info' }); return true; }
         workspace.secured = true; workspace.unlocked = true;
-        // Its tabs move to the workspace's own memory-only session (main reloads them there) with their groups and splits; pins and closed tabs stay behind.
-        for (const tab of s.tabs) if (tab.browserProfileId === profile && workspaceIdOf(s, tab) === workspace.id) { tab.privacy = 'secured'; tab.pinned = false; }
+        // Its tabs move to the workspace's own memory-only session (main reloads them there) with their pins, icons, groups and splits (15.1); closed tabs stay behind.
+        for (const tab of s.tabs) if (tab.browserProfileId === profile && workspaceIdOf(s, tab) === workspace.id) tab.privacy = 'secured';
         s.closedTabs = s.closedTabs.filter(tab => !(tab.browserProfileId === profile && workspaceIdOf(s, tab) === workspace.id));
         if (s.closedPrivateTabs) s.closedPrivateTabs = s.closedPrivateTabs.filter(tab => !(tab.browserProfileId === profile && workspaceIdOf(s, tab) === workspace.id));
         say(s, 'workspaces.securedOn', { name: workspaceName(workspace) });
@@ -433,16 +434,17 @@ export function applyWorkspaceAction(s: BrowserSnapshot, action: BrowserAction, 
       for (const raw of Array.isArray(action.tabs) ? action.tabs : []) {
         if (!raw || typeof raw.id !== 'string' || known.has(raw.id) || typeof raw.url !== 'string') continue;
         const tab = fresh(), url = raw.url, web = /^https?:\/\//i.test(url);
-        Object.assign(tab, { id: raw.id, url, title: typeof raw.title === 'string' ? raw.title : '', history: Array.isArray(raw.history) && raw.history.length ? raw.history : [url], historyIndex: typeof raw.historyIndex === 'number' ? raw.historyIndex : 0, zoom: typeof raw.zoom === 'number' ? raw.zoom : tab.zoom, muted: raw.muted === true, workspaceId: workspace.id, privacy: 'secured' as const, pinned: false, group: typeof raw.group === 'string' ? raw.group : '' });
+        Object.assign(tab, { id: raw.id, url, title: typeof raw.title === 'string' ? raw.title : '', history: Array.isArray(raw.history) && raw.history.length ? raw.history : [url], historyIndex: typeof raw.historyIndex === 'number' ? raw.historyIndex : 0, zoom: typeof raw.zoom === 'number' ? raw.zoom : tab.zoom, muted: raw.muted === true, workspaceId: workspace.id, privacy: 'secured' as const, pinned: raw.pinned === true, group: typeof raw.group === 'string' ? raw.group : '' });
         if (web) { tab.contentKind = 'web'; tab.searchDraft = url; }
         if (typeof raw.customTitle === 'string' && raw.customTitle) tab.customTitle = raw.customTitle;
+        if (keptOwnIcon(raw.ownIcon)) tab.ownIcon = raw.ownIcon;
         known.add(tab.id); back.push(tab);
       }
       s.tabs.push(...back);
       // Its tab groups and splits come back exactly as they were sealed (the reducer's reconcile and windowUiState check them).
       for (const raw of Array.isArray(action.groups) ? action.groups : []) {
         if (!raw || typeof raw.id !== 'string' || !ID.test(raw.id) || typeof raw.name !== 'string' || !raw.name.trim() || s.tabGroups.some(group => group.id === raw.id || (group.name === raw.name && group.browserProfileId === profile && group.workspaceId === workspace.id))) continue;
-        s.tabGroups.push({ id: raw.id, name: raw.name, color: typeof raw.color === 'string' ? raw.color as TabGroup['color'] : 'none', ...(typeof raw.auto === 'boolean' ? { auto: raw.auto } : {}), ...(typeof raw.parentGroupId === 'string' && ID.test(raw.parentGroupId) ? { parentGroupId: raw.parentGroupId } : {}), collapsed: raw.collapsed === true, browserProfileId: profile, workspaceId: workspace.id, ...(typeof raw.lastActiveTabId === 'string' && back.some(tab => tab.id === raw.lastActiveTabId) ? { lastActiveTabId: raw.lastActiveTabId } : {}) });
+        s.tabGroups.push({ id: raw.id, name: raw.name, color: typeof raw.color === 'string' ? raw.color as TabGroup['color'] : 'none', ...(typeof raw.auto === 'boolean' ? { auto: raw.auto } : {}), ...(raw.pinned === true ? { pinned: true as const } : {}), ...(typeof raw.parentGroupId === 'string' && ID.test(raw.parentGroupId) ? { parentGroupId: raw.parentGroupId } : {}), collapsed: raw.collapsed === true, browserProfileId: profile, workspaceId: workspace.id, ...(typeof raw.lastActiveTabId === 'string' && back.some(tab => tab.id === raw.lastActiveTabId) ? { lastActiveTabId: raw.lastActiveTabId } : {}) });
       }
       const splits = normalizeSplitGroups(Array.isArray(action.splits) ? action.splits : [], back), present = s.windowUi.splitGroups ?? [];
       if (splits.length) s.windowUi.splitGroups = [...present, ...splits.filter(split => !present.some(item => item.id === split.id))];
@@ -597,7 +599,7 @@ function guardSecured(s: BrowserSnapshot, previous: BrowserSnapshot, fresh: Make
       continue;
     }
     // A tab that arrives keeps a group of this workspace (a new tab opened in one); a tab moved in from elsewhere came without one.
-    if (tab.privacy !== 'secured') { tab.privacy = 'secured'; tab.pinned = false; }
+    if (tab.privacy !== 'secured') tab.privacy = 'secured'; // a pinned one stays pinned, as in any move to a workspace (15.1)
   }
   if (!s.tabs.some(tab => tab.id === s.activeTabId)) {
     const home = openHome(s, s.activeBrowserProfileId);

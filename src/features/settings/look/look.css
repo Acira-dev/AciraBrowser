@@ -142,7 +142,8 @@
   .st-row + .st-row::before { display: none; }
   .st-title { color: var(--au-1); font: 400 13px/18px var(--font-ui); letter-spacing: -.011em; }
   .st-copy > p, .st-fold-copy > p, .st-muted, .st-note { color: var(--au-3); font: 400 12px/16px var(--font-ui); letter-spacing: -.006em; }
-  .st-copy > p { max-width: 460px; }
+  .st-copy > p { max-width: var(--st-copy-w, 460px); }
+  .ce-mine-rows > .st-row[data-stacked] { --st-copy-w: none; }
   .st-note { max-width: none; margin: 10px 14px 0; }
   .st-profile .st-control { margin-inline: auto 0; }
   /* a group behind its row: neighbours are one soft group */
@@ -163,6 +164,9 @@
   /* rows in front followed at once by folds (Passwords: Offer and Add, then Email masks and Import and export) are one card, as drawn */
   .sx-front:has(+ .st-fold) > .st-group:last-child > .st-group-body { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
   .sx-front + .st-fold:not(.st-fold + .st-fold) { margin-top: 0; padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
+  /* the same inside the front (Privacy: Privacy mode's two switches, then what it blurs) */
+  .sx-front > [data-group='privacy-mode-group']:has(+ .st-fold) > .st-group-body { padding-bottom: 0; border-end-start-radius: 0; border-end-end-radius: 0; }
+  .sx-front > [data-group='privacy-mode-group'] + .st-fold:not(.st-fold + .st-fold) { margin-top: 0; padding-top: 0; border-start-start-radius: 0; border-start-end-radius: 0; }
   .st-fold-details > summary { min-height: 46px; margin: 0; padding: 7px 12px; gap: 14px; border-radius: 14px; cursor: default; }
   .st-fold-details > summary:hover { background: var(--au-soft); }
   .st-fold-copy { flex: 1 1 auto; min-width: 42%; }
@@ -374,6 +378,9 @@ html[dir='rtl'] .sx-more__arrow { scale: -1 1; }
 .sx-standing__end { flex: none; text-align: end; }
 .sx-standing__points { display: block; font: 500 13px/18px var(--font-ui); font-variant-numeric: tabular-nums; }
 .sx-standing__line { display: block; color: var(--au-2); font: 400 13px/18px var(--font-ui); }
+.sx-standing__words .sx-standing__line { overflow-wrap: anywhere; }
+/* a narrow page: the points and the level stand under the address instead of beside it, where a long address ran under them */
+@container (max-width: 560px) { .sx-standing:has(> .sx-standing__end) { flex-wrap: wrap; row-gap: 8px; } .sx-standing:has(> .sx-standing__end) > .sx-standing__words { flex-basis: calc(100% - 90px); } .sx-standing > .sx-standing__end { flex: 1 1 100%; box-sizing: border-box; padding-inline-start: 90px; text-align: start; } }
 .sx-meter { flex: none; width: 110px; height: 6px; overflow: hidden; border-radius: 3px; background: var(--au-soft2); }
 .sx-meter__bar { display: block; height: 100%; border-radius: 3px; background: var(--au-1); transform: scaleX(var(--k)); transform-origin: 0 50%; }
 [dir='rtl'] .sx-meter__bar { transform-origin: 100% 50%; }
@@ -618,12 +625,20 @@ html[dir='rtl'] .sx-more__arrow { scale: -1 1; }
 /* the copy that travels back into the box on its way home is the box's own material, so nothing jumps at its start or end (soft glass) */
 .sx-return[data-glass] > .sx-q__glass:not(.sx-q__glass--row) { background: var(--au-soft); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
-/* the Insider card peeking out above the account's box, top right, as drawn; the box lies over its lower half; pressed, the card pops up */
-.sx-card-peek { position: absolute; z-index: 0; bottom: 100%; inset-inline-end: 44px; width: 168px; height: 104px; margin: 0; padding: 14px 20px 0; box-sizing: border-box; overflow: hidden; border: 0; background: none; cursor: default; } /* cut where the account's box begins: only the card's top shows, as drawn */
-.sx-card-peek__card { display: block; transform: rotate(9deg); transform-origin: 50% 100%; transition: transform calc(320ms * var(--au-pace, 1)) var(--au-ease, ease); }
-.sx-card-peek:hover > .sx-card-peek__card { transform: rotate(9deg) translateY(-6px); }
+/* A Founding Contributor's or an Insider's card stands behind the account's box, top right, as drawn; pressed, it pops up. It is cut only along its bottom edge, where the box begins (the box is see-through): its sides, its corners and
+   its shadow are whole (the founder, 29 Dec: the tilted corner was chopped by the frame around it). It slides up from behind the box once it is drawn, so it never shows half made; the box leaves it the room */
+.sx-card-peek { position: absolute; z-index: 0; bottom: 100%; inset-inline-end: 44px; width: 168px; height: 104px; margin: 0; padding: 14px 20px 0; box-sizing: border-box; overflow: clip; overflow-clip-margin: 60px; clip-path: inset(-60px -60px 0 -60px); border: 0; background: none; cursor: default; }
+.sx-card-peek__card { --card-tilt: 9deg; display: block; transform: translateY(112px) rotate(var(--card-tilt)); transform-origin: 50% 100%; transition: transform calc(560ms * var(--au-pace, 1)) var(--sx-curve, cubic-bezier(.32, .72, 0, 1)); }
+.sx-card-peek > .sx-card-peek__card[data-state='ready'] { transform: rotate(var(--card-tilt)); }
+.sx-card-peek:hover > .sx-card-peek__card[data-state='ready'] { transform: rotate(var(--card-tilt)) translateY(-6px); transition-duration: calc(320ms * var(--au-pace, 1)); }
+.sx-card-peek__card > :is(.mc-still, .mc-canvas) { transition: none; } /* the drawing is whole before the card comes up: no plate fades into it on the way */
+.sx-card-peek:has(> [data-state='failed']) { display: none; }
 .sx-card-peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
-html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); }
+/* a narrow page: the card stands lower and the box further down, so it never lies on the page's title */
+@container (max-width: 600px) { .sx-card-peek { height: 76px; } }
+html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { --card-tilt: -9deg; }
+.app[data-reduced-motion='true'] .sx-card-peek > .sx-card-peek__card[data-state] { transition: none; }
+@media (prefers-reduced-motion: reduce) { .sx-card-peek > .sx-card-peek__card[data-state] { transition: none !important; } }
 
 /* ── the co-founder's round (the design notes "Update, 22 Dec ~21:00", items 1-6 and 13), Settings only ──
    1 flat: no pressed edge, no top line, nothing moves when pressed; the press makes the fill stronger. One solid fill only for a view's main key and the switch.
@@ -667,6 +682,8 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
   .bs-page > h1 { font: 640 28px/32px var(--font-ui); letter-spacing: -.03em; }
   .bs-page > .st-lede, .sx-head > .st-lede { margin-top: 6px; font: 400 14px/20px var(--font-ui); letter-spacing: -.01em; }
   .sx-box { margin-top: 16px; }
+  .sx-box:has(> .sx-card-peek) { margin-top: 46px; }   /* the card behind it has its whole top in view */
+  @container (max-width: 600px) { .sx-box:has(> .sx-card-peek) { margin-top: 78px; } }
 
   /* the list on the left: the person's row 44, the search 32 (corner 10), the pages 28 with the browser's line icons */
   .sx-me { min-height: 44px; border-radius: 12px; }   /* H22: grows when its line takes two */
@@ -683,8 +700,9 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
   .st-row { min-height: 52px; padding: 10px 12px; gap: 16px; border-radius: 10px; }   /* CLARITY: one row height of space between rows, no lines */
   .st-title, .st-fold-copy > h2 { font: 400 14px/20px var(--font-ui); letter-spacing: -.012em; }
   .st-copy > p, .st-fold-copy > p, .st-muted, .st-note { font: 400 13px/18px var(--font-ui); letter-spacing: -.006em; }
-  .st-row + .st-row { position: relative; }
-  .st-row + .st-row::before { content: ''; display: block; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--sx-divider); pointer-events: none; }
+  /* .ce-mine: your gradient's two rows, open under the Colors choice (colourEditor/ColourEditor.tsx); the lines run on through it */
+  .st-row + .st-row, .ce-mine + .st-row, .ce-mine-rows > .st-row { position: relative; }
+  .st-row + .st-row::before, .ce-mine + .st-row::before, .ce-mine-rows > .st-row::before { content: ''; display: block; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--sx-divider); pointer-events: none; }
   .st-row:is(:hover, :focus-within) + .st-row::before { opacity: 0; }
   .st-fold + .st-fold { position: relative; }
   .st-fold + .st-fold::before { content: ''; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--sx-divider); pointer-events: none; }
@@ -710,11 +728,12 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
   .st-switch > span { top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%; background: rgb(var(--sxf) / .72); box-shadow: none; transition: transform 140ms cubic-bezier(.2, 0, 0, 1), background-color 140ms; }
   .st-switch[aria-checked='true'] { background: var(--toggle-on); box-shadow: none; }
   .st-switch[aria-checked='true'] > span { background: rgb(255 255 255); transform: translateX(12px); }
-  html[dir='rtl'] & .st-switch[aria-checked='true'] > .st-switch__knob { transform: translateX(-12px); }
+  /* no mirrored knob in Arabic: rtl.css keeps the track left to right, and with both the knob stood 10 px outside it */
   .st-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* fields and buttons 32 (corner 10), small 28 (corner 8), segments 28 (corner 8, thumb 6), all flat */
   textarea { border-radius: 10px; background: var(--sxf-input); font: 400 13px/18px var(--font-ui); }
+  textarea.ab-input { height: auto; padding-block: 8px; } /* a field of several lines is no one-line field: its first line has room above it */
   .st-button:not(.primary, .st-icon-button), .btn:not(.primary, .st-icon-button) { min-height: 34px; padding: 0 14px; border-radius: 10px; background: var(--sxf-key); box-shadow: none; font: 600 14px/20px var(--font-ui); letter-spacing: 0; --btn-glass-fill: var(--sxf-key); --btn-glass-fill-hover: var(--sxf-key-hover); }
   .st-button:not(.primary, .st-icon-button):hover, .btn:not(.primary, .st-icon-button):hover { background: var(--sxf-key-hover); }
   .st-button.primary, .btn.primary { min-height: 36px; padding: 0 16px; border-radius: 12px; box-shadow: none; font: 600 14px/20px var(--font-ui); }
@@ -739,7 +758,6 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
   /* review S04/N16: the WHOLE preview block (pictures, name, line, colours) at most 160 high, so the first controls sit above the fold at 1280 x 860 */
   .sx-ring[data-size='window'] { zoom: .42; }
   .sx-hero:has(.sx-ring[data-size='window']) { padding-block: 8px; }
-  .sx-hero:has(.sx-ring[data-size='window']) .sx-name__big { font-size: 14px; line-height: 20px; }
   .sx-hero:has(.sx-ring[data-size='window']) .sx-swatches { margin-top: 2px; }
   .sx-check { min-height: 32px; border-radius: 8px; }
   .sx-ring__plus { width: 72px; height: 72px; }
@@ -959,7 +977,6 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
 /* CLARITY, Appearance's top card (the founder: "more visual"; the drawing's window is the picture of the page, ours was a stamp):
    the chosen window about 260 wide, its neighbours larger and running off softly at the sides (the ring's own edge fade) */
 .app.style-acira .browser-settings.settings-acira.sx.sx .sx-ring[data-size='window'] { zoom: .92; --sx-ring-step: 300px; --sx-ring-less: .22; }
-.app.style-acira .browser-settings.settings-acira.sx.sx .sx-hero:has(.sx-ring[data-size='window']) .sx-name__big { font-size: 17px; line-height: 22px; }
 /* the colours: round discs (the light and dark halves stay), the chosen one with a clear ring in the words' colour */
 .app .browser-settings.settings-acira.sx .sx-swatches .glass-finish-grid { gap: 10px; }
 .app .browser-settings.settings-acira.sx .sx-swatches .finish-swatch { width: 26px; height: 26px; border-radius: 50%; }
@@ -976,6 +993,16 @@ html[dir='rtl'] .sx-card-peek > .sx-card-peek__card { transform: rotate(-9deg); 
 /* narrow window: when the card is too narrow to show the chosen window's neighbours as windows, they are not shown at all (no slivers at the edges) */
 .app.style-acira .browser-settings.settings-acira.sx .sx-hero:has(.sx-ring[data-size='window']) { container: sx-hero / inline-size; }
 @container sx-hero (max-width: 600px) { .app .browser-settings.settings-acira.sx .sx-ring[data-size='window'] .sx-ring__one:not([data-on]) { opacity: 0; pointer-events: none; } }
+/* the choices in words under the windows (Look.tsx WindowChoice): all of them, always; four long ones stand two and two on a narrow card, each its own plate (the sliding one is for a single row) */
+.sx-choices { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 2px 12px 0; text-align: center; }
+.app .browser-settings.settings-acira.sx .sx-choices > .acira-seg { justify-self: center; max-width: 100%; }
+.app .browser-settings.settings-acira.sx .sx-choices > .acira-seg > .acira-seg__one { min-width: 76px; }
+@container sx-hero (max-width: 560px) {
+  .app .browser-settings.settings-acira.sx .sx-choices[data-many] > .acira-seg { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; width: 100%; max-width: 340px; height: auto; }
+  .app .browser-settings.settings-acira.sx .sx-choices[data-many] > .acira-seg > .acira-seg-thumb { display: none; }
+  .app .browser-settings.settings-acira.sx .sx-choices[data-many] > .acira-seg > .acira-seg__one { height: auto; min-width: 0; padding: 5px 8px; white-space: normal; }
+  .app .browser-settings.settings-acira.sx .sx-choices[data-many] > .acira-seg > .acira-seg__one[aria-checked='true'] { background: var(--sxf-key); }
+}
 /* a value made of a medal and words (the Contributor badge: "Early Member, 0 points") stays one line at the row's end; the title gives way instead */
 .app .browser-settings.settings-acira.sx .sx-value:has(> .sx-badge) { flex: none; max-width: none; white-space: nowrap; }
 .app .browser-settings.settings-acira.sx .sx-badge { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

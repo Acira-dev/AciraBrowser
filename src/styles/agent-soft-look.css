@@ -293,7 +293,7 @@
 :root[data-agent-look=soft] .app.style-acira .address-display .address-quiet { color: color-mix(in srgb, currentColor 92%, transparent); }
 /* REVIEW H01: "Not secure" is read in the address's own ink (4.5:1 on every ground, as the address beside it); the warning colour is the small mark before it, never the words (red words on the frame read at 1.55:1) */
 :root[data-agent-look=soft] .app.style-acira .address-display .address-insecure { display: inline-flex; align-items: center; gap: 5px; color: inherit; font-weight: 500; }
-:root[data-agent-look=soft] .app.style-acira .address-display .address-insecure::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--status-error, #c93b3b); box-shadow: 0 0 0 1.5px color-mix(in srgb, currentColor 22%, transparent); }
+:root[data-agent-look=soft] .app.style-acira .address-display .address-insecure::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--status-error, #c93b3b); box-shadow: 0 0 0 1.5px color-mix(in srgb, currentColor 22%, transparent); margin-left: 2px; }
 /* hunt round 2, N05 (for everyone since Beta 15): the New Tab lies on the browser's one ground (PageGround, as History, Private and Tor): with the picture framed, or none, the page paints nothing of its own and its
    quiet words take the ground's inks (Settings' --au-2 / --au-3, 4.5:1 on it); with the picture as the page (Full) the page keeps painting it over the ground. */
 :root:root[data-agent-look=soft] .app.style-acira .sx-on-ground > .nt-page[data-style=framed] { position: relative; z-index: 1; background: transparent; --nt-text-2: var(--sx-quiet, rgb(var(--ink) / .78)); --nt-text-3: var(--sx-quiet, rgb(var(--ink) / .76)); }

@@ -1,0 +1,31 @@
+/* The performance meter (Settings > Tabs, 15.1): one track with three stops, their words under it. The fill is the page's own ink, never the accent (blue has its few jobs). The real slider lies over the drawn one. */
+.app .settings-acira .pm { gap: 14px; }
+.app .settings-acira .pm .st-copy { width: 100%; max-width: none; }
+.app .settings-acira .pm .pm-lines { display: grid; max-width: none; }
+.app .settings-acira .pm-line { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 90ms ease, visibility 0s 90ms; }
+.app .settings-acira .pm-line[data-on] { opacity: 1; visibility: visible; transition: opacity 200ms ease 60ms; }
+.app .settings-acira .pm-meter { --pm-ink: var(--st-text); --pm-fill: color-mix(in srgb, var(--pm-ink) 72%, var(--sheet, var(--st-bg))); position: relative; width: 100%; padding: 0 9px; box-sizing: border-box; }
+.app .settings-acira .pm-track { position: relative; display: block; height: 18px; }
+.app .settings-acira .pm-track::before { content: ''; position: absolute; inset: 5px -9px; border-radius: 4px; background: color-mix(in srgb, var(--pm-ink) 13%, transparent); }
+/* the way to the handle */
+.app .settings-acira .pm-way { position: absolute; z-index: 1; inset-block: 5px; inset-inline: -9px calc(100% - var(--pm-at) * 50%); border-radius: 4px; background: var(--pm-fill); transition: inset-inline-end 220ms cubic-bezier(.22, 1, .36, 1); }
+/* the stops still ahead */
+.app .settings-acira .pm-track::after { content: ''; position: absolute; inset: 7px -2px; background: radial-gradient(circle at 2px 50%, color-mix(in srgb, var(--pm-ink) 46%, transparent) 2px, transparent 2.5px) 0 0 / calc((100% - 4px) / 2) 100% repeat-x; }
+.app .settings-acira .pm-knob { position: absolute; z-index: 2; top: 0; inset-inline-start: calc(var(--pm-at) * 50% - 9px); width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .1), 0 1px 4px rgb(0 0 0 / .28); transition: inset-inline-start 220ms cubic-bezier(.22, 1, .36, 1), transform 140ms ease; }
+.app .settings-acira .pm-meter:has(input:active) .pm-knob { transform: scale(1.12); }
+/* the person's own mix: the handle is a ring at the step it is closest to */
+.app .settings-acira .pm[data-own] .pm-knob { background: var(--sheet, var(--st-bg)); box-shadow: inset 0 0 0 2px var(--pm-ink); }
+.app .settings-acira .pm[data-own] .pm-way { opacity: .5; }
+.app .settings-acira .pm-input { appearance: none; position: absolute; z-index: 3; top: -5px; inset-inline: 0; width: 100%; height: 28px; margin: 0; padding: 0; border: 0; background: transparent; opacity: 0; cursor: pointer; }
+.app .settings-acira .pm-input::-webkit-slider-thumb { appearance: none; width: 18px; height: 28px; }
+.app .settings-acira .pm-meter:has(input:focus-visible) .pm-knob { outline: 2px solid var(--st-ring); outline-offset: 2px; }
+/* the words stand under their stops: the first and last at the ends, the middle one in the middle */
+.app .settings-acira .pm-words { display: grid; grid-template-columns: repeat(3, 1fr); margin: 6px -9px 0; }
+.app .settings-acira .pm-word { justify-self: center; min-height: 24px; padding: 2px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--st-muted); font: 500 13px/18px var(--font-ui, 'Inter', 'Segoe UI', sans-serif); cursor: pointer; transition: color 140ms ease; }
+.app .settings-acira .pm-word:first-child { justify-self: start; padding-inline-start: 0; }
+.app .settings-acira .pm-word:last-child { justify-self: end; padding-inline-end: 0; }
+.app .settings-acira .pm-word:is(:hover, [data-on]) { color: var(--st-text); }
+.app .settings-acira .pm-word[data-on] { font-weight: 650; }
+@media (prefers-reduced-motion: reduce) { .app .settings-acira :is(.pm-way, .pm-knob, .pm-line) { transition: none; } }
+.app[data-reduced-motion='true'] .settings-acira :is(.pm-way, .pm-knob, .pm-line) { transition: none; }
+@media (forced-colors: active) { .app .settings-acira .pm-track::before { background: GrayText; } .app .settings-acira .pm-way { background: Highlight; } .app .settings-acira .pm-knob { background: ButtonText; } }

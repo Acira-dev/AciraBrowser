@@ -140,6 +140,7 @@ test('the bundle is one file: every sibling inlined, only the intended packages 
 test('nothing in the main process loads code by a name the bundler cannot see', async () => {
   const allowed = {
     'desktop/mac-material.cjs': 'a native addon (.node), copied by the release build (DATA_LOADED)',
+    'desktop/shot-text-worker.cjs': 'the same native addon, by the path desktop/shot-text.cjs gives it: this file runs in a process of its own, and nothing else is loaded there',
     'desktop/passwords/mac-authentication.cjs': 'the same native addon',
     'desktop/browser-services/mac-passkeys.cjs': 'the same native addon',
     'desktop/browser-services/ext-api/index.cjs': 'a folder a caller names (a test\'s own packages); with no folder the packages come from _packages.cjs, which the bundler follows',

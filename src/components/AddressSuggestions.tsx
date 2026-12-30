@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { Fragment,useRef,type ReactNode } from 'react';
 import type { AddressSuggestion } from '../ui/addressSuggestions';
+import { coverEmails } from '../runtime/privacyMode';
 import { suggestionChoices,motionIdOf,rowClickSwitchesTab,rowTopIn,groupStart,suggestionSite,readAlike,suggestionsListHeight,GROUP_HEIGHT,ROW_HEIGHT } from '../ui/suggestionRows';
 import { useStoredSiteIcons } from '../ui/suggestionIcons';
 import { useSuggestionMotion } from '../ui/suggestionMotion';
@@ -30,13 +31,15 @@ function Match({text,query}:{text:string;query:string}){
 }
 /** The row's leading picture: the site's own icon (the one Acira keeps on this computer, else its built-in mark, else the globe), or the mark of what the row is. */
 function Lead({item,iconOf}:{item:AddressSuggestion;iconOf:(url:string)=>string|undefined}){
- return item.id.endsWith(':side')&&item.kind==='ask'?<EditorGlyph name="PanelRight"/>:item.kind==='ask'?<AgentGlyph className="sug-acira"/>:item.kind==='search'||item.kind==='suggestion'?<Search size={16}/>:item.kind==='answer'?<PreviewIcon icon={Equal}/>:item.kind==='command'?<PreviewIcon icon={CommandGlyph}/>:<SiteIdentityIcon url={item.url} favicon={iconOf(item.url)} size={16}/>;
+ return item.id.endsWith(':side')&&item.kind==='ask'?<EditorGlyph name="PanelRight"/>:item.kind==='ask'?<AgentGlyph className="sug-acira"/>:item.kind==='search'||item.kind==='suggestion'?<Search size={16}/>:item.kind==='answer'?<PreviewIcon icon={Equal}/>:item.kind==='timer'?<ClockGlyph/>:item.kind==='command'?<PreviewIcon icon={CommandGlyph}/>:<SiteIdentityIcon url={item.url} favicon={iconOf(item.url)} own={item.own} name={item.title} size={16}/>;
 }
 
 /** The address field keeps keyboard focus; this list is also safe in a trusted native overlay. */
-export function AddressSuggestions({align,picture,onBoxRow,items,activeIndex,query,onActiveIndexChange,onChoose:chooseItem,onRemove,reducedMotion,speed,listId='address-suggestions',iconScope=''}:{
+export function AddressSuggestions({align,picture,covered,onBoxRow,items,activeIndex,query,onActiveIndexChange,onChoose:chooseItem,onRemove,reducedMotion,speed,listId='address-suggestions',iconScope=''}:{
  /** the New Tab shows its picture as the page: the list wears the box's floor there, not the bare glass */
  picture?:boolean;
+ /** Privacy mode is on: two rows that read alike show their addresses, and an email address in one is covered */
+ covered?:boolean;
  /** DI-3: a click on one of the Acira box's rows (it runs that mode, never opens a URL). */onBoxRow?:(item:AddressSuggestion)=>void;
  /** DI-3: 'newtab' when the list hangs from the New Tab's Acira box: its rows line up with the box's glyph and text. */align?:'newtab';
  items:AddressSuggestion[];activeIndex:number;query:string;onActiveIndexChange:(index:number)=>void;onChoose:(item:AddressSuggestion,switchToTab?:boolean)=>void;
@@ -51,7 +54,7 @@ export function AddressSuggestions({align,picture,onBoxRow,items,activeIndex,que
  /** What a row is, for a screen reader: the types no longer print a word (13.6 dropped "From your history"; Beta 14 drops "Bookmark" and "Switch to tab" too). */
  const reading=(item:AddressSuggestion)=>item.kind==='history'||item.kind==='bookmark'||item.kind==='tab'||item.kind==='suggestion'?<span className="address-suggestions-a11y">{item.kind==='suggestion'?t('searchsuggest.fromService',{name:item.detail}):item.detail}</span>:null;
  const row=(item:AddressSuggestion,index:number)=>{
-  const box=item.kind==='ask',site=box?item.detail:suggestionSite(item,alike.has(item.id));
+  const box=item.kind==='ask',site=box?item.detail:coverEmails({privacyMode:covered},suggestionSite(item,alike.has(item.id)));
   // The type is one quiet icon at the row's end. The history clock is also the remove button: under the pointer it turns into the x.
   const end=box&&item.keys||item.keys&&item.kind!=='command'?<kbd className="sug-keys sug-box-keys">{item.keys}</kbd>:item.kind==='command'&&item.keys?<kbd className="sug-keys">{item.keys}</kbd>
    :removable(item)?<button type="button" className="sug-end sug-end-button" tabIndex={-1} aria-label={t("addresssuggestions.removeTitleFromHistory", { title: item.title })} title={t("addresssuggestions.removeFromHistoryShiftDelete")} onClick={event=>{event.stopPropagation();if(item.historyId)onRemove(item.historyId);}}><ClockGlyph morph/></button>

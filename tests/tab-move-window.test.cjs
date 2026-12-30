@@ -26,7 +26,7 @@ test('the main process places the new window under the point or hands the tab to
   assert.match(main, /function placeAtPoint\(bounds,point\)/);
   // A profile switch (switchProfileHere) places its window on the frame it takes over; otherwise the saved place, under the point.
   assert.match(main, /initialBounds=(?:windowFrame\?\{[^}]*\}:)?placeAtPoint\(savedWindow\.bounds,windowAt\)/);
-  assert.match(main, /target\.openExternalURL\(moving\.url\)/);
+  assert.match(main, /target\.openExternalURL\(moving\.url,look\)/);
   assert.match(main, /other\.profileId===moving\.browserProfileId/);
   assert.match(main, /at:point\}\)\)/);
 });

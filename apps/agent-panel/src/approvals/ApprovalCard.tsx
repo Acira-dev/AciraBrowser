@@ -386,6 +386,9 @@ export function ApprovalCard({ approval, workerLabel, queue, onQueueStep, from, 
   // ASK5: the question is about letting a REQUEST go, so the buttons say send / don't send (not press), and the sentence in the card names the very same words as the buttons; the host is its registrable site (the raw host is in Details)
   const heldHost = approval.tpl === 'approval.egress_held' && approval.actionClass === 'unknown' && !!approval.trial && !effectCard ? (typeof approval.values.hostSite === 'string' && approval.values.hostSite ? stripInvisible(approval.values.hostSite).slice(0, 80) : r.sendsTo ?? '') : ''
   const heldSendLabel = tr("pn.approvals.ApprovalCard.heldSendOnce")
+  // SENDONCE1: the person already said yes for this press and is asked again: what is different this time
+  const saidYesTo = typeof approval.values.saidYesTo === 'string' ? stripInvisible(approval.values.saidYesTo).slice(0, 80) : ''
+  const heldAgain = !heldHost ? '' : approval.values.again === 'same' ? tr("pn.approvals.ApprovalCard.heldAgainSame") : approval.values.again === 'more' ? tr("pn.approvals.ApprovalCard.heldAgainMore", { host: heldHost }) : approval.values.again === 'site' && saidYesTo ? tr("pn.approvals.ApprovalCard.heldAgainSite", { before: saidYesTo, host: heldHost }) : ''
   const heldKeepLabel = tr("pn.approvals.ApprovalCard.heldDontSend")
   const heldName = typeof approval.values.label === 'string' ? stripInvisible(approval.values.label).slice(0, 60) : ''
   // 90 §8: a vault fill (password, card, code) is a hand-off: from your vault, the AI never sees it; no screenshot
@@ -541,6 +544,7 @@ export function ApprovalCard({ approval, workerLabel, queue, onQueueStep, from, 
       {approval.changedSinceApproval && (
         <p className="ac-warn" role="note" data-testid="changed-since"><Icon name="info" size={18} /><span>{trRich("pn.approvals.ApprovalCard.changedSinceYouAnsweredNothing", { alertTriangle: '', value: stripInvisible(approval.changedSinceApproval).slice(0, 400) })}</span></p>
       )}
+      {heldAgain && <p className="ac-warn" role="note" data-testid="held-again"><Icon name="info" size={18} /><span>{heldAgain}</span></p>}
       {approval.repeatOf && (
         <p className="ac-warn" role="note" data-testid="repeat-of"><Icon name="info" size={18} /><span>{trRich("pn.approvals.ApprovalCard.thisLooksLikeItWas", { alertTriangle: '', at: clock12(approval.repeatOf.at), through: approval.repeatOf.state === 'done' ? 'done' : tr("pn.approvals.ApprovalCard.unknownItMayHaveGone") })}</span></p>
       )}

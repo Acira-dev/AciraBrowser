@@ -47,8 +47,8 @@ export interface ChatPrefs {
   queued: QueuedMessage[]
   /** R101 plat r2: messages the agent has read while it works (Send now, a stop phrase), shown in the thread at the place they were read until the saved transcript replaces the live one. */
   delivered?: import('../chat/deliveries').DeliveredMessage[]
-  /** R101 E5: "Model changed to X" lines of this chat, each anchored after the run that was the latest when the model was switched. */
-  modelNotices?: Array<{ id: string; label: string; runId?: string }>
+  /** R101 E5: "Model changed to X" lines of this chat, each anchored after the run that was the latest when the model was switched. `from`: the AI the chat was on before (picked again, the line goes). */
+  modelNotices?: Array<{ id: string; label: string; runId?: string; from?: { who: string; model: string } }>
   /** PENCIL1: runs of plan cards whose task the person edited before it ran (the edited words went out as a new message): the turn of such a run is one quiet line, and it never offers Run again with the old words. In memory, like the notices above. */
   editedRuns?: string[]
   /** 14.12 clarity (C1): the person pressed Edit on their latest message: its words are in the box and Enter sends them in its place (`runId`: the turn they replace; `before`: what the box held) */

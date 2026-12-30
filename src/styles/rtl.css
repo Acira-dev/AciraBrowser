@@ -21,7 +21,8 @@ html:lang(ar), html:lang(hi), html:lang(ko) {
 html[dir='rtl'] .app :is(.browser-settings, .browser-popup, .acira-sidebar, .fr-stage) :is(button, input, textarea) {
   text-align: start;
 }
-html[dir='rtl'] .app :is(.browser-settings, .browser-popup, .acira-sidebar, .fr-stage) :is(.icon-button, .st-switch) {
+/* A two-way switch (Segmented.tsx) has its words in the middle of each half in every language (15.1: they stood at the right edge). */
+html[dir='rtl'] .app :is(.browser-settings, .browser-popup, .acira-sidebar, .fr-stage) :is(.icon-button, .st-switch, .acira-seg__one) {
   text-align: center;
 }
 

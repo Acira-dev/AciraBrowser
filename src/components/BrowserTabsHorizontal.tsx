@@ -1,4 +1,5 @@
 import { LineIcon } from './LineIcon';
+import {onStripRoom,stripRoomPending,stripWidth} from '../ui/stripRoom';
 import { NoelFx } from '../season/NoelFx';
 import { AnimatePresence,Reorder,motion,useDragControls,useIsPresent } from 'motion/react';
 import { shownPrivacy } from '../ui/tabPrivacy';
@@ -23,7 +24,7 @@ import { createEdgeScroller,type EdgeScroller } from '../ui/dragEdgeScroll';
 import { frequentSpeed,stripLeave } from '../ui/sharedMotion';
 import { useArrivalStill } from '../ui/workspaceMotion';
 import { ChevronLeft,ChevronRight,Columns2,Link2,X } from './AppIcons';
-import { paneDropAction,selectStripTab,toggleSolo } from '../ui/splitPaneSelect';import { selectsOnPress } from '../ui/pressSelect';
+import { barDrop } from '../ui/bookmarkControl';import { paneDropAction,selectStripTab,toggleSolo } from '../ui/splitPaneSelect';import { selectsOnPress } from '../ui/pressSelect';
 import type { BrowserTabsProps } from './BrowserTabs';
 import { tabSignature } from '../ui/tabSignature';
 import { createSelectedStore,type SelectedStore } from '../ui/selectedStore';
@@ -151,7 +152,7 @@ const StripTab=memo(function StripTab({entry,index,present,controls,width,space,
    const bar=!L.dragCancelled.current&&bookmarksBarAt(info.point),torn=!L.dragCancelled.current&&!bar&&outsideWindow(info.point)&&state.tabs.length>1;
    if(bar||torn){endSplitDrag(tab.id);L.dragSurface.end(key);L.stripDrag.current=null;L.setDraggingTab(null);L.dragOrigin.current=null;L.dragged.current=null;setTimeout(()=>{L.suppressClick.current=false;},0);
     if(torn){const pointer=_event as PointerEvent;dispatch({type:'tab.move-window',id:tab.id,at:{x:Math.round(pointer.screenX??window.screenX+info.point.x),y:Math.round(pointer.screenY??window.screenY+info.point.y)}});}
-    else if(bar){const slot=[...bar.querySelectorAll<HTMLElement>(':scope>[data-bookmark]')].filter(item=>{const box=item.getBoundingClientRect();return box.left+box.width/2<info.point.x;}).length;dispatch({type:'bookmark.add',url:current.url,title:current.title,parentId:'bookmarks-bar',index:slot});}
+    else if(bar){const slot=[...bar.querySelectorAll<HTMLElement>(':scope>[data-bookmark]')].filter(item=>{const box=item.getBoundingClientRect();return box.left+box.width/2<info.point.x;}).length;dispatch(barDrop(state,current,slot)??{type:'toast',text:tr('acirasidebar.onlyWebsitesCanBeBookmarked'),tone:'info'});}
     return;}
    const split=endSplitDrag(tab.id)&&splitDropAction(tab.id,state.activeTabId,state.tabs.map(item=>item.id));L.dragSurface.end(key,Boolean(split));const raw=L.dragCancelled.current||split?null:tabDropAtPoint(L.viewport.current,info.point,tab.id,state.tabs,state.tabGroups,false,L.stripDrag.current?.intent),drop=paneDropAction(raw,tab.id,entry.splitGroup,copy)??releaseTabDrag(raw,L.dragOrigin.current,state.tabs,state.tabGroups);L.stripDrag.current=null;L.setDraggingTab(null);if(split)dispatch(split);else if(drop)dispatch(drop);else if(raw&&!L.dragCancelled.current)followPosition(L,tab.id,true);L.dragOrigin.current=null;L.dragged.current=null;setTimeout(()=>{L.suppressClick.current=false;},0);}}
   onClick={()=>{const L=live.current;if(L.downSelect.current===tab.id){L.downSelect.current=null;return;}if(!L.suppressClick.current)selectStripTab(L.props.state,L.props.dispatch,tab.id,entry.splitGroup);}}
@@ -215,14 +216,15 @@ export function BrowserTabsHorizontal({state,dispatch,render,onContext,onBlankCo
  // arrives laid out (founder, Beta 14 on 13.10: the group label grew 'N..' -> 'New gr...', the '<' flashed and the tabs slid while the bar slid in).
  const availableNow=useRef(available),returnFrames=useRef<number[]>([]),returningNow=useRef(false),[returning,setReturning]=useState(false);availableNow.current=available;
  useLayoutEffect(()=>{const node=container.current;if(!node)return;let drawn=node.getClientRects().length>0;
-  const observer=new ResizeObserver(()=>{const was=drawn;drawn=node.getClientRects().length>0;if(!drawn)return;const width=node.clientWidth;if(was){setAvailable(width);return;}
+  const observer=new ResizeObserver(()=>{const was=drawn;drawn=node.getClientRects().length>0;if(!drawn)return;const width=stripWidth(node.clientWidth,stripRoomPending(),availableNow.current)??availableNow.current;if(was){setAvailable(width);return;}
    // Coming back from display:none is a first appearance to CSS too: the group labels' @starting-style (tab-motion.css) grew them from 0 on every reveal.
    returnFrames.current.forEach(cancelAnimationFrame);returningNow.current=true;flushSync(()=>{setReturning(true);if(width!==availableNow.current)setAvailable(width);});
    returnFrames.current=[requestAnimationFrame(()=>{returnFrames.current=[requestAnimationFrame(()=>{returnFrames.current=[];returningNow.current=false;setReturning(false);})];})];});
-  observer.observe(node);if(drawn)setAvailable(node.clientWidth);return()=>{observer.disconnect();returnFrames.current.forEach(cancelAnimationFrame);};},[]);
+  /* the player chip starts to take its room, or to give it back: laid out for the end of it, in this same frame (ui/stripRoom.ts) */const offRoom=onStripRoom(()=>{if(node.getClientRects().length)setAvailable(old=>stripWidth(node.clientWidth,stripRoomPending(),old)??old);});
+  observer.observe(node);if(drawn)setAvailable(stripWidth(node.clientWidth,stripRoomPending(),0)??node.clientWidth);return()=>{offRoom();observer.disconnect();returnFrames.current.forEach(cancelAnimationFrame);};},[]);
  // Another space's list reads its room in the frame it arrives: the space chip before the strip has another name, so another width, and
  // the observer's answer a frame later moved every chip once more.
- useLayoutEffect(()=>{const node=container.current;if(replaced&&node&&node.clientWidth!==available)setAvailable(node.clientWidth);});
+ useLayoutEffect(()=>{const node=container.current;if(!replaced||!node)return;const width=stripWidth(node.clientWidth,stripRoomPending(),available);if(width!==null&&width!==available)setAvailable(width);});
  useLayoutEffect(()=>{setClosingWidth(null);},[available]);
  useLayoutEffect(()=>{if(ordered.length>previousCount.current)setClosingWidth(null);previousCount.current=ordered.length;},[ordered.length]);
  useLayoutEffect(()=>{if(dragged.current)return;userScroll.current=false;const frame=requestAnimationFrame(revealSelected);return()=>cancelAnimationFrame(frame);},[state.activeTabId,inventory,available,revealSelected]);

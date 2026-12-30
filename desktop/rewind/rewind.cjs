@@ -247,6 +247,10 @@ function createRewind({dir,now=Date.now,limits={},timers={setTimeout,clearTimeou
    const find=name=>ctx.state().tabGroups.find(g=>g.browserProfileId===profileId&&g.name===name);
    const inner=find(child),outer=find(parent);if(inner&&outer&&!inner.parentGroupId)ctx.dispatch({type:'tab.group.move',id:inner.id,parentId:outer.id});
   }
+  // 15.1: a pin wears the icon the person gave it again. Last, because a tab in a pinned folder is pinned only once its folder is (the reducer refuses it on any other tab).
+  for(const tab of chosen){const id=tab.own&&(created.get(tab.ref)||adopted.get(tab.ref));if(id&&!ctx.state().tabs.find(t=>t.id===id)?.ownIcon)ctx.dispatch({type:'tab.icon',id,icon:tab.own});}
+  // 15.1: and any tab has the name the person gave it again, over the page's title.
+  for(const tab of chosen){const id=tab.name&&(created.get(tab.ref)||adopted.get(tab.ref));if(id&&!ctx.state().tabs.find(t=>t.id===id)?.customTitle)ctx.dispatch({type:'tab.rename',id,title:tab.name});}
   // A split comes back whole, or not at all: every pane must be a live tab (restored now or already open). The first pane is selected,
   // because a split always includes the tab you are on. Only asked for by "restore with its split" and by a new window.
   let split=false;
@@ -319,7 +323,7 @@ function createRewind({dir,now=Date.now,limits={},timers={setTimeout,clearTimeou
   const add=entry=>{
    const key=closedModel.keyOf(entry.url);if(refOfKey.has(key))return refOfKey.get(key);
    let ref=null;if(entry.group&&!entry.pinned){if(!groupRef.has(entry.group)){groupRef.set(entry.group,`g${groups.length}`);groups.push({ref:`g${groups.length}`,name:entry.group,color:entry.groupColor||'none',order:groups.length,collapsed:false});}ref=groupRef.get(entry.group);}
-   const tabRef=`t${tabs.length}`;tabs.push({ref:tabRef,groupRef:ref,order:tabs.length,title:entry.title,url:entry.url,pinned:entry.pinned,active:false});refOfKey.set(key,tabRef);return tabRef;
+   const tabRef=`t${tabs.length}`;tabs.push({ref:tabRef,groupRef:ref,order:tabs.length,title:entry.title,url:entry.url,pinned:entry.pinned,...model.ownOf(entry.own),...model.nameOf(entry.name),active:false});refOfKey.set(key,tabRef);return tabRef;
   };
   for(const entry of ordered)add(entry);
   const splits=[],lead=request.unit?chosen.find(entry=>entry.split):null;

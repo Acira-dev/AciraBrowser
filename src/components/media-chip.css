@@ -1,0 +1,38 @@
+/* The player for tabs along the top (components/MediaChip.tsx), interface px. The chip is 28 high; its slot's width (--mc-w) is MediaChip's CHIP_ROOM, and it opens on the tabs' own curve and time
+   (motionTokens.ts, handed over as --mc-ease and --mc-t), so the row makes room for it step by step (ui/stripRoom.ts). */
+.media-chip-slot{flex:none;display:flex;justify-content:flex-end;align-items:center;width:0;height:100%;overflow:hidden;opacity:0;-webkit-app-region:no-drag;
+ transition:width var(--mc-t) var(--mc-ease),opacity 160ms linear}
+.media-chip-slot[data-on]{width:var(--mc-w);opacity:1}
+.app[data-reduced-motion=true] .media-chip-slot{transition:none}
+/* the chip is as wide as its slot at every moment, so its own round edge travels; what is in it stands still at the end of the row and is uncovered */
+.media-chip{position:relative;flex:none;display:flex;align-items:center;justify-content:flex-end;box-sizing:border-box;width:calc(100% - 6px);overflow:hidden;height:28px;margin-inline-end:6px;border-radius:9px;color:var(--chrome-fg,rgb(var(--ink) / .92));
+ background:color-mix(in oklab,var(--mc-tint,transparent) 16%,rgb(var(--ink) / .06));transition:background-color 160ms linear}
+.media-chip:hover{background:color-mix(in oklab,var(--mc-tint,transparent) 24%,rgb(var(--ink) / .09))}
+.media-chip-open,.media-chip-play{height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:none;color:inherit;font:inherit}
+.media-chip-open{flex:none;width:calc(var(--mc-w) - 34px);display:flex;align-items:center;gap:7px;padding-inline-start:5px;text-align:start}
+.media-chip-art{flex:none;display:grid;place-items:center;width:18px;height:18px;overflow:hidden;border-radius:5px}
+.media-chip-img{display:block;width:100%;height:100%;object-fit:cover}
+.media-chip-name{flex:1;min-width:0;overflow:hidden;white-space:nowrap;font-size:12px;line-height:16px;font-weight:450;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}
+[dir=rtl] .media-chip-name{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 14px),transparent)}
+.media-chip-more{flex:none;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;opacity:.72}
+.media-chip-slot[data-small] :is(.media-chip-name,.media-chip-more){display:none}
+.media-chip-play{position:relative;flex:none;display:grid;place-items:center;width:28px}
+.media-chip-bars,.media-chip-glyph{grid-area:1/1;display:grid;place-items:center;transition:opacity 160ms linear,filter 160ms linear}
+/* the bars while there is sound; play / pause under the pointer, for the keyboard, and whenever it is paused */
+.media-chip-bars:not([data-on]),.media-chip:hover .media-chip-bars,.media-chip-play:focus-visible .media-chip-bars{opacity:0;filter:blur(2px)}
+.media-chip[data-playing]:not(:hover) .media-chip-play:not(:focus-visible) .media-chip-glyph{opacity:0;filter:blur(2px)}
+.media-chip-open:focus-visible,.media-chip-play:focus-visible{outline:2px solid var(--focus-ring-color,var(--chrome-focus-ring,currentColor));outline-offset:-2px}
+@media (forced-colors:active){.media-chip{outline:1px solid ButtonText;outline-offset:-1px}}
+
+/* The panel: the sidebar's card itself, edge to edge in the pop-up, so its glow runs along the pop-up's own foot. No card in a card. */
+:root:root:root:root .browser-popup.popup-content-now-playing{padding:0}
+:root:root:root .browser-popup.popup-content-now-playing>.popup-header{display:none}
+:root:root:root:root .browser-popup.popup-content-now-playing :is(.popup-scroll,.popup-body-content){padding:0}
+.app .np-panel{--sb-fg:var(--text-1,currentColor);--sb-muted:color-mix(in srgb,var(--sb-fg) 74%,transparent);--sb-line:transparent;--sb-selected:transparent;--sb-ring:var(--focus-ring-color,var(--chrome-focus-ring,currentColor));--sb-dur:120ms;--sb-ease:var(--ease-ui,cubic-bezier(.2,0,0,1));--sb-bg:#1d1d1f;
+ gap:0;max-height:min(420px,60vh);margin:0;padding:0}
+.app .np-panel .np-card,.app .np-panel .np-card:hover,.app .np-panel .np-card[data-current]{border-radius:0;background:none;box-shadow:none}
+.app .np-panel .np-card:not([data-full]):hover{background:var(--menu-hover,rgb(var(--ink) / .06))}
+.app .np-panel .np-wrap+.np-wrap{box-shadow:inset 0 1px 0 var(--menu-sep,rgb(var(--ink) / .08))}
+.app .np-panel .np-head{height:52px;padding:10px 14px}
+.app .np-panel .np-card[data-full] .np-head{height:60px;padding:14px 14px 2px}
+.app .np-panel .np-more{padding:9px 14px 14px}

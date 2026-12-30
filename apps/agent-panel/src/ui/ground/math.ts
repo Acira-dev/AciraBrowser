@@ -152,6 +152,7 @@ export interface FrameLight {
   lamps: { at: number; colour: [number, number, number]; strength: number }[]; sky: number; shadow: number; foot: number; skyC: [number, number, number]; deepC: [number, number, number]
   /** the light's bake is Light (its lamps are at half: the grain's mask reads the pack's full strengths) */ bakeLight: boolean
   /** the frame's own colours (#rrggbb), its diagonal field; null when the frame is not solid */ field: string[] | null
+  /** the direction the field runs, in degrees (135 corner to corner) */ angle: number
   /** the sidebar stands on the right (the field runs the other way; no mirrored light there) */ right: boolean
   lightK: number; grainK: number; lightOn: boolean
   /** the top bar's height in window pixels: the light comes in below it */ toolbar: number
@@ -160,7 +161,7 @@ const rgbOf = (hex: string): [number, number, number] => [parseInt(hex.slice(0, 
 /** The line the browser sends (src/ui/agentRoom.ts frameLightLine), read strictly; null when anything in it is off. */
 export function parseLight(line: string): FrameLight | null {
   if (!line || line.length > 300 || !/^[a-z0-9.,;]+$/.test(line)) return null
-  const out: FrameLight = { lamps: [], sky: 0, shadow: 0, foot: 0, skyC: [1, 1, 1], deepC: [0, 0, 0], bakeLight: false, field: null, right: false, lightK: 1, grainK: 1, lightOn: true, toolbar: 36 }
+  const out: FrameLight = { lamps: [], sky: 0, shadow: 0, foot: 0, skyC: [1, 1, 1], deepC: [0, 0, 0], bakeLight: false, field: null, angle: 135, right: false, lightK: 1, grainK: 1, lightOn: true, toolbar: 36 }
   const n = (v: string | undefined, lo: number, hi: number) => { const x = Number(v); if (v === undefined || v === '' || !Number.isFinite(x) || x < lo || x > hi) throw new Error('light'); return x }
   const hx = (v: string | undefined) => { if (!v || !/^[0-9a-f]{6}$/.test(v)) throw new Error('light'); return v }
   try {
@@ -171,6 +172,7 @@ export function parseLight(line: string): FrameLight | null {
       else if (kind === 'c') { out.skyC = rgbOf(hx(f[0])); out.deepC = rgbOf(hx(f[1])) }
       else if (kind === 'b') out.bakeLight = n(f[0], 1, 1) === 1
       else if (kind === 'f') { if (f.length < 1 || f.length > 4) throw new Error('light'); out.field = f.map(c => `#${hx(c)}`) }
+      else if (kind === 'a') out.angle = n(f[0], 0, 345)
       else if (kind === 'r') out.right = n(f[0], 1, 1) === 1
       else if (kind === 'k') { out.lightK = n(f[0], 0, 2); out.grainK = n(f[1], 0, 2) }
       else if (kind === 'p') out.lightOn = n(f[0], 0, 0) !== 0

@@ -1,6 +1,7 @@
 import type { Appearance, BrowserProfile, BrowserSnapshot, FrameMaterial, SearchEngine, Settings } from './types';
-import { GRADIENT_EXTRA, OWN_LIMIT, cleanHexList, cleanMaterial } from './ownColours';
+import { GRADIENT_EXTRA, OWN_LIMIT, cleanAngle, cleanHexList, cleanMaterial } from './ownColours';
 import {effectiveProviders} from './searchProviders';
+import { cleanPreviewChoice, withPreviewChoice, type PreviewChoice } from './previewSize';
 
 /**
  * Per-profile settings. Profiles are separate worlds, as in Chrome (founder, 25 Oct), so a profile may keep its own
@@ -24,6 +25,7 @@ export interface ProfileLook {
   /** 14.1 Your colours (runtime/ownColours.ts): the swatches added with Acira's picker, the gradient's extra colours, the still glow, the material. */
   ownColours?: string[];
   frameGradient?: string[];
+  frameAngle?: number;
   frameGlow?: boolean;
   frameMaterial?: FrameMaterial;
 }
@@ -34,6 +36,10 @@ export interface ProfileSettings {
   searchEngine?: SearchEngine;
   /** Stable provider ID; takes precedence over the legacy three-engine override. */
   searchProviderId?: string;
+  /** 15.1: how big this profile's link preview is (runtime/previewSize.ts). */
+  preview?: PreviewChoice;
+  /** 15.1 Privacy mode (desktop/privacy-mode.cjs): personal details in this profile's pages are blurred. Only true is kept; off is not set. */
+  privacyMode?: boolean;
 }
 export type ProfileSettingsPatch = { [Key in keyof ProfileSettings]?: ProfileSettings[Key] | null };
 
@@ -42,14 +48,15 @@ const engines: readonly SearchEngine[] = ['google', 'duckduckgo', 'bing'];
 const hex = /^#[0-9a-f]{6}$/i;
 /** The settings a profile's look owns. A change to any of these goes to the profile's `look` while the profile is on
  *  "This profile" (core.ts routes settings.update), and to the settings for all profiles otherwise. */
-export const LOOK_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial'] as const;
+export const LOOK_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor', 'ownColours', 'frameGradient', 'frameAngle', 'frameGlow', 'frameMaterial'] as const;
 const CUSTOM_COLOR_KEYS = ['surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor'] as const;
 /** 14.1: the look's Your-colours keys, each cleaned by its own rule; one left out is not set. */
-const OWN_KEYS = ['ownColours', 'frameGradient', 'frameGlow', 'frameMaterial'] as const;
+const OWN_KEYS = ['ownColours', 'frameGradient', 'frameAngle', 'frameGlow', 'frameMaterial'] as const;
 type OwnKey = typeof OWN_KEYS[number];
 function cleanOwn(key: OwnKey, value: unknown): unknown {
   if (key === 'ownColours') return cleanHexList(value, OWN_LIMIT);
   if (key === 'frameGradient') return cleanHexList(value, GRADIENT_EXTRA);
+  if (key === 'frameAngle') return cleanAngle(value);
   if (key === 'frameGlow') return value === true ? true : undefined;
   return cleanMaterial(value);
 }
@@ -81,6 +88,8 @@ export function cleanProfileSettings(value: unknown): ProfileSettings | undefine
   if (look && out.appearance) out.look = look; // a look without its Light / Dark / Auto is not a profile's own
   if (engines.includes(input.searchEngine as SearchEngine)) out.searchEngine = input.searchEngine as SearchEngine;
   if (typeof input.searchProviderId === 'string' && /^[a-z][a-z0-9-]{0,63}$/.test(input.searchProviderId)) out.searchProviderId = input.searchProviderId;
+  const preview = cleanPreviewChoice(input.preview); if (preview) out.preview = preview;
+  if (input.privacyMode === true) out.privacyMode = true;
   return Object.keys(out).length ? out : undefined;
 }
 
@@ -88,7 +97,7 @@ export function cleanProfileSettings(value: unknown): ProfileSettings | undefine
 export function applyProfileSettings(profile: BrowserProfile, patch: ProfileSettingsPatch): void {
   const next: Record<string, unknown> = { ...profile.settings };
   for (const [key, value] of Object.entries(patch)) {
-    if (key !== 'appearance' && key !== 'look' && key !== 'searchEngine' && key !== 'searchProviderId') continue;
+    if (key !== 'appearance' && key !== 'look' && key !== 'searchEngine' && key !== 'searchProviderId' && key !== 'preview' && key !== 'privacyMode') continue;
     if (value === null) delete next[key];
     else if (value !== undefined) next[key] = value;
   }
@@ -104,7 +113,7 @@ export function applyProfileSettings(profile: BrowserProfile, patch: ProfileSett
  *  invalidate the saved list and send searches to an unrelated stock provider. */
 export function effectiveSettings(settings: Settings, own?: ProfileSettings): Settings {
   if (!own) return settings;
-  const next = { ...settings };
+  const next = { ...withPreviewChoice(settings, own.preview) };
   if (own.appearance) next.appearance = own.appearance;
   if (own.look) {
     next.colorPreset = own.look.colorPreset;

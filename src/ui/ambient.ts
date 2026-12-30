@@ -19,7 +19,7 @@ import { bandBottomOf, watchPageBand } from './pageBand';
 import { ambientGradient, ambientStops, bleedFade, cornerClamp, cornerLight, capRow, cornerRow, fallOff, fieldRow, hasLight, lightLevels, marginEnds, rgba, sameLight, stopAt, type AmbientSample, type AmbientStop, type AmbientStops } from './ambientColours';
 import { edgeRestPage } from './chromeEdge';
 import { ambientOn } from './ambientGate';
-import { frameColours, frameGlowOn } from '../runtime/ownColours';
+import { frameAngleOf, frameColours, frameGlowOn } from '../runtime/ownColours';
 import { fixedGlowSample } from './frameField';
 import { NOEL_LIGHT } from '../season/noelSettings';
 import { effectiveView } from '../runtime/windowView';
@@ -447,16 +447,16 @@ export function installAmbient(): void {
   const watch = (raw: { settings?: { ambientMode?: unknown; siteColor?: unknown }; windowUi?: { view?: unknown } } | null | undefined) => {
     if (!raw?.settings) return;
     const view = effectiveView(raw.settings as never, raw.windowUi as never);
-    const own = raw.settings as never, noelLight = (raw.settings as { noelOn?: unknown }).noelOn === true && (raw.settings as { colorPreset?: unknown }).colorPreset !== 'Own' && ambientOn(raw.settings, view) ? [NOEL_LIGHT] : [], glow = frameGlowOn(own) && view !== 'seamless' ? frameColours(own) : noelLight, key = glow.length ? `${glow.join(',')}|${(raw.settings as { sidebarSide?: unknown }).sidebarSide === 'right' ? 'right' : 'left'}` : '';
+    const own = raw.settings as never, noelLight = (raw.settings as { noelOn?: unknown }).noelOn === true && (raw.settings as { colorPreset?: unknown }).colorPreset !== 'Own' && ambientOn(raw.settings, view) ? [NOEL_LIGHT] : [], glow = frameGlowOn(own) && view !== 'seamless' ? frameColours(own) : noelLight, angle = frameAngleOf(own), key = glow.length ? `${glow.join(',')}|${angle}|${(raw.settings as { sidebarSide?: unknown }).sidebarSide === 'right' ? 'right' : 'left'}` : '';
     const wanted = ambientOn(raw.settings, effectiveView(raw.settings as never, raw.windowUi as never)) || !!key;   // the switch AND not Seamless; Site color does not enter it (ambientGate.ts); or the still glow in the person's colours (14.1)
-    if (wanted === on) { if (on && key !== fixedKey) { fixedKey = key; receive(key ? fixedGlowSample(glow, key.endsWith('right') ? 'right' : 'left') : null); } return; }
+    if (wanted === on) { if (on && key !== fixedKey) { fixedKey = key; receive(key ? fixedGlowSample(glow, key.endsWith('right') ? 'right' : 'left', angle) : null); } return; }
     fixedKey = wanted ? key : '';
     on = wanted; clearTimeout(removal); removal = 0;
     if (!on) {
       sample = null; stops = null; paint();
       // the light has faded away: the layers go (setting off = no element)
       removal = window.setTimeout(() => { removal = 0; if (on) return; removeTop(); removeCorners(); setMounted(false); }, fadeOutMs() ? fadeOutMs() + 120 : 0);
-    } else { enabledAt = performance.now(); setMounted(true); recompute(); paint(); if (fixedKey) receive(fixedGlowSample(glow, fixedKey.endsWith('right') ? 'right' : 'left')); }
+    } else { enabledAt = performance.now(); setMounted(true); recompute(); paint(); if (fixedKey) receive(fixedGlowSample(glow, fixedKey.endsWith('right') ? 'right' : 'left', angle)); }
   };
   try { window.acira?.subscribe?.(watch as never); void window.acira?.getSnapshot?.().then(watch as never); } catch { /* no window to follow */ }
   watchPageBand(later);   // the page or the toolbar changed size, or the view changed: repaint in place

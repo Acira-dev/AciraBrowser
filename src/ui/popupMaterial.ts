@@ -1,3 +1,13 @@
+import {frameMaterialOf} from '../runtime/ownColours';
+import type {Settings} from '../runtime/types';
+
+/** Beta 15.1 (the founder, 27 Dec: "Menus too"): the browser's menus and pop-ups take the window's material (Settings, Appearance, Material). Glass is the menus' own frost, as it was: undefined here.
+ * Matte and Glossy are solid, so nothing of the page is taken for them (no capture, no wait before the first frame); popup-material.css draws both. The agent's own menus stay glass in every
+ * look (the founder, 22 Dec). */
+export const menuMaterialOf=(settings:Pick<Settings,'frameMaterial'>):'matte'|'glossy'|undefined=>{const material=frameMaterialOf(settings);return material==='glass'?undefined:material;};
+/** Is a menu solid: less transparency asked for, or a window that is Matte or Glossy. */
+export const menuIsSolid=(settings:Pick<Settings,'frameMaterial'|'reducedTransparency'>):boolean=>Boolean(settings.reducedTransparency)||menuMaterialOf(settings)!==undefined;
+
 export type PopupMaterialProvider='css'|'pending'|'live'|'opaque'|'native';
 
 /** Old-context pixels may finish only an already-visible close. Live streams,

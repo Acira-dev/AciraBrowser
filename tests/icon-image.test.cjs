@@ -51,3 +51,36 @@ test('an SVG is kept as text, at any size, within the limit', () => {
   assert.equal(normalizeIcon({ bytes: Buffer.concat([svg(), Buffer.alloc(70 * 1024, 32)]) }), null);
   assert.equal(normalizeIcon({ bytes: Buffer.from('<html><body>login</body></html>') }), null);
 });
+
+// 15.1: files that used to leave a tab without an icon because nothing here could make them smaller.
+const { icoPixels } = require('../desktop/browser-services/icon-image.cjs');
+test('a light WebP or GIF is kept at the size it came; a heavy one is not used', () => {
+  const webp = (side, extra = 0) => { const out = Buffer.alloc(30 + extra); out.write('RIFF', 0, 'latin1'); out.write('WEBPVP8X', 8, 'latin1'); out.writeUIntLE(side - 1, 24, 3); out.writeUIntLE(side - 1, 27, 3); return out; };
+  const kept = normalizeIcon({ bytes: webp(192, 2700), nativeImage });
+  assert.deepEqual([kept.type, kept.width], ['image/webp', 192]);
+  assert.equal(normalizeIcon({ bytes: Buffer.concat([Buffer.from('GIF89a'), Buffer.from([0, 1, 0, 1, 0, 0])]) }).width, 256);
+  assert.equal(normalizeIcon({ bytes: webp(192, 70 * 1024), nativeImage }), null); assert.equal(normalizeIcon({ bytes: webp(2048), nativeImage }), null);
+});
+
+test('an .ico with only a big uncompressed picture is read here and shrunk', () => {
+  const made = normalizeIcon({ bytes: ico([256]), nativeImage });
+  assert.deepEqual([made.type, made.width], ['image/png', 128]);
+  assert.equal(normalizeIcon({ bytes: ico([256]) }), null, 'nothing to shrink it with');
+});
+
+test('the pixels of such a picture: top row first, color multiplied by alpha, and the mask when there is no alpha', () => {
+  const picture = (depth, rows, mask) => {
+    const step = depth / 8, row = Math.ceil((2 * depth) / 32) * 4, body = Buffer.alloc(40 + row * 2 + 8);
+    body.writeUInt32LE(40, 0); body.writeInt32LE(2, 4); body.writeInt32LE(4, 8); body.writeUInt16LE(1, 12); body.writeUInt16LE(depth, 14);
+    rows.forEach((pixels, y) => pixels.forEach((pixel, x) => Buffer.from(pixel).copy(body, 40 + (1 - y) * row + x * step)));
+    mask.forEach((byte, y) => { body[40 + row * 2 + (1 - y) * 4] = byte; });
+    return icoPixels(body, { offset: 0, size: body.length, png: false });
+  };
+  const alpha = picture(32, [[[200, 100, 50, 255], [200, 100, 50, 128]], [[1, 2, 3, 0], [9, 9, 9, 255]]], [0, 0]);
+  assert.deepEqual([alpha.width, alpha.height, [...alpha.pixels]], [2, 2, [200, 100, 50, 255, 100, 50, 25, 128, 0, 0, 0, 0, 9, 9, 9, 255]]);
+  const masked = picture(24, [[[200, 100, 50], [10, 20, 30]], [[1, 2, 3], [9, 9, 9]]], [0b01000000, 0]);
+  assert.deepEqual([...masked.pixels], [200, 100, 50, 255, 0, 0, 0, 0, 1, 2, 3, 255, 9, 9, 9, 255], 'a 1 in the mask is see-through');
+  const empty = picture(32, [[[7, 7, 7, 0], [7, 7, 7, 0]], [[7, 7, 7, 0], [7, 7, 7, 0]]], [0b10000000, 0]);
+  assert.deepEqual([...empty.pixels.subarray(0, 8)], [0, 0, 0, 0, 7, 7, 7, 255], 'alpha 0 everywhere means there is none: the mask has the shape');
+  assert.equal(picture(8, [], []), null, 'other depths are left alone');
+});

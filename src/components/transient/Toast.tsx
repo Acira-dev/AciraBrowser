@@ -28,7 +28,7 @@ export const TOAST_THREE_LINES = 76;
 export const PILL_HEIGHT = 32, PILL_GAP = 8, PILL_MAX = 320;
 const LEAD = 36, TRAIL = 8; // padding 12 + icon 16 + gap 8; right padding.
 const TOAST_ASK = 72, LEAD_ASK = 14 + 44 + 14, TRAIL_ASK = 14; // the drawn notice (agent redesign, notification): padding 14 + the 44px plate + gap 14
-const LEAD_PICTURE = 12 + 44 + 10; // padding 12 + the 44px picture + gap 10 (a toast with a picture is always two lines high)
+const LEAD_PICTURE = 12 + 44 + 8, TRAIL_PICTURE = 12; // padding 12 + the 44px picture + gap 8, padding 12 at the end (a toast with a picture is always two lines high); 15.1: 4 before each action counts too, or a short detail broke in two
 /** Text width in the toast font (a hidden span, cached, so Inter's features count as they do on screen: canvas ignores them and
  *  the single-storey a is wider); a per-character estimate before fonts are ready or without a document. */
 const widths = new Map<string, number>();
@@ -56,7 +56,7 @@ export function toastRowSize(row: ToastRowModel) {
     return { width: Math.round(Math.max(TOAST_MIN, Math.min(TOAST_MAX, LEAD_ASK + TRAIL_ASK + (row.actionLabel ? 14 + textWidth(row.actionLabel, '500 14px Inter, "Segoe UI", sans-serif', 8) + 28 : 0) + text + 4))), height: TOAST_ASK };
   }
   if (row.image) {   // title and detail on two lines beside the picture, the action(s) at the end
-    const fixed = LEAD_PICTURE + TRAIL + actionWidth(row), text = Math.max(textWidth(row.text, '500 13px Inter, "Segoe UI", sans-serif'), row.detail ? Math.min(textWidth(row.detail, '400 12px Inter, "Segoe UI", sans-serif'), 300) : 0);   // the detail may take two lines, so its width counts only up to 300
+    const fixed = LEAD_PICTURE + TRAIL_PICTURE + actionWidth(row) + (row.actionLabel ? 4 : 0) + (row.actionLabel2 ? 4 : 0), text = Math.max(textWidth(row.text, '500 13px Inter, "Segoe UI", sans-serif'), row.detail ? Math.min(textWidth(row.detail, '400 12px Inter, "Segoe UI", sans-serif'), 300) : 0);   // the detail may take two lines, so its width counts only up to 300
     return { width: Math.round(Math.max(TOAST_MIN, Math.min(TOAST_MAX, fixed + text + 4))), height: TOAST_TWO_LINES };
   }
   // REVIEW H33: 10 px of headroom on one line, so a measuring error (the font's features, a fallback before the font is ready) wraps nothing and cuts nothing

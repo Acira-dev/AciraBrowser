@@ -66,8 +66,8 @@ export function ProfileFront({ profiles, here, defaultId, spaces, account, dispa
         <Keys>
           {current && (view.signedIn || agentOnly) && <Key className={offersSignIn ? "sx-short" : ""} disabled={view.busy} onClick={account.signOut}>{t("account.signOut")}</Key>}
           <Key className={!current || offersSignIn ? "sx-short" : ""} data-setting="profile-edit" aria-label={t("profiles.editNamed", { name: profile.name })} onClick={() => onEdit(profile.id)}>{t("profiles.edit")}</Key>
-          {/* Signed in with no Acira password on a profile that could sync: the one thing left is to choose it. */}
-          {offersSignIn && <Key kind="main" data-setting="profile-sign-in" disabled={!!blocked || view.busy || !(view.signIn || view.signedIn || account.privateWindow)} onClick={account.signIn}>{t(view.signedIn ? "profiles.account.finishSync" : "profiles.account.signIn")}</Key>}
+          {/* Signed in before 15.1 with no Acira password: signing in once more turns sync on. */}
+          {offersSignIn && <Key kind="main" data-setting="profile-sign-in" disabled={!!blocked || view.busy || !(view.signIn || view.signedIn || account.privateWindow)} onClick={account.signIn}>{t(view.signedIn ? "profiles.account.turnOnSync" : "profiles.account.signIn")}</Key>}
           {/* With profiles as spaces a profile is a space of this window: Switch opens it here; otherwise Open, in its own window. */}
           {!current && <Key kind="main" onClick={() => (spaces ? dispatch({ type: "browser.profile.select", id: profile.id, here: true }) : selectProfile(dispatch, profile.id))}>{spaces ? t("profiles.switch") : t("profiles.signIn.elsewhere.open", { name: profile.name })}</Key>}
         </Keys>

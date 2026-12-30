@@ -190,11 +190,13 @@ export function GlassOpacitySlider({value,onChange}:{value:number;onChange:(valu
 }
 
 /** Beta 14.4: "Open settings" lands where the person was: on Appearance › Transparency after the opacity slider or Reduce transparency was touched here, else on Appearance. */
-export function AppearancePanel({settings,onChange,onMore,profileId,privateMode}:{settings:Settings;profileId?:string;privateMode?:boolean;onChange:(patch:Partial<Settings>)=>void;onMore:(target?:{section?:string;setting?:string})=>void}){
- const transparency=useRef(false);
+export function AppearancePanel({settings,onChange,onMore,onOpenThemes,profileId,privateMode}:{settings:Settings;onOpenThemes?:()=>void;profileId?:string;privateMode?:boolean;onChange:(patch:Partial<Settings>)=>void;onMore:(target?:{section?:string;setting?:string})=>void}){
+ const transparency=useRef(false),haveThemes=ownedThemes(settings.themesOwned).length>0||(settings.ownThemes?.length??0)>0;
  return <div className="appearance-panel study-appearance">
   <section className="appearance-section" aria-label={t("app.appearance")}><AppearanceModePicker value={settings.appearance} onChange={appearance=>onChange({appearance})}/></section>
-  <section className="appearance-section"><div className="appearance-section-heading"><h3>{t("appearancecontrols.finish")}</h3></div><p>{t("appearancecontrols.colorsTheWindowFrameTabs")}</p><GlassFinishPicker settings={settings} onChange={onChange} columns={6} onAddColour={()=>onMore()}/></section>
+  <section className="appearance-section"><div className="appearance-section-heading"><h3>{t("appearancecontrols.finish")}</h3></div><p>{t("appearancecontrols.colorsTheWindowFrameTabs")}</p><GlassFinishPicker settings={settings} onChange={onChange} columns={7} onAddColour={()=>onMore()} themes={haveThemes}/></section>
+  {/* the way to the themes shop, in words (27 Dec): the picker's own last tile is a bare arrow, which said nothing here */}
+  {onOpenThemes&&<button type="button" className="appearance-more appearance-themes" onClick={onOpenThemes}><span>{t(haveThemes?"appearancecontrols.moreThemes":"themes.title")}</span><ChevronRight size={15}/></button>}
   {profileId&&<section className="appearance-section"><div className="appearance-section-heading"><h3>{t('local.workspaceCover')}</h3></div><WorkspaceCoverPicker profileId={profileId} privateMode={privateMode} compact/></section>}
   <div className="appearance-preferences">
    <GlassOpacitySlider value={settings.glassOpacity} onChange={glassOpacity=>{transparency.current=true;onChange({glassOpacity});}}/>

@@ -33,7 +33,7 @@ function createSecuredWorkspaces({tm=key=>key,controllers,vault,gate,powerMonito
  function write(id){
   const timer=writeTimers.get(id);if(timer){timers.clearTimeout(timer);writeTimers.delete(id);}
   if(!unlockedAnywhere(id))return true;// locked: the sealed file already holds the tabs, and nothing here may replace it
-  const payload=collect(id),signature=JSON.stringify([payload.tabs.map(tab=>[tab.id,tab.url,tab.title,tab.customTitle||'',tab.group||'',tab.historyIndex,tab.history]),payload.groups,payload.splits])+'|'+payload.activeId;
+  const payload=collect(id),signature=JSON.stringify([payload.tabs.map(tab=>[tab.id,tab.url,tab.title,tab.customTitle||'',tab.group||'',tab.pinned===true,tab.ownIcon??null,tab.historyIndex,tab.history]),payload.groups,payload.splits])+'|'+payload.activeId;
   if(lastWritten.get(id)===signature)return true;
   try{vault.write(id,payload);lastWritten.set(id,signature);return true;}catch(error){log('Secured workspace save:',error?.code||error?.message);return false;}
  }

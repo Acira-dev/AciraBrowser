@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { BrowserDownload, BrowserSnapshot } from '../runtime/types';
 import { runtime } from '../runtime/client';
 import { DownloadMatrix } from '../components/DownloadsGlyph';
-import { Download, FolderOpen, Pause, Play, RotateCw, Trash2, X } from '../components/AppIcons';
+import { Download, Folder, FolderOpen, Pause, Play, RotateCw, Trash2, X } from '../components/AppIcons';
 import { ActionRow } from '../components/PanelParts';
 import { t, useT } from '../i18n';
 import { isLiveDownload, panelDownloads, panelWarnsFirst, PANEL_DOWNLOAD_ROWS } from '../ui/downloadActivity';
@@ -56,6 +56,6 @@ export function DownloadsPanel({ state, close, onSeeAll }: { state: BrowserSnaps
       ? rows.map(item => <PanelRow key={item.id} item={item} act={act} reduced={state.settings.reducedMotion} onOpened={close}/>)
       : <div className="acira-menu-row acira-menu-row-fact"><Download size={16} className="acira-menu-icon"/><span className="acira-menu-title">{t('dl.emptyTitle')}</span><span/></div>}
     <hr className="acira-menu-sep"/>
-    <ActionRow label={t('dl.seeAll')} onClick={onSeeAll}/>
+    <ActionRow icon={<Folder size={16} className="acira-menu-icon"/>} label={t('dl.seeAll')} onClick={onSeeAll}/>
   </section>;
 }

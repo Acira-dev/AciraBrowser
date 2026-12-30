@@ -2,6 +2,7 @@
 const {t}=require('./tx.cjs');
 // Advanced anti-tracking choices that go beyond list blocking: CNAME uncloaking (F15), skipping tracking redirects (F16)
 // and fingerprint protection (F58). Application-wide, applied live (fingerprint protection from the next page load).
+// `pagesUnchanged`: "Keep web pages unchanged" (15.1, page-changes.cjs), for every website; off. One website: the site panel (content-blocking.cjs).
 // `passkeys`: may sites ask Windows for a passkey or security key. Off for everyone from 28 Oct (R3-37: sign-in pages' background requests
 // opened Windows Security's passkey dialog again and again); the guard has since let only a request a press asked for reach Windows, so
 // Beta 15 turns it on for Windows. Elsewhere it stays off (a Mac has no such choice; Linux keeps its own WebAuthn answers).
@@ -10,7 +11,7 @@ const {t}=require('./tx.cjs');
 // stays. Open pages follow at their next passkey call.
 const fs = require('node:fs'), path = require('node:path'), { randomUUID } = require('node:crypto'), { readJsonFile } = require('../atomic-file.cjs');
 const FINGERPRINT_LEVELS = Object.freeze(['off', 'standard', 'strict']);
-const defaultsFor = platform => Object.freeze({ cnameUncloaking: true, skipTrackingRedirects: true, stripTrackingParams: true, deAmp: true, fingerprint: 'standard', phishingLists: true, pageWarnings: true, passkeys: platform === 'win32' });
+const defaultsFor = platform => Object.freeze({ cnameUncloaking: true, skipTrackingRedirects: true, stripTrackingParams: true, deAmp: true, fingerprint: 'standard', phishingLists: true, pageWarnings: true, passkeys: platform === 'win32', pagesUnchanged: false });
 /** This platform's defaults. */
 const DEFAULTS = defaultsFor(process.platform);
 /** Choices whose stored value counts only when the person made it (their default changed after files had been written with the old one). */
@@ -58,7 +59,7 @@ function privacyPlusRows(settings, stats = {}) {
     { id: 'tracking-redirects', title: t('privacy.redirects.title'), state: state(settings.skipTrackingRedirects), detail: settings.skipTrackingRedirects ? (debounce.debounced ? t('privacy.redirects.onSkipped', { count: debounce.debounced }) : t('privacy.redirects.on')) : t('privacy.redirects.off') },
     { id: 'tracking-params', title: t('privacy.params.title'), state: state(settings.stripTrackingParams), detail: settings.stripTrackingParams ? (nav.stripped ? t('privacy.params.onCleaned', { count: nav.stripped }) : t('privacy.params.on')) : t('privacy.params.off') },
     { id: 'de-amp', title: t('privacy.amp.title'), state: state(settings.deAmp), detail: settings.deAmp ? (nav.deAmped ? t('privacy.amp.onOpened', { count: nav.deAmped }) : t('privacy.amp.on')) : t('privacy.amp.off') },
-    { id: 'fingerprint', title: t('privacy.fingerprint.title'), state: settings.fingerprint === 'off' ? 'off' : 'on', detail: t({ off: 'privacy.fingerprint.off', standard: 'privacy.fingerprint.standard', strict: 'privacy.fingerprint.strict' }[settings.fingerprint]) }
+    { id: 'fingerprint', title: t('privacy.fingerprint.title'), state: settings.fingerprint === 'off' || settings.pagesUnchanged ? 'off' : 'on', detail: settings.pagesUnchanged && settings.fingerprint !== 'off' ? t('antiTracking.fingerprintUnchanged') : t({ off: 'privacy.fingerprint.off', standard: 'privacy.fingerprint.standard', strict: 'privacy.fingerprint.strict' }[settings.fingerprint]) }
   ];
 }
 module.exports = { createPrivacyPlus, privacyPlusRows, DEFAULTS, FINGERPRINT_LEVELS, defaultsFor };

@@ -11,6 +11,9 @@
 // tracks never do. Stop from Acira ends every live capture track of the frame and fires 'ended' on it, as Chromium's browser-side stop does.
 // Nothing the page passes is trusted: the main process only ever shows kinds the browser granted to this page.
 const {ipcRenderer, contextBridge} = require('electron');
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// A page that is kept unchanged (page-changes.cjs): the grant and the outside check then drive the pill, as they did before 13.8.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
 
 /** Runs in the page's main world (contextBridge.executeInMainWorld), before its scripts. report({kinds, pending}); onStop(fn). Self-contained. */
 function captureTracker(report, onStop) {
@@ -154,7 +157,7 @@ function captureTracker(report, onStop) {
 if (typeof window !== 'undefined' && process.type === 'renderer') {
   let origin = '';
   try { origin = String(location.origin || ''); } catch { /* opaque */ }
-  if (/^https?:/.test(location.href) || /^https?:\/\//.test(origin)) {
+  if ((/^https?:/.test(location.href) || /^https?:\/\//.test(origin)) && !keptUnchanged()) {
     try {
       let stopper = null;
       const report = value => {

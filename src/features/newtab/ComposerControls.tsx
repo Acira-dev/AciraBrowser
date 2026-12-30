@@ -26,7 +26,7 @@ const MODE_STAYS_MS = 260;
 type MenuKind = 'plus' | 'model' | 'posture';
 export interface ComposerControlsHandle { /** Opens a menu with the keyboard (Alt+M, Alt+P): it takes the keyboard until it closes. */ open(kind: MenuKind): void; close(): void; isOpen(): boolean }
 /** A page the person may attach: another ordinary tab of this window. */
-export interface AttachableTab { id: string; title: string; url: string; favicon?: string }
+export interface AttachableTab { id: string; title: string; url: string; favicon?: string; /** 15.1: the person's own icon, for the row's picture only */ ownIcon?: string }
 
 export function ComposerControls({ choice, hasModel, tabs, draft, forced, onForce, onConnect, onManage, onRules, tasks, onTask, onDone, onOpen, onRoom, handle }: {
   choice: AgentChoice;
@@ -160,7 +160,7 @@ export function ComposerControls({ choice, hasModel, tabs, draft, forced, onForc
       {step === 'tabs' && <>
         <Head title={t('pn.keys.addTab')} back={t('mm.back')} onBack={() => setStep(null)} />
         {tabs.length === 0 && <p className="nt-cb-none">{t('nt.cb.plusNone')}</p>}
-        {tabs.map(tab => <Item key={tab.id} role="menuitemcheckbox" aria-checked={choice.tabs.includes(tab.id)} title={tab.url} icon={<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={20} />} trail={choice.tabs.includes(tab.id) ? <Icon name="check" /> : undefined} onClick={() => choice.toggleTab(tab.id)}><bdi>{tab.title || tab.url}</bdi></Item>)}
+        {tabs.map(tab => <Item key={tab.id} role="menuitemcheckbox" aria-checked={choice.tabs.includes(tab.id)} title={tab.url} icon={<SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon} size={20} />} trail={choice.tabs.includes(tab.id) ? <Icon name="check" /> : undefined} onClick={() => choice.toggleTab(tab.id)}><bdi>{tab.title || tab.url}</bdi></Item>)}
       </>}
       {step === 'tasks' && <>
         <Head title={t('pn.skills.SkillsGallery.readyMadeTasks')} back={t('mm.back')} onBack={() => setStep(null)} />

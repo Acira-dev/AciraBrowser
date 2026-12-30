@@ -28,6 +28,8 @@ import './styles/rtl.css';
 import './styles/sidebar-right.css';
 // 14.1 Your colours: the frame's one field in the solid paints (after frame.css, frost-preview.css and sidebar-right.css).
 import './styles/own-colours.css';
+// 15.1 Site color with the tabs along the top: the open tab and the toolbar in the site's colour (after the frame's own rules for the two rows).
+import './styles/site-bar.css';
 // Tab glow (item 11): the site colour round the selected and a hovered tab. Its selectors are more specific than the rows' own, and the tab ink below still loads last.
 import './styles/tab-glow.css';
 // Active border (Beta 14, F1/F2): one look for every active border, five looks, their appear and leave motion. Reads the root's data-active-border.

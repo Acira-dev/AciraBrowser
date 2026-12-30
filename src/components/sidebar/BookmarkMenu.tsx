@@ -83,15 +83,15 @@ export function BookmarkMenu({state,dispatch,target:ref,row,close,navigate}:{sta
  if(target.kind==='folder'){const {node,bar}=target,pages=folderPages(node,state.bookmarkNodes),kids=state.bookmarkNodes.filter(item=>item.parentId===node.id).length;
   return <>
    {pages.length>0&&<>{row(t("bookmarkmenu.openAllCount", { count: pages.length }),Layers3,run(()=>openAllActions(node,state.bookmarkNodes).forEach(dispatch)))}{sep('a')}</>}
-   {editable&&<MenuFormFlyout title={t('bookmarkmenu.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:parentForNew});close();}}/>}</MenuFormFlyout>}
-   {editable&&!bar&&<MenuFormFlyout title={t('bookmarkmenu.rename')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} initial={folderTitle(node)} action={t('bookmarkmenu.rename')} cancel={dismiss} submit={title=>{/* Other bookmarks shows its translated name: kept as it is, it is no rename */if(title!==folderTitle(node))dispatch({type:'bookmark.rename',id:node.id,title});close();}}/>}</MenuFormFlyout>}
+   {editable&&<MenuFormFlyout icon={<Folder size={15}/>} title={t('bookmarkmenu.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:parentForNew});close();}}/>}</MenuFormFlyout>}
+   {editable&&!bar&&<MenuFormFlyout icon={<PenLine size={15}/>} title={t('bookmarkmenu.rename')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} initial={folderTitle(node)} action={t('bookmarkmenu.rename')} cancel={dismiss} submit={title=>{/* Other bookmarks shows its translated name: kept as it is, it is no rename */if(title!==folderTitle(node))dispatch({type:'bookmark.rename',id:node.id,title});close();}}/>}</MenuFormFlyout>}
    {editable&&kids>1&&row(t("bookmarkmenu.sortByName"),ListFilter,run(()=>sortHere(node.id)))}
    {moves(node)}
    {bar&&row(state.settings.bookmarksBar?t("bookmarkmenu.hideBookmarksBar"):t("bookmarkmenu.showBookmarksBar"),PanelTop,run(()=>dispatch({type:'settings.update',patch:{bookmarksBar:!state.settings.bookmarksBar}})))}
    {editable&&!bar&&<>{sep('b')}{row(t("bookmarkmenu.deleteFolder"),Trash2,run(()=>{const gone=branchOf(node,state.bookmarkNodes),inside=gone.filter(item=>item.url).length;dispatch({type:'bookmark.remove',id:node.id});deleted(`Deleted ${folderTitle(node)||'folder'}${inside?` and ${inside} ${inside===1?'bookmark':'bookmarks'}`:''}`,gone);}))}</>}
   </>;}
  return <>
-  {editable&&<MenuFormFlyout title={t('bookmarkmenu.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:null});close();}}/>}</MenuFormFlyout>}
+  {editable&&<MenuFormFlyout icon={<Folder size={15}/>} title={t('bookmarkmenu.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:null});close();}}/>}</MenuFormFlyout>}
   {editable&&row(t("bookmarkmenu.sortByName"),ListFilter,run(()=>sortHere(null)))}
   {editable&&sep('a')}
   {row(t("bookmarkmenu.openBookmarks"),ArrowUpRight,run(()=>openWorkspacePage('bookmarks',state,dispatch)))}

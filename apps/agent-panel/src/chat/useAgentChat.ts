@@ -10,7 +10,7 @@ import type { AttachmentRef, ChatSnapshot, SendRequest, SendSelection } from '..
 import { sendOptionsFor } from '@browser/features/agent-choice/cardLight'
 import { takeCardForce } from './cardForce'
 import { guardReasonOf, isChatBusy } from './ChatError'
-import { chosenModel } from '../features/model/modelChoice'
+import { chosenModel, noteSentWith } from '../features/model/modelChoice'
 import { activeTab, appStore, frontTabIsAgentLeftover, useApp, codingAgentProviderId, loadChats, patchPrefs, prefsOf, seedCare, selectedProvider, showToast, usesCodingAgent, type QueuedMessage } from '../state/app'
 import { activeRunOfChat, ingestEvents, isBlockedOnPerson, isTerminal, recordMessageRun, runsOfChat, runsStore, settleClosedProposals } from '../state/runs'
 import { beginEditSend, endEditSend } from './editSending'
@@ -451,6 +451,7 @@ export function useAgentChat(chatId: string) {
       if (edited && opts?.replaces) { const gone = opts.replaces; patchPrefs(chatId, p => ({ editedRuns: [...(p.editedRuns ?? []), gone] })) }
       rememberRide(chatId, body, { skillId, selection })
       ownSend.current = !edited
+      noteSentWith(chatId) // another AI than the last message went to: the line stands before this message does
       if (own) await chatRef.current.sendMessage(own as Parameters<typeof chatRef.current.sendMessage>[0])
       else await chatRef.current.sendMessage({ text: body, ...(parts.length > 0 ? { files: parts } : {}), ...(metadata ? { metadata } : {}) })
     } finally {

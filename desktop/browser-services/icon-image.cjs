@@ -2,9 +2,11 @@
 // Reading a site's icon file the way a tab needs it: what kind of picture it really is (from its bytes, not its label), its real pixel
 // size, the best picture inside an .ico, and a bounded copy to show or keep. Pure: no network, and Electron's nativeImage is only used
 // (when given) to shrink an oversized PNG or JPEG. Electron cannot read an .ico into a nativeImage on macOS (it comes back empty), which
-// is why .ico files are cut apart here instead.
+// is why .ico files are cut apart here instead, and why an .ico with nothing but big uncompressed pictures has its pixels read here.
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const MAX_PICTURES = 64, MAX_SIDE = 128, MAX_OUT = 64 * 1024;
+/** WebP, GIF and AVIF cannot be shrunk here, so a light one is kept at the size it came (a 192 px WebP of 3 KB is a usual site icon). */
+const MAX_KEPT_SIDE = 1024;
 const TYPES = { png: 'image/png', ico: 'image/x-icon', gif: 'image/gif', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', avif: 'image/avif' };
 
 /** The kind of picture these bytes are, or null. */
@@ -110,10 +112,36 @@ function inspect(bytes) {
 
 const sideOf = (info) => Math.max(info.width, info.height);
 
-/** Shrinks a PNG or JPEG so its longer side is at most `side`; the PNG that comes back, or null when that cannot be done. */
-function shrink(bytes, side, nativeImage) {
+/** The pixels of an uncompressed 24 or 32 bit picture inside an .ico as nativeImage wants them (BGRA from the top row down, color already
+ *  multiplied by alpha): {width, height, pixels}, or null for any other kind. Rows are stored from the bottom up, the size counts the 1 bit
+ *  mask that follows, and a picture whose alpha is 0 everywhere has its shape in that mask only. */
+function icoPixels(bytes, picture) {
+  const body = bytes.subarray(picture.offset, picture.offset + picture.size);
+  if (picture.png || body.length < 40) return null;
+  const header = body.readUInt32LE(0), width = body.readInt32LE(4), height = Math.abs(body.readInt32LE(8)) / 2, depth = body.readUInt16LE(14);
+  if (header < 40 || body.readUInt32LE(16) !== 0 || (depth !== 32 && depth !== 24) || !(width > 0 && width <= 1024) || !Number.isInteger(height) || !(height > 0 && height <= 1024)) return null;
+  const step = depth / 8, row = Math.ceil((width * depth) / 32) * 4, maskRow = Math.ceil(width / 32) * 4, maskAt = header + row * height;
+  if (body.length < maskAt) return null;
+  const masked = body.length >= maskAt + maskRow * height, pixels = Buffer.alloc(width * height * 4);
+  let anyAlpha = false;
+  if (depth === 32) for (let at = header + 3; at < maskAt && !anyAlpha; at += 4) anyAlpha = body[at] !== 0;
+  for (let y = 0; y < height; y++) {
+    const from = header + (height - 1 - y) * row, mask = maskAt + (height - 1 - y) * maskRow;
+    for (let x = 0; x < width; x++) {
+      const at = from + x * step, to = (y * width + x) * 4;
+      const alpha = anyAlpha ? body[at + 3] : masked && (body[mask + (x >> 3)] >> (7 - (x & 7))) & 1 ? 0 : 255;
+      for (let part = 0; part < 3; part++) pixels[to + part] = Math.round((body[at + part] * alpha) / 255);
+      pixels[to + 3] = alpha;
+    }
+  }
+  return { width, height, pixels };
+}
+
+/** Shrinks a PNG or JPEG (its bytes) or the pixels icoPixels read, so its longer side is at most `side`; the PNG that comes back, or null
+ *  when that cannot be done. */
+function shrink(source, side, nativeImage) {
   try {
-    const image = nativeImage && nativeImage.createFromBuffer(bytes);
+    const image = nativeImage && (Buffer.isBuffer(source) ? nativeImage.createFromBuffer(source) : nativeImage.createFromBitmap(source.pixels, { width: source.width, height: source.height }));
     if (!image || image.isEmpty()) return null;
     const { width, height } = image.getSize();
     if (!(width > 0 && height > 0)) return null;
@@ -126,24 +154,32 @@ function shrink(bytes, side, nativeImage) {
 /** An icon file made ready to show or keep: {type, bytes, data (a data: URL), width, height, vector}, or null when it is not a usable picture.
  *   need     the device pixels of the biggest place it is drawn (picks the picture of an .ico; default 48)
  *   maxSide  a PNG or JPEG bigger than this is shrunk to it (needs nativeImage); default 128
- *   maxOut   the most bytes kept; default 64 KB
+ *   maxOut   the most bytes kept; default 64 KB. A WebP, GIF or AVIF is kept up to MAX_KEPT_SIDE when it is that light
  * Nothing is redrawn when the file already fits: the bytes the site sent are the bytes kept, except an .ico, which is cut down to the one
  * picture (stored as a PNG when that picture is one). */
 function normalizeIcon({ bytes, need = 48, maxSide = MAX_SIDE, maxOut = MAX_OUT, nativeImage = null } = {}) {
   const info = inspect(bytes);
   if (!info) return null;
   const finish = (type, body, width, height, vector = false) => ({ type, bytes: body, data: `data:${type};base64,${body.toString('base64')}`, width, height, vector });
-  const fits = (body, width, height) => body.length <= maxOut && Math.max(width, height) <= maxSide;
-  const fromRaster = (kind, body, width, height) => {
-    if (fits(body, width, height)) return finish(TYPES[kind], body, width, height);
-    if (kind === 'png' || kind === 'jpeg') {
-      for (const side of [maxSide, 96, 64]) {
-        if (side > maxSide) continue;
-        const small = shrink(body, Math.min(side, Math.max(width, height)), nativeImage);
-        if (small && small.bytes.length <= maxOut) return finish('image/png', small.bytes, small.width, small.height);
-      }
+  const fits = (body, width, height, side = maxSide) => body.length <= maxOut && Math.max(width, height) <= side;
+  const smaller = (source, width, height) => {
+    for (const side of [maxSide, 96, 64]) {
+      if (side > maxSide) continue;
+      const small = shrink(source, Math.min(side, Math.max(width, height)), nativeImage);
+      if (small && small.bytes.length <= maxOut) return finish('image/png', small.bytes, small.width, small.height);
     }
     return null;
+  };
+  const fromRaster = (kind, body, width, height) => {
+    const shrinks = kind === 'png' || kind === 'jpeg';
+    if (fits(body, width, height, shrinks ? maxSide : MAX_KEPT_SIDE)) return finish(TYPES[kind], body, width, height);
+    return shrinks ? smaller(body, width, height) : null;
+  };
+  const fromBitmap = (picture) => {
+    const ico = icoWith(bytes, picture);
+    if (fits(ico, picture.width, picture.height)) return finish(TYPES.ico, ico, picture.width, picture.height);
+    const read = icoPixels(bytes, picture);
+    return read ? smaller(read, read.width, read.height) : null;
   };
   if (info.kind === 'svg') {
     const text = bytes.toString('utf8').replace(/^﻿/, '');
@@ -152,7 +188,7 @@ function normalizeIcon({ bytes, need = 48, maxSide = MAX_SIDE, maxOut = MAX_OUT,
   if (info.kind === 'ico') {
     for (const picture of icoPreference(icoPictures(bytes), need)) {
       const body = bytes.subarray(picture.offset, picture.offset + picture.size);
-      const made = picture.png ? fromRaster('png', Buffer.from(body), picture.width, picture.height) : (() => { const ico = icoWith(bytes, picture); return fits(ico, picture.width, picture.height) ? finish(TYPES.ico, ico, picture.width, picture.height) : null; })();
+      const made = picture.png ? fromRaster('png', Buffer.from(body), picture.width, picture.height) : fromBitmap(picture);
       if (made) return made;
     }
     return null;
@@ -160,4 +196,4 @@ function normalizeIcon({ bytes, need = 48, maxSide = MAX_SIDE, maxOut = MAX_OUT,
   return fromRaster(info.kind, bytes, info.width, info.height);
 }
 
-module.exports = { sniff, inspect, icoPictures, icoWith, icoPreference, normalizeIcon, sideOf, TYPES, MAX_SIDE, MAX_OUT };
+module.exports = { sniff, inspect, icoPictures, icoPixels, icoWith, icoPreference, normalizeIcon, sideOf, TYPES, MAX_SIDE, MAX_OUT };

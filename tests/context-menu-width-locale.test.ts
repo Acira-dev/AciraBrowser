@@ -10,7 +10,7 @@ import type { BrowserSnapshot } from '../src/runtime/types';
 const codes = new Set(LOCALES.map(locale => locale.code));
 const COMPACT: Record<string, number> = { 'tab-context': 260, 'strip-context': 260, 'page-context': 260, 'toolbar-context': 300, 'split-context': 260, 'workspace-context': 240 };
 // The Acira menu and the Protection panel are in the table too (an Arabic "Tabs" label and a Japanese note were cut by an ellipsis).
-const BASE: Record<string, number> = { ...COMPACT, menu: MENU_BASE_WIDTH, protection: 320, 'workspace-menu': 280, 'more-tools': 340 };
+const BASE: Record<string, number> = { ...COMPACT, menu: MENU_BASE_WIDTH, protection: 320, 'workspace-menu': 280, 'more-tools': MENU_BASE_WIDTH };
 
 test('every language-specific menu width is for a real language, wider than the menu it widens, and narrower than the main menu', () => {
   for (const [kind, widths] of Object.entries(MENU_WIDTHS)) {
@@ -30,7 +30,7 @@ test('English keeps the base widths, and a widened kind gets its width in the ge
   for (const [kind, base] of Object.entries(BASE)) assert.equal(localeMenuWidth(kind), 0, `${kind}: tests run in English`);
   const state = { tabs: [], tabGroups: [], settings: {}, windowUi: {}, workspaces: [] } as unknown as BrowserSnapshot;
   const viewport = { width: 1200, height: 800 };
-  for (const [kind, base] of Object.entries(COMPACT)) assert.equal(popupGeometry(kind, state, viewport, { x: 100, y: 60, width: 2, height: 2 }, 300).bounds.width, base, `${kind} is ${base} wide in English`);
+  for (const [kind, base] of Object.entries(COMPACT)) assert.equal(popupGeometry(kind, state, viewport, { x: 100, y: 60, width: 2, height: 2 }, 300).bounds.width, base + 8, `${kind} is ${base} wide in English, and 4 more on each side (Beta 15.1: 8px of room, the rows keep their width)`);
   assert.equal(localeMenuWidth('tab-context', 'de'), 330);
   assert.equal(localeMenuWidth('menu', 'ar'), 360);
   assert.equal(localeMenuWidth('protection', 'ja'), 330);

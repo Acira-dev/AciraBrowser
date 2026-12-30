@@ -386,7 +386,7 @@ test('main.cjs wires it: the poller tick, the events, the cleanup, the interface
   assert.match(main, /captionWatch\.dispose\(\);captionEvents\?\.\(\);/, 'every listener comes off when the window closes');
   assert.match(main, /if\(kind==='browser'\)\{interfaceDown=false;markWindowMaterial\(\);captionWatch\.event\(\);\}/, 'an interface that loaded again sends it again');
   assert.match(main, /if\(kind==='browser'\)interfaceDown=true;/, 'it is down from the crash');
-  assert.match(main, /contents\.on\('did-start-loading',\(\)=>\{if\(kind==='browser'\)interfaceDown=true;\}\);/, 'and while it reloads');
+  assert.match(main, /contents\.on\('did-start-loading',\(\)=>\{if\(kind==='browser'\)\{interfaceDown=true;islandView\.close\(\);\}\}\);/, 'and while it reloads (15.1: the island closes with it)');
   assert.match(main, /&&!captionForced;\n if\(captionHiddenNow&&!hidden\)captionShownAt=Date\.now\(\);/, 'a forced reveal also starts the close guard\'s 200 ms');
   const watch = fs.readFileSync(path.join(__dirname, '..', 'desktop', 'caption-watch.cjs'), 'utf8').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(watch, /setInterval|REFRESH_MS|refreshTimer|lookTimer/, 'no timer of its own but the one-shot settle after an event');

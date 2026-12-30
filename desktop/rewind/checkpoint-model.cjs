@@ -1,7 +1,11 @@
 'use strict';
 // Rewind checkpoint model: an explicit metadata serializer (REWIND_SPEC §1, §7, §8). Only tab/group arrangement is kept —
 // URL, title, group name/colour/order, pinned flag, workspace. Never page state, history arrays, forms, favicons or cookies.
+// 15.1: and the icon the person gave a pinned tab (`own`, src/runtime/ownIcon.ts: a short word like 'i:blue:star', never a site's picture),
+// and the name the person gave a tab (`name`), beside the page's own title.
 const crypto=require('node:crypto');
+const {keptOwnIcon}=require('../runtime.cjs');
+const ownOf=value=>value&&keptOwnIcon(value)?{own:value}:{};
 const SCHEMA=1,MAX_URL=4096,MAX_TITLE=300,SESSION=/^[a-z0-9]{1,16}$/;
 const REASONS=['group-close','tabs-close','window-close','periodic','manual'];
 const LAYOUTS=['columns','rows','three-columns','three-rows','top-two-bottom-one','top-one-bottom-two','left-one-right-two','left-two-right-one','grid','four-columns','four-rows','left-one-right-three','left-three-right-one','top-one-bottom-three','top-three-bottom-one','three-columns-split-left','three-columns-split-middle','three-columns-split-right','three-rows-split-top','three-rows-split-middle','three-rows-split-bottom','left-two-right-one-over-one','left-one-right-two-over-one','one-over-left-two-right-one','one-over-left-one-right-two','left-one-right-two-one','left-one-right-one-two','right-one-left-two-one','right-one-left-one-two'];
@@ -16,6 +20,7 @@ function eligibleUrl(value){
  return true;
 }
 const clean=(text,max)=>String(text||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);
+const nameOf=value=>{const name=typeof value==='string'?clean(value,MAX_TITLE):'';return name?{name}:{};};
 /** The structural projection of one profile's tabs in one window state. Returns null when nothing is eligible. */
 function project(state,profileId){
  const profile=(state?.browserProfiles||[]).find(item=>item.id===profileId);if(!profile||profile.private)return null;
@@ -34,7 +39,7 @@ function project(state,profileId){
    groupRef=groupRefs.get(key);
   }
   refOf.set(tab.id,`t${tabs.length}`);
-  tabs.push({ref:`t${tabs.length}`,groupRef,order:tabs.length,title:clean(tab.title,MAX_TITLE)||new URL(tab.url).hostname,url:tab.url,pinned:tab.pinned===true,active:tab.id===state.activeTabId,workspace:workspaceOf(tab)});
+  tabs.push({ref:`t${tabs.length}`,groupRef,order:tabs.length,title:clean(tab.title,MAX_TITLE)||new URL(tab.url).hostname,url:tab.url,pinned:tab.pinned===true,...ownOf(tab.ownIcon),...nameOf(tab.customTitle),active:tab.id===state.activeTabId,workspace:workspaceOf(tab)});
  }
  if(!tabs.length)return null;
  return {groups,tabs,skipped,splits:splitsOf(state,refOf),workspaceRef:state.activeWorkspaceId||null};
@@ -51,9 +56,9 @@ function splitsOf(state,refOf){
  }
  return out;
 }
-/** Order-sensitive hash of the structure only (titles excluded: they change while pages load). */
+/** Order-sensitive hash of the structure only (titles excluded: they change while pages load; the name a person gave a tab counts). */
 function payloadHash(payload){
- const shape=JSON.stringify({g:payload.groups.map(g=>[g.ref,g.name,g.color]),t:payload.tabs.map(t=>[t.url,t.groupRef,t.pinned,t.workspace||null]),s:(payload.splits||[]).map(s=>[s.tabRefs.join(','),s.layout])});
+ const shape=JSON.stringify({g:payload.groups.map(g=>[g.ref,g.name,g.color]),t:payload.tabs.map(t=>[t.url,t.groupRef,t.pinned,t.workspace||null,...(t.own?[t.own]:[]),...(t.name?[{name:t.name}]:[])]),s:(payload.splits||[]).map(s=>[s.tabRefs.join(','),s.layout])});
  return crypto.createHash('sha256').update(shape).digest('hex').slice(0,32);
 }
 function makeCheckpoint({payload,profileId,windowId,sessionId='',reason,label,epoch,now}){
@@ -78,7 +83,7 @@ function readCheckpoint(value,profileId){
  const space=item=>typeof item.workspace==='string'&&/^[A-Za-z0-9_.:-]{1,120}$/.test(item.workspace)?item.workspace:null;
  const groups=value.groups.filter(g=>g&&typeof g.ref==='string'&&typeof g.name==='string').map(g=>({ref:g.ref,name:clean(g.name,64),color:typeof g.color==='string'?g.color:'none',order:Number(g.order)||0,collapsed:g.collapsed===true,workspace:space(g),...(g.pinned===true?{pinned:true}:{}),...(typeof g.parent==='string'&&g.parent.trim()?{parent:clean(g.parent,64)}:{})}));
  const refs=new Set(groups.map(g=>g.ref));
- const tabs=value.tabs.filter(t=>t&&typeof t.ref==='string'&&eligibleUrl(t.url)).map(t=>({ref:t.ref,groupRef:refs.has(t.groupRef)?t.groupRef:null,order:Number(t.order)||0,title:clean(t.title,MAX_TITLE),url:t.url,pinned:t.pinned===true,active:t.active===true,workspace:space(t)}));
+ const tabs=value.tabs.filter(t=>t&&typeof t.ref==='string'&&eligibleUrl(t.url)).map(t=>({ref:t.ref,groupRef:refs.has(t.groupRef)?t.groupRef:null,order:Number(t.order)||0,title:clean(t.title,MAX_TITLE),url:t.url,pinned:t.pinned===true,...ownOf(t.own),...nameOf(t.name),active:t.active===true,workspace:space(t)}));
  const splits=readSplits(value.splits,tabs);
  return {...value,workspaceRef:space({workspace:value.workspaceRef}),kept:value.kept===true,sessionId:typeof value.sessionId==='string'&&SESSION.test(value.sessionId)?value.sessionId:'',label:clean(value.label,120),groups,tabs,splits,skipped:Number(value.skipped)||0};
 }
@@ -124,4 +129,4 @@ function diff(before,after){
  return {added,removed};
 }
 function sameOrigin(url,origin){try{return new URL(url).origin===new URL(origin).origin;}catch{return false;}}
-module.exports={SCHEMA,REASONS,LAYOUTS,eligibleUrl,project,payloadHash,makeCheckpoint,readCheckpoint,markOpen,canonical,summary,siteNames,matches,diff,sameOrigin};
+module.exports={SCHEMA,REASONS,LAYOUTS,eligibleUrl,ownOf,nameOf,project,payloadHash,makeCheckpoint,readCheckpoint,markOpen,canonical,summary,siteNames,matches,diff,sameOrigin};

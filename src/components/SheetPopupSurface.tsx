@@ -9,10 +9,11 @@ import {dialogVapor,easyFilesPlan,easyFilesProgress,easyFilesVapor,formationDial
 import {tabViewerTokens} from '../ui/theme';
 import {frequentScale,kick,motionScaleOf,motionScales,motionSpeed,springEasing,springFor,springNow,type MotionTokenId} from '../ui/sharedMotion';
 import {homeward,homePlateFadeFrom,homeRowsGoneBy,homeTurn,type Homeward} from '../ui/homeward';
+import {insetOf,insideCorner,onSheet,openingFrames,sidesOf,type Sides} from '../ui/apertureClip';
 import {usePopupBackdrop,type BackdropVideo} from '../ui/usePopupBackdrop';
 import {useToastFrost} from '../ui/useToastFrost';
 import {keyboardInput} from '../ui/inputModality';
-import {glassHoldMs,popupMaterialProvider,type PopupMaterialProvider} from '../ui/popupMaterial';
+import {glassHoldMs,menuIsSolid,menuMaterialOf,popupMaterialProvider,type PopupMaterialProvider} from '../ui/popupMaterial';
 import {awaitNativeAck} from '../ui/sheetReadyHandshake';
 import {pickRowFor} from './popupPick';
 import {centreOutDelays,centreOutPull,springCurve,tabViewerOrigin,tabViewerScale} from '../ui/tabViewerMotion';
@@ -101,7 +102,7 @@ const replaying=new WeakSet<Element>();
 /** How long after its own natural end a cascade that has still not ended is ended by force (see the safety in cascade()): far longer than any hitch of a machine that does draw frames. */
 export const cascadeSafetyMs=350;
 const cascadeTiming={signature:{stagger:14,cap:90,row:120},quick:{stagger:8,cap:60,row:100}},hazeBlurPx=4,cascadeRise=3,cascadeEase='cubic-bezier(.16,1,.3,1)';
-const rowLike='button,a,input,select,textarea,label,details,hr,h1,h2,h3,h4,p,[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=separator],.menu-row,.acira-menu-row,.tab-result-row,.palette-row';
+const rowLike='button,a,input,select,textarea,label,details,hr,h1,h2,h3,h4,p,[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=separator],.menu-row,.acira-menu-row,.tab-result-row,.tab-picture,.tab-foot,.palette-row';
 const riders='hr,[role=separator],.acira-menu-sep,.menu-sep,.acira-sep,.palette-section,[class*=section-label],[class*=menu-label]';
 /** A popup's rows in reading order: its header and search, then its body flattened through wrappers and groups. A
  * separator or section label joins the row after it (a trailing one joins the last row). */
@@ -168,26 +169,27 @@ export function cascade(plane:HTMLElement,{haze:wanted,quick,upward,scale=1,cent
 // that widens on the `menu.grow` / `popover.grow` spring (Premium ×1.7, with the launch kick), and closes back into it on
 // `menu.shrink`. The material and the text stay at their final size, never scaled; the glass condense and the row vapor run
 // as before inside it. The clip is relative to the plane (the panel plus 24px on every side) and ends 80px beyond it, so the
-// panel's own shadow, which reaches further than the plane, is revealed as the aperture passes the panel's edge and never
-// cut. Opening continues from a running close (and the other way round) from the clip as it is drawn.
+// panel's own shadow, which reaches further than the plane, is let out once the panel stands whole and is never cut (15.1:
+// until then every side waits at the panel's edge, with the panel's own rounding: ui/apertureClip.ts). Opening continues from a running close (and the other way round) from the clip as it is drawn.
 // `pad` is how far the clipped element's box reaches around the panel: 24px for the plane, 0 for a local sheet's glass, text and
 // mist, which clip themselves (the plane of a local sheet must stay unclipped, see the formation effect).
 const apertureSeed=28,apertureRadius=8,apertureReach=104;
 function apertureAnimation(node:HTMLElement,{width,height,origin,opening,centered,previous,tabViewer=false,pad=24,timing,home,carry}:{width:number;height:number;origin:{x:number;y:number};opening:boolean;centered:boolean;previous:Animation|null;tabViewer?:boolean;pad?:number;timing?:{duration:number;delay:number;easing:string};home?:Homeward;carry?:string|null}):Animation|null{
   const speed=motionSpeed(),token:MotionTokenId=tabViewer?(opening?'tabViewer.open':'tabViewer.close'):opening?(centered?'popover.grow':'menu.grow'):'menu.shrink',spec=springFor(token,speed);
   if(!spec)return null;
-  const W=width+2*pad,H=height+2*pad,cx=pad+origin.x*width,cy=pad+origin.y*height,half=apertureSeed/2,px=(value:number)=>`${Math.round(value*100)/100}px`,reach=px(pad-apertureReach);
-  const seed=`inset(${px(cy-half)} ${px(W-cx-half)} ${px(H-cy-half)} ${px(cx-half)} round ${apertureRadius}px)`,apertureEnd=`inset(${reach} ${reach} ${reach} ${reach} round ${apertureRadius}px)`;
+  // Four round corners in every frame (ui/apertureClip.ts): a side of the clip waits at the sheet's edge, with the sheet's own rounding, until all four are there; then the shadow is let out.
+  const W=width+2*pad,H=height+2*pad,cx=pad+origin.x*width,cy=pad+origin.y*height,half=apertureSeed/2,radius=parseFloat(getComputedStyle(node).borderTopLeftRadius)||apertureRadius;
+  const seedSides=insideCorner(onSheet([cy-half,W-cx-half,H-cy-half,cx-half],pad),pad,width,height,radius),seed=insetOf(seedSides,radius),opened=(from:Sides)=>openingFrames(from,pad,apertureReach,radius);
   // Where the clip stood when the movement before this one was cut short: that movement read it in its own cleanup, before it cancelled its animations (by the time this runs, nothing of it is
   // running any more, so reading it here found nothing and the next movement started from an end: a pop-up pressed again in its opening snapped to full size for a frame, filmed on C4).
   const running=carry&&carry!=='none'?carry:previous&&previous.playState==='running'?getComputedStyle(node).clipPath:'none';
-  const from=running&&running!=='none'?running:opening?seed:apertureEnd,to=opening?apertureEnd:seed;
+  const stands=running&&running!=='none'?sidesOf(running):null,homewards=(from:Sides):Keyframe[]=>[{clipPath:insetOf(onSheet(from,pad),radius)},{clipPath:seed}],frames=opening?opened(stands??seedSides):homewards(stands??[pad,pad,pad,pad]);
   // The way home (the founder, 24 Dec: leaving is the opening played back; ui/homeward.ts): the opening's own keyframes and curve, reversed, from where the opening had just uncovered the plate, so the clip
   // moves on the plate from the first frame after the press. A close that begins while the pop-up is still opening goes on from where the clip stands.
-  if(home)return running&&running!=='none'?node.animate([{clipPath:running},{clipPath:seed}],{duration:home.ms,easing:`cubic-bezier(${homeTurn.join(',')})`,fill:'both'}):node.animate([{clipPath:seed},{clipPath:apertureEnd}],{duration:home.duration,easing:home.easing,direction:'reverse',delay:-home.skip,fill:'both'});
-  if(timing)return node.animate([{clipPath:from},{clipPath:to}],{...timing,fill:'both'});
+  if(home)return stands?node.animate(homewards(stands),{duration:home.ms,easing:`cubic-bezier(${homeTurn.join(',')})`,fill:'both'}):node.animate(opened(seedSides),{duration:home.duration,easing:home.easing,direction:'reverse',delay:-home.skip,fill:'both'});
+  if(timing)return node.animate(frames,{...timing,fill:'both'});
   const velocity=opening?kick[speed]*Math.PI*2/spec.duration:0,{duration,easing}=springEasing(spec,1,velocity);
-  return node.animate([{clipPath:from},{clipPath:to}],{duration,easing,fill:'both'});
+  return node.animate(frames,{duration,easing,fill:'both'});
 }
 /** A passive surface's scene (sceneKey ends in its kind): never a panel to morph from or into. */
 const passiveScene=(key:string)=>/:(?:toast|zoom|group-preview)$/.test(key);
@@ -238,12 +240,16 @@ function PopupSheet({geometry,state,sceneKey,native=false,closing=false,overlayI
   const [ready,setReady]=useState(false),[interactive,setInteractive]=useState(false),[settled,setSettled]=useState(false);
   const context=[state.activeBrowserProfileId,state.activeTabId,state.windowUi.split?.tabIds.join(','),state.settings.interfaceScale].join(':');
   const primedContext=useRef(context),contextPrimed=primedContext.current===context,visibleReady=ready&&(contextPrimed||inactive);
-  /* Beta 14 AL: the welcome has no glass of its own (the whole window frosts behind it, desktop/welcome-frost.cjs) */const welcome=sceneKey.endsWith(':welcome');
-  const backdrop=usePopupBackdrop({id:overlayId,enabled:native&&!state.settings.reducedTransparency&&!welcome,closing:inactive,context,geometryKey:`${geometry.bounds.x},${geometry.bounds.y},${geometry.bounds.width},${geometry.bounds.height}`});
+  /* Beta 14 AL: the welcome has no glass of its own (the whole window frosts behind it, desktop/welcome-frost.cjs) */const welcome=sceneKey.endsWith(':welcome'),menuMaterial=menuMaterialOf(state.settings),solidFor=useRef<number>(undefined);
+  /* Matte and Glossy: a solid menu (ui/popupMaterial.ts). Glass chosen, or a theme taken off, in an open pop-up that is solid: it keeps its plate until it closes (its page was never taken; the wait for one
+     ended on a near-black plate), and the next one opens as glass. */
+  if(menuMaterial)solidFor.current=overlayId;
+  const keepsPlate=!menuMaterial&&solidFor.current!==undefined&&solidFor.current===overlayId,solidMenu=keepsPlate||menuIsSolid(state.settings);
+  const backdrop=usePopupBackdrop({id:overlayId,enabled:native&&!solidMenu&&!welcome,closing:inactive,context,geometryKey:`${geometry.bounds.x},${geometry.bounds.y},${geometry.bounds.width},${geometry.bounds.height}`});
   // D199: the sheet waits, unpainted, for its captured glass, at most glassHoldMs; past that it opens on the plate and keeps it for this open (popupMaterial.ts).
-  const [plateKept,setPlateKept]=useState<string>(),glassKey=`${overlayId}:${context}`,late=plateKept===glassKey,waiting=native&&!inactive&&!welcome&&!state.settings.reducedTransparency&&backdrop.status==='pending'&&!late;
+  const [plateKept,setPlateKept]=useState<string>(),glassKey=`${overlayId}:${context}`,late=plateKept===glassKey,waiting=native&&!inactive&&!welcome&&!solidMenu&&backdrop.status==='pending'&&!late;
   useEffect(()=>{if(!waiting)return;const timer=setTimeout(()=>setPlateKept(glassKey),glassHoldMs);return()=>clearTimeout(timer);},[waiting,glassKey]);
-  const baseProvider=welcome?'opaque':popupMaterialProvider({native,reducedTransparency:state.settings.reducedTransparency,status:backdrop.status,opaque:backdrop.opaque,visible:visibleReady,late});
+  const baseProvider=welcome?'opaque':popupMaterialProvider({native,reducedTransparency:solidMenu,status:backdrop.status,opaque:backdrop.opaque,visible:visibleReady,late});
   // D193 / Beta 14.5: the native material layer's hand-shake with main is bounded (sheetReadyHandshake.ts). The sheet that is already on screen on its dense plate keeps drawing it until main has put the native glass
   // under it (it used to lose the plate the moment the provider turned native and showed the page through it for the length of the two IPC answers: the flicker of a popup whose capture came late), and a
   // hand-shake that is still unanswered after the bound shows the content on the dense plate for good ('late'): never a popup that stays hidden.
@@ -388,7 +394,7 @@ function PopupSheet({geometry,state,sceneKey,native=false,closing=false,overlayI
   const appearanceTokens=appearance||identity?tabViewerTokens(popupSettings,popupDark):{};
   useToastFrost({root,enabled:sceneKey.endsWith(':toast'),videos:backdrop.videos,status:backdrop.status,dark:popupDark,glass:popupSettings.glassOpacity??64});   // Beta 14 AK: the toast's frosted glass (ui/toastFrost.ts)
   return <motion.div ref={root} className={`popup-surface acira-popup-surface sheet-popup ${centered?'centered-tab-surface ':''}${native?'native-popup-surface':'local-popup'}`}
-    data-panel-vapor={(sceneKey.split(':').pop()==='suggestions'&&!reduced&&provider!=='css')||undefined} data-identity-material={identity||undefined} data-material-warming={backdrop.status==='pending'||undefined} data-material-priming={!formed.current||undefined} data-formation-ready={settled||undefined} data-bare={sceneKey.endsWith(':toast')||undefined} data-size-pending={!visibleReady&&sizePending||undefined} data-popup-appearance={appearance} data-material-provider={provider} data-material-frame={provider==='live'?'frozen':undefined} data-sheet-origin={centered?'center':`${geometry.origin.y>.5?'bottom':'top'}-${geometry.origin.x>.5?'right':'left'}`} data-preparing={!visibleReady||undefined}
+    data-panel-vapor={(sceneKey.split(':').pop()==='suggestions'&&!reduced&&provider!=='css')||undefined} data-identity-material={identity||undefined} data-material-warming={backdrop.status==='pending'||undefined} data-material-priming={!formed.current||undefined} data-formation-ready={settled||undefined} data-bare={sceneKey.endsWith(':toast')||undefined} data-round={!['suggestions','switcher','toast','welcome'].includes(sceneKey.split(':').pop()!)||undefined} data-size-pending={!visibleReady&&sizePending||undefined} data-popup-appearance={appearance} data-menu-kept={keepsPlate||undefined} data-material-provider={provider} data-material-frame={provider==='live'?'frozen':undefined} data-sheet-origin={centered?'center':`${geometry.origin.y>.5?'bottom':'top'}-${geometry.origin.x>.5?'right':'left'}`} data-preparing={!visibleReady||undefined}
     inert={inactive||!visibleReady||!interactive||undefined} style={{...appearanceTokens,position:'absolute',visibility:!visibleReady?'hidden':undefined,pointerEvents:inactive||!interactive?'none':undefined,'--popup-x':`${x}px`,'--popup-y':`${y}px`} as CSSProperties}
     initial={false} animate={{left:x,top:y,width:geometry.bounds.width,height:geometry.bounds.height}} transition={morph>0&&plateSpring?{type:'spring',duration:plateSpring.duration,bounce:0}:{duration:0}}
     onUpdate={value=>{if(typeof value.left==='number')root.current?.style.setProperty('--popup-x',`${value.left}px`);if(typeof value.top==='number')root.current?.style.setProperty('--popup-y',`${value.top}px`);}}

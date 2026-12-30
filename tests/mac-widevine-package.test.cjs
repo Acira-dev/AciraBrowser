@@ -16,7 +16,8 @@ test('the EVS-compatible Mac fuse policy retains cookie encryption and requires 
 });
 test('Mac ASAR packaging records the exact header hash and unpacks native addons',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'acira-widevine-asar-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
- const app=path.join(root,'Browser.app'),resources=path.join(app,'Contents/Resources'),source=path.join(resources,'app');
+ // under a folder whose name starts with a dot, as our build folders are: Beta 15 was packed there and its Mac addon stayed inside the archive
+ const app=path.join(root,'.builds','Browser.app'),resources=path.join(app,'Contents/Resources'),source=path.join(resources,'app');
  await fs.mkdir(path.join(source,'desktop/native'),{recursive:true});
  await fs.writeFile(path.join(source,'package.json'),JSON.stringify({main:'main.cjs'}));await fs.writeFile(path.join(source,'main.cjs'),'exports.ready=true;');
  await fs.writeFile(path.join(source,'desktop/native/test.node'),'native fixture');

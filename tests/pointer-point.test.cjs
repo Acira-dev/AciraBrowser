@@ -155,7 +155,7 @@ test('main wires it: the pages and the interface report their pointer events, th
   assert.match(main, /pointerEvents:\(\)=>pointerSource\.eventsMode\(\)\?pointerSource:null,cursorRead:point=>pointerSource\.noteCursorRead\(point\)/, 'the poller\'s item');
   assert.match(main, /wc\.on\('destroyed',\(\)=>\{pointerSource\.forget\(wc\);pointerWitness\.forget\(wc\);\}\);return entry;\}/, 'a closed page lets go of both (13.10: the witness too)');
   // 13.10: the same hook also feeds the window's pointer witness on every platform (edge-reveal-unfocused.test.cjs); the Wayland SOURCE still records only where it listens (Linux): nothing is read from it on Mac and Windows.
-  assert.match(main, /const notePointer=\(owner,mouse,view\)=>\{try\{const origin=view\.getBounds\(\);pointerWitness\.note\(owner,mouse,origin\);if\(pointerSource\.listening\)pointerSource\.note\(owner,mouse,origin\);\}catch\{\}\};/, 'the source records only where it listens (Linux), the witness everywhere');
+  assert.match(main, /const notePointer=\(owner,mouse,view\)=>\{try\{const origin=view\.getBounds\(\);pointerWitness\.note\(owner,mouse,origin\);if\(pointerSource\.listening\)pointerSource\.note\(owner,mouse,origin\);if\(mouse\.type==='mouseMove'\)mouseShake\.move\(origin\.x\+mouse\.x,origin\.y\+mouse\.y,pointerHeld\.held\);else if\(mouse\.type==='mouseDown'\|\|mouse\.type==='mouseWheel'\)mouseShake\.forget\(\);\}catch\{\}\};/, 'the source records only where it listens (Linux), the witness everywhere; 15.1: the shake (mouse-shake.cjs, off until chosen) hears the same event');
 });
 
 test('no screen coordinate is read anywhere in the new path: no globalX / globalY, no getCursorScreenPoint, no window x and y', () => {

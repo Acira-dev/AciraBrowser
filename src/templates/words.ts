@@ -9,7 +9,7 @@
 import type { Picture } from './bake';
 import { rgb } from '../ui/colorMath';
 import type { Settings } from '../runtime/types';
-import { frameColours, frameMaterialOf } from '../runtime/ownColours';
+import { frameAngleOf, frameColours, frameMaterialOf } from '../runtime/ownColours';
 import { diagColourAt, diagPlace, diagStops, fieldStops, frameStop, glassStop, shineAt } from '../ui/frameField';
 import { acrylicRange } from '../ui/semanticColors';
 
@@ -74,10 +74,10 @@ type RGB = [number, number, number];
 const behindOf = (dark: boolean): [RGB, number][] => [...acrylicRange[dark ? 'dark' : 'light'].map(c => [rgb(c) as unknown as RGB, WORD_BAR] as [RGB, number]), [dark ? [255, 255, 255] : [0, 0, 0], 3.05]];
 /** The frame as it is painted at a place of the window (1360 x 800), over each desktop, and what a word there must read at. `t`: the window's own tokens (themeTokens), `dark`: its appearance. */
 export function frameAt(s: Settings, t: Record<string, string>, dark: boolean): (x: number, y: number) => [RGB, number][] {
-  const own = s.sidebarColor ? [] : frameColours(s), material = frameMaterialOf(s), side = (t['--sidebar-rgb'] ?? '').trim().split(/[\s,]+/).map(Number) as RGB;
-  const stops = own.length > 1 ? diagStops(own, dark, material === 'glass' ? glassStop : frameStop) : own.length && material === 'glossy' ? fieldStops(own, material, dark) : null;
+  const own = s.sidebarColor ? [] : frameColours(s), angle = frameAngleOf(s), material = frameMaterialOf(s), side = (t['--sidebar-rgb'] ?? '').trim().split(/[\s,]+/).map(Number) as RGB;
+  const stops = own.length > 1 ? diagStops(own, dark, material === 'glass' ? glassStop : frameStop, angle) : own.length && material === 'glossy' ? fieldStops(own, material, dark) : null;
   const veil = (v: string | undefined) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1; }, top = veil(t['--chrome-veil-top']), foot = veil(t['--chrome-veil-bottom']), solid = top >= 1 && foot >= 1, behind = behindOf(dark);
-  return (x, y) => { const down = y / WINDOW.h; let c = stops ? rgb(diagColourAt(stops, own.length > 1 ? diagPlace(x, y, WINDOW.w, WINDOW.h) : down)) as unknown as RGB : side;
+  return (x, y) => { const down = y / WINDOW.h; let c = stops ? rgb(diagColourAt(stops, own.length > 1 ? diagPlace(x, y, WINDOW.w, WINDOW.h, angle) : down)) as unknown as RGB : side;
     if (own.length > 1 && material === 'glossy') c = over([255, 255, 255], shineAt(down, dark), c);
     return solid ? [[c, WORD_BAR]] : behind.map(([d, bar]) => [over(c, own.length > 1 ? (top + foot) / 2 : top + (foot - top) * down, d), bar]); };
 }
@@ -85,7 +85,7 @@ export interface MixWords { word: number; count: number; /** the side light's st
 /** Everything mixWords reads of a look, as one line: the same line, the same figures. The app hands in a new settings object and new tokens on every redraw of the window, so the root component reckons again only when
  *  this line (or the side light) changes. A value mixWords comes to read belongs here too (tests/theme-words-once.test.ts reads both and compares). */
 export const mixLook = (s: Settings, t: Record<string, string>, dark: boolean, dial = 1): string =>
-  JSON.stringify([dark, dial, !!s.sidebarColor, frameColours(s), frameMaterialOf(s), t['--sidebar-rgb'], t['--sidebar-ink-rgb'], t['--chrome-veil-top'], t['--chrome-veil-bottom']]);
+  JSON.stringify([dark, dial, !!s.sidebarColor, frameColours(s), frameAngleOf(s), frameMaterialOf(s), t['--sidebar-rgb'], t['--sidebar-ink-rgb'], t['--chrome-veil-top'], t['--chrome-veil-bottom']]);
 /** The least shares for this mix, and how strong its side light may be. `dial`: the Light dial (1 as made). */
 export function mixWords(lamps: Lamps, s: Settings, t: Record<string, string>, dark: boolean, dial = 1): MixWords {
   const ink = (t['--sidebar-ink-rgb'] ?? '').trim().split(/[\s,]+/).map(Number) as RGB, frame = frameAt(s, t, dark);

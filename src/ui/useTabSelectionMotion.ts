@@ -1,6 +1,6 @@
 import { animate,cancelFrame,frame,useMotionValue,useTransform,type Transition } from 'motion/react';
 import { useCallback,useLayoutEffect,useRef,type RefObject } from 'react';
-import { followFrame } from './tabSelectionFollow';
+import { followBox,followFrame } from './tabSelectionFollow';
 import { glowCss,mixGlow,NO_GLOW,pair,parseGlow,type Glow } from './glowBlend';
 
 /** Keep the existing switching spring; structural moves follow the tab's rendered box. */
@@ -19,8 +19,7 @@ export function useTabSelectionMotion(track:RefObject<HTMLDivElement|null>,activ
   // A linked tab (founder, 28 Oct) has two chips: the pill of its own chip follows the one outside the split tray, `copy` the tray's.
   const selected=root?.querySelector<HTMLElement>(`[data-tab-id="${CSS.escape(current.current.activeId)}"]${copy?'[data-link-copy]':':not([data-link-copy])'}:not([data-leaving])`);
   if(!root||!node||!selected){cancelFrame(follow);tracking.current=false;return;}
-  const bounds=selected.getBoundingClientRect(),origin=root.getBoundingClientRect();
-  const next={x:bounds.left-origin.left,width:bounds.width};
+  const next=followBox(selected.getBoundingClientRect(),root.getBoundingClientRect(),current.current.target);
   const step=followFrame(last.current,next,current.current.target,performance.now()-since.current,dragging.current,settled.current);
   if(step.moved){
    x.jump(next.x);width.jump(next.width);

@@ -17,29 +17,27 @@ export const GLOW = { height: 168, crest: 2.8, fade: 48, gain: 1.5 } as const;
 export const GLOW_TOP = { height: 120, crest: 2.0, fade: 40, gain: 1.0, share: .6, phase: 7.3 } as const;
 /** The lit edge of each band: 1 px (the card's `.np-edge`), feathered at both ends by this mask (the same gradient the card uses). */
 export const GLOW_EDGE = { height: 1, mask: 'linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)' } as const; // i18n-ignore: CSS
-/** State eases (ms): the light sinks and dims like the music card's pause; done fades out; Stop is quick. */
-export const GLOW_EASE = { pause: 1000, done: 600, stopped: 200, enter: 600, heartbeat: 1600, cursorGlide: 160, cursorFade: 2000 } as const;
+/** State eases (ms). The light's and the line's arrival and leaving (600 ms, the leaving is the arrival played back) are in the stylesheets of glow/light.html and glow/glow.html. */
+export const GLOW_EASE = { heartbeat: 1600, cursorGlide: 160, cursorFade: 2000 } as const;
 
 export type GlowMode = 'working' | 'needs' | 'control' | 'done' | 'stopped' | 'off';
 
-/** The music card's neutral light (components/sidebar/NowPlaying.tsx NEUTRAL_AURA), used when a site has no colour of its own. */
-export const NEUTRAL_GLOW = ['oklch(.74 .012 270)', 'oklch(.74 .01 250)', 'oklch(.74 .012 270)', 'oklch(.74 .01 250)'];
 /** The accent family when the finish's accent is a grey (the Silver finish): Acira's own blue. */
 const ACCENT_FALLBACK = '#3b6eea';
 
 const hex = (v: unknown): string | null => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null;
 
-/** The four lights of the accent family (the "needs you" colours, and the light a site with no colour is lifted toward). */
+/** The four lights of the accent family (the "needs you" colours, and the light of a site with no colour of its own). */
 export function accentFamily(accent: string | null | undefined): string[] {
   return paletteFromColor(hex(accent)) ?? (paletteFromColor(ACCENT_FALLBACK) as string[]);
 }
 
 /** Four lights from the site's colour (the same colour the tab glow uses, `siteColor` from main) mixed with the finish's accent family:
- * the site's own hues at the band's ends and middle, the accent's at 60 %. No site colour: the neutral light with the accent's at 40 % and 60 %. */
+ * the site's own hues at the band's ends and middle, the accent's at 60 %. No site colour: the accent family, whole. (Its two ends were the music card's neutral light, a grey veil over a page.) */
 export function glowPalette(siteColor: string | null | undefined, accent: string | null | undefined): string[] {
   const site = paletteFromColor(hex(siteColor)), family = accentFamily(accent);
   if (site) return [site[0], site[1], family[2], site[3]];
-  return [NEUTRAL_GLOW[0], family[1], family[2], NEUTRAL_GLOW[3]];
+  return family;
 }
 
 /** Over a LIGHT page the kernel's light (laid normally: bright, pale colours, made to be added over dark) would vanish into white, so it is
@@ -52,6 +50,16 @@ export function toneForLight(data: Uint8ClampedArray): void {
     const r = data[o], g = data[o + 1], b = data[o + 2], l = .2126 * r + .7152 * g + .0722 * b;
     data[o] = (l + (r - l) * s) * k; data[o + 1] = (l + (g - l) * s) * k; data[o + 2] = (l + (b - l) * s) * k; data[o + 3] = a * ka;
   }
+}
+
+/** How solid the light may get over a light and over a dark page: the words under it stay readable (4.5:1 for body text, tests/agent-glow.test.ts measures it). At full strength the lowest rows were
+ * solid and swallowed them. Faint light keeps its strength and strong light bends softly towards the limit, so the reach and the shape stay and there is no edge where it starts. */
+export const READABLE = { light: .46, dark: .4 } as const;
+const bend = (cap: number) => Uint8ClampedArray.from({ length: 256 }, (_, a) => 255 * cap * Math.tanh(a / 255 / cap));
+const BENT = { light: bend(READABLE.light), dark: bend(READABLE.dark) };
+export function keepReadable(data: Uint8ClampedArray, light: boolean): void {
+  const to = light ? BENT.light : BENT.dark;
+  for (let o = 3; o < data.length; o += 4) data[o] = to[data[o]];
 }
 
 /** The light's multipliers per mode at clock `t` (seconds): the band level (both bands) and the edge level. Needs you: the breath slows to the 1.6 s heartbeat (.82 + .18 cos) and the edges are 20 %

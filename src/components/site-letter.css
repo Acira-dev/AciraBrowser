@@ -1,0 +1,13 @@
+/* 15.1: the letter tile that stands where the gray globe stood (components/OwnIconMark.tsx LetterTile): a site without an icon, or letters a person chose for a pinned tab or a Favorite.
+   The letter is read on its own tile, never on the bar behind it, so it is readable on every theme: at least 4.5:1 in every hue (tests/site-letter.test.ts counts it). */
+.site-letter { --tile: oklch(0.89 0.052 var(--site-hue)); --mark: oklch(0.41 0.085 var(--site-hue)); }
+.site-letter[data-neutral] { --tile: oklch(0.89 0.006 260); --mark: oklch(0.40 0.012 260); }
+.app[data-chrome=dark] .site-letter { --tile: oklch(0.45 0.072 var(--site-hue)); --mark: oklch(0.96 0.025 var(--site-hue)); }
+.app[data-chrome=dark] .site-letter[data-neutral] { --tile: oklch(0.45 0.010 260); --mark: oklch(0.96 0.006 260); }
+.site-letter-tile { fill: var(--tile); }
+.site-letter-mark { fill: var(--mark); font-family: var(--font-ui, Inter, system-ui, sans-serif); font-weight: 600; letter-spacing: 0; }
+.own-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+@media (forced-colors: active) { .site-letter-tile { fill: Canvas; stroke: CanvasText; } .site-letter-mark { fill: CanvasText; } }
+/* the emoji fills the 16 px box a site icon fills: Apple's picture is about .93 of its font size, Windows' and Noto's about 1.2 */
+.own-icon > .own-emoji { font-size: 13px; }
+:root[data-platform=darwin] .own-icon > .own-emoji { font-size: 16px; }

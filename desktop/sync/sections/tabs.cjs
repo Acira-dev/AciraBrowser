@@ -22,13 +22,14 @@ function createTabsSection(deps) {
   const notAvailable = async () => { throw Object.assign(new Error('tabs: not available'), { code: 'not-available' }); };
 
   /** This computer's own list for a profile, over every window that is open. */
-  async function read(profileId) {
+  async function read(profileId, context) {
+    const apart = new Set(context?.load?.('spaces-apart')?.theirs || []); // a workspace locked on another computer: this one's own copy of it is not sent either (apart.cjs)
     const rows = [], seen = new Set();
     for (const state of states()) {
       const profile = (state.browserProfiles || []).find((item) => item.id === profileId && !item.private && !item.tor);
       if (!profile) continue;
       const spaces = (state.workspaces || []).filter((item) => item.browserProfileId === profileId);
-      const locked = new Set(spaces.filter((item) => item.secured === true || item.parked === true).map((item) => item.id));
+      const locked = new Set(spaces.filter((item) => item.secured === true || item.parked === true || apart.has('ws:' + item.id)).map((item) => item.id));
       const open = spaces.filter((item) => !locked.has(item.id));
       const names = new Map(open.map((item) => [item.id, clip(item.name, 60)]));
       const first = open[0] && open[0].id;
@@ -73,7 +74,7 @@ function createTabsSection(deps) {
     section: 'tabs', title: 'Tabs on other computers', quiet: true, applied: 'background', mode: 'own-part', limit: MAX_TABS + 1, minGapMs: GAP_MS,
     get available() { return on(); },
     get reason() { return on() ? undefined : 'not turned on in this build'; },
-    read: async (profileId) => (on() ? read(profileId) : notAvailable()),
+    read: async (profileId, context) => (on() ? read(profileId, context) : notAvailable()),
     computers,
     apply: async () => (on() ? { skipped: [] } : notAvailable()), // read-only: nothing is ever opened, closed or changed here by it
   };

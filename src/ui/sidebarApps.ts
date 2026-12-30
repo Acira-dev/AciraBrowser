@@ -5,9 +5,10 @@ import {favoriteTabOf} from '../runtime/favoriteTabs';
 import {tabListed} from '../runtime/favoriteTabsRule';
 import type {Settings} from '../runtime/types';
 import { t } from '../i18n';
+import { keptOwnIcon,validOwnIcon } from '../runtime/ownIcon';
 import { DEFAULT_STACK_LIMIT,validStackLimit,type StackLimitChoice } from './favoritesStackLimit';
 /** Profile-scoped sidebar apps (pinned sites above the tab list). Private windows keep them in memory only. */
-export type SidebarApp={id:string;url:string;title:string;icon?:string};
+export type SidebarApp={id:string;url:string;title:string;icon?:string;/** 15.1: the person's own icon for it (runtime/ownIcon.ts); its site's icon stays in `icon`; '' once they went back to that one. */own?:string};
 /** `place`: where the tiles sit in the sidebar. Only 'bottom' is written (top is the default and stays absent), so older records and tests read the same. */
 /** `limit`: Favorites before the stack (ui/favoritesStackLimit.ts, Settings › Tabs › Sidebar › Favorites). Only a choice other than the default (12) is written, so older records read the same. */
 export type SidebarApps={apps:SidebarApp[];hidden:boolean;seeded:boolean;place?:'bottom';limit?:StackLimitChoice};
@@ -50,7 +51,7 @@ export const appHost=(url:string)=>{try{return new URL(url).hostname.replace(/^w
 const localIcon=(icon:unknown)=>typeof icon==='string'&&/^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|webp|gif);base64,/i.test(icon)&&icon.length<=96*1024?icon:undefined;
 function clean(raw:unknown):SidebarApps{
  if(!raw||typeof raw!=='object')return EMPTY;const value=raw as Record<string,unknown>,ids=new Set<string>(),apps:SidebarApp[]=[];
- for(const item of Array.isArray(value.apps)?value.apps:[]){if(apps.length>=SIDEBAR_APPS_MAX||!item||typeof item!=='object')continue;const app=item as Record<string,unknown>,url=typeof app.url==='string'?normalizeAppUrl(app.url):null,id=typeof app.id==='string'?app.id:'';if(!url||!id||ids.has(id))continue;ids.add(id);apps.push({id,url,title:(typeof app.title==='string'&&app.title.trim()?app.title.trim():appHost(url)||url).slice(0,80),icon:localIcon(app.icon)});}
+ for(const item of Array.isArray(value.apps)?value.apps:[]){if(apps.length>=SIDEBAR_APPS_MAX||!item||typeof item!=='object')continue;const app=item as Record<string,unknown>,url=typeof app.url==='string'?normalizeAppUrl(app.url):null,id=typeof app.id==='string'?app.id:'';if(!url||!id||ids.has(id))continue;ids.add(id);apps.push({id,url,title:(typeof app.title==='string'&&app.title.trim()?app.title.trim():appHost(url)||url).slice(0,80),icon:localIcon(app.icon),...(keptOwnIcon(app.own)?{own:app.own}:{})});}
  return {apps,hidden:value.hidden===true,seeded:value.seeded===true,...(value.place==='bottom'?{place:'bottom' as const}:{}),...(validStackLimit(value.limit)&&value.limit!==DEFAULT_STACK_LIMIT?{limit:value.limit}:{})};
 }
 function read(profile='',privateMode=false):SidebarApps{
@@ -68,15 +69,15 @@ function write(next:SidebarApps,profile='',privateMode=false){
 const update=(profile:string,privateMode:boolean,change:(value:SidebarApps)=>SidebarApps)=>write(change(read(profile,privateMode)),profile,privateMode);
 const newId=()=>'app-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-export function addSidebarApp(profile:string,privateMode:boolean,input:{url:string;title?:string;icon?:string}):SidebarApp|string{
+export function addSidebarApp(profile:string,privateMode:boolean,input:{url:string;title?:string;icon?:string;own?:string}):SidebarApp|string{
  const url=normalizeAppUrl(input.url);if(!url)return 'Enter a web address, like example.com.';
  const current=read(profile,privateMode);if(current.apps.length>=SIDEBAR_APPS_MAX)return `Up to ${SIDEBAR_APPS_MAX} favorites.`;
- const app:SidebarApp={id:newId(),url,title:(input.title?.trim()||appHost(url)||url).slice(0,80),icon:localIcon(input.icon)};
+ const app:SidebarApp={id:newId(),url,title:(input.title?.trim()||appHost(url)||url).slice(0,80),icon:localIcon(input.icon),...(validOwnIcon(input.own)?{own:input.own}:{})};
  write({...current,apps:[...current.apps,app],seeded:true},profile,privateMode);return app;
 }
-export function updateSidebarApp(profile:string,privateMode:boolean,id:string,patch:{url?:string;title?:string;icon?:string|null}):string|null{
+export function updateSidebarApp(profile:string,privateMode:boolean,id:string,patch:{url?:string;title?:string;icon?:string|null;/** null: the site's icon again */own?:string|null}):string|null{
  const url=patch.url===undefined?undefined:normalizeAppUrl(patch.url);if(url===null)return 'Enter a web address, like example.com.';
- update(profile,privateMode,value=>({...value,apps:value.apps.map(app=>app.id!==id?app:{...app,...(url?{url}:{}),...(patch.title!==undefined?{title:(patch.title.trim()||appHost(url||app.url)).slice(0,80)}:{}),...(patch.icon!==undefined?{icon:localIcon(patch.icon)}:{}),...(url&&appHost(url)!==appHost(app.url)&&patch.icon===undefined?{icon:undefined}:{})})}));
+ update(profile,privateMode,value=>({...value,apps:value.apps.map(app=>app.id!==id?app:{...app,...(url?{url}:{}),...(patch.title!==undefined?{title:(patch.title.trim()||appHost(url||app.url)).slice(0,80)}:{}),...(patch.icon!==undefined?{icon:localIcon(patch.icon)}:{}),...(patch.own!==undefined?{own:validOwnIcon(patch.own)?patch.own:app.own===undefined?undefined:''}:{}),...(url&&appHost(url)!==appHost(app.url)&&patch.icon===undefined?{icon:undefined}:{})})}));
  return null;
 }
 export const removeSidebarApp=(profile:string,privateMode:boolean,id:string)=>update(profile,privateMode,value=>({...value,apps:value.apps.filter(app=>app.id!==id)}));

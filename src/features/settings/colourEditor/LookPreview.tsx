@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Settings } from '../../../runtime/types';
 import { studyFinish } from '../../../ui/theme';
-import { frameColours, frameGlowOn, frameMaterialOf } from '../../../runtime/ownColours';
+import { frameAngleOf, frameColours, frameGlowOn, frameMaterialOf } from '../../../runtime/ownColours';
 import { wallOf } from './wall';
 import { fixedGlowSample } from '../../../ui/frameField';
 import { ambientStops, type AmbientStops } from '../../../ui/ambientColours';
@@ -47,7 +47,7 @@ const hex6 = (v: string | undefined) => (v && /^#[\da-f]{6}$/i.test(v) ? v : und
 function glowOf(settings: Settings, tokens: Record<string, string>, dark: boolean, side: 'left' | 'right'): AmbientStops | null {
   if (!frameGlowOn(settings)) return null;
   const base = { dark: tokens['--sidebar-tone'] ? tokens['--sidebar-tone'] === 'dark' : dark, frame: hexOf(tokens['--sidebar-rgb']), ink: tokens['--sidebar-ink'] || '#16181c', muted: tokens['--sidebar-muted'] || '#60636c', accent: hex6(tokens['--chrome-accent']), marker: hex6(tokens['--sidebar-selection-marker']) };
-  return ambientStops(fixedGlowSample(frameColours(settings), side), base, settings.siteColor === 'rich' ? 'rich' : 'soft');
+  return ambientStops(fixedGlowSample(frameColours(settings), side, frameAngleOf(settings)), base, settings.siteColor === 'rich' ? 'rich' : 'soft');
 }
 
 /** The still glow, one canvas over the frame (glowPieces.ts): drawn again only when the light, the layout or the zoom changes. */
@@ -65,7 +65,7 @@ function Stage({ settings, dark, layout, focus, zoom }: { settings: Settings; da
   const gradient = frameColours(settings).length > 1 && !settings.sidebarColor;
   const look = normalizeActiveBorder(settings.activeBorder);
   const top = layout === 'toolbar', side = settings.sidebarSide === 'right' ? 'right' : 'left';
-  const light = useMemo(() => glowOf(settings, tokens, dark, side), [JSON.stringify([frameColours(settings), settings.frameGlow, settings.colorPreset, settings.siteColor, tokens['--sidebar-rgb'], tokens['--sidebar-ink'], tokens['--sidebar-muted'], tokens['--chrome-accent'], tokens['--sidebar-selection-marker'], dark, side])]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const light = useMemo(() => glowOf(settings, tokens, dark, side), [JSON.stringify([frameColours(settings), frameAngleOf(settings), settings.frameGlow, settings.colorPreset, settings.siteColor, tokens['--sidebar-rgb'], tokens['--sidebar-ink'], tokens['--sidebar-muted'], tokens['--chrome-accent'], tokens['--sidebar-selection-marker'], dark, side])]);   // eslint-disable-line react-hooks/exhaustive-deps
   // the page's rectangle in the window, and the margins round it
   const page = PAGES[top ? 'top' : side];
   const frameColour = hexOf(tokens['--sidebar-rgb']);
@@ -83,7 +83,7 @@ function Stage({ settings, dark, layout, focus, zoom }: { settings: Settings; da
     '--ab-hi-amount': dark ? '58%' : '88%', '--ab-hi-toward': dark ? '#fff' : '#000',
     '--ab-seat': dark ? '0 1px 2px rgb(0 0 0 / .26)' : '0 1px 2px rgb(0 0 0 / .06)',
     '--ab-top': look === 'plain' ? '0 0 transparent' : dark ? 'inset 0 1px 0 rgb(255 255 255 / .06)' : 'inset 0 1px 0 rgb(255 255 255 / .7)',
-    '--frame-dir': side === 'right' ? 'to bottom left' : 'to bottom right',
+    '--frame-dir': side === 'right' ? 'to bottom left' : 'to bottom right', '--frame-flip': side === 'right' ? -1 : 1,
   } as CSSProperties;
   const ico = (c: string) => ({ '--ico': c } as CSSProperties);
   return <div className="lp-stage" data-dark={dark || undefined} data-glass={glass || undefined} data-glow={light ? '' : undefined} data-focus={focus ?? undefined} data-layout={top ? 'top' : 'side'} data-side={side === 'right' ? 'right' : undefined} style={style}>

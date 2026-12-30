@@ -99,7 +99,7 @@ function quietPatch(tab, patch) {
  const out = {};
  for (const key of Object.keys(patch)) {
   if (['url', 'title', 'loading', 'progress', 'favicon', 'restored'].includes(key)) continue;
-  if (key === 'siteColor' && !(patch[key] == null && tab.siteColor)) continue;   // a colour never; taking one the tab still carries away, yes
+  if ((key === 'siteColor' || key === 'siteEdge') && !(patch[key] == null && tab[key])) continue;   // a colour never; taking one the tab still carries away, yes
   if (tab[key] === patch[key]) continue;
   out[key] = patch[key];
  }

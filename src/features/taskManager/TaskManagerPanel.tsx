@@ -236,7 +236,7 @@ export function TaskManagerPanel({ state, dispatch, close }: { state: BrowserSna
     const canSleep = row.state !== 'sleeping' && row.state !== 'acira' && row.state !== 'problem' && !visible.has(tab.id) && row.state !== 'pinned' && !pinnedTab(state, tab) && !tab.privacy && /^https?:/i.test(tab.url);
     return <div className="tm-item" key={row.key} data-key={row.key} data-kind="tab" data-state={row.state} data-acts={canSleep ? 2 : 1}>
       <button type="button" className="acira-menu-row acira-menu-row-identity tm-row" onClick={() => goTo(tab.id)} title={`${title}\n${tab.url}`} aria-current={row.state === 'screen' ? 'true' : undefined}>
-        <SiteIdentityIcon url={tab.url} favicon={tab.favicon || iconFor(tab.url)} privacy={tab.privacy === 'private' || tab.privacy === 'tor' ? tab.privacy : undefined} error={!!tab.error}/>
+        <SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon || iconFor(tab.url)} privacy={tab.privacy === 'private' || tab.privacy === 'tor' ? tab.privacy : undefined} error={!!tab.error}/>
         <span className="acira-menu-title"><span className="tm-name">{title}</span><span className="acira-menu-sub">{line(row)}</span></span>
         {figure(row)}
       </button>

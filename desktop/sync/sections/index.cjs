@@ -10,7 +10,7 @@ const { createPasswordsSection } = require('./passwords.cjs');
 const { createHistorySections } = require('./history.cjs');
 const { createSigninsSection } = require('./signins.cjs');
 const { createIdentitySection } = require('./identity.cjs');
-const { createFavoritesSection, createCustomizeSection } = require('./renderer-sections.cjs');
+const { createFavoritesSection, createFavoriteIconsSection, createCustomizeSection } = require('./renderer-sections.cjs');
 const { createTabsSection } = require('./tabs.cjs');
 const { createStubSections } = require('./stubs.cjs');
 
@@ -27,6 +27,7 @@ function createSections(deps) {
     createSigninsSection(deps),
     createIdentitySection(deps),
     createFavoritesSection(deps),
+    createFavoriteIconsSection(deps), // after the tiles they belong to
     createCustomizeSection(deps),
     createTabsSection(deps),
   ];

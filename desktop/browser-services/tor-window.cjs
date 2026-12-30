@@ -68,7 +68,7 @@ const UNIFORM_SCREEN=()=>{
 };
 const UNIFORM_SCREEN_SOURCE='('+UNIFORM_SCREEN.toString()+')();';
 const GATE_TIMEOUT=240000,FAVICON_BYTES=200*1024;
-const DENIED_PERMISSIONS=new Set(['geolocation','idle-detection','window-management','local-fonts','midi','midiSysex','storage-access','top-level-storage-access']);
+const DENIED_PERMISSIONS=new Set(['geolocation','idle-detection','window-management','local-fonts','midi','midiSysex','hid','usb','serial','storage-access','top-level-storage-access']);
 const TOR_FLAG=Symbol.for('acira.tor.session');
 // A Tor window reads as Tor at a glance: a calm purple finish (custom tint, so the person's light/dark choice still applies)
 // and DuckDuckGo, which doesn't answer Tor exits with endless CAPTCHAs (Brave's Tor default too).

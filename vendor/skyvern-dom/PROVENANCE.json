@@ -10,10 +10,10 @@
       "target": "skyvern/webeye/scraper/domUtils.js",
       "commit": "716b256437bce90b3c83c52a8a401dff6779b33e",
       "upstream_sha256": "ef6394f0370f21295b031020a015e668df08ef6d1276a866a0e3eba2ab38c56e",
-      "sha256": "9ea342f2b12dfe7eda01c9748caa89573611799d5ba1cd43455edfdeecfc8ac6",
-      "bytes": 142707,
+      "sha256": "ec83e72fbd311f1106f62a3f820e09dd1464af9d9020339213459fde2de41277",
+      "bytes": 142746,
       "license": "AGPL-3.0",
-      "adaptations": "see PATCH.md / PATCH.json (18 edited lines, 1 inserted line, 4 header lines, 3 helper lines)"
+      "adaptations": "see PATCH.md / PATCH.json (19 edited lines, 1 inserted line, 4 header lines, 3 helper lines)"
     },
     {
       "source_path": "skyvern/webeye/utils/page.py (LOADING_INDICATOR_PROBE_JS)",

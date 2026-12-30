@@ -5,10 +5,13 @@ import {isTorSupported} from './platform';
 import {agentGroupMenuRows,agentTabMenuRows} from './agentTabs';
 import type { BrowserSnapshot,Rectangle,Settings,SidebarSide,TabSession } from '../runtime/types';
 import { clampSidebarWidth } from './sidebarLayout';
+import { mediaTabsOf } from './nowPlaying';
 import { r4Layout } from './pictureSwitcher';
+import { panelTabCount,pictureLayout } from './tabPictures';
 import { readCtrlTabShow } from './tabMru';
 import { sidebarOn } from '../runtime/shelf';
-import { groupForTab } from '../runtime/tabGroups';
+import { tabMenuPlaceRows } from './tabMenuPlaces';
+import { groupForTab,tabIsPinned } from '../runtime/tabGroups';
 import { menuHeight,menuRowHeight,menuSeparatorHeight,readMenuLayout,platformMenuLayout } from './menuPrefs';
 import { sidebarRowOf } from './sidebarClosedChoice';
 import { transferBlocked } from '../features/transfer/entryPoints';
@@ -47,7 +50,7 @@ export const MENU_WIDTHS:Record<string,Partial<Record<LocaleCode,number>>>={
  // so 410 here), Russian 13 short (360); Italian and French need 346 and 342 and the English transfer row 340.6, all inside the 350 base. Measured on the packaged builds and this tree with qa/menu-fit/rig.mjs (18 Nov 2026, 13 languages). The
  // Protection panel (320): the Japanese "Saved for this site in this profile." line needs 274px, the panel gave it 264 (German 266, Russian 285).
  'menu':{ar:360,ru:360,de:410},
- // More tools (340): French "Effacer les données de navigation…" beside its key (221px of 209 even with ⇧⌘⌫).
+ // More tools (MENU_BASE_WIDTH too): French "Effacer les données de navigation…" beside its key (221px of 209 even with ⇧⌘⌫).
  'more-tools':{fr:360},
  'protection':{ja:330,de:330,ru:350},
 };
@@ -57,7 +60,7 @@ export const localeMenuWidth=(kind:string,locale:LocaleCode=currentLocale())=>ME
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 /** The kinds that open with their left edge at the anchor's x (a menu at the pointer, a panel hung from a row or a chip); the rest right-align to the anchor's right edge (the toolbar's own buttons, at the window's right). */
-const leftAlignedKinds=['tabs','page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','favorite-edit','live-folder','context','split','security','prompt','tor','toolbar-context','history-timeline','workspace-menu','workspace-context','workspace-edit','easy-files','extension-more'];
+const leftAlignedKinds=['tabs','page-context','tab-context','tab-icon','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','favorite-edit','live-folder','context','split','security','prompt','tor','toolbar-context','history-timeline','workspace-menu','workspace-context','workspace-edit','easy-files','extension-more'];
 /** Whether a popup is opened from a control inside a sidebar standing on the right. The sidebar is then the window's rightmost `sidebarWidth` px (it exists only
  * with the tabs in the sidebar), and a popup opened from it must hang toward the page, on its left, the way a left sidebar's popups hang to their right:
  * the kinds that hang from the anchor's left edge hang from its right edge instead (popupGeometry). Decided from the settings, the anchor and the window's
@@ -68,11 +71,11 @@ export function popupFromRightSidebar(settings:Partial<Pick<Settings,'sidebarSid
 export interface PopupGeometry {bounds:Rectangle;anchor:Rectangle;origin:{x:number;y:number};contentHeight:number}
 const compactKinds=new Set(['zoom','page-context','tab-context','group-context','split-context','strip-context','noel-context','live-folder','bookmark-context','favorite-context','toolbar-context','find','toolbar-overflow','workspace-context','extension-more']);
 // The palette lists at most ~13 rows (bible §5.4) and scrolls past that.
-const paletteMax=514;
+const paletteMax=518;
 /** The All Bookmarks pop-up's ceiling (Beta 14 AC): a long tree scrolls inside it. Everything above and below the list (the title bar,
  *  the search field, "Bookmark this tab" on a website, the New tab row, the panel's padding) is bookmarksChrome; the list gets the rest. */
-export const bookmarksPopupMax=620;
-export const bookmarksChrome=(web:boolean)=>web?164:134;
+export const bookmarksPopupMax=624;
+export const bookmarksChrome=(web:boolean)=>web?168:138;
 /** The room the tree keeps: its rows with every folder open (so opening or closing one never resizes the pop-up), up to what the ceiling leaves. */
 export function bookmarksReserve(state:BrowserSnapshot,web:boolean):number{
   const mine=state.bookmarkNodes?state.bookmarkNodes.filter(node=>node.browserProfileId===state.activeBrowserProfileId):null;
@@ -95,8 +98,13 @@ const inTorContext=(state:BrowserSnapshot)=>Boolean((state.browserProfiles.find(
 /** R3-42: a submenu opened from the main menu starts with a header row (back chevron and title). More tools and Downloads
  * normally have none, so it adds one 32px row there; the other submenus already have a title bar that carries the chevron. */
 export const submenuHeaderHeight=32;
-/** The popup container's own padding and the panel's, above and below its rows. */
-const panelChrome=12;
+/** The room above and below a menu's rows: 8 on every side since Beta 15.1 (panels.css --menu-pad; it was 6). */
+const panelChrome=16;
+/** Forms, cards and single bars, which bring their own room: their container keeps 4px (the same list in styles/panels.css; tests/menus-round.test.ts holds the two together). */
+export const ownRoomKinds:readonly string[]=['find','zoom','now-playing','dialog','prompt','feedback','ranks','insider','member-card','transfer','welcome','easy-files','workspace-edit','workspace-cover','bookmark-edit','favorite-edit','share-link'];
+/** What the wider room of a menu adds to the figures below (measured with the 4px container of Beta 14 and 15): 4 to its height and 8 to its width, so its rows keep the width their longest label was measured for. The switcher draws itself; the menus counted from panelChrome or menuPaddingHeight have their 4 already. */
+const roomHeight=(kind:string)=>kind==='switcher'||kind==='suggestions'||ownRoomKinds.includes(kind)||['menu','more-tools','downloads','palette','bookmarks','history-timeline','update'].includes(kind)?0:4;
+const roomWidth=(kind:string)=>kind==='switcher'||kind==='update'||ownRoomKinds.includes(kind)?0:8;
 const profileOf=(state:BrowserSnapshot)=>state.tabs?.find(tab=>tab.id===state.activeTabId)?.browserProfileId||'';
 /** The main menu's height: its rows from the person's layout (R3-43) plus, in a Tor tab or window (R3-61), the one extra row (New Tor identity) at the same row height. */
 /** R4-16 + R4-19: the two Layout rows (View, Tabs) join the page group after Split view, Zoom or Find, at the same row height. */
@@ -106,16 +114,16 @@ export const menuLayoutRows=(main:readonly string[])=>['split','zoom','find'].so
 const torMenuRows=(state:BrowserSnapshot)=>{if(!inTorContext(state))return 0;const tab=state.tabs.find(item=>item.id===state.activeTabId);return tab?.contentKind==='web'&&/^https?:/i.test(tab.url||'')?2:1;};
 /** "Report a problem…" under Settings, while this build can send reports and outside Tor (App.tsx reportSubjects). */
 const reportMenuRows=(state:BrowserSnapshot)=>state.siteReports&&!inTorContext(state)?1:0;
-/** The menu's rows and hairlines: as designed, compact where that would not fit under the button, tight where compact would still have to scroll (panels.css and menu-layout.css draw them, `data-density`). */
-export type MenuDensity='compact'|'tight';
-const menuDensities={full:{row:menuRowHeight,separator:menuSeparatorHeight},compact:{row:26,separator:menuSeparatorHeight},tight:{row:23,separator:5}};
+/** The menu's rows and the space between its groups: as designed, one step lower (28px) where that would not fit under the button, then compact, then tight where compact would still have to scroll (panels.css and menu-layout.css draw them, `data-density`). */
+export type MenuDensity='snug'|'compact'|'tight';
+const menuDensities={full:{row:menuRowHeight,separator:menuSeparatorHeight},snug:{row:28,separator:menuSeparatorHeight},compact:{row:26,separator:menuSeparatorHeight},tight:{row:23,separator:5}};
 /** The Acira account's row, first in the menu, and its divider (features/accounts/AccountMenuBlock.tsx): in an ordinary window, never in a private or Tor one. */
 const accountMenuHeight=(state:BrowserSnapshot,rowHeight:number,separatorHeight:number)=>transferBlocked(state)?0:rowHeight+separatorHeight;
 const mainMenuHeight=(state:BrowserSnapshot,density?:MenuDensity)=>{const {row:rowHeight,separator:separatorHeight}=menuDensities[density??'full'];const layout=platformMenuLayout(readMenuLayout(profileOf(state)),transferBlocked(state));return menuHeight(layout,'main',rowHeight,separatorHeight)+(menuLayoutRows(layout.main)+(menuLayoutRows(layout.main)&&sidebarRowOf(state)?1:0)/* Beta 14 F3: the Sidebar row, where the layout has a sidebar */+torMenuRows(state)+reportMenuRows(state))*rowHeight+accountMenuHeight(state,rowHeight,separatorHeight);};
 /** The tab menu's 30px rows, counted the way App.tsx (tab-context) and TabGroupControls draw them. Always: reload, new tab, duplicate,
  *  rename, pin, move to new window, move to tab group, close, reopen (9). A website adds copy address and mute; a pane of a saved split
  *  adds Open alone and Remove from split view, another website (when the current tab is one) Split view; a grouped tab Remove from
- *  group; a window with workspaces Move to (not for a private or Tor tab); then close others / to the left / to the right when
+ *  group; a pinned tab Change icon (15.1); a window with workspaces Move to (not for a private or Tor tab); then close others / to the left / to the right when
  *  there is an unpinned tab there. Without the tab's id (a measured case) it counts a website in the middle of the strip. */
 export function tabMenuRows(state:BrowserSnapshot,target?:{contentKind:string;id?:string;privacy?:string;url?:string}):number{
   /* the New Tab's extension page is a web tab but not a website: the rows of a start page (runtime/newTabPage.ts) */
@@ -129,23 +137,26 @@ export function tabMenuRows(state:BrowserSnapshot,target?:{contentKind:string;id
     const torCircuit=target?.contentKind==='web'&&target.url!=='acira://new'&&(target.privacy==='tor'||Boolean((state.browserProfiles.find(profile=>profile.id===state.activeBrowserProfileId) as {tor?:boolean}|undefined)?.tor))?1:0;
     // Beta 14.0: right-clicked in the Mini rail, the menu starts with Customize sidebar (App.tsx tab-context).
     // 98 §A: a tab a run holds starts with its Go to chat / Stop Acira on this tab / Stop all tasks rows (their divider is inside the measured height).
-    return 9+(web?2:0)+split+closes+grouped+workspace+agentTabMenuRows(target?.id)+torCircuit+(miniRailShown(state)?1:0);
+    const own=(target?.id&&tabIsPinned(state,target as TabSession)?1:0)+(at>=0?tabMenuPlaceRows(state,state.tabs[at]):0); /* 15.1: Change icon, on a pinned tab; and the three rows nobody counted */
+    return 9+(web?2:0)+split+closes+grouped+workspace+own+agentTabMenuRows(target?.id)+torCircuit+(miniRailShown(state)?1:0);
 }
-export function popupNaturalHeight(kind:string,state:BrowserSnapshot,{recent=paletteRecent(),target,parent}:{recent?:number;target?:{contentKind:string};parent?:string}={}):number {
-  return baseNaturalHeight(kind,state,{recent,target})+(parent==='menu'&&(kind==='more-tools'||kind==='downloads')?submenuHeaderHeight:0);
+export function popupNaturalHeight(kind:string,state:BrowserSnapshot,{recent=paletteRecent(),target,parent,tabs}:{recent?:number;target?:{contentKind:string};parent?:string;/** Pictures: the tabs the panel opened with (popupGeometry `tabCount`). */tabs?:number}={}):number {
+  return baseNaturalHeight(kind,state,{recent,target,tabs})+roomHeight(kind)+(parent==='menu'&&(kind==='more-tools'||kind==='downloads')?submenuHeaderHeight:0);
 }
-function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{recent:number;target?:{contentKind:string;id?:string}}):number {
+function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target,tabs}:{recent:number;target?:{contentKind:string;id?:string};tabs?:number}):number {
   const base=62,shown=state.tabs.find(tab=>tab.id===state.activeTabId),web=shown?.contentKind==='web'&&shown.url!=='acira://new';
   // Header and search, then 32px rows that touch (bible 5.4b), then the footer.
   // Header 44 + search field 44 + rows; no footer (the New tab page has its own row). 190 measured for 3 tabs.
   // Comfortable (default): 52px two-line rows and the New tab footer (4px padding + 30px row); Compact: 32px rows, no footer.
+  // Pictures (15.1): the grid's own size (ui/tabPictures.ts)
+  if(kind==='tabs'&&state.settings?.tabViewerDensity==='pictures')return pictureLayout(tabs||panelTabCount(state),typeof window!=='undefined'?{width:window.innerWidth,height:window.innerHeight}:{width:1280,height:800}).height;
   if(kind==='tabs')return state.settings?.tabViewerDensity==='compact'?94+Math.max(1,state.tabs.length)*32:128+Math.max(1,state.tabs.length)*52;
   // Beta 14 AG: with pictures the Ctrl+Tab list is the viewer, sized by its own layout (ui/pictureSwitcher.ts, the sample's)
   if(kind==='switcher'&&readCtrlTabShow()==='pictures')return r4Layout(state.tabs.length,typeof window!=='undefined'?{width:window.innerWidth,height:window.innerHeight}:{width:1280,height:800}).height;
   if(kind==='switcher')return 12+Math.min(12,Math.max(1,state.tabs.length))*36+32;
   // Empty query: the other open tabs (up to 8) and recent commands (up to 4), each section a 28px label and 32px rows.
   // A lone tab with no recent commands lists every command instead, which reaches the cap.
-  if(kind==='palette'){const others=Math.min(8,Math.max(0,state.tabs.length-1)),recents=Math.min(4,recent),sections=(others?28+others*32:0)+(recents?28+recents*32:0);return sections?Math.min(paletteMax,102+sections):paletteMax;}
+  if(kind==='palette'){const others=Math.min(8,Math.max(0,state.tabs.length-1)),recents=Math.min(4,recent),sections=(others?28+others*32:0)+(recents?28+recents*32:0);return sections?Math.min(paletteMax,106+sections):paletteMax;}
   // 52px rows (title and address); websites add "Bookmark this page". No bookmarks: the empty note is one row tall.
   // The All Bookmarks pop-up (Beta 14 AC): the title bar, the search field, "Bookmark this tab" on a website and the New tab row (bookmarksChrome), then the tree's room: 32px rows, every folder counted open so opening one never resizes it, up to the ceiling.
   if(kind==='bookmarks')return Math.min(bookmarksPopupMax,bookmarksChrome(web)+bookmarksReserve(state,web));
@@ -166,7 +177,6 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   if(kind==='task-manager')return taskManagerHeight(state);
   // Easy Files (Beta 14 AB): counted from the offer main sent (every block has a fixed height), so it opens at its final size.
   if(kind==='easy-files')return easyFilesHeight();
-  // 17 rows of 30, four dividers of 9, the 4px container and 2px body inset each side (V02: fits without scrolling).
   // R3-43: counted from the person's layout (30px rows, 9px hairlines, 12px of padding); the default is the measured 588px. In a Tor tab or window (R3-61) one more row: New Tor identity.
   if(kind==='menu')return mainMenuHeight(state);
   // Ten 30px rows and two dividers (Ads and trackers, VPN joined the menu).
@@ -178,7 +188,7 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   if(kind==='appearance')return 780;
   if(kind==='workspace-cover')return 520;
   // No extensions yet: the empty row and the two ways to add one.
-  if(kind==='extensions')return 155;
+  if(kind==='extensions')return 203;   // measured with no extension yet (27 Dec: Keyboard shortcuts and the two-line Developer tools row were missing from the 155)
   // Nine 30px rows on a website; an Acira page has no "Bookmark this page".
   if(kind==='toolbar-context')return web?482:452; // R3-68: the four Window views (and their two hairlines) replace the two toggles. Measured in the app for 14.6 (with its Share row; the old figures were 60 short before that row)
   // Default composition: the twelve optional actions (VPN and Ads and trackers included) and the three built-in controls.
@@ -239,6 +249,8 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   if(kind==='favorite-context')return favoriteMenuHeight(state);
   if(kind==='bookmark-edit')return 317;
   if(kind==='favorite-edit')return 239;
+  // 15.1: the icon picker of a pinned tab or a Favorite: one fixed height for both of its tabs (features/tabIcon/tab-icon.css)
+  if(kind==='tab-icon')return 404;
   // Live pull requests (item 31): the filter menu (a label, six rows, three dividers, Repositories, Refresh now, Remove) is about 340; the question is shorter. Measured when it opens.
   if(kind==='live-folder')return 340;
   // Workspaces (R3-57, R4-48 wireframe 3): the container and the two-line scope head, a 44px two-line row per workspace, New workspace… (39, until
@@ -255,6 +267,8 @@ function baseNaturalHeight(kind:string,state:BrowserSnapshot,{recent,target}:{re
   if(kind==='find')return 50;
   // One 32px row on the menu grid (bible §4 Zoom bubble) in the menu container: 44 measured.
   if(kind==='zoom')return 44;
+  // The player of tabs along the top (15.1): the open card, and a compact one for every other sound (components/media-chip.css)
+  if(kind==='now-playing')return 134+Math.max(0,mediaTabsOf(state).filter(tab=>tab.media==='playing'||tab.media==='paused').length-1)*52;
   return 360;
 }
 
@@ -268,15 +282,15 @@ export function taskManagerHeight(state:BrowserSnapshot,extensions=peekTaskManag
   return 8+100+4+heads*28+tabs.length*44+(extensions?28+extensions*32:0)+52+52;   // (the foot: 44 and a grid step over and under it)
 }
 /** Kinds whose estimate above is measured for the state it is given; a remembered height would only be staler. */
-export const measuredPopupKinds=['history-timeline','share-link','easy-files','tabs','workspace-menu','switcher','palette','bookmarks','profile','menu','more-tools','extensions','downloads','toolbar-context','customize-toolbar','security','tab-context','strip-context','split-context','bookmark-edit','find','zoom','dialog','recent-closed','update','whats-new','transfer','feedback','ranks','insider','member-card'];
+export const measuredPopupKinds=['history-timeline','share-link','easy-files','tabs','workspace-menu','switcher','palette','bookmarks','profile','menu','more-tools','extensions','downloads','toolbar-context','customize-toolbar','security','tab-context','tab-icon','strip-context','split-context','bookmark-edit','find','zoom','dialog','recent-closed','update','whats-new','transfer','feedback','ranks','insider','member-card'];
 /** The switcher's "Lock this workspace" row (a workspace other than the first, not locked yet) wraps when its words are longer
  *  than the menu (most languages, and "Windows Hello" on Windows), which no estimate knows: that switcher waits for its measured height. */
 const lockThisRowShown=(state:BrowserSnapshot)=>{const list=windowWorkspaces(state),own=list.find(item=>item.id===state.activeWorkspaceId);return !!own&&list[0]?.id!==own.id&&!own.secured;};
 export const popupEstimateMeasured=(kind:string,state:BrowserSnapshot)=>measuredPopupKinds.includes(kind)&&!(kind==='workspace-menu'&&lockThisRowShown(state));
 
-/** The Acira menu at its 30px rows, at its dense 26px rows and at its tight 23px rows: 24 rows (the account's, the layout's, View, Tabs and Layout settings…, More tools and Settings), five 9px dividers (5px when tight), 12px of container.
- *  Beta 15: the Passwords row is the 24th; the tight rows went from 24 to 23px so the tight menu keeps its 589px and a 1080p laptop at 150% still shows all of it. */
-export const menuFullHeight=777,menuDenseHeight=681,menuTightHeight=589;
+/** The Acira menu at its 30px rows, at 28px, at its dense 26px rows and at its tight 23px rows: 23 rows (the account's, the layout's, View, Tabs and Layout settings…, More tools and Settings), five 9px gaps between its groups (5px when tight), 16px of container.
+ *  Beta 15: the Passwords row came, and the tight rows went from 24 to 23px so a 1080p laptop at 150% still shows all of it. Beta 15.1: the row that copies a profile moved to More tools. */
+export const menuFullHeight=751,menuSnugHeight=705,menuDenseHeight=659,menuTightHeight=570;
 /** F02 (M's sweep, 900×600): when the space below the menu button is shorter than the full menu, the menu takes its dense
  * rows and fits without scrolling. The chrome (geometry) and the overlay (rows) decide with this one rule, from the window
  * and the button, never from the content, so nothing oscillates. */
@@ -284,10 +298,10 @@ const menuRoom=(viewportHeight:number,anchor?:Rectangle)=>{const a=anchor||{x:0,
 export function menuDense(viewportHeight:number,anchor?:Rectangle,full=menuFullHeight){return full>menuRoom(viewportHeight,anchor);}
 /** The same rule for this profile's own menu: its height follows the rows it holds. */
 export const menuDenseFor=(state:BrowserSnapshot,viewportHeight:number,anchor?:Rectangle)=>menuDense(viewportHeight,anchor,mainMenuHeight(state));
-/** Which rows the menu takes in this window: its own, the compact ones, or the tight ones where even the compact menu would hide its last rows (Settings) under the fold. */
-export const menuDensityFor=(state:BrowserSnapshot,viewportHeight:number,anchor?:Rectangle):MenuDensity|undefined=>!menuDenseFor(state,viewportHeight,anchor)?undefined:menuDense(viewportHeight,anchor,mainMenuHeight(state,'compact'))?'tight':'compact';
+/** Which rows the menu takes in this window: its own, the 28px ones, the compact ones, or the tight ones where even the compact menu would hide its last rows (Settings) under the fold. */
+export const menuDensityFor=(state:BrowserSnapshot,viewportHeight:number,anchor?:Rectangle):MenuDensity|undefined=>!menuDenseFor(state,viewportHeight,anchor)?undefined:(['snug','compact'] as const).find(step=>!menuDense(viewportHeight,anchor,mainMenuHeight(state,step)))??'tight';
 
-export function popupGeometry(kind:string,state:BrowserSnapshot,viewport:{width:number;height:number},source?:Rectangle,naturalHeight?:number,options:{lockedTop?:number;minTop?:number;/** Beta 14 AK: the card's own width for a dialog or prompt popup, and whether it hangs 16 px under the top of the page (the unsaved-work question) instead of sitting 44 % down. */dialogWidth?:number;dialogTop?:boolean;target?:{contentKind:string};parent?:string;page?:Rectangle;/** Which edge of the popup meets the anchor: 'start' = its left edge at the anchor's x, 'end' = its right edge at the anchor's right. Overrides the kind's own rule (groupEditorPlacement). */align?:'start'|'end';/** Beta 14 X: a page menu with rows that carry a second line (the image search chooser) is wider, so the second lines are not cut. */wide?:boolean}={}):PopupGeometry {
+export function popupGeometry(kind:string,state:BrowserSnapshot,viewport:{width:number;height:number},source?:Rectangle,naturalHeight?:number,options:{lockedTop?:number;minTop?:number;/** All open tabs as pictures (15.1): the most tabs the panel has shown since it opened, so closing one never re-lays the rows. */tabCount?:number;/** Beta 14 AK: the card's own width for a dialog or prompt popup, and whether it hangs 16 px under the top of the page (the unsaved-work question) instead of sitting 44 % down. */dialogWidth?:number;dialogTop?:boolean;target?:{contentKind:string};parent?:string;page?:Rectangle;/** Which edge of the popup meets the anchor: 'start' = its left edge at the anchor's x, 'end' = its right edge at the anchor's right. Overrides the kind's own rule (groupEditorPlacement). */align?:'start'|'end';/** Beta 14 X: a page menu with rows that carry a second line (the image search chooser) is wider, so the second lines are not cut. */wide?:boolean}={}):PopupGeometry {
   if(kind==='suggestions'){
     const anchor=source||{x:120,y:44,width:Math.max(240,viewport.width-360),height:36};
     // The focused field wears a 2px ring at 1px offset, so its visible edge is 3px outside its box: the list is flush with the ring.
@@ -301,12 +315,12 @@ export function popupGeometry(kind:string,state:BrowserSnapshot,viewport:{width:
   const centeredHere=centered||kind==='dialog';
   // Menu/panel system (round 9): context menus 260 (the toolbar menu 300: its switch rows carry a shortcut), panels 320; the main menu and More tools 340, so the longest label, shortcut and the switch/chevron column
   // (Search tabs and commands, Ctrl+Shift+K) fit untruncated; search panels (tab viewer, palette) and lists keep theirs.
-  const baseWidth=kind==='history-timeline'?320:kind==='easy-files'?EF.width:kind==='switcher'?520:kind==='whats-new'?400:kind==='share-link'?360:kind==='task-manager'?340/* the Acira menu's and More tools' own width: opened from More tools the sheet keeps its box (at 360 it grew for three frames and cut the header's right end) */:kind==='welcome'?Math.max(600,window.innerWidth-24):kind==='ranks'||kind==='insider'||kind==='transfer'||kind==='member-card'?440:kind==='dialog'?(options.dialogWidth??424):kind==='prompt'?(options.dialogWidth??380):kind==='update'?352/* Beta 14 AK: the sample's Update ready prompt is 352 wide */:kind==='feedback'?380:['profile','security','protection','tor','extensions','appearance','downloads','favorite-edit','workspace-edit'].includes(kind)?320:kind==='workspace-menu'?280:kind==='extension-more'?260:kind==='workspace-context'?240:kind==='zoom'?280:kind==='workspace-cover'?480:centeredHere?640:kind==='palette'?640:['context','bookmarks'].includes(kind)?420:kind==='split'?400:kind==='toolbar-context'?300:['page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','bookmark-edit','live-folder'].includes(kind)?260:kind==='menu'?MENU_BASE_WIDTH:kind==='more-tools'?340:kind==='customize-toolbar'?320:kind==='toolbar-overflow'?240:360;
-  const desiredWidth=kind==='switcher'&&readCtrlTabShow()==='pictures'?r4Layout(state.tabs.length,viewport).width:Math.max((kind==='page-context'||kind==='bookmark-context')&&options.wide?340:baseWidth,localeMenuWidth(kind));   // Beta 14 X: a page menu with two-line rows (the image search chooser) is 340
+  const baseWidth=kind==='history-timeline'?320:kind==='now-playing'?300:kind==='easy-files'?EF.width:kind==='switcher'?520:kind==='whats-new'?400:kind==='share-link'?360:kind==='task-manager'?340/* the Acira menu's and More tools' own width: opened from More tools the sheet keeps its box (at 360 it grew for three frames and cut the header's right end) */:kind==='welcome'?Math.max(600,window.innerWidth-24):kind==='ranks'||kind==='insider'||kind==='transfer'||kind==='member-card'?440:kind==='dialog'?(options.dialogWidth??424):kind==='prompt'?(options.dialogWidth??380):kind==='update'?352/* Beta 14 AK: the sample's Update ready prompt is 352 wide */:kind==='feedback'?380:['profile','security','protection','tor','extensions','appearance','downloads','favorite-edit','workspace-edit','tab-icon'].includes(kind)?320:kind==='workspace-menu'?280:kind==='extension-more'?260:kind==='workspace-context'?240:kind==='zoom'?280:kind==='workspace-cover'?480:centeredHere?640:kind==='palette'?640:['context','bookmarks'].includes(kind)?420:kind==='split'?400:kind==='toolbar-context'?300:['page-context','tab-context','group-context','split-context','group-preview','strip-context','noel-context','bookmark-context','favorite-context','bookmark-edit','live-folder'].includes(kind)?260:kind==='menu'||kind==='more-tools'/* Beta 15.1: it holds the long "Move or copy this profile…" row now */?MENU_BASE_WIDTH:kind==='customize-toolbar'?320:kind==='toolbar-overflow'?240:360;
+  const desiredWidth=kind==='tabs'&&state.settings?.tabViewerDensity==='pictures'?pictureLayout(options.tabCount||panelTabCount(state),viewport).width:kind==='switcher'&&readCtrlTabShow()==='pictures'?r4Layout(state.tabs.length,viewport).width:Math.max((kind==='page-context'||kind==='bookmark-context')&&options.wide?340:baseWidth,localeMenuWidth(kind))+roomWidth(kind);   // Beta 14 X: a page menu with two-line rows (the image search chooser) is 340
   const width=Math.max(240,Math.min(desiredWidth,viewport.width-24));
   const anchor=source||{x:viewport.width-60,y:48,width:36,height:36};
   // F02 (M, 900×600): a menu that can't drop its full height takes its dense rows (menuDense), sized for them at once.
-  const natural=popupContentHeight(kind,naturalHeight||(kind==='member-card'?memberCardLayout(viewport.height).height:popupNaturalHeight(kind,state,{target:options.target,parent:options.parent})));
+  const natural=popupContentHeight(kind,naturalHeight||(kind==='member-card'?memberCardLayout(viewport.height).height:popupNaturalHeight(kind,state,{target:options.target,parent:options.parent,tabs:options.tabCount})));
   const density=kind==='menu'?menuDensityFor(state,viewport.height,anchor):undefined,contentHeight=density?Math.min(natural,mainMenuHeight(state,density)):natural;
   const below=viewport.height-anchor.y-anchor.height-20,above=anchor.y-20;
   // A menu opened at the pointer (a right-click) sits 2px off it and flips up whenever it would not fit below.

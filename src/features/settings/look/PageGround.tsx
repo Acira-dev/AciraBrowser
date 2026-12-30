@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import type { BrowserSnapshot } from '../../../runtime/types';
-import { frameMaterialOf } from '../../../runtime/ownColours';
+import { frameAngleOf, frameMaterialOf } from '../../../runtime/ownColours';
 import { pageFieldImage } from '../../../ui/frameField';
 import { themeTokens } from '../../../ui/theme';
 import { shopWorld, templateNamed, themePicture } from '../../../templates/catalog';
@@ -65,7 +65,7 @@ export function PageGround({ state, profileId }: { state: BrowserSnapshot; profi
   // and the page begins there is no edge of colour. Glass: the frame's field in place, in the page's own colours (their hue and colourfulness, the lightness only as far as the words
   // need). Matte and Glossy: the window's own solid field runs through the page (the page paints that same field, so no layout's own surface can stand in front of it).
   const colours = source.gradient ?? (source.colour ? [source.colour] : []);
-  const own = pageFieldImage(colours, dark);   // the fallback where the window paints no field of its own (one colour, no Glossy)
+  const angle = frameAngleOf(s), own = pageFieldImage(colours, dark, '', angle);   // the fallback where the window paints no field of its own (one colour, no Glossy)
   // ONE SURFACE (24 Dec, the team after the pictures): on Glass the page paints nothing at all, so the window's own field and the desktop run through it exactly as
   // they do through the toolbar, the sidebar and the side chat; the frame's veil holds the page's words (ui/semanticColors.ts pageWords). Matte and Glossy paint the solid field.
   // Light: the words over a light field need more than the veil gives over a colourful desktop (measured 3.6:1 on the built page with nothing painted), so the page paints
@@ -82,6 +82,6 @@ export function PageGround({ state, profileId }: { state: BrowserSnapshot; profi
   // build 36: light with Colors off is clear too. The window already paints the frame's veil once under everything (frost-preview.css), so the band adds nothing: the page and the
   // chat are the same plain glass as with the sidebar, never the top bar's white
   const band = off || solidMaterial ? undefined : colours.length ? (dark ? 'clear' : 'field') : dark ? undefined : 'clear';
-  usePageBand(band, band === 'field' ? pageFieldImage(colours, dark, 'fixed') : undefined);
+  usePageBand(band, band === 'field' ? pageFieldImage(colours, dark, 'fixed', angle) : undefined);
   return <Ground gradient={source.gradient} picture={source.picture} color={source.colour} dark={dark} off={off} solid={!has && solidMaterial} plainGlass={!off && !has} placed={placed} full={(s.glassOpacity ?? 0) >= 100} />;
 }

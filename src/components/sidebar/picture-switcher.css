@@ -20,10 +20,10 @@
 .sw-private{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:rgb(var(--ink) / .6);font-size:var(--text-11,11px)}
 .sw-pic[data-state=private]{background:rgb(var(--ink) / .05)}
 .sw-moon,.sw-audio{position:absolute;top:6px;right:6px;display:grid;place-items:center;height:20px;min-width:20px;padding:0 4px;border-radius:10px;
- background:color-mix(in oklab,var(--chrome-bg,#202020) 82%,transparent);color:rgb(var(--ink) / .8);box-shadow:0 0 0 1px rgb(var(--ink) / .08)}
+ background:rgb(24 24 27 / .8);color:rgb(255 255 255 / .92);box-shadow:0 0 0 1px rgb(255 255 255 / .1)}/* 15.1: they stand on a picture of a page, so they are the same dark chip with light marks in both looks (in Light the marks were dark on dark) */
 .sw-moon+.sw-audio{right:30px}
 /* the equaliser (TabSoundMeter, the tab strip's own) shown inside the chip */
-.sw-audio .tab-sound-meter{display:block;color:rgb(var(--ink) / .85)}
+.sw-audio .tab-sound-meter{display:block;color:rgb(255 255 255 / .92)}
 :where(.sw-private)>.sw-private-icon:first-child{flex:none}
 
 /* ---- b14-r3.css ---- */

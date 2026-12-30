@@ -22,7 +22,7 @@ function write(value: Added) {
 }
 
 /** Adds a batch's favorites to the profile's sidebar (skipping ones already there); returns how many were added. */
-export function applyImportedFavorites(profileId: string, batchId: string, favorites: readonly { url: string; title?: string; icon?: string }[] | undefined) {
+export function applyImportedFavorites(profileId: string, batchId: string, favorites: readonly { url: string; title?: string; icon?: string; own?: string }[] | undefined) {
   if (!favorites?.length) return 0;
   const added = read();
   if (added[batchId]) return added[batchId].appIds.length;
@@ -31,7 +31,7 @@ export function applyImportedFavorites(profileId: string, batchId: string, favor
   for (const favorite of favorites) {
     const url = normalizeAppUrl(favorite.url);
     if (!url || present.has(url)) continue;
-    const app = addSidebarApp(profileId, false, { url, title: favorite.title, icon: favorite.icon });
+    const app = addSidebarApp(profileId, false, { url, title: favorite.title, icon: favorite.icon, own: favorite.own });
     if (typeof app === 'string') break; // the sidebar is full
     present.add(app.url);
     appIds.push(app.id);

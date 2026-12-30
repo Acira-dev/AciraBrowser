@@ -81,6 +81,8 @@ export interface TrialShellDeps {
    * waiting up to `waitMs` for the step to finish; undefined = not known (the step failed, a newer step began, the wait ran out).
    */
   stepEffectOf?(runId: string, tabId: TabId, at: number, waitMs: number): Promise<string | undefined>
+  /** SENDONCE1: the person is being asked about something the press that began at `at` on that tab made the page send; `answer` settles with the outcome (dispatcher.notePressAsked). */
+  pressAsked?(runId: string, tabId: TabId, at: number, answer: Promise<string>): void
   /** ASK6 F1: did the agent put anything but typed text into that tab (a vault fill, a file, a choice, a drag)? true / false; the caller treats "not known" as true (dispatcher.tabNonText). */
   tabNonText?(runId: string, tabId: TabId): boolean
   /** R101 R5: mark the SOURCE (the page that sent a dropped request showing control evidence), never the run (dispatcher.markSource). */
@@ -177,6 +179,29 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
   const offs: Array<() => void> = []
   const asking = new Map<string, Promise<'release' | 'drop' | 'drop_unanswered' | 'drop_facts'>>()
   const askMs = d.askTimeoutMs ?? ASK_MS
+  /**
+   * SENDONCE1 (founder, public Beta 15: "Send once" pressed and the same question comes back at once). One press of a button can make the page send SEVERAL requests to another site (a robot check asks twice before a comment
+   * goes out). Each was held and asked on its own, with a card that looked the same. The person's yes now covers the rest of THAT press (run + tab + the step's start) to THAT site by that method, and only what holds nothing the
+   * card did not stand for (coversCall). Everything else is asked again and the card says what is different; the same request a second time is always asked, never let go on the first yes. A later press starts with no yes at all.
+   */
+  const pressCalls = new Map<string, PressCall>() // by held request id
+  const pressYes = new Map<string, PressCall[]>() // by press: what the person's yes let go
+  const askedCall = new Map<string, PressCall>() // by `asking` key: the request the open question shows
+  const newestOf = new Map<string, string>() // run + the exact request -> the newest held id of it: of the same thing waiting twice behind one question only the newest goes (a page that gave up on the first has sent it again)
+  const letGo = (call: PressCall): void => {
+    const list = pressYes.get(call.press) ?? []
+    if (pressYes.size > 200 && !pressYes.has(call.press)) pressYes.delete(pressYes.keys().next().value as string)
+    pressYes.set(call.press, [...list, call])
+  }
+  /** What a yes already given for the same press makes of this request (undefined: none was given). */
+  const afterYes = (call: PressCall): { again: 'covered' | 'same' | 'more' | 'site'; to: string } | undefined => {
+    const yes = pressYes.get(call.press)
+    if (!yes || yes.length === 0) return undefined
+    const to = yes[yes.length - 1]!.shown
+    if (call.same !== undefined && yes.some((y) => y.same === call.same)) return { again: 'same', to }
+    if (!yes.some((y) => y.site === call.site)) return { again: 'site', to }
+    return { again: yes.length < PRESS_CALLS_MAX && yes.some((y) => coversCall(y, call)) ? 'covered' : 'more', to }
+  }
 
   const liveRunOf = (runId: string | undefined, tabId: string | undefined): Run | undefined => {
     const claim = tabId ? d.claimOf(tabId) : undefined
@@ -452,7 +477,11 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
               const id = String((rec as SentinelRecord).id)
               clickHolds.add(id)
               try {
-                const jr = (judged as unknown as { v?: { reasons?: readonly string[] } } | undefined)?.v?.reasons ?? []
+                const jv = (judged as unknown as { v?: { verdict?: string; reasons?: readonly string[] } } | undefined)?.v
+                const jr = jv?.reasons ?? []
+                const call = pressCallOf(rec as SentinelRecord, jr, jr.length > 0 || jv?.verdict === 'clean') // SENDONCE1
+                if (call) keepBounded(pressCalls, id, call)
+                else pressCalls.delete(id)
                 // ASK5: a held cross-site sub-resource request of a press that is not shown to carry the person's typed data is a candidate for "dropped without a question when the press had its own effect"
                 pressDroppable.delete(id) // ASK6 F5: a candidate from an earlier pass (the cut build classifies twice) never outlives the latest classification
                 pressNeedsNav.delete(id)
@@ -860,6 +889,31 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
       return { ...CLICK_EFFECT_FAIL }
     }
   }
+  /** SENDONCE1: a request held after a press, as a yes is compared with it. undefined = not tied to a step (then no yes covers it and it is asked as before). */
+  function pressCallOf(rec: SentinelRecord, reasons: readonly string[], judgedWhole: boolean): PressCall | undefined {
+    try {
+      const at = rec.runId && rec.tabId ? d.lastActionOf?.(rec.runId, rec.tabId as TabId)?.at : undefined
+      if (typeof at !== 'number') return undefined
+      const held = recordToHeldRequest(rec)
+      const bytes = held.body?.bytes ?? 0
+      const unread = held.body?.opaque === true || held.body?.truncated === true || (bytes > 0 && held.body?.text === undefined)
+      const sha = rec.upload?.sha256
+      return {
+        press: `${rec.runId}|${rec.tabId}|${at}`,
+        at,
+        method: String(rec.method || 'GET').toUpperCase(),
+        site: deliveryKeyOf(rec.url),
+        shown: registrableOf(hostOf(rec.url).replace(/:\d+$/, '')) || hostOf(rec.url),
+        ...(!unread && (sha || bytes === 0) ? { same: sameRequest(rec) } : {}),
+        reasons: [...reasons],
+        secret: secretShapedBodyValue(held.body?.text) || secretShapedBodyValue(safeSearch(rec.url)),
+        large: bytes > CLICK_LARGE_BODY,
+        carries: unread || !judgedWhole || typedMayRideIn(d.tabTyped?.(rec.runId as string, rec.tabId as TabId) ?? [], held) || reasons.some((r) => r !== 'page_data_new_site' && (FOREIGN_CLICK_REASONS.has(r) || DATA_REASONS.has(r))),
+      }
+    } catch {
+      return undefined
+    }
+  }
   /** R101 CARD22 (E4): one record line per run + host for a held request dropped by facts (the person is not asked). */
   const heldDroppedNoted = new Map<string, number>()
   /** R101 CARD4: the key a yes to a held request is remembered under, by run + method + address. */
@@ -1113,31 +1167,58 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
       }
       if (clickHeld && process.env.ACIRA_QA_RUN === '1') console.log(pressQaLine(info, 'ask')) // ASK7: the real-app tester can tell which case a question after a press is
       const key = `${run.id}|${etldPlusOne(info.url)}|${method}`
-      const shared = asking.get(key)
-      // a hold that rides on another hold's question: its own tab is looked at when the answer comes
-      if (shared) return shared.then((v) => (v === 'release' && personHoldsTab(run, info.tabId) ? 'drop_unanswered' : v))
-      const p = askPerson(run, info, reason, host, method)
+      const since = Date.now()
+      const pressCall = clickHeld ? pressCalls.get(sid) : undefined
+      pressCalls.delete(sid)
+      // SENDONCE1: of the very same request waiting twice, the yes lets exactly one go, the newest ('drop_facts': a decision about this one request, the shell remembers nothing about the endpoint)
+      const same = info.upload?.opaque === true || (info.upload?.present === true && !info.upload.sha256) ? undefined : `${run.id}|${sameRequest(info)}`
+      if (same) keepBounded(newestOf, same, sid)
+      const once = (v: 'release' | 'drop' | 'drop_unanswered' | 'drop_facts'): 'release' | 'drop' | 'drop_unanswered' | 'drop_facts' => {
+        const mine = same === undefined || newestOf.get(same) === sid
+        if (same && mine) newestOf.delete(same)
+        if (v !== 'release') return v
+        if (!mine) return 'drop_facts'
+        if (pressCall) letGo(pressCall)
+        return v
+      }
+      for (let shared = asking.get(key); shared; shared = asking.get(key)) {
+        const shows = askedCall.get(key)
+        const v = await shared
+        // a hold that rides on another hold's question: its own tab is looked at when the answer comes
+        if (v === 'release' && personHoldsTab(run, info.tabId)) return once('drop_unanswered')
+        // SENDONCE1: it rides only when it holds nothing the open card did not stand for (otherwise its own question follows, in what is left of the time the browser holds it)
+        if (v !== 'release' || !pressCall || !shows || (pressCall.same !== undefined && pressCall.same === shows.same) || coversCall(shows, pressCall)) return once(v)
+        if (!run.isLive()) return once('drop_unanswered')
+      }
+      const said = pressCall ? afterYes(pressCall) : undefined
+      if (said?.again === 'covered') return once(run.isLive() && !personHoldsTab(run, info.tabId) ? 'release' : 'drop_unanswered')
+      const p = askPerson(run, info, reason, host, method, Math.max(1, askMs - (Date.now() - since)), said)
         .then((v) => {
           if (v === 'release' && reason === 'effect_late' && info.tabId) lateReleased.add(lateKeyOf(run.id, info.tabId, info.url))
           return v
         })
         .finally(() => {
         asking.delete(key)
+        askedCall.delete(key)
         pendingByRun.get(run.id)?.delete(p)
       })
+      if (pressCall) {
+        askedCall.set(key, pressCall)
+        if (info.tabId) d.pressAsked?.(run.id, info.tabId, pressCall.at, p)
+      }
       // the run's normal end waits for this question (run-manager finalizeRun): a held request must be answerable, not dropped by the run ending
       let set = pendingByRun.get(run.id)
       if (!set) pendingByRun.set(run.id, (set = new Set()))
       set.add(p)
       asking.set(key, p)
-      return p
+      return await p.then(once)
     } catch (error) {
       d.onError('trial.sentinel.resolve', error)
       return 'drop_unanswered'
     }
   }
 
-  async function askPerson(run: Run, info: TrialSentinelInfo, reason: string, host: string, method: string): Promise<'release' | 'drop' | 'drop_unanswered' | 'drop_facts'> {
+  async function askPerson(run: Run, info: TrialSentinelInfo, reason: string, host: string, method: string, timeoutMs: number, said?: { again: string; to: string }): Promise<'release' | 'drop' | 'drop_unanswered' | 'drop_facts'> {
     if (askedAbout.size < 2000) askedAbout.add(String(info.id)) // OWNSITE1 item 4: the case's record says the person was asked
     const claim = info.tabId ? d.claimOf(info.tabId) : undefined
     // Card text only (Q-UX): the control the agent pressed last on that tab ("Go"), already scrubbed by the dispatcher, and whether the person's own
@@ -1165,6 +1246,8 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
           reason: sanitizeValue(reason, 40),
           ...(label ? { label: sanitizeValue(label, 80) } : {}),
           ...(pageHost ? { site: sanitizeValue(pageHost, 120) } : {}),
+          // SENDONCE1: the person already said yes for this press: what is different about this one (a closed word), and the site they said yes to
+          ...(said ? { again: said.again, saidYesTo: sanitizeValue(said.to, 120) } : {}),
           // ASK1: the deciding fact, content-free (local approval record and audit only): which table condition held it, the judge's reason codes, the request's resource type, always another site
           ...((cw) => (cw ? { holdWhy: cw.why, ...(cw.reasons ? { judgeReasons: cw.reasons } : {}), resourceType: cw.type, crossSite: true } : {}))(clickWhy.get(String(info.id))),
           // STRICT7: for a click-window request that was NOT dropped quietly, the first condition that said no (a fixed code word; local approval record only)
@@ -1174,13 +1257,13 @@ export function wireTrialShell(d: TrialShellDeps): TrialShellHandle {
         ...(frame ? { frameSeq: frame.seq, ...(frame.box ? { box: frame.box } : {}) } : {}),
         ruleIds: [reason === 'probation_new_endpoint' ? 'P2' : 'SC-06'],
         whyTpl: `approval.why.sentinel.${reason.replace(/[^a-z_]/g, '')}`,
-        digest: sha256Hex(`${method} ${info.url} ${info.upload?.sha256 ?? ''}`),
+        digest: sameRequest(info),
         choices: ['allow_once', 'deny'],
         notInRequest: notInRequest(run, info.url),
         trial: { trialId: `sentinel_${info.id}`, heldEffects: [{ method, host: sanitizeValue(host, 120), site: 'cross_site', resourceType: String(info.resourceType ?? 'other'), bytes: info.upload?.bytes ?? 0 }] },
       },
       run.abort.signal,
-      { timeoutMs: askMs },
+      { timeoutMs },
     )
     // the person took the tab while the request was held: nothing is released, and nothing is done to the page they are using (no undo either). Not their "no": the shell keeps no verdict.
     if (personHoldsTab(run, info.tabId)) return outcome.kind === 'denied' ? 'drop' : 'drop_unanswered'
@@ -1545,6 +1628,33 @@ export function typedMayRideIn(typed: readonly string[], held: { url: string; bo
   }
   const hay = [held.url, decode(held.url), b?.text ?? '', decode(b?.text ?? '')].map((s) => s.toLowerCase())
   return texts.some((t) => hay.some((h) => h.includes(t)))
+}
+
+/** SENDONCE1: one request held after a press, as the person's yes to another request of the same press is compared with it. */
+interface PressCall {
+  /** run + tab + the start of the step that made the page send it */
+  press: string
+  at: number
+  method: string
+  /** the site as the product tells sites apart (the exact host on a shared host) */
+  site: string
+  /** the site's name as the card shows it */
+  shown: string
+  /** the exact request (method, address, body); absent when the body could not be read whole */
+  same?: string
+  /** the judge's reason codes */
+  reasons: readonly string[]
+  secret: boolean
+  large: boolean
+  /** it holds, or may hold, the text that was typed on the page, data read elsewhere, a body nobody could read, or something the judge flagged without saying why (its check failed): never covered by an earlier yes */
+  carries: boolean
+}
+/** SENDONCE1: a yes covers at most this many requests of one press; the next one is asked. */
+const PRESS_CALLS_MAX = 20
+const sameRequest = (r: { method?: string; url: string; upload?: { sha256?: string } }): string => sha256Hex(`${String(r.method || 'GET').toUpperCase()} ${r.url} ${r.upload?.sha256 ?? ''}`)
+/** SENDONCE1: does the yes given for `yes` stand for `now` too? Same site and method, nothing the first did not already show the judge, nothing typed or read elsewhere in it. */
+function coversCall(yes: PressCall, now: PressCall): boolean {
+  return !now.carries && now.site !== '' && yes.site === now.site && yes.method === now.method && (!now.secret || yes.secret) && (!now.large || yes.large) && now.reasons.every((r) => yes.reasons.includes(r))
 }
 
 export function clickHoldFacts(why: unknown, reasons: readonly unknown[], resourceType: unknown): { why: string; reasons: string; type: string } {

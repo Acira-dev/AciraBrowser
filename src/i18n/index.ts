@@ -67,8 +67,9 @@ const allEnglish = (): Catalog => (agentWanted ? { ...(en as Catalog), ...agentE
 export function translateText(english: string): string {
   // One English word can be several messages ("About" is Settings' About page and the site report's "About" row): a Settings section's own
   // name (section.*) wins, since that is what these labels are; otherwise the last message with the text, as before (14.10: German Settings
-  // said "Betrifft", the report's word, for its About page).
-  reverse ??= new Map(Object.entries(allEnglish()).sort(([a], [b]) => Number(a.startsWith('section.')) - Number(b.startsWith('section.'))).map(([id, text]) => [text, id]));
+  // said "Betrifft", the report's word, for its About page). The screenshot editor's words never win (15.1): its "Free" is a shape, not a price.
+  const rank = (id: string) => (id.startsWith('section.') ? 1 : id.startsWith('shots.') ? -1 : 0);
+  reverse ??= new Map(Object.entries(allEnglish()).sort(([a], [b]) => rank(a) - rank(b)).map(([id, text]) => [text, id]));
   const id = reverse.get(english);
   return id ? t(id as MessageId) : english;
 }

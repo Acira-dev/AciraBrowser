@@ -1,0 +1,170 @@
+/* The island (15.1; src/features/island). One shape (.isl-shape) in both of its homes: in the top bar (.isl-seat, the interface's own page) and in the page over the website (.island-stage), which is see-through and
+   exactly as large as what it draws. The motion's numbers come from islandMotion.ts as --isl-* and as transforms; here is only how things look at rest. Interface px. */
+.island-app.island-app.island-app{position:absolute;inset:0;width:auto;height:auto;min-width:0;min-height:0;margin:0;overflow:hidden;background:none!important;box-shadow:none;border:0}
+.island-stage{position:absolute;inset:0;overflow:hidden}
+[dir=rtl] .island-stage{direction:rtl}   /* `.app` itself always reads left to right; its parts say it again for themselves */
+.isl-shape{--isl-face:1;--isl-face-blur:0px;--isl-line:0;--isl-plate:1;--isl-glow:.24;--isl-gx:1;--isl-gy:.42;--isl-more:1;
+ --isl-ink:var(--text-1,var(--chrome-fg,currentColor));--isl-quiet:color-mix(in srgb,var(--isl-ink) 74%,transparent);
+ position:absolute;left:0;top:0;overflow:hidden;contain:layout paint;color:var(--isl-ink);font-size:12px;line-height:16px;user-select:none;-webkit-app-region:no-drag;cursor:default}
+/* the material: over a page the menus' own surface; in the bar the chip's quiet fill, which the surface takes over as it opens */
+.isl-plate,.isl-chip,.isl-rim{position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+/* no blur can reach the page under this view, so the menus' surface stands on a solid ground: nothing shows through the words */
+.isl-plate{background:linear-gradient(var(--menu-surface),var(--menu-surface)),var(--surface-content,Canvas)}
+/* a hairline inside its own edge: on a page of the same white nothing else would say where it ends (the view is as large as the shape, so nothing can lie outside it). It lies over the faces and brings the plate's own
+ * ground along, so the music's light ends at it: under a see-through hairline the light and the hairline added up to a bright line along the lower edge */
+.isl-rim{box-shadow:inset 0 0 0 1px rgb(var(--ink) / .1),inset 0 0 0 1px var(--menu-surface),inset 0 0 0 1px var(--surface-content,Canvas)}
+.isl-chip{display:none;background:color-mix(in oklab,var(--isl-tint,transparent) 16%,rgb(var(--ink) / .06));transition:background-color 160ms linear}
+.isl-shape[data-bar]{--isl-ink:var(--chrome-fg,var(--text-1,currentColor))}
+.isl-shape[data-bar][data-card]{--isl-ink:var(--text-1,currentColor)}
+.isl-shape[data-bar] .isl-chip{display:block;opacity:calc(1 - var(--isl-plate))}
+.isl-shape[data-bar] .isl-plate,.isl-shape[data-bar] .isl-rim{opacity:var(--isl-plate)}
+.isl-seat .isl-chip{opacity:1!important}
+.isl-seat:hover .isl-chip,.isl-shape[data-bar][data-lit] .isl-chip{background:color-mix(in oklab,var(--isl-tint,transparent) 24%,rgb(var(--ink) / .09))}
+/* tucked away: a slim line in the thing's own colour */
+.isl-body::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;opacity:var(--isl-line);background:linear-gradient(90deg,var(--isl-c1,var(--isl-tint,var(--isl-ink))),var(--isl-c3,var(--isl-tint,var(--isl-ink))) 44px)}
+.isl-shape[data-at=edge] .isl-plate,.isl-shape[data-at=edge] .isl-rim{opacity:calc(1 - var(--isl-line))}
+.isl-face{position:absolute;inset:0;border-radius:inherit}
+.isl-face[data-leaving]{animation:isl-leave 160ms linear both}
+.isl-face[data-coming]{animation:isl-come 200ms linear 40ms both}
+@keyframes isl-leave{to{opacity:0;filter:blur(3px)}}
+@keyframes isl-come{from{opacity:0;filter:blur(3px)}}
+.isl-body{position:absolute;left:0;top:0;bottom:0;width:var(--isl-cw,300px)}
+
+/* The pill's face */
+.isl-pill{position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;box-sizing:border-box;width:max-content;min-width:62px;max-width:var(--isl-most,220px);height:var(--isl-h,28px);padding:0 9px 0 5px;opacity:var(--isl-face)}
+.isl-shape:is([data-at=move],[data-at=edge]) .isl-pill{filter:blur(var(--isl-face-blur))}
+[dir=rtl] .isl-pill{padding:0 5px 0 9px}
+.isl-shape[data-fit] .isl-pill{width:var(--isl-fit);min-width:0}
+.isl-shape[data-fit] .isl-face[data-leaving] .isl-pill{width:max-content;max-width:var(--isl-fit)}
+.isl-shape[data-fit] .isl-pill .isl-name{opacity:var(--isl-words,1)}
+.isl-pill .isl-lead{flex:none;display:grid;place-items:center;width:18px;height:18px}
+.isl-art{display:block;width:18px;height:18px;border-radius:5px;object-fit:cover}
+.isl-name{min-width:0;overflow:hidden;white-space:nowrap;font-size:13px;font-weight:500}   /* the card's own size: the words only travel, they are never scaled (letters that change size shimmer) */
+.isl-pill .isl-name{flex:1 1 auto;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 12px),transparent);padding-inline-end:8px;margin-inline-end:-6px}
+.isl-pill[data-end] .isl-name{margin-inline-end:0}   /* a name that is cut keeps its distance from the number after it */
+.isl-pill .isl-name:dir(rtl){-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 12px),transparent)}
+.isl-end{flex:none;font-variant-numeric:tabular-nums;color:var(--isl-quiet)}
+.isl-bars{display:grid;place-items:center;min-width:14px;height:100%;color:var(--isl-quiet);transition:opacity 200ms linear,filter 200ms linear}
+.isl-bars:not([data-on]){opacity:0;filter:blur(2px)}
+.isl-more{flex:none;display:flex;flex-direction:column;gap:2px;opacity:calc(var(--isl-more) * var(--isl-face))}
+.isl-more-dot{width:3px;height:3px;border-radius:50%;background:var(--isl-ink);opacity:.34}
+.isl-more-dot[data-on]{opacity:.9}
+.isl-more-dot:nth-child(n+5){display:none}
+/* no room for a name beside the address: its picture and what moves in it */
+.isl-shape[data-short] .isl-pill{min-width:0;max-width:none}
+.isl-shape[data-short] .isl-pill .isl-name{display:none}
+/* opening: the parts are the card's, standing where the pill's were */
+.isl-shape[data-card] .isl-pill{pointer-events:none}
+.isl-shape[data-card] .isl-pill [data-isl]{visibility:hidden}
+
+/* The card's face */
+.isl-card{position:absolute;left:0;top:0;width:var(--isl-cw,300px);visibility:hidden;opacity:0}   /* opacity too: a part of the player may set its own visibility */
+.isl-shape[data-card] .isl-card{visibility:visible;opacity:1}
+.isl-card [data-isl],.isl-card :is(.np-art,.np-text,.np-right){transform-origin:0 0}
+.isl-shape[data-at=move] .isl-card .isl-name,.isl-shape[data-at=move] .isl-card .np-title{--isl-way:90deg;-webkit-mask-image:linear-gradient(var(--isl-way),#000 calc(var(--isl-cut,999px) - 12px),transparent var(--isl-cut,999px));mask-image:linear-gradient(var(--isl-way),#000 calc(var(--isl-cut,999px) - 12px),transparent var(--isl-cut,999px))}
+[dir=rtl] .isl-shape[data-at=move] .isl-card .isl-name,[dir=rtl] .isl-shape[data-at=move] .isl-card .np-title{--isl-way:270deg}
+.isl-head{display:flex;align-items:center;gap:11px;box-sizing:border-box;min-height:60px;padding:12px 14px}
+.isl-card .isl-lead{flex:none;display:grid;place-items:center;width:36px;height:36px}
+.isl-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.isl-card .isl-name{font-size:13px}
+.isl-card .isl-name[data-long]{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent)}   /* islandMotion.ts says which are */
+.isl-card .isl-name[data-long]:dir(rtl){-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 16px),transparent);mask-image:linear-gradient(270deg,#000 calc(100% - 16px),transparent)}
+[dir=rtl] .isl-card :is(.isl-name,.isl-sub){text-align:right}   /* a Latin name beside its picture too, not at the far end of its line */
+[dir=rtl] .isl-card .np-card:not([data-long]) .np-title,[dir=rtl] .isl-card .np-artist{justify-content:right}
+[dir=rtl] .isl-card .np-artist-name{flex:0 1 auto;padding-right:18px;margin-right:-18px}   /* its fade falls on the room after the letters */
+.isl-sub{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11.5px;line-height:14px;color:var(--isl-quiet);font-variant-numeric:tabular-nums}
+.isl-card .isl-end{font-size:13px}
+.isl-side{flex:none;display:flex;margin-inline-end:-4px}
+.isl-rows{display:flex;justify-content:flex-end;gap:8px;padding:0 14px 14px}
+.isl-body[data-kind=timer] .isl-card .isl-time{font-size:22px;line-height:28px;color:color-mix(in srgb,var(--isl-ink) calc(74% + 26% * var(--isl-open,1)),transparent)}
+.isl-body[data-kind=code] .isl-name{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.isl-body[data-kind=code] .isl-card .isl-name{font-size:20px;line-height:26px}
+/* Privacy mode (islandVeil.ts): the letters and the pictures of what is somebody's own. `!important`: the motion writes a blur of its own on the rows. Only pointing at the words in the open card shows them */
+.isl-body[data-veiled] :is(.isl-name,.np-title,.np-artist),.isl-body[data-veiled]:is([data-kind=tab],[data-kind=code]) .isl-sub{filter:blur(7px)!important;transition:filter 160ms linear}
+.isl-body[data-veiled][data-kind=code] .isl-card .isl-name{filter:blur(9px)!important}
+.isl-body[data-veiled] :is(.isl-name,.np-title,.np-artist-name){-webkit-mask-image:none!important;mask-image:none!important}   /* a fade at the end would cut the blur into a box */
+.isl-body[data-veiled]:is([data-kind=media],[data-kind=tab],[data-kind=code]) :is(.isl-lead,.np-face-img,.np-art-site-badge){filter:blur(6px)!important}
+.isl-shape[data-out] .isl-body[data-veiled] .isl-card :is(.isl-name,.isl-sub,.np-title,.np-artist):hover{filter:none!important}
+.isl-round{display:grid;place-items:center;width:28px;height:28px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--isl-quiet);cursor:default;transition:background-color .12s,color .12s}
+.isl-cross{width:16px;height:16px}
+.isl-round:hover{background:var(--menu-hover,rgb(var(--ink) / .07));color:var(--isl-ink)}
+.isl-btn{height:28px;margin:0;padding:0 12px;border:0;border-radius:14px;background:rgb(var(--ink) / .08);color:var(--isl-ink);font:500 12px/16px inherit;font-family:inherit;white-space:nowrap;cursor:default;transition:background-color .12s}
+.isl-btn:hover{background:rgb(var(--ink) / .13)}
+.isl-btn[data-strong]{background:rgb(var(--ink) / .16)}
+.isl-btn[data-strong]:hover{background:rgb(var(--ink) / .22)}
+.isl-ring-button{display:grid;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:inherit;cursor:default}
+.isl-ring-button:hover{background:var(--menu-hover,rgb(var(--ink) / .07))}
+:is(.isl-btn,.isl-round,.isl-ring-button,.isl-dot):active{transform:scale(.97)}
+:is(.isl-btn,.isl-round,.isl-ring-button,.isl-dot,.isl-seat):focus-visible{outline:2px solid var(--focus-ring-color,var(--chrome-focus-ring,currentColor));outline-offset:-2px}
+
+/* The ring */
+.isl-time{font-weight:500}
+.isl-ring{position:relative;display:grid;place-items:center;width:100%;height:100%}
+.isl-ring-face{grid-area:1/1;width:100%;height:100%;overflow:visible;transform:rotate(-90deg)}
+.isl-ring-rail,.isl-ring-line,.isl-ring-check{fill:none;stroke-width:3;stroke-linecap:round}
+.isl-pill .isl-ring-rail,.isl-pill .isl-ring-line,.isl-pill .isl-ring-check{stroke-width:4.4}
+.isl-card .isl-ring-rail,.isl-card .isl-ring-line,.isl-card .isl-ring-check{stroke-width:calc(4.4 - 1.4 * var(--isl-open,1))}   /* from the pill's line to its own as it grows, not in one step */
+.isl-ring-rail{stroke:rgb(var(--ink) / .16)}
+.isl-ring-line{stroke:var(--isl-tint,var(--accent,var(--isl-ink)));stroke-dasharray:var(--isl-share) 1;transition:stroke-dasharray 400ms linear,stroke 200ms linear}
+.isl-ring[data-held] .isl-ring-line{stroke:var(--isl-quiet)}
+.isl-ring-check{stroke:var(--isl-tint,var(--accent,var(--isl-ink)));stroke-dasharray:0 1;transform:rotate(90deg);transform-origin:18px 18px;opacity:0;transition:stroke-dasharray 260ms cubic-bezier(.2,.7,.3,1) 160ms,opacity 1ms linear 160ms}
+.isl-ring[data-done] .isl-ring-check{stroke-dasharray:1 1;opacity:1}
+.isl-ring[data-open]:not([data-held]):not([data-done]) .isl-ring-line{transform-origin:18px 18px;animation:isl-turn 1.4s linear infinite}
+@keyframes isl-turn{to{transform:rotate(360deg)}}
+:root[data-window-active="false"] .isl-ring-line{animation-play-state:paused!important}
+.isl-ring-glyph{grid-area:1/1;display:grid;place-items:center;opacity:calc(var(--isl-open,1) * 2)}
+.isl-pp{width:15px;height:15px;fill:currentColor}
+
+/* The player: the sidebar's own card; the glow is one for both sizes, under everything */
+.isl-glow.np-glow{inset:auto auto 0 0;width:300px;height:100%;transform-origin:0 100%;transform:scale(var(--isl-gx),var(--isl-gy));opacity:var(--isl-glow);border-radius:0}
+.app .isl-card-media.np-panel{max-height:none;overflow:visible}
+.isl-card-media .np-glow,.isl-card-media .np-hplay{display:none}
+.isl-card-media .np-art-img{animation:none}
+.app .isl-card-media .np-card{overflow:visible}   /* its parts travel in from the pill's places; the shape itself cuts */
+.isl-glow .np-edge{display:none}   /* the sidebar card's lit lower border: the island has its own hairline, and at the notch none */
+.isl-card-media .np-art-face{border-radius:var(--isl-art-r,6px)}
+.isl-shape[data-at=move] .isl-card :is(.np-art,.np-text,.np-right,[data-isl]){will-change:transform}
+.isl-shape[data-at=move] .np-card .np-art .np-art-site-badge{opacity:var(--isl-badge)!important;transform:none!important;transition:none}
+/* Several: which one this is */
+.isl-shape[data-many] .isl-card{padding-bottom:18px}
+.app .isl-shape[data-many] .isl-card-media.np-panel{padding-bottom:18px}
+.isl-dots{position:absolute;left:0;right:0;bottom:11px;display:flex;justify-content:center;gap:0;opacity:var(--isl-dots,0);visibility:hidden}   /* the dots' own middle is 5 px higher: 14 px to the edge, as at the sides */
+.isl-shape[data-card] .isl-dots{visibility:visible}
+.isl-shape:not([data-out]) .isl-dots{pointer-events:none}   /* they take a press as soon as they can be seen, also while the card turns to another thing */
+.isl-dot{display:grid;place-items:center;width:12px;height:10px;margin:0;padding:0;border:0;border-radius:5px;background:none}
+.isl-dot::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--isl-ink);opacity:.34}
+.isl-dot[data-on]::before{opacity:.92}
+
+/* In the Mac's notch: the notch's own black all the way, a wing on either side of it, and the small curves where the shape leaves the screen's edge */
+.isl-shape[data-notch] .isl-plate{background:#000}
+.isl-shape[data-notch] .isl-rim{display:none}
+.isl-shape[data-notch] .isl-pill{display:grid;grid-template-columns:minmax(34px,1fr) var(--isl-nw) minmax(34px,1fr);gap:0;width:max-content;max-width:none;height:var(--isl-nh);padding:0}
+.isl-shape[data-notch][data-fit] .isl-pill{grid-template-columns:minmax(0,1fr) var(--isl-nw) minmax(0,1fr);width:var(--isl-fit)}
+.isl-shape[data-notch] .isl-pill :is(.isl-lead,.isl-end){grid-row:1;place-self:center}
+.isl-shape[data-notch] .isl-pill .isl-lead{grid-column:1}
+.isl-shape[data-notch] .isl-pill .isl-end{grid-column:3;margin:0 8px}   /* a margin: what is measured is the thing itself, or it would set off 8 px beside its place */
+.isl-shape[data-notch] .isl-pill .isl-name{display:none}
+.isl-shape[data-notch] .isl-pill:not(:has(.isl-end)) .isl-name{display:block;grid-row:1;grid-column:3;align-self:center;max-width:84px;margin:0;padding:0 8px;font-size:12px}
+.isl-shape[data-notch] .isl-pill .isl-more{display:none}
+.isl-shape[data-notch] .isl-card{padding-top:var(--isl-nh)}
+.isl-shape[data-notch] .isl-body{width:100%;min-width:300px}
+.isl-ear{position:absolute;top:0;left:0;width:6px;height:6px;pointer-events:none;background:radial-gradient(circle at 0 100%,transparent 5.6px,#000 6.1px);transform:translateX(calc(var(--isl-l,0px) - 6px))}
+.isl-ear[data-end]{background:radial-gradient(circle at 100% 100%,transparent 5.6px,#000 6.1px);transform:translateX(var(--isl-r,0px))}
+/* In the bar: the slot's width is the only thing that moves the address field (its neighbour) */
+.isl-slot{flex:none;align-self:center;position:relative;width:0;height:var(--isl-h,28px);margin-inline-start:-12px;opacity:0;transition:width var(--isl-t) var(--isl-ease),margin var(--isl-t) var(--isl-ease),opacity 160ms linear;-webkit-app-region:no-drag}
+.isl-slot[data-on]{width:var(--isl-w);margin-inline-start:0;opacity:1}
+.isl-seat{width:100%;height:100%;border-radius:14px;outline-offset:-2px;container-type:inline-size}
+/* The bar gives the pill its room over a few hundred ms: what is in the pill keeps to that room, so its end is never cut by the edge. `--isl-need` (Island.tsx): what it takes without its name. Until that much is there the
+   end is not shown yet, nor the picture until it has its own; tan(atan2(a,b)) is a / b without its unit. */
+.isl-seat .isl-pill{min-width:min(62px,100cqw);max-width:min(var(--isl-most,220px),100cqw)}
+.isl-seat .isl-pill :is(.isl-end,.isl-more){opacity:clamp(0,1 + tan(atan2(100cqw - var(--isl-need,0px),8px)),1)}
+.isl-seat .isl-pill .isl-lead{opacity:clamp(0,1 + tan(atan2(100cqw - 28px,8px)),1)}
+.isl-slot[data-lent] .isl-seat{opacity:0}
+.browser-toolbar:has(>.isl-slot)>.address-bar{margin-inline-end:0}
+.browser-toolbar>.isl-slot{margin-inline-end:auto}
+/* Compact and Focus: the bar is a grid with the field at the window's middle. The island stands at the start of the actions' column and the actions make room, so the field stays where it is while the column has room. */
+:root:root:root .app .acira-shell:is([data-layout=compact],[data-layout=focus]) .acira-persistent-toolbar>.isl-slot{grid-column:3;grid-row:1;justify-self:start;margin-inline:0}
+:root:root:root .app .acira-shell:is([data-layout=compact],[data-layout=focus]) .acira-persistent-toolbar>.isl-slot~.toolbar-actions{grid-row:1;margin-left:var(--isl-room,0px);transition:margin-left var(--isl-room-t,0ms)}
+.app[data-reduced-motion=true] .isl-slot{transition:none}
+.app[data-reduced-motion=true] :is(.isl-face,.isl-ring-line){animation:none!important}
+@media (forced-colors:active){.isl-shape{outline:1px solid ButtonText;outline-offset:-1px}.isl-glow{display:none}.isl-more-dot,.isl-dot::before{background:ButtonText}}

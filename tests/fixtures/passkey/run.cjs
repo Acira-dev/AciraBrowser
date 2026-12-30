@@ -110,6 +110,8 @@ app.whenReady().then(async () => {
   const off = await win.webContents.executeJavaScript(CALLS, true);
   const native = {}, notices = [];
   // macOS: the guard's notice (main shows the toast; here it only records who asked). Answered "shown", so a document asks once.
+  // The two questions these scripts ask main (frame-boot.cjs, page-changes.cjs): without an answer a page waits for good.
+  ipcMain.on('acira:page-changes', event => { event.returnValue = null; }); require('../../../desktop/browser-services/frame-boot.cjs').install(ipcMain);
   ipcMain.handle('acira:passkey-refused', event => { notices.push({ top: !event.senderFrame?.parent, path: new URL(event.senderFrame?.url || 'about:blank').pathname }); return true; });
   if (process.platform !== 'win32') {
     const ses = session.fromPartition('passkey-native-' + process.pid);

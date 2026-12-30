@@ -10,7 +10,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 777
+  "measured": 751
  },
  {
   "kind": "tabs",
@@ -23,7 +23,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 388
+  "measured": 392
  },
  {
   "kind": "palette",
@@ -36,7 +36,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 258
+  "measured": 262
  },
  {
   "kind": "security",
@@ -50,7 +50,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 363
+  "measured": 367
  },
  {
   "kind": "bookmarks",
@@ -63,7 +63,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 204
+  "measured": 208
  },
  {
   "kind": "downloads",
@@ -77,7 +77,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 183
+  "measured": 187
  },
  {
   "kind": "downloads",
@@ -91,7 +91,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 227
+  "measured": 231
  },
  {
   "kind": "downloads",
@@ -105,7 +105,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 271
+  "measured": 275
  },
  {
   "kind": "downloads",
@@ -120,7 +120,7 @@
    "recent": 0,
    "parent": "menu"
   },
-  "measured": 115
+  "measured": 119
  },
  {
   "kind": "switcher",
@@ -146,7 +146,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 155
+  "measured": 207
  },
  {
   "kind": "toolbar-context",
@@ -159,7 +159,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 482
+  "measured": 486
  },
  {
   "kind": "customize-toolbar",
@@ -172,7 +172,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 696
+  "measured": 700
  },
  {
   "kind": "tab-context",
@@ -186,7 +186,7 @@
    "recent": 0,
    "target": "web"
   },
-  "measured": 510
+  "measured": 514
  },
  {
   "kind": "tab-context",
@@ -200,7 +200,20 @@
    "recent": 0,
    "target": "internal"
   },
-  "measured": 390
+  "measured": 394
+ },
+ {
+  "kind": "tab-icon",
+  "label": "Change icon on a pinned tab or a Favorite (15.1): one height for Icons, Emoji and the search",
+  "state": {
+   "tabs": 5,
+   "web": true,
+   "bookmarks": 0,
+   "downloads": 0,
+   "profiles": 1,
+   "recent": 0
+  },
+  "measured": 408
  },
  {
   "kind": "strip-context",
@@ -214,7 +227,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 318
+  "measured": 322
  },
  {
   "kind": "split-context",
@@ -228,7 +241,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 171
+  "measured": 175
  },
  {
   "kind": "find",
@@ -280,7 +293,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 777
+  "measured": 751
  },
  {
   "kind": "tabs",
@@ -293,7 +306,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 596
+  "measured": 600
  },
  {
   "kind": "palette",
@@ -306,7 +319,7 @@
    "profiles": 1,
    "recent": 1
   },
-  "measured": 446
+  "measured": 450
  },
  {
   "kind": "security",
@@ -320,7 +333,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 363
+  "measured": 367
  },
  {
   "kind": "bookmarks",
@@ -333,7 +346,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 268
+  "measured": 272
  },
  {
   "kind": "downloads",
@@ -348,7 +361,7 @@
    "recent": 0,
    "parent": "menu"
   },
-  "measured": 115
+  "measured": 119
  },
  {
   "kind": "switcher",
@@ -374,7 +387,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 777
+  "measured": 751
  },
  {
   "kind": "tabs",
@@ -387,7 +400,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 648
+  "measured": 652
  },
  {
   "kind": "palette",
@@ -400,7 +413,7 @@
    "profiles": 1,
    "recent": 1
   },
-  "measured": 446
+  "measured": 450
  },
  {
   "kind": "security",
@@ -414,7 +427,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 97
+  "measured": 101
  },
  {
   "kind": "bookmarks",
@@ -427,7 +440,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 238
+  "measured": 242
  },
  {
   "kind": "downloads",
@@ -442,7 +455,7 @@
    "recent": 0,
    "parent": "menu"
   },
-  "measured": 115
+  "measured": 119
  },
  {
   "kind": "bookmarks",
@@ -455,7 +468,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 334
+  "measured": 338
  },
  {
   "kind": "profile",
@@ -469,7 +482,7 @@
    "workspaces": 1,
    "recent": 0
   },
-  "measured": 404
+  "measured": 408
  },
  {
   "kind": "tabs",
@@ -482,7 +495,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 180
+  "measured": 184
  },
  {
   "kind": "palette",
@@ -495,7 +508,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 514
+  "measured": 518
  },
  {
   "kind": "more-tools",
@@ -510,7 +523,7 @@
    "recent": 0,
    "parent": "menu"
   },
-  "measured": 482
+  "measured": 525
  },
  {
   "kind": "toolbar-context",
@@ -523,7 +536,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 452
+  "measured": 456
  },
  {
   "kind": "recent-closed",
@@ -538,7 +551,7 @@
    "recent": 0,
    "parent": "menu"
   },
-  "measured": 395
+  "measured": 399
  },
  {
   "kind": "workspace-menu",
@@ -552,7 +565,7 @@
    "workspaces": 3,
    "recent": 0
   },
-  "measured": 519
+  "measured": 523
  },
  {
   "kind": "workspace-menu",
@@ -567,7 +580,7 @@
    "recent": 0,
    "locked": true
   },
-  "measured": 397
+  "measured": 401
  },
  {
   "kind": "profile",
@@ -581,7 +594,7 @@
    "workspaces": 3,
    "recent": 0
   },
-  "measured": 464
+  "measured": 468
  },
  {
   "kind": "workspace-edit",
@@ -634,7 +647,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 222
+  "measured": 226
  },
  {
   "kind": "profile",
@@ -648,7 +661,7 @@
    "workspaces": 3,
    "recent": 0
   },
-  "measured": 543
+  "measured": 547
  },
  {
   "kind": "feedback",
@@ -734,7 +747,7 @@
  },
  {
   "kind": "favorite-context",
-  "label": "open Favorite (9 rows); a closed one measured 233, dark and light, 100% and 150%",
+  "label": "open Favorite (10 rows with Change icon, no title bar since 15.1; measured dark and light at 100%)",
   "state": {
    "tabs": 5,
    "web": true,
@@ -743,7 +756,7 @@
    "profiles": 1,
    "recent": 0
   },
-  "measured": 332
+  "measured": 334
  },
  {
   "kind": "share-link",
@@ -770,7 +783,7 @@
    "recent": 0,
    "history": 7
   },
-  "measured": 292
+  "measured": 296
  },
  {
   "kind": "history-timeline",
@@ -784,6 +797,6 @@
    "recent": 0,
    "history": 25
   },
-  "measured": 472
+  "measured": 476
  }
 ]

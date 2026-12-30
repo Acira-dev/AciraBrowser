@@ -114,6 +114,8 @@ const copy = <T>(value: T): T => (value === undefined ? value : JSON.parse(JSON.
 /** 14.10 (founder, 15 Dec: a theme "overrides everything, and kind of removes the colors that you put"): the person's own colour for each piece of the window (the colour
  *  editor's Pages, Sidebar and frame, Toolbar, Tabs). No theme sets them, so they are cleared while it is on (its colours show everywhere) and put back when it goes. */
 export const THEME_CLEARS = ['surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor'] as const satisfies readonly (keyof Settings)[];
+/** The colour fields a theme's palette is written into (what From my theme on the Colors row writes again: settings/colourEditor/ColourEditor.tsx themeColours). */
+const PALETTE = ['colorPreset', 'browserTint', 'accentColor', 'frameGradient'] as const satisfies readonly (keyof Settings)[];
 /** The keys a template takes over: its settings, the person's piece colours, and Noël (a template and Noël dress the same row and frame, so they are one or the other). */
 const takenKeys = (entry: TemplateEntry): (keyof Settings)[] => [...Object.keys(entry.settings), ...THEME_CLEARS, 'noelOn', 'colourSource'] as (keyof Settings)[];
 
@@ -164,8 +166,13 @@ export function templateSettingsPatch(effective: Settings, shared: Pick<Settings
   }
   if (!current || !saved) return patch;
   if (patch.noelOn === true) return { ...restoreOf(saved), ...own(['templateSaved']), template: '', templateSaved: null };
-  const left = Object.fromEntries(Object.entries(saved.settings).filter(([key]) => !Object.hasOwn(patch, key))), stillAbsent = (saved.absent ?? []).filter(key => !Object.hasOwn(patch, key));
-  return Object.keys(left).length === Object.keys(saved.settings).length && stillAbsent.length === (saved.absent ?? []).length ? patch : { ...own(['templateSaved']), templateSaved: { settings: left, ...(stillAbsent.length ? { absent: stillAbsent } : {}) } };
+  // 27 Dec (the founder: No theme, and the window still wore Neon Coast's purple): From my theme on the Colors row gives the theme's own palette back to the window. Those values are the theme's,
+  // not a choice that outlives it, so they do not push yours out of the snapshot; a colour chosen while the theme was on (Off, My colors) goes into it as the one to come back to.
+  const themes = new Set<string>(patch.colourSource === 'picture' ? PALETTE.filter(key => Object.hasOwn(patch, key)) : []), gone = (key: string) => Object.hasOwn(patch, key) && !themes.has(key);
+  const left = Object.fromEntries(Object.entries(saved.settings).filter(([key]) => !gone(key))), stillAbsent = (saved.absent ?? []).filter(key => !gone(key));
+  let added = false;
+  for (const key of themes) if (!Object.hasOwn(left, key) && !stillAbsent.includes(key)) { added = true; const now = effective[key as keyof Settings]; if (now === undefined) stillAbsent.push(key); else left[key] = copy(now) as never; }
+  return !added && Object.keys(left).length === Object.keys(saved.settings).length && stillAbsent.length === (saved.absent ?? []).length ? patch : { ...own(['templateSaved']), templateSaved: { settings: left, ...(stillAbsent.length ? { absent: stillAbsent } : {}) } };
 }
 
 /** A stored template that is not a built-in one (an older or newer app wrote it) is no template; its snapshot is dropped with it. */

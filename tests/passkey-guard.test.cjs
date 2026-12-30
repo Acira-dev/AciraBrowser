@@ -51,7 +51,7 @@ const publicKey={challenge:new Uint8Array(1)};
 
 // Exercise the preload entry point too, including its platform check. The tests
 // below that run GUARD directly model Windows, even on a macOS test machine.
-function preloadedPage(platform,href='https://accounts.example/',allowed=false,{answers=[],child=false}={}){
+function preloadedPage(platform,href='https://accounts.example/',allowed=false,{answers=[],child=false,kept={helpers:true,warnings:true,passkeys:true}}={}){
  const context=vm.createContext({AbortController,HREF:href,process:{platform}}),injected=[];
  vm.runInContext(WINDOW,context);
  if(child)vm.runInContext('top = {}',context);
@@ -59,7 +59,7 @@ function preloadedPage(platform,href='https://accounts.example/',allowed=false,{
  const asked=[],notices=[];
  // invoke('acira:passkey-refused') is the notice: main answers whether it showed it (the next scripted answer, false when none is left).
  const invoke=channel=>{notices.push(channel);assert.equal(channel,'acira:passkey-refused');const next=answers.shift();return next instanceof Error?Promise.reject(next):Promise.resolve(next===true);};
- context.require=name=>{assert.equal(name,'electron');return {ipcRenderer:{sendSync(channel){asked.push(channel);assert.equal(channel,'acira:passkeys-allowed');return allowed;},invoke},contextBridge:{executeInMainWorld({func,args}){injected.push(func);return func(...args);}}};};
+ context.require=name=>{assert.equal(name,'electron');return {ipcRenderer:{sendSync(channel){/* 15.1: whether the page is kept unchanged, in main's one answer per frame; no passkey setting */if(channel==='acira:frame-boot')return {'acira:page-changes':kept};asked.push(channel);assert.equal(channel,'acira:passkeys-allowed');return allowed;},invoke},contextBridge:{executeInMainWorld({func,args}){injected.push(func);return func(...args);}}};};
  vm.runInContext(source,context);
  return {run:code=>vm.runInContext(code,context),originals,injected,asked,notices,calls:()=>JSON.parse(vm.runInContext('JSON.stringify(calls)',context))};
 }
@@ -168,7 +168,7 @@ test('macOS: the page cannot bend the decision: replaced Array methods change no
  assert.deepEqual(p.calls(),[]);
 });
 
-test('macOS: the actual preload installs the Mac answers in website and srcdoc frames, asks the main process nothing, and leaves file pages alone',async()=>{
+test('macOS: the actual preload installs the Mac answers in website and srcdoc frames, asks for no passkey setting, and leaves file pages alone',async()=>{
  for(const href of ['https://accounts.google.com/','about:srcdoc','blob:https://accounts.google.com/1']){
   const p=preloadedPage('darwin',href);
   assert.equal(p.injected.length,1,href);
@@ -206,6 +206,12 @@ test('macOS: a passkey request the guard refuses tells the main process; autofil
  assert.equal(await outcome(q.get({publicKey:googlePasskey})),ENGINE_REFUSAL);
 });
 
+test('15.1: a page that is kept unchanged has no guard on Windows or macOS; Google\'s sign-in pages keep theirs (page-changes.cjs decides)',()=>{
+ for(const platform of ['win32','darwin']){
+  assert.equal(preloadedPage(platform,'https://aistudio.google.com/api-keys',false,{kept:{helpers:false,warnings:false,passkeys:false}}).injected.length,0,platform);
+  assert.equal(preloadedPage(platform,'https://accounts.google.com/',false,{kept:{helpers:false,warnings:true,passkeys:true}}).injected.length,1,platform);
+ }
+});
 test('macOS: the actual preload asks main from the top frame only, again until main has shown the notice, then never in that page load',async()=>{
  const get='navigator.credentials.get({publicKey:{challenge:new Uint8Array(1)}})',create='navigator.credentials.create({publicKey:{challenge:new Uint8Array(1)}})';
  // Main answers "not shown" (the page was not on screen), then "shown".
@@ -488,7 +494,7 @@ test('a browser without user activation support is left as it is',async()=>{
 test('the Windows guard covers every website frame, never needs another file (sandboxed preload) and is registered for every session',()=>{
  assert.ok(!/require\('\.\//.test(source),'a sandboxed preload cannot require local files');
  assert.match(source,/require\('electron'\)/);
- assert.doesNotMatch(source,/process\.isMainFrame/,'iframes are guarded too (Google sign-in widgets live in iframes)');
+ assert.doesNotMatch(source.replace(/\/\* frame-boot client[\s\S]*?end frame-boot client \*\//,''),/process\.isMainFrame/,'iframes are guarded too (Google sign-in widgets live in iframes)');
  assert.match(source,/about:srcdoc/);
  assert.doesNotMatch(GUARD,/`|\$\{|require\(|ipcRenderer/,'the serialised function has no closure over the preload: only the bridged answer');
  assert.match(source,/executeInMainWorld\(\{func:guard,args:\[allowed,false,refused\]\}\)/);assert.match(source,/sendSync\('acira:passkeys-allowed'\)===true/,'a failed or missing answer reads as off');

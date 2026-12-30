@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createInitialState,reduceBrowser,persistedSnapshot,restoreSnapshot} from '../src/runtime/core';
-import {bookmarkControl} from '../src/ui/bookmarkControl';
+import {barDrop,bookmarkControl} from '../src/ui/bookmarkControl';
 
 test('internal and private stars explain unavailable state without saving',()=>{
  let state=createInitialState();
@@ -47,4 +48,14 @@ test('website selected state follows persisted profile bookmark, edits and remov
  assert.equal(bookmarkControl(state,{...tab,browserProfileId:'another-profile'}).saved,false);
  state=reduceBrowser(state,{type:'bookmark.toggle',url:tab.url});
  assert.equal(bookmarkControl(state,tab).saved,false);
+});
+
+test('a tab let go over the bookmarks bar follows the same rule: one of a locked workspace saves nothing, unlocked or not',()=>{
+ const state=createInitialState(),tab={...state.tabs[0],url:'https://fixture.example/',title:'Fixture',contentKind:'web' as const};
+ assert.deepEqual(barDrop(state,tab,2),{type:'bookmark.add',url:tab.url,title:'Fixture',parentId:'bookmarks-bar',index:2});
+ for(const privacy of ['secured','private'] as const)assert.equal(barDrop(state,{...tab,privacy},0),null,privacy);
+ assert.deepEqual(barDrop(state,{...tab,privacy:'tor'},0),{type:'bookmark.add',url:tab.url,title:'Fixture',parentId:'bookmarks-bar',index:0,tor:true},'a Tor tab saves a Tor bookmark, as the star does');
+ assert.equal(barDrop(state,{...tab,url:'acira://settings'},0),null);
+ const strip=readFileSync(new URL('../src/components/BrowserTabsHorizontal.tsx',import.meta.url),'utf8');
+ assert.ok(strip.includes('barDrop(state,current,slot)')&&!strip.includes("type:'bookmark.add'"),'the strip has no way of its own');
 });

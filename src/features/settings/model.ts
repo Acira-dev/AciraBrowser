@@ -31,6 +31,8 @@ export type SettingsAvailability =
   | 'system-theme' // Linux: the desktop gave a theme to match (desktop/linux-theme.cjs)
   | 'touchpad-swipe' // Windows and Linux: Tabs › Swipe between pages with two fingers (a Mac follows the macOS switch)
   | 'windows-glass' // 14.12: Appearance › Windows glass exists on Windows only (greyed there when the backdrop cannot show)
+  | 'mac-notch' // 15.1: this Mac's screen has a notch: Tabs › Sidebar › Attach to the notch
+  | 'mac-camera' // 15.1: it has only a small round camera: the same row, in words that are true there
   | 'website-open' // needs an open website tab in this profile
   | 'appearance-changed' // Reset rows exist only while something differs from the default
   | 'toolbar-changed'
@@ -60,6 +62,8 @@ export interface SettingsContext {
   touchpadSwipe?: boolean;
   /** Windows: Settings › Appearance › Windows glass exists. */
   windowsGlass?: boolean;
+  /** 15.1: what this Mac's screen has at its top (features/island/islandStore.ts), for the island's row. Absent: neither, and no row. */
+  macTop?: 'notch' | 'camera';
   websiteOpen: boolean;
   appearanceChanged?: boolean;
   toolbarChanged?: boolean;
@@ -152,6 +156,10 @@ export function isAvailable(entry: SettingsEntry, context: SettingsContext) {
       return context.desktop;
     case 'system-theme':
       return Boolean(context.systemTheme);
+    case 'mac-notch':
+      return context.macTop === 'notch';
+    case 'mac-camera':
+      return context.macTop === 'camera';
     case 'touchpad-swipe':
       return Boolean(context.touchpadSwipe);
     case 'windows-glass':

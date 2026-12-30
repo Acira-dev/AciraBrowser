@@ -16,6 +16,7 @@ const { promisify } = require('node:util');
 const inventory = require('./inventory.cjs');
 const zapLib = require('../browser-services/zap.cjs');
 const identityLib = require('./identity.cjs');
+const { keptOwnIcon } = require('../runtime.cjs');
 
 const brotliCompress = promisify(zlib.brotliCompress);
 const brotliDecompress = promisify(zlib.brotliDecompress);
@@ -117,7 +118,8 @@ async function buildPayload(deps, request) {
   const wanted = [...(include.look ? inventory.LOOK_ROW_SETTINGS : []), ...(include.settings ? [...inventory.BEHAVIOUR_SETTINGS, ...inventory.SEARCH_SETTINGS, ...inventory.LANGUAGE_SETTINGS] : [])];
   if (wanted.length) {
     payload.settings = {};
-    for (const key of wanted) if (state.settings[key] !== undefined) payload.settings[key] = structuredClone(state.settings[key]);
+    const preview = profile.settings?.preview, own = preview ? { linkPreviewSize: preview.size, linkPreviewOwn: preview.own ?? null } : {};   // 15.1: how big its link preview is belongs to the profile (src/runtime/previewSize.ts)
+    for (const key of wanted) { const value = key in own ? own[key] : state.settings[key]; if (value !== undefined) payload.settings[key] = structuredClone(value); }
     // 24 Dec, From my picture (src/ui/pictureColours.ts): those colours are the New Tab picture's, and nothing about the picture leaves this computer. Only the
     // choice travels (colourSource); the other computer takes the colours of its own picture. A theme's palette is the theme's, so it travels as before.
     if (payload.settings.colourSource === 'picture' && !state.settings.template) for (const key of ['colorPreset', 'browserTint', 'frameGradient']) delete payload.settings[key];
@@ -156,17 +158,20 @@ async function buildPayload(deps, request) {
   const hosts = new Set();
   const noteHost = (url) => { try { hosts.add(new URL(url).hostname.replace(/^www\./, '').toLowerCase()); } catch { /* skip */ } };
   // PAY15A: a payment or sign-in page (src/runtime/personPages.ts) stays on this computer, like a private tab: over there it would be a tab like any other, open to the agent
-  const movableTab = (tab) => mine(tab) && !tab.privacy && !tab.personOnly && !tab.favoriteId && webUrl(tab.url);
+  // 15.1: what stands in a locked (secured) Space stays, whether or not it is unlocked just now. Its folders too: with their Space left out they stood in for the first one's, with their names and colours
+  const lockedSpaces = new Set((state.workspaces || []).filter((item) => mine(item) && item.secured).map((item) => item.id));
+  const inLocked = (item) => lockedSpaces.has(item.workspaceId) || lockedSpaces.has(item.fromWorkspaceId);
+  const movableTab = (tab) => mine(tab) && !tab.privacy && !tab.personOnly && !tab.favoriteId && !inLocked(tab) && webUrl(tab.url);
   if (include.spaces) {
     const spaces = (state.workspaces || []).filter((item) => mine(item) && !item.secured && !item.parked);
-    const secured = (state.workspaces || []).filter((item) => mine(item) && item.secured).length;
+    const secured = lockedSpaces.size;
     payload.spaces = spaces.map((item) => ({ id: item.id, name: item.name || '', ...(item.icon ? { icon: item.icon } : {}), ...(item.color ? { color: item.color } : {}) }));
     const kept = new Set(spaces.map((item) => item.id));
     const firstId = spaces[0]?.id;
     const spaceOf = (item) => (item.workspaceId && kept.has(item.workspaceId) ? item.workspaceId : firstId);
-    payload.tabGroups = (state.tabGroups || []).filter((group) => mine(group) && !group.fromWorkspaceId).slice(0, CAPS.tabGroups).map((group) => ({ id: group.id, name: group.name, color: group.color, collapsed: group.collapsed === true, ...(group.pinned === true ? { pinned: true } : {}), workspaceId: spaceOf(group) }));
+    payload.tabGroups = (state.tabGroups || []).filter((group) => mine(group) && !group.fromWorkspaceId && !inLocked(group)).slice(0, CAPS.tabGroups).map((group) => ({ id: group.id, name: group.name, color: group.color, collapsed: group.collapsed === true, ...(group.pinned === true ? { pinned: true } : {}), workspaceId: spaceOf(group) }));
     const groupIdByName = new Map(payload.tabGroups.map((group) => [group.workspaceId + '\0' + group.name, group.id]));
-    const tabRow = (tab) => ({ url: webUrl(tab.url), title: text(tab.title, 2048), ...(tab.customTitle ? { customTitle: text(tab.customTitle, 2048) } : {}), workspaceId: spaceOf(tab), groupId: !tab.pinned && tab.group ? groupIdByName.get(spaceOf(tab) + '\0' + tab.group) || null : null });
+    const tabRow = (tab) => ({ url: webUrl(tab.url), title: text(tab.title, 2048), ...(tab.customTitle ? { customTitle: text(tab.customTitle, 2048) } : {}), ...(keptOwnIcon(tab.ownIcon) ? { ownIcon: tab.ownIcon } : {}), workspaceId: spaceOf(tab), groupId: !tab.pinned && tab.group ? groupIdByName.get(spaceOf(tab) + '\0' + tab.group) || null : null });
     const securedTabs = (state.tabs || []).filter((tab) => mine(tab) && tab.privacy === 'secured').length;
     payload.pinnedTabs = (state.tabs || []).filter((tab) => movableTab(tab) && tab.pinned).slice(0, CAPS.tabs).map(tabRow);
     payload.pinnedTabs.forEach((tab) => noteHost(tab.url));
@@ -174,7 +179,7 @@ async function buildPayload(deps, request) {
     payload.groupTabs = (state.tabs || []).filter((tab) => movableTab(tab) && !tab.pinned && tab.group && groupIdByName.has(spaceOf(tab) + '\0' + tab.group)).slice(0, CAPS.tabs).map(tabRow);
     payload.groupTabs.forEach((tab) => noteHost(tab.url));
     if (uiProfile.sidebarApps?.apps) {
-      payload.favorites = uiProfile.sidebarApps.apps.slice(0, CAPS.favorites).flatMap((app) => { const url = webUrl(app.url); return url ? [{ url, title: text(app.title, 80), ...(iconData(app.icon, 96 * 1024) ? { icon: app.icon } : {}) }] : []; });
+      payload.favorites = uiProfile.sidebarApps.apps.slice(0, CAPS.favorites).flatMap((app) => { const url = webUrl(app.url); return url ? [{ url, title: text(app.title, 80), ...(iconData(app.icon, 96 * 1024) ? { icon: app.icon } : {}), ...(app.own && keptOwnIcon(app.own) ? { own: app.own } : {}) }] : []; });
       payload.favorites.forEach((favorite) => noteHost(favorite.url));
     }
     counts.spaces = payload.spaces.length; counts.pinned = payload.pinnedTabs.length; counts.groupTabs = payload.groupTabs.length; counts.favorites = payload.favorites?.length || 0; counts.lockedSpaces = secured; counts.lockedTabs = securedTabs;
@@ -188,7 +193,7 @@ async function buildPayload(deps, request) {
 
   // ---- bookmarks and history
   if (include.bookmarks) {
-    payload.bookmarks = (state.bookmarkNodes || []).filter(mine).slice(0, CAPS.bookmarks).map(({ id, parentId, title, url, position, createdAt, personOnly }) => ({ id, parentId: parentId ?? null, title, ...(url ? { url } : {}), position, createdAt, ...(url && personOnly === true ? { personOnly: true } : {}) })); // PAY15A: the mark goes along: the agent over there may not find it either
+    payload.bookmarks = (state.bookmarkNodes || []).filter(mine).slice(0, CAPS.bookmarks).map(({ id, parentId, title, url, position, createdAt, personOnly, tor }) => ({ id, parentId: parentId ?? null, title, ...(url ? { url } : {}), position, createdAt, ...(url && personOnly === true ? { personOnly: true } : {}), ...(url && tor === true ? { tor: true } : {}) })); // PAY15A: the mark goes along: the agent over there may not find it either. 15.1: a Tor bookmark opens in a Tor tab there too
     counts.bookmarks = payload.bookmarks.filter((node) => node.url).length;
     for (const node of payload.bookmarks) if (node.url) noteHost(node.url);
   }
@@ -422,7 +427,7 @@ function validatePayload(raw, context = {}) {
     return list(raw[section], CAPS.tabs).flatMap((tab) => {
       const url = isObject(tab) ? webUrl(tab.url) : null;
       if (!url) return [];
-      return [{ url, title: text(tab.title, 2048), ...(typeof tab.customTitle === 'string' && tab.customTitle ? { customTitle: text(tab.customTitle, 2048) } : {}), workspaceId: spaceIds.has(tab.workspaceId) ? tab.workspaceId : null, groupId: groupIds.has(tab.groupId) ? tab.groupId : null }];
+      return [{ url, title: text(tab.title, 2048), ...(typeof tab.customTitle === 'string' && tab.customTitle ? { customTitle: text(tab.customTitle, 2048) } : {}), ...(keptOwnIcon(tab.ownIcon) ? { ownIcon: tab.ownIcon } : {}), workspaceId: spaceIds.has(tab.workspaceId) ? tab.workspaceId : null, groupId: groupIds.has(tab.groupId) ? tab.groupId : null }];
     });
   });
   tabs('pinnedTabs'); tabs('groupTabs'); tabs('openTabs');
@@ -433,7 +438,7 @@ function validatePayload(raw, context = {}) {
       const url = isObject(favorite) ? webUrl(favorite.url) : null;
       if (!url || seen.has(url)) return [];
       seen.add(url);
-      return [{ url, title: text(favorite.title, 80), ...(iconData(favorite.icon, 96 * 1024) ? { icon: favorite.icon } : {}) }];
+      return [{ url, title: text(favorite.title, 80), ...(iconData(favorite.icon, 96 * 1024) ? { icon: favorite.icon } : {}), ...(favorite.own && keptOwnIcon(favorite.own) ? { own: favorite.own } : {}) }];
     });
   });
   attempt('notMoved', () => (isObject(raw.notMoved) ? { lockedSpaces: Math.max(0, Math.min(99, Math.trunc(Number(raw.notMoved.lockedSpaces)) || 0)), lockedTabs: Math.max(0, Math.min(9999, Math.trunc(Number(raw.notMoved.lockedTabs)) || 0)) } : undefined));
@@ -455,7 +460,7 @@ function validatePayload(raw, context = {}) {
       const url = node.url === undefined ? undefined : webUrl(node.url);
       if (node.url !== undefined && !url) return [];
       ids.add(node.id);
-      return [{ id: text(node.id, 120), parentId: typeof node.parentId === 'string' ? text(node.parentId, 120) : null, title: text(node.title, 2048), ...(url ? { url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0, ...(url && node.personOnly === true ? { personOnly: true } : {}) }];
+      return [{ id: text(node.id, 120), parentId: typeof node.parentId === 'string' ? text(node.parentId, 120) : null, title: text(node.title, 2048), ...(url ? { url } : {}), position: Number.isFinite(node.position) ? node.position : 0, createdAt: Number.isFinite(node.createdAt) ? node.createdAt : 0, ...(url && node.personOnly === true ? { personOnly: true } : {}), ...(url && node.tor === true ? { tor: true } : {}) }];
     });
     return rows;
   });

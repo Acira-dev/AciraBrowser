@@ -65,8 +65,9 @@ function bodyFor(kind:SheetKind,values:SheetValues):AccountBody{
   case 'recovery-confirm':return {type:'account.recovery-confirm',password:values.password,answers:(values.answers??'').trim()};
   case 'recovery-remove':return {type:'account.recovery-remove',password:values.password};
   case 'change-password':return {type:'account.change-password',current:values.current??'',password:values.password};
-  case 'delete':return {type:'account.delete',password:values.password};
-  case 'agent-use-mine':return {type:'account.agent-use-mine',password:values.password};
+  // 15.1: an account with no Acira password is asked for none, and none is sent (main refuses that for one that has a password).
+  case 'delete':return {type:'account.delete',...(values.password?{password:values.password}:{})};
+  case 'agent-use-mine':return {type:'account.agent-use-mine',...(values.password?{password:values.password}:{})};
   case 'agent-use-theirs':return {type:'account.agent-use-theirs'};
   default:return {type:'account.sign-out'};
  }
@@ -171,14 +172,14 @@ export const afterWords=(data:SheetData|undefined,email=''):NextSheet|null=>data
 
 /** The one plain line on the page after a sheet is done (null: none). After a forgotten-password reset it says whether the synced copy stayed (`kept` true) or a fresh one was started (`kept` false;
  *  nothing on this computer was deleted). */
-export function noteAfter(kind:SheetKind,result?:AccountResult):string|null{
+export function noteAfter(kind:SheetKind,result?:AccountResult,/** 15.1: the account had no password before */added=false):string|null{
  if(kind==='sign-out')return result?.passKept?t('account.signOut.passKept'):null;
  if(kind==='change-password')return t('account.changed');
  if(kind==='two-step-scan')return t('account.twoStep.onNote');
  if(kind==='two-step-off')return t('account.twoStep.offNote');
  if(kind==='recovery-confirm')return t('account.recoveryKey.madeNote');
  if(kind==='recovery-remove')return t('account.recoveryKey.removedNote');
- if(kind==='forgot-finish')return result?.kept===false?t('account.forgot.fresh'):t('account.forgot.kept');
+ if(kind==='forgot-finish')return result?.kept===false?t('account.forgot.fresh'):t(added?'account.password.addedNote':'account.forgot.kept');
  return null;
 }
 

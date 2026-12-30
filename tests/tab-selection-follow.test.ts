@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { followFrame, followSettleMs } from '../src/ui/tabSelectionFollow';
+import { followBox, followFrame, followSettleMs } from '../src/ui/tabSelectionFollow';
 
 const box = (x: number, width = 140) => ({ x, width });
 
@@ -28,4 +28,14 @@ test('quiet frames before a layout animation do not settle early, at any refresh
 test('moving and dragging never settle', () => {
   assert.equal(followFrame(box(500), box(480), box(432.9), 900, false, 3).settled, 0);
   assert.equal(followFrame(box(432.9), box(432.9), box(432.9), 900, true, 3).settled, 0);
+});
+
+test('a tab opened while the bar is away has no box: the surface takes its computed place, and is right when the bar comes back (Seamless, 15.1)', () => {
+  const target = box(300, 160), none = { left: 0, width: 0, height: 0 };
+  assert.deepEqual(followBox(none, { left: 0 }, target), target, 'display: none reads 0 by 0');
+  let last = { x: NaN, width: NaN }, settled = 0;
+  for (let frame = 0; frame < 5; frame++) { const next = followBox(none, { left: 0 }, target); settled = followFrame(last, next, target, 16 * frame, false, settled).settled; last = next; }
+  assert.deepEqual(last, target); assert.equal(settled, 4, 'and it stops following: nothing runs while the bar is away');
+  assert.deepEqual(followBox({ left: 380, width: 150, height: 32 }, { left: 80 }, target), box(300, 150), 'on screen: the box the tab has');
+  assert.deepEqual(followBox({ left: 380, width: 0, height: 32 }, { left: 80 }, target), box(300, 0), 'a tab growing in from no width is followed as it is');
 });

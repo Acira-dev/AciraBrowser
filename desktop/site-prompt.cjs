@@ -49,12 +49,17 @@ function centredBounds({page,window:win}){
 
 const validIndex=(value,count)=>Number.isInteger(value)&&value>=0&&value<count;
 /** Beta 14 AK (toolbar prompts): the prompts that have a layout of their own in the card (src/features/dialogs/PromptCards.tsx); a permission uses the generic prompt layout. */
-const PROMPTS=new Set(['perm','extapp','savepw']);
+const PROMPTS=new Set(['perm','extapp','savepw','device']);
 const clip=(value,max)=>typeof value==='string'?value.slice(0,max):'';
 /** What a Save / Update password prompt shows: the username, the dots, the words. The password is never in here: `site.reveal` (a function) hands it to main's answer to the eye, nothing else. */
 function savePrompt(site){
  const save=site.save&&typeof site.save==='object'?site.save:null;
  return save?{username:clip(save.username,512),masked:clip(save.masked,24),noUsername:clip(save.noUsername,80),usernameLabel:clip(save.usernameLabel,40),passwordLabel:clip(save.passwordLabel,40),showLabel:clip(save.showLabel,80),hideLabel:clip(save.hideLabel,80),reveal:typeof site.reveal==='function'}:undefined;
+}
+/** 15.1: the devices a website may be given (browser-services/device-access.cjs): a list to choose one from, nothing chosen beforehand. Undefined for every other question. */
+function deviceList(value){
+ if(!value||typeof value!=='object'||!Array.isArray(value.items))return undefined;
+ return {items:value.items.filter(item=>item&&typeof item.id==='string'&&/^d\d{1,9}$/.test(item.id)).slice(0,64).map(item=>({id:item.id,name:clip(item.name,120),note:clip(item.note,120)})),label:clip(value.label,120),empty:clip(value.empty,200),hint:clip(value.hint,400)};
 }
 /** A message-box description (buttons, ids, popover, site) as the card shows it. Windows order: the actions first, the safe
  * (cancel) answer last. A prompt (popover) accents its first action; a dialog accents its default, and a warning's other
@@ -83,7 +88,7 @@ function describe(options){
   fields:Array.isArray(site.fields)?site.fields.filter(f=>f&&(f.name==='username'||f.name==='password')).slice(0,2).map(f=>({name:f.name,label:String(f.label||'').slice(0,80),value:String(f.value??'').slice(0,1024),secret:f.name==='password'})):null,warns:Array.isArray(site.warns)?site.warns.map(w=>String(w).slice(0,300)).slice(0,3):null,
   tone:site.tone==='danger'?'danger':'',says:Boolean(site.says),quiet:typeof site.quiet==='string'?site.quiet.slice(0,300):'',badge:typeof site.badge==='string'?site.badge.slice(0,20):'',icon:typeof site.icon==='string'?site.icon.slice(0,20):'',
   /* Beta 14 AK (toolbar prompts): which prompt this is (the card draws the sample's layout for it), where it hangs (the site-identity icon, or the right end of the address field), and what a Save / Update password prompt offers */
-  ...(PROMPTS.has(site.prompt)?{prompt:site.prompt}:{}),place:site.place==='field'?'field':'identity',save:savePrompt(site),
+  ...(PROMPTS.has(site.prompt)?{prompt:site.prompt}:{}),place:site.place==='field'?'field':'identity',save:savePrompt(site),devices:site.prompt==='device'?deviceList(site.devices):undefined,
   app:Boolean(site.app),urgent:Boolean(site.urgent),manage:Boolean(site.manage),private:Boolean(site.private),input:site.input&&typeof site.input==='object'?{value:String(site.input.value??'').slice(0,10000)}:null,
   mute:site.mute&&typeof site.mute.label==='string'?{label:site.mute.label.slice(0,120)}:null,
  };
@@ -152,8 +157,11 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   if(message.type==='size'){const wake=sizeWaiter;sizeWaiter=null;wake?.(message.height);return;}
   const entry=shown;if(!entry||message.token!==entry.token)return;
   if(message.type==='manage'){finish(entry,{response:entry.cancelId,dismissed:true});try{onManage(entry);}catch{}return;}
+  /* A device question is only ever answered yes with one of the devices on the card now (one that was unplugged meanwhile is not there any more). */
+  const device=message.type==='answer'&&entry.devices&&message.index!==entry.cancelId?entry.devices.items.find(item=>item.id===message.device)?.id:undefined;
+  if(message.type==='answer'&&entry.devices&&message.index!==entry.cancelId&&!device)return;
   if(message.type==='answer'&&validIndex(message.index,entry.count))finish(entry,{response:message.index,dismissed:message.dismissed===true&&message.index===entry.cancelId,
-   ...(typeof message.value==='string'&&entry.input?{value:message.value}:{}),...(typeof message.muted==='boolean'?{muted:message.muted}:{}),...(message.values&&typeof message.values==='object'&&entry.fields?{values:fieldValues(message.values)}:{})});
+   ...(typeof message.value==='string'&&entry.input?{value:message.value}:{}),...(typeof message.muted==='boolean'?{muted:message.muted}:{}),...(device?{device}:{}),...(message.values&&typeof message.values==='object'&&entry.fields?{values:fieldValues(message.values)}:{})});
  }
  /** What a sign-in card sends back: only its two fields, only text. */
  const fieldValues=values=>({username:typeof values.username==='string'?values.username.slice(0,1024):'',password:typeof values.password==='string'?values.password.slice(0,4096):''});
@@ -179,7 +187,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   const wasShown=shown===entry;
   if(wasShown){shown=null;gen++;hideCard(entry);}
   if(showing===entry){showing=null;gen++;}
-  entry.resolve({response:result.response,checkboxChecked:false,...(result.dismissed?{dismissed:true}:{}),...(result.value===undefined?{}:{value:result.value}),...(result.muted===undefined?{}:{muted:result.muted}),...(result.values===undefined?{}:{values:result.values})});
+  entry.resolve({response:result.response,checkboxChecked:false,...(result.dismissed?{dismissed:true}:{}),...(result.value===undefined?{}:{value:result.value}),...(result.muted===undefined?{}:{muted:result.muted}),...(result.values===undefined?{}:{values:result.values}),...(result.device===undefined?{}:{device:result.device})});
   if(wasShown&&(entry.mode==='centered'||view?.webContents?.isFocused?.()))try{restoreFocus();}catch{}
   clearTimeout(nextTimer);nextTimer=setTimeout(pump,wasShown?(reducedMotion()?0:EXIT_MS)+NEXT_MS:0);
  }
@@ -226,7 +234,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   const icons=group=>group?{items:group.hosts.map(host=>pageItem(host,entry)||({host,favicon:iconOf(entry,host)})),more:group.more,moreLabel:group.more?say('closeGuard.andMore',{count:group.more}):''}:null;
   const spec={token:entry.token,mode:entry.mode,host:entry.host,message:entry.message,detail:entry.detail,favicon:entry.favicon(),variant:entry.variant,top:entry.top,caption:entry.caption,body:entry.body,strip:icons(entry.strip),list:icons(entry.list),
    buttons:entry.buttons,cancelIndex:entry.cancelId,defaultIndex:entry.defaultId,input:entry.input,mute:entry.mute,manage:entry.manage?{label:say('sitePrompt.manage')}:null,note:entry.private?say('sitePrompt.privateNote'):'',closeLabel:say('toast.dismiss'),
-   tone:entry.tone,says:entry.says,quiet:entry.quiet,badge:entry.badge,icon:entry.icon,fields:entry.fields,warns:entry.warns,...(entry.prompt?{prompt:entry.prompt}:{}),place:entry.place,...(entry.save?{save:entry.save}:{}),...(entry.app||entry.variant==='close'?{appIcon:appIcon()||''}:{})};
+   tone:entry.tone,says:entry.says,quiet:entry.quiet,badge:entry.badge,icon:entry.icon,fields:entry.fields,warns:entry.warns,...(entry.prompt?{prompt:entry.prompt}:{}),place:entry.place,...(entry.save?{save:entry.save}:{}),...(entry.devices?{devices:entry.devices}:{}),...(entry.app||entry.variant==='close'?{appIcon:appIcon()||''}:{})};
   entry.overlayShown=true;entry.overlaySpec=spec;visible=true;shown=entry;showing=null;
   clearTimeout(exitTimer);
   overlay.show(entry.token,spec);
@@ -252,6 +260,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
  }
  async function present(entry,viaView=false){
   if(!viaView&&overlay&&overlay.enabled())return presentOverlay(entry);
+  /* the old card view cannot show a list to choose from: a question it cannot ask is answered no */if(entry.devices){finish(entry,{response:entry.cancelId,dismissed:true});return;}
   const token=++gen;showing=entry;
   const still=()=>token===gen&&showing===entry&&!entry.done&&!disposed;
   if(!await prepare()){if(still())finish(entry,{response:entry.cancelId,dismissed:true});return;}
@@ -302,6 +311,8 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   });
   /* Beta 14 AK: the one who asked can take the question back (a Save password prompt whose page moved on): it is answered "dismissed", as if the person closed it. */
   asked.cancel=()=>{if(made&&!made.done)finish(made,{response:made.cancelId,dismissed:true});};
+  /* 15.1: a device was plugged in or out while its question waits or is on screen: the same card, the new list. */
+  asked.update=change=>{const next=deviceList(change?.devices);if(!made||made.done||!made.devices||!next)return;made.devices=next;if(!made.overlayShown||!made.overlaySpec)return;made.overlaySpec={...made.overlaySpec,devices:next};if(shown===made)try{overlay.show(made.token,made.overlaySpec);}catch{}};
   return asked;
  }
 
@@ -328,7 +339,7 @@ function createSitePrompt({WebContentsView,getWindow,getState=()=>null,tabOf=()=
   destroy();
  }
  /** The interface's answer (the `dialog-answer` command): {id, index, dismissed, text, muted}. */
- function answer(message){if(message&&typeof message==='object')onMessage({type:'answer',token:message.id,index:message.index,dismissed:message.dismissed===true,...(typeof message.text==='string'?{value:message.text}:{}),...(typeof message.muted==='boolean'?{muted:message.muted}:{}),...(message.values&&typeof message.values==='object'?{values:message.values}:{})});}
+ function answer(message){if(message&&typeof message==='object')onMessage({type:'answer',token:message.id,index:message.index,dismissed:message.dismissed===true,...(typeof message.text==='string'?{value:message.text}:{}),...(typeof message.muted==='boolean'?{muted:message.muted}:{}),...(typeof message.device==='string'?{device:message.device}:{}),...(message.values&&typeof message.values==='object'?{values:message.values}:{})});}
  /** The eye of a Save password prompt (the `dialog-reveal` command): main hands the password to the overlay page that draws that prompt, and to nothing else. */
  function reveal(message){
   const entry=shown;if(!message||typeof message!=='object'||!entry||entry.done||message.id!==entry.token||!entry.reveal||!overlay||typeof overlay.reveal!=='function')return;

@@ -20,8 +20,8 @@ export const menuItemGroups:Record<MenuItemId,string>={
  focus:'view',seamless:'view',extensions:'view',vpn:'view',
 };
 export const defaultMenuLayout:MenuLayout=Object.freeze({
- main:['newTab','newPrivateTab','newTorTab','newWindow','newPrivateWindow','newTorWindow','find','zoom','split','protection','aiFree','bookmarks','history','recentlyClosed','rewind','downloads','passwords','transfer'],
- more:['allTabs','commands','print','savePage','screenshot','zap','copyAddress','devtools','taskManager','clearData','focus','seamless','extensions','vpn'],
+ main:['newTab','newPrivateTab','newTorTab','newWindow','newPrivateWindow','newTorWindow','find','zoom','split','protection','aiFree','bookmarks','history','recentlyClosed','rewind','downloads','passwords'],
+ more:['allTabs','commands','print','savePage','screenshot','zap','copyAddress','devtools','taskManager','clearData','focus','seamless','extensions','vpn','transfer'],
  hidden:[],
 }) as MenuLayout;
 const everyItem=[...defaultMenuLayout.main,...defaultMenuLayout.more] as MenuItemId[];
@@ -54,6 +54,13 @@ export function normalizeMenuLayout(input:unknown):MenuLayout{
  });
  return {main,more,hidden};
 }
+/** Beta 15.1: a profile syncs with the account now, so "Move or copy this profile…" rests in More tools. A layout saved before that holds every row, the old default place included, so it moves
+ * once; whatever the person saves from then on (`v`) is their own choice and stays. */
+const LAYOUT_VERSION=2;
+export function savedMenuLayout(input:unknown):MenuLayout{
+ const layout=normalizeMenuLayout(input),version=input&&typeof input==='object'?(input as {v?:unknown}).v:undefined;
+ return typeof version==='number'&&version>=LAYOUT_VERSION?layout:layout.main.includes('transfer')?moveMenuItemToList(layout,'transfer','more'):layout;
+}
 export const menuListOf=(layout:MenuLayout,id:MenuItemId):MenuList|'hidden'=>layout.main.includes(id)?'main':layout.more.includes(id)?'more':'hidden';
 const without=(layout:MenuLayout,id:MenuItemId):MenuLayout=>({main:layout.main.filter(item=>item!==id),more:layout.more.filter(item=>item!==id),hidden:layout.hidden.filter(item=>item!==id)});
 export function moveMenuItem(layout:MenuLayout,id:MenuItemId,delta:number):MenuLayout{
@@ -84,10 +91,9 @@ export function menuSections(ids:readonly MenuItemId[]):MenuItemId[][]{
  for(const id of ids){const last=sections.at(-1);if(last&&menuItemGroups[last[0]]===menuItemGroups[id])last.push(id);else sections.push([id]);}
  return sections;
 }
-/** Height of the popup's rows (30px rows, 9px hairlines, 12px of padding), from the count alone, so the first frame opens at
- * its final size. "More tools" and "Settings" are the main menu's two fixed rows; the default composition is the measured
- * 588px (menu) and 330px (More tools). */
-export const menuRowHeight=30,menuSeparatorHeight=9,menuPaddingHeight=12;
+/** Height of the popup's rows (30px rows, 9px between two groups, 16px of padding: Beta 15.1, 8 on every side), from the count alone, so the first frame opens at
+ * its final size. "More tools" and "Settings" are the main menu's two fixed rows. */
+export const menuRowHeight=30,menuSeparatorHeight=9,menuPaddingHeight=16;
 export function menuHeight(layout:MenuLayout,list:MenuList,rowHeight=menuRowHeight,separatorHeight=menuSeparatorHeight):number{
  const ids=layout[list],fixed=list==='main'?(layout.more.length?2:1):0,rows=ids.length+fixed,sections=menuSections(ids).length;
  const separators=Math.max(0,sections-1)+(list==='main'&&ids.length?1:0);
@@ -99,13 +105,13 @@ function read(profile=''):MenuLayout{
  if(memory.has(profile))return memory.get(profile)!;
  let raw='';try{raw=localStorage.getItem(KEY+':'+profile)||'';}catch{}
  const previous=cached.get(profile);if(previous&&previous.raw===raw)return previous.value;
- let value=normalizeMenuLayout(undefined);try{if(raw)value=normalizeMenuLayout(JSON.parse(raw));}catch{}
+ let value=normalizeMenuLayout(undefined);try{if(raw)value=savedMenuLayout(JSON.parse(raw));}catch{}
  cached.set(profile,{raw,value});return value;
 }
 export const readMenuLayout=read;
 export function setMenuLayout(layout:MenuLayout,profile=''){
  const next=normalizeMenuLayout(layout);
- try{const raw=JSON.stringify(next);localStorage.setItem(KEY+':'+profile,raw);cached.set(profile,{raw,value:next});}catch{memory.set(profile,next);}
+ try{const raw=JSON.stringify({v:LAYOUT_VERSION,...next});localStorage.setItem(KEY+':'+profile,raw);cached.set(profile,{raw,value:next});}catch{memory.set(profile,next);}
  window.dispatchEvent(new Event(EVENT));
 }
 export function resetMenuLayout(profile=''){

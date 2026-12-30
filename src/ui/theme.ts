@@ -4,7 +4,7 @@ import type { BrowserSnapshot,Settings,TabGroupColor } from '../runtime/types';
 import { contrast,fromOklch,luminance,mix,rgb,toOklch } from './colorMath';
 import { designTokens } from './designSystem';
 import { semanticColorVariables,type AppearanceColorOverrides } from './semanticColors';
-import { OWN_FINISH } from '../runtime/ownColours';
+import { OWN_FINISH, frameAngleOf } from '../runtime/ownColours';
 import { frameInkFloors } from './readableFloor';
 import { frameFieldTokens,OWN_DARK_C,OWN_DARK_L,OWN_LIGHT_C,OWN_LIGHT_L } from './frameField';
 import { pageInkTokens } from './pageInk';
@@ -130,7 +130,7 @@ export function frameChromeOf(s:Pick<Settings,'colorPreset'|'browserTint'>&{wind
  frameChromeCache.set(key,chrome);return chrome;
 }
 function computeStudyFinish(s:Pick<Settings,'colorPreset'|'browserTint'|'accentColor'>&AppearanceColorOverrides&{windowFinish?:WindowFinish;frameTint?:string;systemAccent?:string},dark=false,highContrast=false,reducedTransparency=false):Record<string,string>{
- const key=JSON.stringify([s.colorPreset,s.browserTint,s.accentColor,dark,highContrast,reducedTransparency,s.glassOpacity,s.surfaceColor,s.sidebarColor,s.tabColor,s.toolbarColor,s.windowFinish,s.frameTint,s.systemAccent,s.frameGradient,s.frameMaterial]);
+ const key=JSON.stringify([s.colorPreset,s.browserTint,s.accentColor,dark,highContrast,reducedTransparency,s.glassOpacity,s.surfaceColor,s.sidebarColor,s.tabColor,s.toolbarColor,s.windowFinish,s.frameTint,s.systemAccent,s.frameGradient,s.frameMaterial,frameAngleOf(s as never)]);
  const cached=finishCache.get(key);if(cached)return cached;
  const neutral=dark?studyTones.dark:studyTones.light;
  const preset=appearancePalette(s.colorPreset),matched=!!preset&&preset.tint.toLowerCase()===(s.browserTint||'').toLowerCase();

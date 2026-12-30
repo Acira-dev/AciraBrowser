@@ -44,7 +44,7 @@ function UpdateRow({row,close}:{row:MenuParts['row'];close?:()=>void}){
   if(!version)return null;
   return <>{row(t("update.restartRow"),UpdateGlyph,()=>{/* 14.10 (PL-14): held by a running agent task: the menu is left (as Transfer leaves it) and Acira's toast says why; a toast does not show over an open menu */void restartToUpdate().then(words=>{if(!words)return;if(close)close();else runtime.closeOverlay();void runtime.dispatch({type:'toast',text:words,tone:'info'});});},undefined,t("update.pillTip",{version}))}<hr/></>;
 }
-/** "Move to another computer…" (spec 4.1), the last row of the library group: lucide ArrowLeftRight at the 1.5 stroke the design pictures use, no key. While a send is waiting (its code is out) a small
+/** "Move or copy this profile to another computer…" (spec 4.1), at the foot of More tools (Beta 15.1; it was the last row of the library group): lucide ArrowLeftRight at the 1.5 stroke the design pictures use, no key. While a send is waiting (its code is out) a small
  * accent dot follows the label, in the slot the menu's trailing marks use. A private or Tor window never draws the row (menuPrefs platformMenuLayout). */
 export function TransferMenuRowView({live,onClick}:{live:boolean;onClick:()=>void}){
   return <button type="button" className="menu-row" onClick={onClick}><ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true"/><span>{t('transfer.menu')}</span>{live&&<i className="tx-live" role="img" aria-label={t('transfer.live')}/>}</button>;
@@ -59,6 +59,11 @@ function TransferRow({close}:{close?:()=>void}){
   const live=useSendLive();
   return <TransferMenuRowView live={live} onClick={()=>openTransferFromMenu(close)}/>;
 }
+/** "More tools". While a send is waiting and its row sits in there, the same dot follows this label, so the menu still says so at first sight. */
+export function MoreToolsRowView({live,onClick}:{live:boolean;onClick:()=>void}){
+  return <button type="button" className="menu-row menu-row-more" aria-haspopup="menu" onClick={onClick}><MoreHorizontal size={16}/><span>{t("browsermenu.moreTools")}</span>{live&&<i className="tx-live" role="img" aria-label={t('transfer.live')}/>}<ChevronRight size={14} aria-hidden="true"/></button>;
+}
+function MoreToolsRow({onClick}:{onClick:()=>void}){return <MoreToolsRowView live={useSendLive()} onClick={onClick}/>;}
 /** App says it with `transferHidden`; without it the window's own first snapshot does (a window never turns from ordinary to private), and a Tor window or tab always hides it. */
 const transferHiddenIn=(p:{transferHidden?:boolean;torActive?:boolean}):boolean=>p.transferHidden??(!!p.torActive||transferBlocked(runtime.initialSnapshot));
 /** App says it with `profileFiltersBlocked`; without it the window's own first snapshot does, as for the transfer row. */
@@ -199,7 +204,7 @@ export function BrowserMenu({layout=defaultMenuLayout,torActive=false,torIdentit
     {parts.account}
     <MenuList ids={layout.main} nodes={nodes} extra={torRows} after={identity&&layout.main.includes('newTorWindow')?'newTorWindow':undefined} insert={layoutRows}/>
     {layout.main.length>0&&<hr/>}
-    {layout.more.length>0&&<button type="button" className="menu-row menu-row-more" aria-haspopup="menu" onClick={()=>parts.open('more-tools')}><MoreHorizontal size={16}/><span>{t("browsermenu.moreTools")}</span><ChevronRight size={14} aria-hidden="true"/></button>}
+    {layout.more.length>0&&(layout.more.includes('transfer')?<MoreToolsRow onClick={()=>parts.open('more-tools')}/>:<MoreToolsRowView live={false} onClick={()=>parts.open('more-tools')}/>)}
     {row(t("browsermenu.settings"),Settings2,()=>parts.navigate('acira://settings'),'Ctrl ,')}
     {parts.report&&row(t('report.menuRow'),MessageSquare,parts.report)}
   </>;

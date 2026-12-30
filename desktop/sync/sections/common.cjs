@@ -3,10 +3,13 @@
 //   { section, title, available, quiet, applied: 'background' | 'launch', mode: 'merge' | 'own-part', limit,
 //     read(profileId) -> Promise<items[]>                     the items of this profile, built by the transfer feature's own builders (desktop/transfer/payload.cjs buildPayload), so the list of what may
 //                                                             leave a computer stays in one place; items keep their ids
-//     apply(profileId, plan) -> Promise<{skipped: string[]}>  plan = {items (the whole merged list), add, change, remove (ids)}; ids the adapter could not apply (a refused or invalid item) are `skipped`
+//     apply(profileId, plan) -> Promise<{skipped: string[]}>  plan = {items (the whole merged list), add, change, remove (ids)}; ids the adapter could not apply, or only in part (a refused or invalid item, an order that names what is not here), are `skipped`: they stay in the account (sync-held.cjs)
+//     cut?(profileId) -> boolean                               is there more here than `read` can carry? Then the section stops, since what is cut off would read as removed
 //     join?(here, server) -> {items, idMap}                   first sync only: items that mean the same thing on both computers become one (the server's id wins)
 //     rekey?(profileId, idMap)                                 gives the local items the ids `join` chose
+//     apart?(profileId, context) -> {learn, fromHere, view, sides}       what this computer has but does not send, and why (Spaces: one that was locked on some computer, apart.cjs)
 //     keepBoth?(here, server) -> items[]                      the merge's keep-both rule
+//     place?: string                                           the field that says where an item stands in its row (Spaces: `order`); it is merged apart from what the item is (sync-places.cjs)
 //   }
 // Every adapter is built over `deps` (what main hands the transfer feature): { getState, commit, dispatch, database, stores, validateSettings, app, now, randomUUID }.
 // Incoming items are UNTRUSTED (a damaged or hostile package): they go through the transfer feature's own validator (validatePayload) before anything is written.

@@ -80,7 +80,7 @@ export function ExperimentRail({ state, dispatch }: {
     const tabRow = (tab: TabSession) => {
     
         return <div className="ed-rail-tab" key={tab.id} aria-current={tab.id === state.activeTabId || undefined} onContextMenu={event=>{event.preventDefault();event.stopPropagation();popup(state,'tab-context',event.currentTarget,tab.id);}} onKeyDown={event=>{if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();event.stopPropagation();popup(state,'tab-context',event.currentTarget,tab.id);}}}>
-    <button title={`${title(tab)} · ${tab.url}`} onClick={() => dispatch({ type: 'tab.select', id: tab.id })}>{tab.loading && tab.contentKind === 'web' ? <DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/> : <SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16}/>}<span>{title(tab)}</span></button>
+    <button title={`${title(tab)} · ${tab.url}`} onClick={() => dispatch({ type: 'tab.select', id: tab.id })}>{tab.loading && tab.contentKind === 'web' ? <DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/> : <SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon} size={16}/>}<span>{title(tab)}</span></button>
     <button className="ed-icon" aria-label={t("app.closeTitle",{title:title(tab)})} onClick={() => dispatch({ type: 'tab.close', id: tab.id })}><PreviewIcon icon={X} size={13}/></button>
   </div>;
     };

@@ -3788,7 +3788,7 @@ function createIncrementalObserver() {
       // if the changing element is dropdown related elements, we should consider
       // they're the new element as long as the element is still visible on the page
       if (
-        isDropdownRelatedElement(node) &&
+        node.nodeType === Node.ELEMENT_NODE && isDropdownRelatedElement(node) &&
         getElementComputedStyle(node)?.display !== "none"
       ) {
         if (!parsedDropdowns.has(node)) {

@@ -1,8 +1,8 @@
 {
-  "electron": "45.2.1",
-  "release": "45.2.1+wvcus",
+  "electron": "45.5.0",
+  "release": "45.5.0+wvcus",
   "repository": "castlabs/electron-releases",
   "platforms": {
-    "x64": {"sha256": "a17f87a95a62e8f336d6fa18e57b9bc83d513b02211e4e5771a45cfd7482740e", "bytes": 158442491}
+    "x64": {"sha256": "395da63f026e8327dee5dde28f493290ffd8ef6fa7b428dc46fbcd5ab9913dc5", "bytes": 158823165}
   }
 }

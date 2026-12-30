@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; font-src 'self'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'self'">
+<title>Edit screenshot</title>
+<style>
+/* 15.1: the screenshot editor, over the page the picture was taken from (desktop/shot-editor.cjs opens it, shot-editor.js runs it). One plate in the menus' own material: their tone, corner, rim and
+   shadow come from the interface as it is now (main reads them), so it follows Dark and Light, a theme, Glass, Matte and Glossy. The picture is one element moved by one transform. */
+@font-face{font-family:'Inter';font-style:normal;font-weight:100 900;font-display:block;src:url('../dist/fonts/InterVariable.woff2') format('woff2')}
+*,::before,::after{font-feature-settings:'cv11','ss03'!important;box-sizing:border-box}
+:root{--text:#ededef;--overlay:#333436;--accent:#9dbdff;--on-accent:#16181c;--ink:237 237 239;--menu-hover:rgb(255 255 255/.06);--menu-r:24px;--t2:color-mix(in srgb,var(--text) 84%,transparent);--dim:rgb(0 0 0/.35);--page-r:12px;--quick:140ms;color-scheme:dark}
+:root[data-theme=light]{--text:#111113;--overlay:#fff;--accent:#3b6eea;--on-accent:#fff;--ink:17 17 19;--menu-hover:rgb(0 0 0/.05);--dim:rgb(0 0 0/.2);--t2:color-mix(in srgb,var(--text) 74%,transparent);color-scheme:light}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;color:var(--text);font:500 13px/18px Inter,'Segoe UI',system-ui,sans-serif;-webkit-user-select:none;user-select:none;cursor:default}
+[hidden]{display:none!important}
+#scrim{position:absolute;inset:0;border-radius:var(--page-r);background:var(--dim);opacity:0}
+.on #scrim{opacity:1}
+#plate,#pic,#top,#foot{visibility:hidden}
+.on :is(#plate,#pic,#top,#foot){visibility:visible}
+
+/* the plate: laid out at its place, moved and scaled as one piece. Glass is a still of the page under it, as the menus take theirs. */
+#plate{position:absolute;overflow:hidden;border-radius:var(--menu-r);background:var(--menu-plate,var(--overlay));transform-origin:0 0;box-shadow:var(--float-shadow,0 24px 64px -12px rgb(0 0 0/.36))}
+#still{position:absolute;display:none}
+[data-material=glass] #still{display:block}
+#tint{position:absolute;inset:0;border-radius:inherit;box-shadow:var(--elevation-rim,inset 0 0 0 1px rgb(var(--ink)/.08))}
+[data-material=glass] #tint{background:rgb(from var(--overlay) r g b/.72)}
+[data-material=glass][data-theme=light] #tint{background:rgb(from var(--overlay) r g b/.8)}
+[data-material=glossy] #tint{background:var(--menu-shine);box-shadow:var(--menu-top-edge,0 0 transparent),var(--elevation-rim,0 0 transparent)}
+
+/* the picture */
+#pic{position:absolute;left:0;top:0;transform-origin:0 0;isolation:isolate}
+#base,#sharp,#marks,#words{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#marks,#sharp{pointer-events:none}
+#sharp canvas{position:absolute;left:0;display:block}
+#pic.pixels canvas{image-rendering:pixelated}
+[data-tool=""] :is(.tall,.broad) #pic{cursor:grab}#pic.held{cursor:grabbing!important}
+#marks>*{position:absolute;display:block;overflow:visible}
+#words{display:none;cursor:text;-webkit-user-select:text;user-select:text;white-space:pre;color:transparent;line-height:1}
+.reads #words{display:block}
+#words span{position:absolute;transform-origin:0 0;white-space:pre;border-radius:3px;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#words span::selection{background:color-mix(in srgb,var(--accent) 55%,transparent);color:transparent}
+[data-tool=pen] #pic,[data-tool=marker] #pic,[data-tool=arrow] #pic,[data-tool=box] #pic,[data-tool=blur] #pic{cursor:crosshair}
+[data-tool=text] #pic{cursor:text}
+[data-tool=pick] #pic{cursor:crosshair}
+#edge{position:absolute;pointer-events:none;border-radius:8px;box-shadow:0 0 0 .5px rgb(var(--ink)/.16);visibility:hidden}
+.on.open #edge{visibility:visible}
+[data-tool=crop] #edge{opacity:0}
+.moves :is(#plate,#pic,#top,#foot,#scrim){will-change:transform,opacity}
+#slide,#slidex{position:absolute;border-radius:3px;background:rgb(var(--ink)/.34);opacity:0;pointer-events:none;transition:opacity var(--quick)}
+#slide{width:6px}#slidex{height:5px}
+.on.tall #slide,.on.broad #slidex{opacity:1;pointer-events:auto}
+
+/* the two rows */
+#top,#foot{position:absolute;transform-origin:0 0;display:flex;align-items:center;gap:8px;padding:0 10px}
+#top{height:52px;padding:0 16px 0 8px}
+#foot{height:48px;padding:0 16px;color:var(--t2);font-weight:450}
+.group{display:flex;align-items:center;gap:2px}
+.gap{flex:1;min-width:8px}
+.bar{width:1px;height:18px;margin:0 6px;background:rgb(var(--ink)/.12)}
+button{appearance:none;border:0;margin:0;background:none;color:inherit;font:inherit;cursor:default;outline:none;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:1px}
+.key{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:var(--t2);transition:background-color var(--quick),color var(--quick)}
+.key svg{width:16px;height:16px;display:block}
+.key:hover{background:var(--menu-hover);color:var(--text)}
+.key[aria-pressed=true]{background:rgb(var(--ink)/.13);color:var(--text)}
+.key:disabled{opacity:.36;background:none}
+.word{height:32px;padding:0 13px;border-radius:11px;color:var(--text);background:rgb(var(--ink)/.08);white-space:nowrap;transition:background-color var(--quick),opacity var(--quick)}
+.word:hover{background:rgb(var(--ink)/.13)}
+.word.main{background:var(--accent);color:var(--on-accent)}
+.word.main:hover{background:color-mix(in srgb,var(--accent) 90%,var(--text))}
+.word:active,.key:active{transform:scale(.97)}
+.word:disabled{opacity:.5}
+#foot .word{height:28px;padding:0 11px;border-radius:9px}
+#choices{display:flex;align-items:center;gap:10px;min-width:0;opacity:1;transition:opacity 90ms}
+#choices.swap{opacity:0}
+#note{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--t2)}
+/* a narrow page: the keys move closer, then Undo, Save and Done get a row of their own; under the picture the size leaves and a sentence takes two lines */
+.tight .group{gap:1px}.tight .bar{margin:0 3px}.tight .key{width:28px;height:30px}.tight #acts .word{padding:0 10px}
+.rows #top{flex-wrap:wrap;gap:4px 0;align-content:center;padding:0 10px}
+.rows #top .gap{display:none}.rows #acts{order:-1;width:100%}.rows #acts>:nth-child(3){flex:1}.rows #tools{width:100%}.rows #tools .key{flex:0 1 32px;min-width:0;padding:0}.rows #acts .key{width:30px}
+.tiny .dot{width:22px}.tiny .wide{width:24px}.tiny #choices{gap:6px}.tiny .box{gap:3px}.tiny .own{margin-inline-start:-4px}.tiny .seg button{padding:0 4px}.tiny #foot{padding:0 10px}.tiny #foot .word{padding:0 8px}
+#foot.measure #choices{flex:none}#foot.measure .say{overflow:visible}
+#foot.full:not(.says) #note,#foot.full .gap{display:none}
+#foot.full #choices{flex:1;overflow-x:auto;scrollbar-width:none;padding:3px;margin:-3px}
+#foot.full .say{white-space:normal;line-height:16px;min-width:0}#foot.full #choices>:not(.say){flex:none}
+.say{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;align-items:center;gap:2px}
+.dot{display:grid;place-items:center;width:26px;height:28px;border-radius:9px}
+.dot i{display:block;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(var(--ink)/.22)}
+.dot:hover{background:var(--menu-hover)}
+.own i{background:linear-gradient(var(--c),var(--c)) padding-box,conic-gradient(#ef6a6a,#f2b04c,#d8d24f,#57c17b,#4bb7c9,#6b8cf0,#b57be8,#ef6a6a) border-box;border:2.5px solid transparent;box-shadow:none}
+.own:not([style]) i{background:conic-gradient(#ef6a6a,#f2b04c,#d8d24f,#57c17b,#4bb7c9,#6b8cf0,#b57be8,#ef6a6a) border-box}
+.own[data-on=true] i{outline:1.5px solid var(--text);outline-offset:2px}
+.own{margin-inline-start:-8px}
+.dot[aria-checked=true] i{box-shadow:0 0 0 2px var(--overlay),0 0 0 3.5px var(--text)}
+.wide{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:var(--t2)}
+.wide i{display:block;width:16px;border-radius:4px;background:currentColor}
+.wide:hover{background:var(--menu-hover)}
+.wide[aria-checked=true]{background:rgb(var(--ink)/.13);color:var(--text)}
+.seg{display:flex;padding:2px;border-radius:10px;background:rgb(var(--ink)/.07)}
+.seg button{height:24px;padding:0 10px;border-radius:8px;color:var(--t2);font-size:12px;white-space:nowrap}
+.seg button[aria-checked=true]{background:rgb(var(--ink)/.13);color:var(--text)}
+.box{display:flex;align-items:center;gap:6px}
+.box input{width:64px;height:28px;padding:0 8px;border:0;border-radius:9px;outline-offset:0;background:rgb(var(--ink)/.08);color:var(--text);font:500 13px/18px Inter,'Segoe UI',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:end;-webkit-user-select:text;user-select:text}
+.box input.short{width:52px}
+.chip{display:inline-block;width:16px;height:16px;border-radius:5px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(var(--ink)/.22)}
+
+#zoom{font-variant-numeric:tabular-nums;color:var(--t2);background:none}
+#zoom:hover{background:var(--menu-hover);color:var(--text)}
+/* Acira's own color picker (shot-picker.js brings its style): here only what it takes from the interface around it */
+#picker{position:absolute;z-index:3;--toggle-on:var(--accent);--font-ui:Inter,'Segoe UI',system-ui,sans-serif}
+#picker input{border:0;border-radius:7px;background:rgb(var(--ink)/.08);color:var(--text);outline-offset:0;-webkit-user-select:text;user-select:text}
+#picker .aura-button{white-space:nowrap}
+.still #picker{animation:none!important}
+@keyframes st-vapor{from{opacity:0;filter:blur(4px);transform:translateY(3px)}to{opacity:1;filter:blur(0);transform:none}}
+
+/* crop: the picture stays lit inside the box, dimmed around it */
+#cutroom{position:absolute;z-index:1;overflow:hidden;display:none;pointer-events:none}   /* over the rows: half of an edge's handle lies outside the picture */
+[data-tool=crop] #cutroom{display:block}
+#cut{position:absolute;pointer-events:auto;box-shadow:0 0 0 1px rgb(255 255 255/.95),0 0 0 2px rgb(0 0 0/.3);cursor:move}
+#shade{position:absolute;inset:14px;overflow:hidden;border-radius:8px;pointer-events:none}
+#shade i{position:absolute;box-shadow:0 0 0 9999px rgb(0 0 0/.5)}
+#cut::before,#cut::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity var(--quick);pointer-events:none}
+#cut::before{border-inline:1px solid rgb(255 255 255/.4);margin-inline:33.333%}
+#cut::after{border-block:1px solid rgb(255 255 255/.4);margin-block:33.333%;inset-block:0}
+#cut.held::before,#cut.held::after{opacity:1}
+#cut b{position:absolute;width:26px;height:26px}
+#cut b::after{content:'';position:absolute;inset:0;margin:auto;border-radius:2px;background:#fff;box-shadow:0 0 0 1px rgb(0 0 0/.28)}
+#cut [data-part=n]{left:0;right:0;margin:auto;top:-13px;cursor:ns-resize}#cut [data-part=s]{left:0;right:0;margin:auto;bottom:-13px;cursor:ns-resize}
+#cut [data-part=w]{top:0;bottom:0;margin:auto;left:-13px;cursor:ew-resize}#cut [data-part=e]{top:0;bottom:0;margin:auto;right:-13px;cursor:ew-resize}
+#cut :is([data-part=n],[data-part=s])::after{width:22px;height:4px}#cut :is([data-part=w],[data-part=e])::after{width:4px;height:22px}
+#cut [data-part=nw]{left:-13px;top:-13px;cursor:nwse-resize}#cut [data-part=se]{right:-13px;bottom:-13px;cursor:nwse-resize}
+#cut [data-part=ne]{right:-13px;top:-13px;cursor:nesw-resize}#cut [data-part=sw]{left:-13px;bottom:-13px;cursor:nesw-resize}
+#cut :is([data-part=nw],[data-part=ne],[data-part=sw],[data-part=se])::after{width:10px;height:10px;border-radius:50%}
+
+/* drawing with the keyboard, the lens of the color picker, words being typed, the names of the keys */
+#cross{position:absolute;width:21px;height:21px;margin:-10.5px 0 0 -10.5px;pointer-events:none;background:linear-gradient(#fff,#fff) center/1px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 1px no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+#lens{position:absolute;width:110px;pointer-events:none;border-radius:16px;overflow:hidden;background:var(--overlay);box-shadow:var(--float-shadow,0 8px 24px rgb(0 0 0/.3))}
+#lens canvas{display:block;width:110px;height:110px;image-rendering:pixelated}
+#lens i{position:absolute;left:50px;top:50px;width:10px;height:10px;box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgb(0 0 0/.55)}
+#lens b{display:flex;align-items:center;justify-content:center;gap:6px;height:28px;font-weight:500;font-size:12px;font-variant-numeric:tabular-nums}
+#type{position:absolute;min-width:12px;outline:1px dashed color-mix(in srgb,currentColor 70%,transparent);outline-offset:4px;border-radius:2px;white-space:pre;font-weight:600;line-height:1.25;caret-color:currentColor;cursor:text;-webkit-user-select:text;user-select:text}
+#tip{position:absolute;z-index:2;display:flex;align-items:center;gap:8px;height:26px;padding:0 9px;border-radius:9px;background:var(--overlay);color:var(--text);box-shadow:var(--elevation-rim,0 0 transparent),0 4px 14px rgb(0 0 0/.24);font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity 100ms}
+#tip.show{opacity:1}
+#tip kbd{font:400 12px/16px Inter,'Segoe UI',sans-serif;color:var(--t2)}
+.still *,.still ::before,.still ::after{transition:none!important}
+@media (forced-colors:active){#plate{background:Canvas;border:1px solid CanvasText}#still,#tint{display:none}.key[aria-pressed=true],.seg button[aria-checked=true],.wide[aria-checked=true]{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+<div id="scrim"></div>
+<div id="plate"><canvas id="still"></canvas><div id="tint"></div></div>
+<div id="pic"><canvas id="base"></canvas><div id="sharp"></div><div id="marks"></div><div id="words"></div></div>
+<div id="edge"></div><div id="slide"></div><div id="slidex"></div>
+<div id="cutroom"><div id="shade"><i></i></div><div id="cut" tabindex="-1"><b data-part="n"></b><b data-part="s"></b><b data-part="w"></b><b data-part="e"></b><b data-part="nw"></b><b data-part="ne"></b><b data-part="sw"></b><b data-part="se"></b></div></div>
+<div id="cross" hidden></div>
+<div id="lens" hidden><canvas width="11" height="11"></canvas><i></i><b><span class="chip"></span><span></span></b></div>
+<div id="type" contenteditable="plaintext-only" spellcheck="false" dir="auto" hidden></div>
+<div id="top"><div class="group" id="tools" role="toolbar"></div><div class="gap"></div><div class="group" id="acts"></div></div>
+<div id="foot"><div id="choices"></div><div class="gap"></div><button id="zoom" class="word" type="button" hidden></button><div id="note" role="status" aria-live="polite"></div></div>
+<div id="picker" class="app aura-pop" hidden></div>
+<div id="tip" aria-hidden="true"></div>
+<script src="shot-editor-core.js"></script>
+<script src="shot-editor.js"></script>
+</body>
+</html>

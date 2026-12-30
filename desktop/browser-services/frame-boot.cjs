@@ -5,18 +5,21 @@
 // A question main did not answer here (no handler, or it gave no answer) is simply asked the old way by its preload, so no feature changes: same handler, same event, same answer.
 // What each preload asks for a frame (mirrors the preloads' own conditions):
 //   chrome-identity, farbling: websites and srcdoc frames        scriptlets: the main frame of a website        page-risk: the top frame of a website (the script only when it is on)
+//   page-changes (js-dialog, permission-state, capture-tracker, media-session, the notification wrapper, page-risk, the passkey guard): websites and srcdoc frames
 //   autoconsent-setup: websites                                   zap-early (zap-preload.cjs): the main frame of a website
-const CHANNELS = Object.freeze({identity: 'acira:chrome-identity', farbling: 'acira:farbling', scriptlets: 'acira:scriptlets', riskConfig: 'acira:page-risk-config', riskScript: 'acira:page-risk-script', consent: 'acira:autoconsent-setup', zap: 'acira:zap-early'});
+//   privacy (privacy-preload.cjs): websites and srcdoc frames, null while Privacy mode is off
+const CHANNELS = Object.freeze({identity: 'acira:chrome-identity', farbling: 'acira:farbling', scriptlets: 'acira:scriptlets', riskConfig: 'acira:page-risk-config', riskScript: 'acira:page-risk-script', consent: 'acira:autoconsent-setup', zap: 'acira:zap-early', changes: 'acira:page-changes', privacy: 'acira:privacy'});
 const BOOT = 'acira:frame-boot';
 
 /** The questions a frame's preloads ask, as [channel, arguments] in the order they asked them. Pure. */
 function questionsFor(href, mainFrame, topFrame) {
   const http = /^https?:/.test(href), web = http || href === 'about:srcdoc', list = [];
-  if (web) list.push([CHANNELS.identity, []], [CHANNELS.farbling, [href]]);
+  if (web) list.push([CHANNELS.changes, []], [CHANNELS.identity, []], [CHANNELS.farbling, [href]]);   // changes first (page-changes.cjs, 15.1): which of the page-start scripts leave this frame alone
   if (mainFrame && http) list.push([CHANNELS.scriptlets, [href]]);
   if (topFrame && http) list.push([CHANNELS.riskConfig, []]);
   if (http) list.push([CHANNELS.consent, [mainFrame]]);
   if (mainFrame && http) list.push([CHANNELS.zap, []]);   // Beta 14 S, Zap: this site's removed parts (null for the many sites with none), hidden before the first paint
+  if (web) list.push([CHANNELS.privacy, []]);   // 15.1, Privacy mode: the script that blurs personal details and its settings, before the page's first text; null while it is off
   return list;
 }
 

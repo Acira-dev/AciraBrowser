@@ -15,10 +15,12 @@ const different: Record<string, (value: any) => unknown> = {
   tabHoverCard: v => (v === 'preview' ? 'off' : 'preview'),
   onStartup: v => (v === 'continue' ? 'newtab' : 'continue'),
   animationSpeed: v => (v === 'fast' ? 'premium' : 'fast'),
+  linkPreviewSize: v => (v === 'large' ? 'small' : 'large'), // 15.1
   glassOpacity: () => 61,
   siteColor: () => 'rich',
   screenshotButton: v => (v === 'off' ? 'top' : 'off'),
   screenshotLast: v => (v === 'area' ? 'full' : 'area'),
+  screenshotColour: v => (v === '#1A7F5C' ? '#8B5CF6' : '#1A7F5C'),
   activeBorder: () => 'lit-edge',
   websiteAppearance: v => (v === 'system' ? 'always-dark' : 'system'),
   surfaceColor: () => '#112233',

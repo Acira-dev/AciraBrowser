@@ -46,12 +46,12 @@ test('every kind trusted over a remembered height has been measured', () => {
 test('the Mac menu estimate includes both supported Tor rows and View/Tabs rows', () => {
   const win = (globalThis as any).window;
   win.acira.platform = 'darwin';
-  try { assert.equal(popupNaturalHeight('menu', snapshot(cases[0].state)), 777, 'Beta 15: the Passwords row'); }
+  try { assert.equal(popupNaturalHeight('menu', snapshot(cases[0].state)), 751, 'Beta 15.1: one row fewer, the one that copies a profile is in More tools'); }
   finally { win.acira.platform = 'win32'; }
 });
 
 test('the palette caps at about 13 rows and scrolls; compact menus may be shorter than panels', () => {
-  assert.equal(popupContentHeight('palette', 1834), 514);
+  assert.equal(popupContentHeight('palette', 1834), 518);
   assert.equal(popupContentHeight('palette', 266), 266);
   assert.equal(popupContentHeight('find', 56), 56);
   assert.equal(popupContentHeight('zoom', 44), 44);
@@ -63,18 +63,21 @@ test('menu density and geometry use the supported platform rows at short heights
   try {
     win.acira.platform='darwin';
     assert.equal(menuDenseFor(state,650,anchor),true,'Mac Tor rows require compact density in the558px drop');
-    assert.equal(popupGeometry('menu',state,{width:900,height:650},anchor).contentHeight,589);
+    assert.equal(popupGeometry('menu',state,{width:900,height:650},anchor).contentHeight,570);
     assert.equal(menuDenseFor(state,600,anchor),true);
-    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,589,'compact Mac includes both Tor rows and View/Tabs');
+    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,570,'compact Mac includes both Tor rows and View/Tabs');
     win.acira.platform='win32';
-    assert.equal(menuDenseFor(state,600,anchor),true,'777px Windows menu needs compact rows in 508px');
-    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,589);
-    // The full rows need 869px of window under this anchor (777px of menu, 39 of them the account's row and its hairline; Beta 15: the Passwords row); shorter windows take the compact rows.
-    assert.equal(menuDenseFor(state,868,anchor),true);
-    assert.equal(popupGeometry('menu',state,{width:900,height:800},anchor).contentHeight,681,'compact rows where those fit');
-    assert.equal(popupGeometry('menu',state,{width:900,height:773},anchor).contentHeight,681);
-    assert.equal(popupGeometry('menu',state,{width:900,height:772},anchor).contentHeight,589,'tight rows only where compact ones would scroll');
-    assert.equal(menuDenseFor(state,869,anchor),false);
+    assert.equal(menuDenseFor(state,600,anchor),true,'the 751px Windows menu needs closer rows in 508px');
+    assert.equal(popupGeometry('menu',state,{width:900,height:600},anchor).contentHeight,570);
+    // The full rows need 843px of window under this anchor (751px of menu, 39 of them the account's row and its hairline); a little less takes the 28px rows, then the compact ones, then the tight ones.
+    const at=(height:number)=>popupGeometry('menu',state,{width:900,height},anchor).contentHeight;
+    assert.equal(menuDenseFor(state,842,anchor),true);
+    assert.equal(at(842),705,'28px rows first (Beta 15.1: a 13-inch screen)');
+    assert.equal(at(797),705);
+    assert.equal(at(796),659,'compact rows where the 28px ones would scroll');
+    assert.equal(at(751),659);
+    assert.equal(at(750),570,'tight rows only where compact ones would scroll');
+    assert.equal(menuDenseFor(state,843,anchor),false);
   } finally { win.acira.platform='win32'; }
 });
 

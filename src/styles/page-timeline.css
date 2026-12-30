@@ -18,7 +18,7 @@
   margin: 0;
   padding: 0 8px 0 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--menu-row-r, 10px);
   background: transparent;
   color: var(--text);
   font: inherit;

@@ -164,6 +164,11 @@ test('the release bundle is plain ASCII and smaller for it', async () => {
     // Beta 15 joined (24 Dec 2026): paid plans, the usage notice, the missing policy file, menus and choice lists with their words take main.cjs to 8,600,836 bytes in this worktree, 2,513 over 8.2 MiB. Raised to 8.25 MiB (8,650,752): about 50 KB left. Still catches 12.4 MB and the agent coming back.
     // Beta 15, the frame's marks (25 Dec 2026): the sums for a sleeping tab's icon, the accent as a mark, the "Review" key and the needs-you plate (src/ui/readableFloor.ts, which main carries too) take main.cjs from 8,649,991 bytes
     // (761 under 8.25 MiB) to 8,653,495, 2,743 over. Raised to 8.3 MiB (8,703,180): about 50 KB left. Still catches 12.4 MB and the agent coming back (11.1 MiB).
-    assert.ok((await fs.stat(path.join(output, 'desktop/main.cjs'))).size < 8.3 * 1024 * 1024, 'the agent and the catalogs of the other languages are not in main.cjs (the bundle was 12.4 MB, and 11.1 MiB with the agent)');
+    // Beta 15.1, web HID (28 Dec 2026): who may ask for a device, its card and its way back (browser-services/device-access.cjs) and 9 messages in 13 languages take main.cjs from 8,689,616 bytes (13,564 under 8.3 MiB) to
+    // 8,708,142 in this worktree, 4,962 over. Raised to 8.35 MiB (8,755,609): about 47 KB left. Still catches 12.4 MB and the agent coming back (11.1 MiB).
+    // Beta 15.1, the six member asks joined (30 Dec 2026): 8,987,110 bytes, 231,501 over 8.35 MiB. Privacy mode about 137 KB of code (its page script alone 75), tab animations 58, screenshots 49, own icons and the sync fixes 43,
+    // the island 37, less what the bundler takes out, and their words. Raised once to 8.65 MiB (9,070,182): about 83 KB left. Still catches 12.4 MB and the agent coming back (11.1 MiB).
+    const mainSize = (await fs.stat(path.join(output, 'desktop/main.cjs'))).size;
+    assert.ok(mainSize < 8.65 * 1024 * 1024, `the agent and the catalogs of the other languages are not in main.cjs (the bundle was 12.4 MB, and 11.1 MiB with the agent); it is ${mainSize} bytes`);
   } finally { await fs.rm(output, {recursive: true, force: true}); }
 });

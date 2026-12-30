@@ -6,6 +6,8 @@
 //   - the browser's account service registers `browser` once; the agent's account of a profile registers `agent(profileId)` while the agent is on;
 //   - the browser hands the agent a session of the same account when it signs in (a session of its own, made with the derived key at sign-in, so the two never spend one refresh token);
 //   - either side tells the other when it signs out, and the agent tells the browser when it signs in (so the Account page shows the person signed in, whatever way they came in).
+//   - LENT (15.1): an account with no Acira password has ONE session, the one its provider sign-in gave: nothing can make a second. The browser keeps it (it alone renews it and ends it) and lends the agent the access token of the
+//     moment; where a refresh token would be, the agent holds the word LENT. When it asks the service for a new token with that word, cloud-auth.cjs asks the browser here instead (`lend`).
 // Nothing here holds a token, a key or an address: it only routes calls between two objects that live in the same main process. With the agent off nothing registers and every call is a no-op.
 
 let planReader = null; // PLANS (24 Dec 2026): {owner, read}: the browser's account service answers what the account signed in HERE pays (see planBeside)
@@ -13,9 +15,17 @@ let browser = null, factory = null; // factory: the agent's own way to make a pr
 const agents = new Map(); // profile id -> {adoptSession(session), signOut(), account(): {signedIn, email, userId, plan} | null}
 const refusals = new Map(); // profile id -> {email, at}: the agent refused a sign-in to another account (Beta 15)
 
+const LENT = 'acira-lent-by-the-browser';
 const safe = (fn, fallback) => { try { return fn(); } catch { return fallback; } };
 
 module.exports = {
+  LENT,
+  /** LENT: the token the browser's account holds now, for the agent of the same profile and the same account. {ok:true, accessToken, expiresAt, userId, email}; {ok:false, error:'gone'} when that account is not signed in here any more (the
+   *  agent signs out); {ok:false, error:'offline'} for everything that says nothing about the account, a browser side that has not started yet among it (the agent keeps its sign-in and asks again). */
+  async lend(profileId, userId) {
+    if (!browser || typeof browser.lend !== 'function') return { ok: false, error: 'offline' };
+    try { return await browser.lend(profileId, userId); } catch { return { ok: false, error: 'offline' }; }
+  },
   /** The browser's account service: {agentChanged(profileId), agentSignedOut(profileId)}. Returns the undo. */
   setBrowser(api) { browser = api || null; return () => { if (browser === api) browser = null; }; },
   /** One profile's agent account (while the agent is on). Returns the undo. */

@@ -8,10 +8,10 @@
 .app .browser-popup .live-consent>strong{font:600 13px/18px var(--font-ui);color:var(--text,inherit)}
 .app .browser-popup .live-consent>p{margin:0;font:400 13px/19px var(--font-ui);color:var(--text-2,var(--muted))}
 .app .browser-popup .live-consent-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-/* The popup is a context menu of its own kind: no title bar (it is read out as the dialog's name), 4px of padding and the group menu's 24px rows, exactly as TabGroups.css draws tab, group and strip menus. */
-.app .popup-content-live-folder{padding:4px}
+/* The popup is a context menu of its own kind: no title bar (it is read out as the dialog's name), the menus' room and the group menu's rows, exactly as TabGroups.css draws tab, group and strip menus. */
+.app .popup-content-live-folder{padding:6px var(--menu-pad,8px)}
 .app .popup-content-live-folder>.popup-header{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0;margin:-1px}
-.app .popup-content-live-folder .menu-row{min-height:24px;height:24px;padding:0 8px;gap:8px;border-radius:6px;font-size:13px}
+.app .popup-content-live-folder .menu-row{min-height:30px;height:30px;padding:0 8px;gap:8px;border-radius:var(--menu-row-r,10px);font-size:13px}
 .app .popup-content-live-folder .menu-row>:is(svg,.menu-icon):first-child{flex:0 0 16px;width:16px;height:16px}
 .app .popup-content-live-folder .menu-row>span{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .popup-content-live-folder .menu-row:is(:hover,:focus-visible){outline:none;background:var(--hover);color:var(--hover-text)}

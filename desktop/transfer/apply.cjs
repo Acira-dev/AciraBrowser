@@ -16,6 +16,8 @@ const crypto = require('node:crypto');
 const stableJson = (value) => JSON.stringify(value, (_key, item) => (item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item));
 const inventory = require('./inventory.cjs');
 const payloads = require('./payload.cjs');
+const { takePreview } = require('../preview-choice.cjs');
+const { mergeWithTor } = require('./tor-bookmarks.cjs');
 const zapLib = require('../browser-services/zap.cjs');
 
 const PLATFORM_NAMES = { win32: 'Windows', darwin: 'Mac', linux: 'Linux' };
@@ -197,7 +199,7 @@ function createTransferApply(deps) {
         if (rowOn('bookmarks') && payload.bookmarks?.length) {
           const left = { notWeb: 0 };
           const incoming = imports.collectBookmarks({ top: bookmarkTree(payload.bookmarks) }, profileId, batch.id, 'acira-transfer', left);
-          const { added, duplicates } = imports.mergeBookmarks(next.bookmarkNodes, incoming, profileId, batch.id);
+          const { added, duplicates } = mergeWithTor(imports, next.bookmarkNodes, incoming, payload.bookmarks, profileId, batch.id);
           batch.bookmarkIds.push(...added.map((node) => node.id));
           batch.results.push({ category: 'bookmarks', status: 'imported', count: added.filter((node) => node.url).length, folders: added.filter((node) => !node.url).length, skipped: duplicates + left.notWeb });
         }
@@ -216,7 +218,7 @@ function createTransferApply(deps) {
         if (rowOn('spaces') && payload.profile?.sidePanelSites?.length) sidePanelSites(next, payload.profile.sidePanelSites, profileId, batch);
         if (rowOn('spaces') && payload.favorites?.length) batch.favorites = payload.favorites.map(({ url, title }) => ({ url, title }));
         next.revision++;
-        next.bookmarks = [...new Set(next.bookmarkNodes.filter((node) => node.browserProfileId === profileId && node.url).map((node) => node.url))];
+        next.bookmarks = [...new Set(next.bookmarkNodes.filter((node) => node.browserProfileId === profileId && node.url && !node.tor).map((node) => node.url))]; // the ordinary ones, as the reducer keeps it
         database.recordImport(batch);
         commit(next);
       });
@@ -341,6 +343,8 @@ function createTransferApply(deps) {
     if (blocked.has('suggest')) delete patch.engineSuggestions;
     if (blocked.has('suggest:custom')) { if (patch.engineSuggestionsFrom === 'custom') delete patch.engineSuggestionsFrom; delete patch.engineSuggestionsAddress; }
     if (blocked.has('imageSearch:custom')) { if (patch.imageSearch === 'custom') delete patch.imageSearch; delete patch.imageSearchCustom; delete patch.imageSearchCustomPost; }
+    const preview = takePreview(getState(), profileId, patch);   // 15.1: the link preview's size is this profile's own
+    if (preview) { recordOwnBefore(batch, profileId); batch.previewSet = true; dispatch({ type: 'browser.profile.settings', id: profileId, patch: preview }); }
     if (Object.keys(patch).length) updateSettings(batch, patch);
 
     // the profile's own search choice (its own Light/Dark and colours move with the Look row, in applyLook)
@@ -573,7 +577,7 @@ function createTransferApply(deps) {
     try { if (batch.passwordIds?.length) stores.vault.remove(profileId, batch.passwordIds); } catch (error) { console.warn('Transfer undo (passwords):', error?.message || error); }
     try { if (batch.identityReceipt && stores.identity) stores.identity.undo(profileId, batch.identityReceipt); } catch (error) { console.warn('Transfer undo (identity):', error?.message || error); }
     try { if (batch.livePrsAdded) stores.livePrs.remove(profileId); } catch (error) { console.warn('Transfer undo (pull requests):', error?.message || error); }
-    try { if ('profileSettingsBefore' in batch) deps.dispatch({ type: 'browser.profile.settings', id: profileId, patch: { appearance: null, searchEngine: null, searchProviderId: null, ...(batch.profileSettingsBefore || {}) } }); } catch (error) { console.warn('Transfer undo (profile):', error?.message || error); }
+    try { if ('profileSettingsBefore' in batch) deps.dispatch({ type: 'browser.profile.settings', id: profileId, patch: { appearance: null, searchEngine: null, searchProviderId: null, ...(batch.previewSet ? { preview: null } : {}), ...(batch.profileSettingsBefore || {}) } }); } catch (error) { console.warn('Transfer undo (profile):', error?.message || error); }
     try { deps.afterSettingsUndo?.(batch); } catch { /* the native frame catches up on the next change */ }
     pending.delete(batch.id);
   }

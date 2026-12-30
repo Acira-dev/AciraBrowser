@@ -8,7 +8,7 @@
 //   names are a base64url text sealed with the data key; they go to `account_devices` only.)
 //   the sign-up function (createAccount), the sign-in call (signIn), `PUT /auth/v1/user` (changePassword), and the three functions that check it on the server: account_key_put (keyPut),
 //   account_key_promote (keyPromote) and account_fresh (fresh). Every other call here (verify, resend, recover, refresh, logout, the key read, and since 14.10 the delete, which is Acira Cloud's own
-//   `delete-account` function on a session the password has just proved) carries only the address, a mailed code, a token or nothing. The key rows are READ through the table and written only through those functions (the table refuses a direct write).
+//   `delete-account` function on a session the password has just proved, and account_kept_key) carries only the address, a mailed code, a token or nothing. The key rows are READ through the table and written only through those functions (the table refuses a direct write).
 //
 // Every call resolves {ok:true, ...} or {ok:false, error}; `error` is one of: offline (nothing answered), rate_limited, wrong (the sign-in value or a function's proof was refused), not_allowed (create: no valid
 // Insider certificate, or not an active member), bad_code (verify: the mailed code is wrong or too old: the service says only that), weak_password, expired (the access token is no longer good), gone (refresh and getUser only: the
@@ -302,6 +302,24 @@ function createAccountClient({ config, send, now = Date.now }) {
       const answer = await call('GET', '/rest/v1/sync_packages?section=eq.identity&select=section', { token: accessToken, session });
       return success(answer.status) && Array.isArray(answer.json) ? { ok: true, held: answer.json.length > 0 } : { ok: false, error: answer.status ? 'failed' : 'offline' };
     },
+    /** account_kept_key (15.1): does this account need an Acira password? {ok, state: 'own' (it has a password or a lock of its own) | 'kept' (none needed; `check`: its key's check, null while there is no key) | 'none' (a service
+     *  without this function)}. `take`: the key itself too (`dataKey`, a Buffer the caller wipes), made by the service when there is none; it is given only right after a sign-in (`old_session` later on). Else {ok:false, error}. */
+    async keptKey(accessToken, session, { take = false } = {}) {
+      const answer = await call('POST', '/rest/v1/rpc/account_kept_key', { body: { p_take: take === true }, token: accessToken, session });
+      if (answer.status === 404) return { ok: true, state: 'none' };
+      if (!success(answer.status)) return { ok: false, error: failureOf(answer) };
+      const said = answer.json && typeof answer.json === 'object' ? answer.json : {};
+      if (said.state === 'own') return { ok: true, state: 'own' };
+      if (said.state !== 'kept') return { ok: false, error: ['old_session', 'rate_limited', 'refused'].includes(said.state) ? said.state : 'failed' };
+      const check = typeof said.check === 'string' && /^[A-Za-z0-9_-]{22}$/.test(said.check) ? said.check : null;
+      if (!take) return { ok: true, state: 'kept', check };
+      const dataKey = typeof said.key === 'string' && /^[A-Za-z0-9_-]{43}$/.test(said.key) ? Buffer.from(said.key, 'base64url') : null;
+      if (!check || dataKey?.length !== 32) { dataKey?.fill(0); return { ok: false, error: 'failed' }; }
+      return { ok: true, state: 'kept', check, dataKey };
+    },
+    /** account_kept_lock (15.1): the person chose a password, and the key the service keeps is locked with it from now on (`proof`: account-crypto.cjs ownProof, that this computer holds that key); the service's own copy goes in the same write.
+     *  While a key is kept nothing else makes the account's first lock: account_key_put and account_fresh are refused. */
+    async keptLock(accessToken, authKey, proof, wrapped, session, kdf = 1) { return keyFunction('account_kept_lock', { p_auth: authKey, p_proof: proof, p_wrapped: wrapped, p_kdf: kdf }, accessToken, session); },
     /** account_recovery_remove: the `recovery` row goes (the password proof is checked on the server). */
     async recoveryRemove(accessToken, authKey, session) { return keyFunction('account_recovery_remove', { p_auth: authKey }, accessToken, session); },
   };

@@ -1,0 +1,10 @@
+/* Privacy mode's own words (panels/privacy-mode.tsx): while it is on they are as unreadable here as in a page, until the field is used. The letters are hidden, the field keeps its shape. */
+.privacy-words { inline-size: 100%; resize: vertical; }
+.app.style-acira .browser-settings .st-textarea.privacy-words { min-height: 88px; }
+.app .privacy-words[data-covered]:not(:focus) {
+  --letters: var(--au-1, var(--t1, #888)); color: transparent; -webkit-text-fill-color: transparent;
+  /* the same soft bar as in a page (desktop/browser-services/privacy-page.cjs): the shadow of a line far below, so nothing in the picture comes from the letters */
+  text-decoration: underline solid transparent; text-decoration-thickness: .72em; text-underline-offset: 2097152px;
+  text-shadow: 0 calc(-2097152px - .63em) .58em rgb(from var(--letters) r g b / .82);
+}
+.app .privacy-words[data-covered]:not(:focus)::selection { color: transparent; -webkit-text-fill-color: transparent; }

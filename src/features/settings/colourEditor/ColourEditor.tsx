@@ -8,6 +8,7 @@ import { Segmented } from '../../../components/Segmented';
 import { ChoiceCards, type MiniLayout } from '../ChoiceCards';
 import { ActiveBorderPreview } from '../ActiveBorderPreview';
 import { FrameBar } from './FrameBar';
+import { AngleDial } from './AngleDial';
 import { SettingRow, Switch } from '../controls';
 import { ACTIVE_BORDER_STYLES, normalizeActiveBorder } from '../../../ui/activeBorder';
 import { appearancePalette, appearancePalettes, defaultAppearancePalette, palettePreference } from '../../../runtime/appearancePalettes';
@@ -15,7 +16,7 @@ import { OWN_THEME_LIMIT, OWN_THEME_NAME_MAX, newThemeName, ownThemeInUse, renam
 import { editingTheme, useAppDark } from './ownThemeUi';
 import { previewDark, usePreviewMode } from './previewMode';
 import { colourWords, frameFieldTokens } from '../../../ui/frameField';
-import { GRADIENT_EXTRA, addOwnColour, colourSourceOf, colourSourcePatch, frameColours, frameGlowOn, frameMaterialOf, isOwnFinish, ownFinishPatch, removeOwnColour, type ColourSource } from '../../../runtime/ownColours';
+import { GRADIENT_EXTRA, addOwnColour, colourSourceOf, colourSourcePatch, frameAngleOf, frameColours, seenAngle, frameGlowOn, frameMaterialOf, isOwnFinish, ownFinishPatch, removeOwnColour, type ColourSource } from '../../../runtime/ownColours';
 import { templateNamed, themeSettings } from '../../../templates/catalog';
 import { paletteName } from '../../onboarding/MakeItYours';
 import { LookPiece, LookPreview, type LookPart } from './LookPreview';
@@ -33,7 +34,7 @@ import { isLinux } from '../../../ui/platform';
  * Light / Dark / Auto on the preview's band are the PREVIEW's alone (previewMode.ts): they show the look in the other mode and never change Acira's own appearance,
  * which is the "Light or dark" row under the editor (BrowserSettings.tsx) and the top bar's Appearance pop-up. The editor has no `appearance` to write.
  */
-export function ColourEditor({ settings: s, update, layout, opacity, arrange, hasPicture = true }: { settings: Settings; update: (patch: Partial<Settings>) => void; layout: MiniLayout; opacity: ReactNode; /** Is a picture showing on this profile's New Tab (From my picture takes its colours from it)? */ hasPicture?: boolean; /** The page places the colours, the material and the opacity itself (Settings › Appearance: its box and its first rows); the editor keeps the rest. */ arrange?: (parts: { colours: ReactNode; source: ReactNode; material: ReactNode; opacity: ReactNode; editor: ReactNode }) => ReactNode }) {
+export function ColourEditor({ settings: s, update, layout, opacity, arrange, hasPicture = true }: { settings: Settings; update: (patch: Partial<Settings>) => void; layout: MiniLayout; opacity: ReactNode; /** Is a picture showing on this profile's New Tab (From my picture takes its colours from it)? */ hasPicture?: boolean; /** The page places the colours, the material and the opacity itself (Settings › Appearance: its box and its first rows); the editor keeps the rest. */ arrange?: (parts: { colours: ReactNode; source: ReactNode; /** the gradient's colours and its direction, open while My colors is chosen */ gradient: ReactNode; material: ReactNode; opacity: ReactNode; editor: ReactNode }) => ReactNode }) {
   /** What the picker is for: a new colour in use (the swatches' +), one of the frame's colours, or a new one going into the frame at a place. */
   type Target = { kind: 'finish' } | { kind: 'stop'; index: number } | { kind: 'insert'; index: number };
   const [picking, setPicking] = useState<{ anchor: HTMLElement; target: Target } | null>(null);
@@ -165,6 +166,17 @@ export function ColourEditor({ settings: s, update, layout, opacity, arrange, ha
           <Segmented label={t('owncolours.material')} value={material} options={[['glass', t('owncolours.glass')], ['matte', t('owncolours.matte')], ['glossy', t('owncolours.glossy')]] as const} onChange={frameMaterial => update({ frameMaterial })} />
         </SettingRow>;
   const opacityRow = <SettingRow id="glass-opacity" title={t('appearancecontrols.windowOpacity')} detail={t(isLinux() ? 'settings.opacityLinux' : 'settings.opacityDetail')}>{opacity}</SettingRow>;
+  // YOUR GRADIENT (the founder, 27 Dec: "people used to be able to put more than one colour ... and change the direction"): its colours and its direction. On the page they
+  // stand right under the Colors choice while My colors is on (Beta 15 had left the bar in the fold at the page's foot, where nobody found it).
+  const right = s.sidebarSide === 'right', angle = seenAngle(frameAngleOf(s), right), mine = own && source === 'own';
+  const bar_ = (hint: { detail: string; say?: string }) => <SettingRow id="own-frame" title={t('owncolours.gradient')} {...hint} stacked>
+          <FrameBar colours={own ? field : [s.browserTint]} dark={dark} disabled={!own} onDraft={setBarDraft} onCommit={commitFrame}
+            onPick={(index, anchor) => setPicking({ anchor, target: { kind: 'stop', index } })} onAdd={(index, anchor) => setPicking({ anchor, target: { kind: 'insert', index } })} />
+        </SettingRow>;
+  const angle_ = <SettingRow id="own-angle" title={t('owncolours.direction')} say={gradient ? undefined : t('owncolours.directionNeedsTwo')}>
+          <AngleDial angle={angle} colours={field} disabled={!mine || !gradient} onTurn={next => update({ frameAngle: seenAngle(next, right) })} />
+        </SettingRow>;
+  const gradient_ = <div className="ce-mine" data-open={mine || undefined} inert={!mine}><div className="ce-mine-rows">{bar_({ detail: t('owncolours.barDetail'), say: t('owncolours.barHint') })}{angle_}</div></div>;
   const editor = <div className="ce" data-own={own || undefined} data-tight={tight || undefined} ref={root}>
     <div className="ce-stage">
       <LookPreview settings={shown} mode={mode} layout={layout} focus={focus}>
@@ -194,10 +206,8 @@ export function ColourEditor({ settings: s, update, layout, opacity, arrange, ha
       </SettingRow>}
       {!own && <p className="ce-reason">{t('owncolours.ownOnly')}</p>}
       <fieldset className="st-dim ce-own" disabled={!own}>
-        <SettingRow id="own-frame" title={t('owncolours.frame')} detail={t('owncolours.barDetail')} stacked>
-          <FrameBar colours={own ? field : [s.browserTint]} dark={dark} disabled={!own} onDraft={setBarDraft} onCommit={commitFrame}
-            onPick={(index, anchor) => setPicking({ anchor, target: { kind: 'stop', index } })} onAdd={(index, anchor) => setPicking({ anchor, target: { kind: 'insert', index } })} />
-        </SettingRow>
+        {!arrange && bar_({ detail: t('owncolours.barDetail') })}
+        {!arrange && angle_}
         {!arrange && material_}
       </fieldset>
       {!arrange && opacityRow}
@@ -234,9 +244,9 @@ export function ColourEditor({ settings: s, update, layout, opacity, arrange, ha
   </div>;
   const picker = picking && <AuraColourPopover anchor={picking.anchor} preview flat={!own || picking.target.kind === 'finish' || picking.target.index === 0} field={fieldFor} onPreview={setDraft}
       initial={picking.target.kind === 'stop' ? field[picking.target.index] : picking.target.kind === 'finish' && own ? s.browserTint : picking.target.kind === 'insert' ? field[Math.max(0, picking.target.index - 1)] : undefined}
-      title={picking.target.kind === 'stop' ? t('owncolours.frame') : undefined} addLabel={picking.target.kind === 'stop' ? t('owncolours.useColour') : undefined}
+      title={picking.target.kind === 'stop' ? t('owncolours.gradient') : undefined} addLabel={picking.target.kind === 'stop' ? t('owncolours.useColour') : undefined}
       piece={hex => <LookPiece settings={{ ...s, ...(own || picking.target.kind === 'finish' ? frameOf(withPick(picking.target, hex)) : ownFinishPatch(hex)) }} dark={dark} layout={layout} />}
       onAdd={hex => addOwn(hex, picking.target)} onClose={() => setPicking(null)} />;
-  if (arrange) return <>{arrange({ colours, source: source_, material: material_, opacity: opacityRow, editor })}{picker}</>;
+  if (arrange) return <>{arrange({ colours, source: source_, gradient: gradient_, material: material_, opacity: opacityRow, editor })}{picker}</>;
   return <>{editor}{picker}</>;
 }

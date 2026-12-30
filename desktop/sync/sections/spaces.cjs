@@ -3,6 +3,7 @@
 //   {id:'ws:<id>',     kind:'workspace', name, icon?, color?, order}        order = its place among the profile's own (unlocked) Spaces
 //   {id:'folder:<id>', kind:'folder', name, color, pinned?, workspace:'ws:<id>'}
 //   {id:'pin:<hash>',  kind:'pin', url, customTitle?, workspace:'ws:<id>'}  the id is made from the Space and the address: a pinned tab that was taken to another address counts as another pinned tab
+//   {id:'icon:<hash>', kind:'icon', own}                                    15.1: that pinned tab's own icon, an item of its own (pin-icons.cjs says why)
 // Never in this section: open tabs (they are never merged), locked (secured) Spaces and what is in them, private and Tor tabs, a Favorite's tab, page titles, whether a folder is folded.
 // A Space removed on another computer NEVER closes a tab: its tabs and folders move to the first Space (an Undo on screen is the service's, not this adapter's). A folder removed elsewhere keeps its tabs (they leave the folder);
 // a pinned tab removed elsewhere is unpinned here, not closed. A new Space is not added past the limit (16): that item is skipped and stays on the server.
@@ -12,6 +13,8 @@ const { CAPS } = require('../../transfer/inventory.cjs');
 const payloads = require('../../transfer/payload.cjs');
 const imports = require('../../imports.cjs');
 const runtime = require('../../runtime.cjs');
+const { isIcon, iconItem, movedIcon, applyIcons } = require('./pin-icons.cjs');
+const { createApart, isApart } = require('./apart.cjs');
 
 const WS = 'ws:', FOLDER = 'folder:', PIN = 'pin:';
 const pinId = (workspaceId, url) => PIN + crypto.createHash('sha256').update(`${workspaceId}\n${url}`).digest('hex').slice(0, 20);
@@ -22,12 +25,20 @@ function createSpacesSection(deps) {
   const maxWorkspaces = deps.maxWorkspaces ?? runtime.MAX_WORKSPACES;
   const uuid = deps.randomUUID || crypto.randomUUID;
 
+  /** 15.1: with profiles as spaces the workspaces are only put away on this computer (src/runtime/profileSpaces.ts): the account gets them, their folders and their pinned tabs as they come back, never as removed. */
+  function whole() {
+    const state = deps.getState();
+    if (!(state.workspaces || []).some((item) => item.parked)) return state;
+    const back = structuredClone(state); runtime.groupsToWorkspaces(back);
+    return back;
+  }
+
   async function read(profileId) {
-    const payload = await build(deps, profileId, ['spaces']);
+    const state = whole(), payload = await build({ ...deps, getState: () => state }, profileId, ['spaces']);
     const items = new Map();
     (payload.spaces || []).forEach((space, order) => items.set(WS + space.id, { id: WS + space.id, kind: 'workspace', name: space.name || '', ...(space.icon ? { icon: space.icon } : {}), ...(space.color ? { color: space.color } : {}), order }));
     for (const group of payload.tabGroups || []) items.set(FOLDER + group.id, { id: FOLDER + group.id, kind: 'folder', name: group.name, color: group.color, ...(group.pinned === true ? { pinned: true } : {}), workspace: WS + group.workspaceId });
-    for (const tab of payload.pinnedTabs || []) { const id = pinId(tab.workspaceId, tab.url); if (!items.has(id)) items.set(id, { id, kind: 'pin', url: tab.url, ...(tab.customTitle ? { customTitle: tab.customTitle } : {}), workspace: WS + tab.workspaceId }); }
+    for (const tab of payload.pinnedTabs || []) { const id = pinId(tab.workspaceId, tab.url), icon = iconItem(id, tab); if (items.has(id)) continue; items.set(id, { id, kind: 'pin', url: tab.url, ...(tab.customTitle ? { customTitle: tab.customTitle } : {}), workspace: WS + tab.workspaceId }); if (icon) items.set(icon.id, icon); }
     return sorted([...items.values()]);
   }
 
@@ -47,9 +58,13 @@ function createSpacesSection(deps) {
   }
 
   return {
-    section: 'spaces', title: 'Spaces, pinned tabs and folders', available: true, quiet: false, applied: 'launch', mode: 'merge', limit: maxWorkspaces + CAPS.tabGroups + CAPS.tabs, // Spaces, folders and pinned tabs together
+    counted: (item) => !isIcon(item) && !isApart(item), section: 'spaces', title: 'Spaces, pinned tabs and folders', available: true, quiet: false, applied: 'launch', mode: 'merge', place: 'order', limit: maxWorkspaces + CAPS.tabGroups + CAPS.tabs, // Spaces, folders and pinned tabs together
     read,
-    join(here, server) {
+    cut: (profileId) => { const state = deps.getState(), mine = isMine(profileId); return (state.tabs || []).filter((tab) => mine(tab) && tab.pinned && !tab.privacy && !tab.favoriteId).length > CAPS.tabs || (state.tabGroups || []).filter((group) => mine(group) && !(state.workspaces || []).some((item) => item.secured && item.id === group.workspaceId)).length > CAPS.tabGroups; },
+    /** Workspaces that stopped traveling because somebody locked them (apart.cjs). */
+    apart: (profileId, context) => createApart({ context, status: (id) => { const found = deps.getState().workspaces.find((item) => isMine(profileId)(item) && WS + item.id === id); return found ? (found.secured === true ? 'secured' : 'open') : null; } }),
+    join(all, server) {
+      const here = all.filter((item) => !isApart(item));
       const idMap = new Map(), claimedWs = new Set(), claimedFolders = new Set();
       const serverWs = server.filter((item) => item.kind === 'workspace'), serverFolders = server.filter((item) => item.kind === 'folder');
       for (const item of here.filter((entry) => entry.kind === 'workspace').sort((a, b) => a.order - b.order)) {
@@ -61,13 +76,16 @@ function createSpacesSection(deps) {
         const found = serverFolders.find((entry) => entry.name === item.name && entry.workspace === mapWs(item.workspace) && !claimedFolders.has(entry.id));
         if (found && found.id !== item.id) { claimedFolders.add(found.id); idMap.set(item.id, found.id); }
       }
-      const items = here.map((item) => {
+      const pins = new Map();
+      const items = here.filter((item) => !isIcon(item)).map((item) => {
         if (item.kind === 'workspace') return { ...item, id: mapWs(item.id) };
         if (item.kind === 'folder') return { ...item, id: idMap.get(item.id) ?? item.id, workspace: mapWs(item.workspace) };
         const workspace = mapWs(item.workspace);
-        return { ...item, id: pinId(workspace.slice(WS.length), item.url), workspace };
+        const id = pinId(workspace.slice(WS.length), item.url);
+        pins.set(item.id, id);
+        return { ...item, id, workspace };
       });
-      return { idMap, items };
+      return { idMap, items: [...items, ...here.filter(isIcon).map((item) => movedIcon(item, pins))] };
     },
     rekey(profileId, idMap) {
       if (!idMap.size) return;
@@ -77,7 +95,7 @@ function createSpacesSection(deps) {
             const old = from.slice(WS.length), id = to.slice(WS.length);
             if (next.workspaces.some((workspace) => workspace.id === id)) continue;
             for (const workspace of next.workspaces) if (workspace.id === old && workspace.browserProfileId === profileId) workspace.id = id;
-            for (const item of [...next.tabs, ...(next.tabGroups || [])]) if (item.browserProfileId === profileId && item.workspaceId === old) item.workspaceId = id;
+            for (const item of [...next.tabs, ...(next.tabGroups || [])]) if (item.browserProfileId === profileId) { if (item.workspaceId === old) item.workspaceId = id; if (item.fromWorkspaceId === old) item.fromWorkspaceId = id; }
             if (next.activeWorkspaceId === old) next.activeWorkspaceId = id;
           } else if (from.startsWith(FOLDER)) {
             const old = from.slice(FOLDER.length), id = to.slice(FOLDER.length);
@@ -91,11 +109,12 @@ function createSpacesSection(deps) {
       const wanted = [...(plan.add || []), ...(plan.change || [])];
       if (!ordinary(deps.getState(), profileId)) return { skipped: wanted.map((item) => item.id) };
       const target = cleaned(plan.items || []);
-      const skipped = wanted.filter((item) => !target.has(item.id)).map((item) => item.id);
+      const skipped = wanted.filter((item) => !isIcon(item) && !target.has(item.id)).map((item) => item.id);
       change(deps, (next) => {
         next.tabGroups ||= [];
         const own = () => next.workspaces.filter(isMine(profileId));
-        const effective = (item) => (item.workspaceId && own().some((workspace) => workspace.id === item.workspaceId) ? item.workspaceId : own()[0]?.id) ?? '';
+        const effective = (item) => [item.fromWorkspaceId, item.workspaceId].find((id) => id && own().some((workspace) => workspace.id === id)) ?? own()[0]?.id ?? '';
+        const away = (item) => own().some((workspace) => workspace.id === effective(item) && workspace.parked === true); // its workspace is put away: what happened to it elsewhere waits until it is back
         const tabs = () => next.tabs.filter((tab) => tab.browserProfileId === profileId && !tab.privacy);
         const pinnedById = () => new Map(tabs().filter((tab) => tab.pinned === true && !tab.favoriteId && payloads.webUrl(tab.url)).map((tab) => [pinId(effective(tab), payloads.webUrl(tab.url)), tab]));
 
@@ -114,12 +133,14 @@ function createSpacesSection(deps) {
           } else if (id.startsWith(FOLDER)) {
             const raw = id.slice(FOLDER.length), group = next.tabGroups.find((item) => item.id === raw && item.browserProfileId === profileId);
             if (!group) continue;
+            if (away(group)) { skipped.push(id); continue; }
             for (const tab of tabs()) if (tab.group === group.name && effective(tab) === effective(group)) tab.group = '';
             next.tabGroups.splice(next.tabGroups.indexOf(group), 1);
             for (const other of next.tabGroups) if (other.parentGroupId === raw) delete other.parentGroupId;
           } else if (id.startsWith(PIN)) {
             const tab = pinnedById().get(id);
-            if (tab) tab.pinned = false; // unpinned, still open
+            if (tab && away(tab)) skipped.push(id);
+            else if (tab) { tab.pinned = false; delete tab.ownIcon; } // unpinned, still open; its own icon belonged to the pin
           }
         }
 
@@ -163,6 +184,7 @@ function createSpacesSection(deps) {
           }
           if (pin.customTitle) tab.customTitle = pin.customTitle; else delete tab.customTitle;
         }
+        skipped.push(...applyIcons(wanted, pinnedById()));
         // ---- the order of the Spaces
         const order = new Map(incoming.filter(([key]) => key.startsWith(WS)).map(([key, space]) => [key.slice(WS.length), space.order]));
         const slots = next.workspaces.map((workspace, at) => (workspace.browserProfileId === profileId && !locked(workspace) ? at : -1)).filter((at) => at >= 0);

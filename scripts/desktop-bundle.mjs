@@ -59,6 +59,7 @@ export const PATH_LOADED = [
   'desktop/rewind/peek-frame-preload.cjs',
   'desktop/screenshot-layer.html',   // Beta 14 R: the area picker of the page screenshot, and its preload
   'desktop/screenshot-layer-preload.cjs',
+  /* 15.1: the screenshot editor's page, its script and sums, and its bridge (desktop/shot-editor.cjs) */ 'desktop/shot-editor.html', 'desktop/shot-editor.js', 'desktop/shot-editor-core.js', 'desktop/shot-picker.js', 'desktop/shot-editor-preload.cjs', /* and the process that reads a picture's text on a Mac (desktop/shot-text.cjs) */ 'desktop/shot-text-worker.cjs',
   'desktop/tab-card.html',
   'desktop/zap-layer.html',   // Beta 14 S, Zap: the picker's layer above the page, and the page side that picks and hides
   'desktop/zap-layer-preload.cjs',
@@ -413,6 +414,18 @@ export async function bundleFrameStartPreload({root, outfile, plugins = [], meta
   const result = await esbuild({absWorkingDir: root, entryPoints: [FRAME_START_ENTRY], outfile, bundle: true, platform: 'browser', format: 'cjs', target: 'chrome130', external: ['electron'], legalComments: 'none', minifyWhitespace: true, metafile, logLevel, plugins});
   await oneByteFile(path.resolve(root, outfile), LATIN1);
   return result;
+}
+/** 15.1: Acira's own color picker for the screenshot editor's page (src/shotPicker/index.tsx: the look settings' component and its style sheet, with React, as one script the page reads
+ *  the first time the picker is opened). The page has no message catalogs, so src/i18n is replaced by the few words main sends (src/shotPicker/words.ts). `read` gives a file of the tree
+ *  that is built (the committed one in a release). Every build that makes a program calls this (tests/shot-picker.test.cjs). */
+export const SHOT_PICKER_ENTRY = 'src/shotPicker/index.tsx', SHOT_PICKER_FILE = 'desktop/shot-picker.js';
+export async function bundleShotPicker({root, outfile, plugins = [], read = file => fs.readFile(path.join(root, file), 'utf8'), metafile = false, logLevel = 'silent'}) {
+  const own = {name: 'shot-picker', setup(builder) {
+    builder.onResolve({filter: /^\.\.\/i18n$/}, () => ({path: path.join(root, 'src/shotPicker/words.ts')}));
+    builder.onResolve({filter: /\.css$/}, args => ({path: path.relative(root, path.resolve(args.resolveDir, args.path)).replaceAll('\\', '/'), namespace: 'style'}));
+    builder.onLoad({filter: /.*/, namespace: 'style'}, async args => ({contents: `const node=document.createElement('style');node.textContent=${JSON.stringify((await esbuild({stdin: {contents: String(await read(args.path)), loader: 'css'}, minify: true, write: false, logLevel: 'silent'})).outputFiles[0].text)};document.head.append(node);`, loader: 'js'}));
+  }};
+  return esbuild({absWorkingDir: root, entryPoints: [SHOT_PICKER_ENTRY], outfile, bundle: true, platform: 'browser', format: 'iife', target: 'es2022', jsx: 'automatic', minify: true, charset: 'ascii', legalComments: 'none', define: {'process.env.NODE_ENV': '"production"'}, metafile, logLevel, plugins: [own, ...plugins]});
 }
 /** 14.6 (RAM, lever 3): the frame preloads that are NOT in the frame-start bundle (content-filter, media-session, capture-tracker, search-preview, ...) ship without their comments
  *  and white space too, one byte per character: the renderer of every frame that runs one reads and holds its text. Only the files the releases copy as they are

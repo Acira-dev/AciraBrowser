@@ -1,3 +1,4 @@
+import { keptOwnIcon } from '../runtime/ownIcon';
 import { readSidebarApps, changeSidebarAppsRecord, normalizeAppUrl, SIDEBAR_APPS_MAX, type SidebarApp } from './sidebarApps';
 import { DEFAULT_STACK_LIMIT, validStackLimit, type StackLimitChoice } from './favoritesStackLimit';
 import { readToolbarItems, setToolbarItems, resetToolbarItems, normalizeToolbarItems } from './toolbarPrefs';
@@ -40,7 +41,7 @@ export function readFavoritesItems(profile: string): SyncItem[] {
   return items;
 }
 
-/** Writes the plan into this profile's Favorites. Returns the ids that were not written (a tile whose address is already a tile here under another id, a tile past the cap). */
+/** Writes the plan into this profile's Favorites. Returns the ids that were not written (a tile whose address is already a tile here under another id, a tile past the cap; the order when it names a tile that is not here). */
 export function applyFavoritesPlan(profile: string, plan: SyncPlan): string[] {
   const skipped: string[] = [], changed = new Set(plan.changed), removed = new Set(plan.remove);
   const incoming = plan.items.filter(item => item.id.startsWith('app:') && changed.has(item.id));
@@ -63,6 +64,8 @@ export function applyFavoritesPlan(profile: string, plan: SyncPlan): string[] {
       const rank = new Map(strings(order.ids).map((id, index) => [id, index]));
       apps = apps.map((app, index) => ({ app, at: rank.has(appKey(app.id)) ? rank.get(appKey(app.id))! : rank.size + index })).sort((a, b) => a.at - b.at).map(entry => entry.app);
     }
+    // 15.1: an order that names a tile that is not here (it did not fit, its address is a tile already) is only partly written, and says so: this computer's shorter one never takes the account's place (desktop/sync/sync-held.cjs)
+    if (order && Array.isArray(order.ids) && strings(order.ids).some(id => !apps.some(app => appKey(app.id) === id))) skipped.push('order');
     const next = { ...value, apps, seeded: true };
     if (changed.has('display') && display) {
       next.hidden = display.hidden === true;
@@ -71,6 +74,19 @@ export function applyFavoritesPlan(profile: string, plan: SyncPlan): string[] {
     } else if (removed.has('display')) { next.hidden = false; delete next.place; delete next.limit; }
     return next;
   });
+  return skipped;
+}
+
+// 15.1: the icons the person gave the tiles, a list of its own beside the Favorites (why: desktop/sync/sections/renderer-items.cjs). A tile that never had one says nothing, '' says "back to the site's icon".
+const OWN = 'own:';
+export function readFavoriteIconItems(profile: string): SyncItem[] {
+  return stored(KEYS.favorites + profile) ? readSidebarApps(profile).apps.slice(0, SIDEBAR_APPS_MAX).flatMap(app => (app.own === undefined ? [] : [{ id: OWN + app.url, own: app.own }])) : [];
+}
+/** Puts the icons on the tiles with those addresses. Returns the ids whose tile is not here: they stay in the account. One that is not in the account any more says nothing: the tile keeps what it wears. */
+export function applyFavoriteIconsPlan(profile: string, plan: SyncPlan): string[] {
+  const changed = new Set(plan.changed), icons = new Map(plan.items.filter(item => changed.has(item.id) && keptOwnIcon(item.own)).map(item => [item.id, item.own as string]));
+  const here = new Set(readSidebarApps(profile).apps.map(app => OWN + app.url)), skipped = plan.changed.filter(id => !icons.has(id) || !here.has(id));
+  if (skipped.length < changed.size) changeSidebarAppsRecord(profile, value => ({ ...value, apps: value.apps.map(app => { const own = icons.get(OWN + app.url); return own === undefined ? app : { ...app, own }; }) }));
   return skipped;
 }
 

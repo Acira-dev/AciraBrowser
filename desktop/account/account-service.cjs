@@ -37,7 +37,7 @@
 //   account.create {email, password}           -> {ok:true, step:'code'} | error: invalid_email | weak_password | not_allowed | offline | rate_limited | network_limit (Beta 15) | storage | failed
 //   account.confirm {code}                     -> {ok:true} | error: wrong_code | expired_code | offline | rate_limited | prepared (Beta 15: a second step or another way in is already on the address) | failed
 //   account.resend-code                        -> {ok:true} | error: rate_limited | offline | failed
-//   account.sign-in {email, password}          -> {ok:true} | error: wrong | key_missing | offline | rate_limited | storage | failed
+//   account.sign-in {email, password}          -> {ok:true} | error: wrong | key_missing | offline | rate_limited | storage | unfinished | failed   (unfinished, 15.1: choosing the password was cut short: the mailed code ends it)
 //   account.start-fresh {email, password}      -> {ok:true} | error: wrong | offline | storage | failed
 //     (sign-in, start-fresh, forgot-finish, provider-start take `forNew`; they and second-step, provider-finish may also answer error 'elsewhere' + `elsewhere`: the profile's id, and with forNew `profileId`: the new profile's id)
 //   account.provider-start {provider}          -> {ok:true} | error: storage | offline | failed      (then view.provider says how it goes: {provider, stage, email?, error?, elsewhere?, forNew}; stage 'waiting' (its tab is open) ->
@@ -93,7 +93,8 @@ const FIELDS = {
 const SIGNS_IN = new Set(['confirm', 'signIn', 'startFresh', 'secondStep', 'forgotFinish', 'providerFinish', 'providerKeep']);
 const NEW_PROFILE = new Set(['signIn', 'startFresh', 'forgotFinish', 'providerStart']);
 /** Fields a route may carry without having to: forgot-finish's recovery words and second-step code (only a person who has them sends them). */
-const OPTIONAL = { forgotFinish: ['recovery', 'second'] };   // (Beta 15: sign-in's agentSwitch is a true/false flag, checked with forNew and lose)
+// 15.1: an account with no Acira password (its file says `kept`) is asked for none: these three then come without one.
+const OPTIONAL = { forgotFinish: ['recovery', 'second'], providerFinish: ['password'], delete: ['password'], agentUseMine: ['password'] };   // (Beta 15: sign-in's agentSwitch is a true/false flag, checked with forNew and lose)
 const NOTHING = Object.freeze({ available: false, signedIn: false, email: null, busy: false, problem: null, pending: null });
 /**
  * Main's check, made before an `account.*` request goes anywhere: the request must name the window's ACTIVE profile (the same rule as the `acira:extensions` check). Returns null when it does, else the
@@ -150,6 +151,8 @@ function createAccountService({
   };
   const client = createAccountClient({ config, send, now });
   const live = new Map();     // profile id -> {accessToken, expiresAt}: in memory only
+  const leaving = new Set();  // profile ids whose agent is being signed out right now (signOutAgent)
+  const lent = new Map();     // profile id -> the access token its agent was lent last (lendToAgent): in memory only
   const unsaved = new Map();  // profile id -> {replaces, token}: the refresh token the service just gave, when the file could not take it yet (`replaces` is the used-up one still on the file): in memory only. It is sent next and saved again at every use.
   const proven = new Map();   // profile id -> when the sign-in service last showed the session alive (a refresh, a new session or getUser): in memory only
   const minePlans = new Map(); // Beta 15: profile id -> {userId, plan (null: none), at} of THIS page's account, asked only while the agent is on another account that has a plan
@@ -185,13 +188,48 @@ function createAccountService({
       await agent.adoptSession({ accessToken: s.accessToken, refreshToken: s.refreshToken, expiresAt: s.expiresAt, userId: s.userId, email });
     } catch (error) { onWarning(`Account: the agent could not take the session (${error?.code || 'error'}).`); }
   }
+  /** The same for an account with no Acira password (15.1): there is no second session to make, so the agent is LENT the one this computer holds (account-link.cjs LENT). Best effort, and never over another account's sign-in without the
+   *  person's word, like handToAgent. */
+  async function lendToAgent(profileId, { userId, email }, { replace = false } = {}) {
+    const agent = accountLink.agent(profileId), current = live.get(profileId);
+    if (!agent || typeof agent.adoptSession !== 'function' || !current) return;
+    try {
+      const theirs = agentAccountOf(profileId);
+      if (theirs && theirs.userId && theirs.userId !== userId) {
+        if (!replace) { notify(profileId); return; }
+        if (typeof agent.signOut === 'function') await agent.signOut();
+      }
+      lent.set(profileId, current.accessToken);
+      await agent.adoptSession({ accessToken: current.accessToken, refreshToken: accountLink.LENT, expiresAt: current.expiresAt, userId, email });
+    } catch (error) { onWarning(`Account: the agent could not take the session (${error?.code || 'error'}).`); }
+  }
+  /** What the agent gets when it asks for a new token (account-link.cjs `lend`). It asks when the one it was lent runs out or was refused: so the very token it was given last is renewed first. */
+  async function lend(profileId, userId) {
+    const holder = () => { try { return store.read(profileId); } catch { return { state: 'none' }; } };
+    const answer = () => { const here = holder(), current = live.get(profileId); lent.set(profileId, current.accessToken); return { ok: true, accessToken: current.accessToken, expiresAt: current.expiresAt, userId: here.userId, email: here.email }; };
+    const refused = () => { const here = holder(); return leaving.has(profileId) ? 'gone' : here.state === 'busy' ? 'offline' : here.state !== 'ready' || here.keyless || (userId && here.userId !== userId) ? 'gone' : null; };
+    const first = refused();
+    if (first) return { ok: false, error: first };
+    const fresh = () => { const current = live.get(profileId); return Boolean(current) && current.expiresAt - now() > EXPIRY_MARGIN && current.accessToken !== lent.get(profileId); };
+    if (fresh()) return answer();
+    return inLine(profileId, async () => {
+      const late = refused(); // signed out, or somebody else signed in, while this waited in line
+      if (late) return { ok: false, error: late };
+      if (fresh()) return answer();
+      const link = linkOf({ profileId });
+      if (!link) return { ok: false, error: 'offline' };
+      const got = noted(profileId, await accessToken(profileId, link.session, true));
+      return got.ok ? answer() : { ok: false, error: ['expired', 'signed-out'].includes(got.error) ? 'gone' : 'offline' };
+    });
+  }
   /** This computer signed out: so does the agent of the same profile (one session). */
   async function signOutAgent(profileId, userId = local(profileId).userId, email = local(profileId).email) {
     const agent = accountLink.agent(profileId);
     if (!agent || typeof agent.signOut !== 'function') return;
     const theirs = agentAccountOf(profileId);
     if (theirs && (theirs.userId && userId ? theirs.userId !== userId : String(theirs.email || '').toLowerCase() !== String(email || '').toLowerCase())) return; // Beta 15 (and O-1: by address when no id is kept): the agent is on another account, maybe with a plan: not this sign-out's to end
-    try { await agent.signOut(); } catch { /* best effort */ }
+    leaving.add(profileId); // the agent may ask for a token while it stops what it was doing: it is told 'gone' at once and never waits for the very request that is signing it out
+    try { await agent.signOut(); } catch { /* best effort */ } finally { leaving.delete(profileId); }
   }
   /** The agent's account on this profile ({signedIn, email, userId, plan}) while it is signed in, else null. `plan` is the agent's paid plan's name, or null for none. */
   function agentAccountOf(profileId) {
@@ -224,6 +262,7 @@ function createAccountService({
     return other ? { email: theirs.email, plan: theirs.plan, ...(theirs.plan || theirs.planKnown ? {} : { planUnknown: true }) } : null;   // (O-2) planUnknown: the agent has not heard about a plan yet
   }
   accountLink.setBrowser({
+    lend,
     /** Beta 15: the account this profile is signed in to here ({email, userId}) or null; the agent asks before it takes a sign-in of its own. */
     account: (profileId) => { const here = local(profileId); return here.state === 'ready' ? { email: here.email, userId: here.userId || null } : null; },
     /** Beta 15: the agent refused a sign-in to another account here (the panel shows the sentence); this page has nothing to change, it is only told. */
@@ -377,15 +416,16 @@ function createAccountService({
     if (signedIn && found.userId && identityOwner(ctx.profileId) === found.userId) base.passLeaves = true; // the pass and points here came with this account and go with it at the sign-out
     const away = signedIn ? null : identityAway(ctx.profileId); // a pass was put away here without the person's doing, and nobody has been told yet
     if (away) base.passAway = away;
-    if (found.keyless) base.keyless = true; // signed in, with no Acira password chosen: no data key here, so no sync until one is
+    if (found.keyless) base.keyless = true; // signed in before 15.1 with no Acira password: no data key here, so no sync until they sign in once more
+    if (found.kept) base.passwordless = true; // 15.1: an account that needs no Acira password: nothing on the page asks for one
     if (attempt) base.provider = { provider: attempt.provider, stage: attempt.stage, ...(attempt.email ? { email: attempt.email } : {}), ...(attempt.error ? { error: attempt.error } : {}), ...(attempt.elsewhere ? { elsewhere: attempt.elsewhere } : {}), forNew: attempt.forNew };
     // Round 4: the three extra fields exist ONLY while a switch is on, so a build with both off answers exactly what it always did.
-    return computersOn() || securityOn() ? { ...base, computers: computersOn(), security: securityOn(), twoStep: securityOn() && signedIn && found.twoStep === true } : base;
+    return computersOn() || securityOn() ? { ...base, computers: computersOn(), security: securityOn() && !found.kept /* all of it is proved with a password */, twoStep: securityOn() && signedIn && found.twoStep === true } : base;
   }
   const reply = (ctx, ok, error, extra = {}) => ({ ok, ...(ok ? extra : { error, ...(extra.agent ? { agent: extra.agent } : {}) }), view: view(ctx) });
   const linkOf = (ctx) => { const session = sessionFor(ctx); return routed(session) ? { session } : null; };
 
-  const forgetLocal = (profileId) => { live.delete(profileId); proven.delete(profileId); problems.delete(profileId); unsaved.delete(profileId); return store.remove(profileId); }; // false: the file could be neither deleted nor marked, and the profile is still signed in
+  const forgetLocal = (profileId) => { live.delete(profileId); lent.delete(profileId); proven.delete(profileId); problems.delete(profileId); unsaved.delete(profileId); return store.remove(profileId); }; // false: the file could be neither deleted nor marked, and the profile is still signed in
   /** The SERVICE ended the session (a reset, a sign-out on another computer, or the account is `deleted`): the account goes from this computer, and so does the identity it had brought, set aside until that account signs in here again. The person
    *  did not do that here, so they are told (view.passAway). */
   const sessionGone = (profileId, { deleted = false } = {}) => {
@@ -548,8 +588,9 @@ function createAccountService({
       const secrets = store.secrets(profileId);
       if (!secrets) return 'unknown';
       dataKey = secrets.dataKey;
-      const rows = await asks.readKeys(got.token, link.session); // the account's lock must still be about THIS key: a package nobody can open any more is no copy
-      if (!rows.ok || over || !rows.rows.some((row) => row.kind === 'password' && account.checkMatches(dataKey, row.key_check))) return 'unknown';
+      // the account's lock must still be about THIS key: a package nobody can open any more is no copy
+      if (found.kept) { const asked = await asks.keptKey(got.token, link.session); if (!asked.ok || over || asked.state !== 'kept' || !asked.check || !account.checkMatches(dataKey, asked.check)) return 'unknown'; }
+      else { const rows = await asks.readKeys(got.token, link.session); if (!rows.ok || over || !rows.rows.some((row) => row.kind === 'password' && account.checkMatches(dataKey, row.key_check))) return 'unknown'; }
       return await confirmIdentity(profileId, { url: config.url, key: config.key, userId: found.userId, keyCheck: account.keyCheck(dataKey), dataKey, signal: cut.signal, accessToken: async () => got.token }) === true ? 'held' : 'unknown';
     })().catch(() => 'unknown').finally(() => { dataKey?.fill(0); });
     try { return await Promise.race([ask, new Promise((resolve) => { timer = setTimer(() => resolve('unknown'), PASS_MS); timer?.unref?.(); })]); } finally { over = true; cut.abort(); clearTimer(timer); }
@@ -619,6 +660,17 @@ function createAccountService({
     if (!rows.ok) { await endSession(token, link); return rows; }
     if (!versionsKnown(rows.rows)) { await endSession(token, link); return { ok: false, error: 'failed' }; }
     let opened = openRows(rows.rows, derived.wrapKey), dataKey = opened?.dataKey || null, kdf = opened?.row.kdf ?? account.KDF_CURRENT;
+    // 15.1: no lock at all, but the service keeps a key for this account (it was used without a password so far, and has one now): THAT key is the one its copy is locked with, so this password locks it now, and the service's own goes.
+    // The key comes only right after the provider's sign-in or a mailed code, never to a password's session (a stolen session could make one). An address and its password lead here when choosing it was cut short: `unfinished`, the mailed code ends it.
+    if (!dataKey && !rows.rows.length) {
+      let held = await client.keptKey(token, link.session);
+      if (held.ok && held.state === 'kept' && held.check) held = await client.keptKey(token, link.session, { take: true });
+      if (held.ok && held.dataKey) {
+        const put = await lockKept(token, derived, held.dataKey, link);
+        if (put.ok) dataKey = held.dataKey; else { held.dataKey.fill(0); held = put; }
+      }
+      if (!held.ok) { await endSession(token, link); if (held.error !== 'old_session') return held; if (!forNew) store.markUnfinished(ctx.profileId, email); return { ok: false, error: 'unfinished' }; }
+    }
     if (!dataKey) {
       const mine = rows.rows.some((row) => row.kind === 'password' || row.kind === 'password-next');
       // Rows that this password cannot open are never replaced by a sign-in; no row to open means the person decides (key_missing), and only `fresh` makes a new key.
@@ -643,6 +695,36 @@ function createAccountService({
       return { ok: true, profileId, person };
     } finally { dataKey.fill(0); }
   }
+
+  /** The key the service keeps is locked with the person's password from now on, and the service's copy goes (account_kept_lock). */
+  const lockKept = (token, derived, dataKey, link) => client.keptLock(token, derived.authKey, account.ownProof(dataKey), account.wrapDataKey(derived.wrapKey, dataKey, random), link.session);
+
+  /**
+   * 15.1, an account that needs no Acira password: the service gives the key it keeps for the person (or makes it now), right after the provider's sign-in. `entry` is the attempt; its session goes on as this profile's own, and the agent
+   * is lent it. {ok, profileId, person} | {ok:false, error}: `has_password`: a password was chosen on another computer a moment ago (the attempt stays and asks for it); after `offline` and `rate_limited` it stays too, to be tried again; `timeout`: its session is over or
+   * too old for the key, so the attempt is over as well and the person starts it anew.
+   */
+  async function establishKept(ctx, entry, link) {
+    const profileId = ctx.profileId, { email, forNew, person } = entry;
+    const got = await client.keptKey(entry.session.accessToken, link.session, { take: true });
+    try {
+      if (attempts.get(profileId) !== entry) return { ok: false, error: 'failed' }; // cancelled meanwhile: its session was ended there
+      if (got.ok && got.state !== 'kept') { entry.stage = got.state === 'own' ? 'unlock' : 'choose'; return { ok: false, error: got.state === 'own' ? 'has_password' : 'failed' }; }
+      if (!got.ok && ['old_session', 'expired'].includes(got.error)) { endAttempt(profileId, entry, 'timeout', { email }); return { ok: false, error: 'timeout' }; }
+      if (!got.ok) return got;
+      if (!account.checkMatches(got.dataKey, got.check)) return { ok: false, error: 'failed' };
+      const made = entry.session;
+      entry.session = null; dropAttempt(profileId); // the session goes on as this profile's own
+      const kept = await place(ctx, { forNew, email, person, userId: made.userId }, (id) => store.write(id, { email, userId: made.userId, kdf: account.KDF_CURRENT, refreshToken: made.refreshToken, dataKey: got.dataKey, kept: true, twoStep: securityOn() && made.twoStep === true }));
+      if (!kept.ok) { await endSession(made.accessToken, link); return kept; }
+      holdLive(kept.profileId, made.accessToken, made.expiresAt);
+      problems.delete(kept.profileId);
+      await nameThisComputer(made.accessToken, made, link, got.dataKey);
+      await lendToAgent(kept.profileId, { userId: made.userId, email });
+      return { ok: true, profileId: kept.profileId, person };
+    } finally { got.dataKey?.fill(0); }
+  }
+  const KEPT_ERRORS = ['has_password', 'offline', 'rate_limited', 'storage', 'timeout'];
 
   const plainError = (result, allowed) => (allowed.includes(result.error) ? result.error : 'failed');
   /** The error a refused mailed code stands for: the service says only "wrong or too old"; our own clock says which. */
@@ -831,8 +913,8 @@ function createAccountService({
       return reply(ctx, true);
     },
     async providerFocus(ctx) { const entry = attempts.get(ctx.profileId); return entry?.run && await entry.run.focus() ? reply(ctx, true) : reply(ctx, false, 'failed'); },
-    /** "Keep this one": the account that holds nothing yet is signed in as it is. No password, no data key, no key row: nothing is written to the account, and there is nothing to sync. With the agent on the session is the agent's (one
-     *  session is never used by two); otherwise its refresh token is kept here, wrapped like any other. */
+    /** "Keep this one": the account that holds nothing yet is signed in as it is, with no password (15.1: establishKept). Only against a service that keeps no keys is it as before: no data key, no key row, nothing written to the account and
+     *  nothing to sync; with the agent on the session is then the agent's (one session is never used by two). */
     async providerKeep(ctx) {
       if (!reachable(ctx)) return reply(ctx, false, 'failed');
       const profileId = ctx.profileId, entry = attempts.get(profileId);
@@ -843,6 +925,7 @@ function createAccountService({
         if (attempts.get(profileId) !== entry || !session) return reply(ctx, false, 'failed');
         const here = forNew ? { state: 'none' } : local(profileId);
         if (here.state === 'ready' && !here.keyless && here.userId === session.userId) { dropAttempt(profileId); return reply(ctx, true); } // this very account was opened here with its password meanwhile: its key stays
+        if (entry.kept) { const link = linkOf(ctx); return link ? settled(ctx, await establishKept(ctx, entry, link), KEPT_ERRORS) : reply(ctx, false, 'offline'); } // 15.1: signed in, and it syncs like any other
         const placed = await place(ctx, { forNew, email, person, userId: session.userId }, (id) => store.writeKeyless(id, { email, userId: session.userId, kdf: account.KDF_CURRENT }));
         if (!placed.ok) return { ...reply(ctx, false, placed.error), ...(placed.elsewhere ? { elsewhere: placed.elsewhere } : {}) };
         const target = placed.profileId, agent = accountLink.agent(target), takes = Boolean(agent) && typeof agent.adoptSession === 'function';
@@ -866,12 +949,26 @@ function createAccountService({
     /**
      * The Acira password after a provider. 'unlock': the password the account has. It is proved to the SERVICE first, with an ordinary password sign-in: the service counts and slows wrong tries, and the locked data key is fetched
      * only once the password is right, so this computer never holds something to guess against. 'choose': the account has no password and no key row; the typed one becomes its password and locks its first data key.
+     * 'ready' (15.1): the account needs no password at all; the interface sends this by itself, with none.
      */
     async providerFinish(ctx, { password }) {
       if (!reachable(ctx)) return reply(ctx, false, 'failed');
       const profileId = ctx.profileId, entry = attempts.get(profileId);
-      if (!entry || (entry.stage !== 'unlock' && entry.stage !== 'choose')) return reply(ctx, false, entry?.error === 'timeout' ? 'timeout' : 'failed');
+      if (!entry || !['unlock', 'choose', 'ready'].includes(entry.stage)) return reply(ctx, false, entry?.error === 'timeout' ? 'timeout' : 'failed');
       if (entry.forNew && !canMake(ctx)) return reply(ctx, false, 'failed');
+      if (entry.stage === 'ready') { // 15.1: nothing is asked; whatever password came along is not looked at
+        const link = linkOf(ctx);
+        if (!store.protects() || !link) return reply(ctx, false, link ? 'storage' : 'offline');
+        // the sheet sends it by itself, so two windows of the profile may both do: one run, one answer
+        entry.finishing ||= exclusive(ctx, async () => {
+          try {
+            if (!entry.forNew) await sessionEnded(profileId, link.session);
+            if (attempts.get(profileId) !== entry || !entry.session) return reply(ctx, false, 'failed'); // cancelled
+            return settled(ctx, await establishKept(ctx, entry, link), KEPT_ERRORS);
+          } catch (error) { onWarning(`Account: a provider sign-in stopped (${error?.code || 'error'}).`); return reply(ctx, false, 'failed'); }
+        }).finally(() => { entry.finishing = null; });
+        return entry.finishing;
+      }
       if (entry.stage === 'choose' ? account.passwordProblem(password, entry.email) : !password) return reply(ctx, false, entry.stage === 'choose' ? 'weak_password' : 'wrong');
       if (!store.protects()) return reply(ctx, false, 'storage');
       const link = linkOf(ctx);
@@ -920,8 +1017,17 @@ function createAccountService({
       if (!reachable(ctx)) return reply(ctx, false, 'failed');
       const found = local(ctx.profileId);
       if (found.state !== 'ready' || !agentOtherOf(ctx.profileId, { email: found.email, userId: found.userId || null })) return reply(ctx, false, 'failed');
-      if (typeof password !== 'string' || !password) return reply(ctx, false, 'wrong');
       const link = linkOf(ctx);
+      if (found.kept) { // 15.1: no password to type: the press is the word
+        if (!link) return reply(ctx, false, 'offline');
+        return exclusive(ctx, async () => {
+          const got = noted(ctx.profileId, await accessToken(ctx.profileId, link.session));
+          if (!got.ok) return reply(ctx, false, plainError(got, ['offline']));
+          await lendToAgent(ctx.profileId, found, { replace: true });
+          return reply(ctx, true);
+        });
+      }
+      if (typeof password !== 'string' || !password) return reply(ctx, false, 'wrong');
       if (!link) return reply(ctx, false, 'offline');
       return exclusive(ctx, async () => {
         let derived = null;
@@ -1030,14 +1136,29 @@ function createAccountService({
           // account has any lock or an identity package, what is lost is said first and nothing is changed until they answer (`lose`).
           // This computer's own key counts only while it is the account's: after a reset or a fresh start on another computer it is an old one, and writing it back would shut everybody out of the newer copy.
           if (!recoveredKey) dataKey = ownKeyOf(profileId, here, mail);
+          let kinds = null, keeps = false;
           if (dataKey) {
             const rows = await client.readKeys(token, link.session);
             if (!rows.ok) { holdReset(profileId, mail, session); return reply(ctx, false, plainError(rows, ['offline'])); }
+            kinds = { ok: true, dates: Object.fromEntries(rows.rows.map((row) => [row.kind, ''])) };
             if (rows.rows.length && !rows.rows.some((row) => account.checkMatches(dataKey, row.key_check))) { dataKey.fill(0); dataKey = null; }
           }
+          // 15.1: an account with no lock of its own, whose key the service keeps: that key is the one its copy is locked with, on this computer or not. The password being chosen locks it from now on.
+          if (!recoveredKey) {
+            kinds ||= await client.keyDates(token, link.session);
+            if (!kinds.ok) { holdReset(profileId, mail, session); return reply(ctx, false, plainError(kinds, ['offline'])); }
+            if (!Object.keys(kinds.dates).length) {
+              let held = await client.keptKey(token, link.session);
+              if (held.ok && held.state === 'kept' && held.check) held = await client.keptKey(token, link.session, { take: true });
+              // the session the code gave is over, or too old for the key: holding it would answer the same for ever, so a new code is asked for
+              if (!held.ok && ['old_session', 'expired'].includes(held.error)) { resetHeld.delete(profileId); await endSession(token, link); return reply(ctx, false, 'expired_code'); }
+              if (!held.ok) { holdReset(profileId, mail, session); return reply(ctx, false, plainError(held, ['offline'])); }
+              if (held.dataKey) { dataKey?.fill(0); dataKey = held.dataKey; keeps = true; }
+            }
+          }
           if (!recoveredKey && !lose && !dataKey) {
-            const kinds = await client.keyDates(token, link.session), identity = kinds.ok && !Object.keys(kinds.dates).length ? await client.holdsIdentity(token, link.session) : { ok: true, held: false };
-            if (!kinds.ok || !identity.ok) { holdReset(profileId, mail, session); return reply(ctx, false, plainError(kinds.ok ? identity : kinds, ['offline'])); }
+            const identity = !Object.keys(kinds.dates).length ? await client.holdsIdentity(token, link.session) : { ok: true, held: false };
+            if (!identity.ok) { holdReset(profileId, mail, session); return reply(ctx, false, plainError(identity, ['offline'])); }
             if (Object.keys(kinds.dates).length || identity.held) { holdReset(profileId, mail, session); return reply(ctx, false, 'loses_copy'); }
           }
           resetHeld.delete(profileId);
@@ -1048,7 +1169,7 @@ function createAccountService({
           // `password` row under the new password (and, after a recovery key was used, its `recovery` row again: the fresh copy replaces every row).
           let kept = false;
           if (recoveredKey) { dataKey = recoveredKey; kept = true; } else if (dataKey) kept = true; else dataKey = account.newDataKey(random);
-          const fresh = await client.fresh(token, derived.authKey, account.wrapDataKey(derived.wrapKey, dataKey, random), account.keyCheck(dataKey), link.session);
+          const fresh = keeps ? await lockKept(token, derived, dataKey, link) : await client.fresh(token, derived.authKey, account.wrapDataKey(derived.wrapKey, dataKey, random), account.keyCheck(dataKey), link.session);
           if (!fresh.ok) { await endSession(token, link); return reply(ctx, false, plainError(fresh, ['offline'])); } // the password is changed; the person starts the reset again (or signs in) to finish
           if (recoveryBytes) {
             const recoverKey = account.recoveryKey(recoveryBytes);
@@ -1120,23 +1241,34 @@ function createAccountService({
       if (!usable(ctx)) return reply(ctx, false, 'failed');
       const found = local(ctx.profileId);
       if (found.state !== 'ready' || !knownVersion(found)) return reply(ctx, false, 'failed');
-      if (typeof password !== 'string' || !password) return reply(ctx, false, 'wrong');
+      const typed = typeof password === 'string' && password !== '';
+      if (!typed && !found.kept) return reply(ctx, false, 'wrong');
       const link = linkOf(ctx);
       if (!link) return reply(ctx, false, 'offline');
       return exclusive(ctx, async () => {
-        let derived = null;
+        let derived = null, deleteToken = null;
         try {
           if (await sessionEnded(ctx.profileId, link.session)) return reply(ctx, false, 'failed'); // the session is over: this computer is signed out, nothing is sent
-          derived = await account.deriveKeys(password, found.email, found.kdf);
-          // The typed password is proved to the service with a sign-in; the account is then deleted by the function that checks it again on the server.
-          const proved = await client.signIn(found.email, derived.authKey, link.session);
-          if (!proved.ok) return reply(ctx, false, plainError(proved, ['wrong', 'offline']));
-          // A person with a second step: the proof session is only at aal1, and the server's functions want aal2: the live session (given its code at sign-in) makes the call.
-          let deleteToken = proved.session.accessToken;
-          if (securityOn() && proved.session.twoStep === true) {
+          if (!typed) {
+            // 15.1: an account with no password: the person's yes in the sheet is the word. One that got a password on another computer since is asked for it.
+            const asked = await authed(ctx.profileId, link.session, (token) => client.keptKey(token, link.session));
+            if (!asked.ok) return reply(ctx, false, plainError(asked, ['offline']));
+            if (asked.state === 'own') { store.setKept(ctx.profileId, false); return reply(ctx, false, 'has_password'); }
             const got = await accessToken(ctx.profileId, link.session);
             if (!got.ok) return reply(ctx, false, plainError(got, ['offline']));
             deleteToken = got.token;
+          } else {
+            derived = await account.deriveKeys(password, found.email, found.kdf);
+            // The typed password is proved to the service with a sign-in; the account is then deleted by the function that checks it again on the server.
+            const proved = await client.signIn(found.email, derived.authKey, link.session);
+            if (!proved.ok) return reply(ctx, false, plainError(proved, ['wrong', 'offline']));
+            // A person with a second step: the proof session is only at aal1, and the server's functions want aal2: the live session (given its code at sign-in) makes the call.
+            deleteToken = proved.session.accessToken;
+            if (securityOn() && proved.session.twoStep === true) {
+              const got = await accessToken(ctx.profileId, link.session);
+              if (!got.ok) return reply(ctx, false, plainError(got, ['offline']));
+              deleteToken = got.token;
+            }
           }
           // 14.10: the WHOLE Acira account goes through the account's own `delete-account` function: it cancels a paid plan of Acira's agent (Stripe) first and then deletes the person; the key rows and
           // sync packages go with it (they reference the person). Our `account_delete` key function no longer deletes the person (a plan would keep billing).
@@ -1464,8 +1596,17 @@ function createAccountService({
     if (stale()) return; // dropAttempt ended the session
     if (!kinds.ok) { endAttempt(profileId, entry, kinds.error === 'offline' ? 'offline' : 'failed'); return; }
     let stage = Object.keys(kinds.dates).length || person.password || session.twoStep === true ? 'unlock' : 'choose'; // (a session at the first of two steps is shown no rows: it is taken for an account that has them)
+    // 15.1: no lock and no password: the service keeps the key, and nothing is asked for ('ready'). A service that keeps none ('none') is told apart from one that could not say: then nothing is claimed, and nobody is asked for a password.
+    let known = false;
+    if (!Object.keys(kinds.dates).length && session.twoStep !== true) {
+      const asked = await client.keptKey(session.accessToken, entry.link.session), here = entry.forNew ? { state: 'none' } : local(profileId);
+      if (stale()) return;
+      if (!asked.ok) { endAttempt(profileId, entry, asked.error === 'offline' ? 'offline' : 'failed'); return; }
+      if (asked.state === 'kept') { stage = 'ready'; entry.kept = true; }
+      known = Boolean(asked.check) || (here.state === 'ready' && here.userId === session.userId); // it has a copy, or it is the account this profile is signed in to already: no "nothing saved here yet", which led nowhere
+    }
     // No key row: does the account hold anything at all? An address picked by mistake gives an account made a moment ago, and a person must not land in it without a word. A profile that holds a pass has something of its own to put there.
-    if (!Object.keys(kinds.dates).length && session.twoStep !== true && (entry.forNew || !passCounts(profileId))) {
+    if (!known && !Object.keys(kinds.dates).length && session.twoStep !== true && (entry.forNew || !passCounts(profileId))) {
       const identity = await client.holdsIdentity(session.accessToken, entry.link.session);
       if (stale()) return;
       if (!identity.ok) { endAttempt(profileId, entry, identity.error); return; } // not known: nothing is claimed about it
@@ -1486,7 +1627,7 @@ function createAccountService({
     if (!store.protects()) return reply(ctx, false, 'storage');
     const link = linkOf(ctx);
     if (!link) return reply(ctx, false, 'offline');
-    const allowed = fresh ? ['wrong', 'offline', 'storage'] : ['wrong', 'key_missing', 'offline', 'rate_limited', 'storage'];
+    const allowed = fresh ? ['wrong', 'offline', 'storage', 'unfinished'] : ['wrong', 'key_missing', 'offline', 'rate_limited', 'storage', 'unfinished'];
     return exclusive(ctx, async () => {
       let derived = null, kept = false;
       try {
@@ -1546,7 +1687,7 @@ function createAccountService({
     /** The id of the account the profile holds, or null. */
     userIdOf: (profileId) => { const found = local(profileId); return found.state === 'ready' ? found.userId : null; },
     /** Round 4, for the sync engine's passwords gate: true only while SECURITY is on, the profile is signed in and the account has a verified second step. A cached answer (sign-in, refresh and getUser carry it): no request is made. */
-    twoStepOn: (profileId) => { try { if (!securityOn() || typeof profileId !== 'string') return false; const found = local(profileId); return found.state === 'ready' && found.twoStep === true; } catch { return false; } },
+    twoStepOn: (profileId) => { try { if (!securityOn() || typeof profileId !== 'string') return false; const found = local(profileId); return found.state === 'ready' && found.twoStep === true && !found.kept /* 15.1: saved passwords go only under a lock that nobody but the person can open */; } catch { return false; } },
     /** A profile that was removed: its account file goes with it, and so does a create waiting for its code (nothing is sent: the account itself stays). */
     // A removed profile leaves nothing of its account behind: the note of an account still waiting for its password (.unfinished.json, it holds the address) goes first, on its own, whatever the rest finds
     forget(profileId) { try { store.clearUnfinished(profileId); } catch { /* the store keeps its own quiet */ } try { dropPending(profileId); dropSecurityMemory(profileId); dropAttempt(profileId); forgetLocal(profileId); } catch (error) { onWarning(`Account: ${error.message}`); } },

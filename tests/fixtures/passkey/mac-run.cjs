@@ -7,6 +7,8 @@ const {createMacPasskeys,nativeBridge}=require('../../../desktop/browser-service
 const {result}=require('./records.cjs');
 app.setPath('userData',path.join(os.tmpdir(),'acira-mac-passkeys-'+process.pid));
 app.on('window-all-closed',()=>{});
+// The two questions these scripts ask main (frame-boot.cjs, page-changes.cjs): without an answer a page waits for good.
+ipcMain.on('acira:page-changes',event=>{event.returnValue=null;});require('../../../desktop/browser-services/frame-boot.cjs').install(ipcMain);
 process.on('unhandledRejection',error=>{process.stdout.write('ERROR '+error.stack+'\n');app.exit(1);});
 app.whenReady().then(async()=>{
  const real=nativeBridge().support();let simulated=false;const calls=[];

@@ -46,7 +46,7 @@ export function BookmarkEditor({ state, url, tor, dispatch, close }: { state: Br
       })}
       {!folders.some(({ node: item }) => !item.parentId && item.title.trim().toLowerCase() === 'other bookmarks') && <button type="button" role="option" aria-selected={false} className="bm-edit-option" onClick={() => send('other-bookmarks')}><Folder size={14} /><span>{t("bookmarkeditor.otherBookmarks")}</span></button>}
     </div>
-    <MenuFormFlyout title={t('bm.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:here});dismiss();}}/>}</MenuFormFlyout>
+    <MenuFormFlyout icon={<Folder size={15}/>} title={t('bm.newFolder')}>{dismiss=><MenuNameForm label={t('bookmarkmenu.folderName')} action={t('searchEngines.add')} cancel={dismiss} submit={title=>{dispatch({type:'bookmark.folder',title,parentId:here});dismiss();}}/>}</MenuFormFlyout>
     <hr className="acira-sep" />
     <div className="bm-edit-actions">
       <button type="button" className="acira-button acira-button-secondary" onClick={() => { /* The star's toggle removes the kind the current tab saves; any other bookmark goes by its id, with Undo. */ if (!!node.tor === torTab) dispatch({ type: 'bookmark.toggle', url: node.url! }); else { dispatch({ type: 'bookmark.remove', id: node.id }); dispatch({ type: 'toast', text: t('toast.bookmarkRemoved'), action: { label: t('toast.undo'), command: { type: 'bookmark.restore', nodes: [{ ...node }] } } }); } close(); }}>{t("ext.remove")}</button>

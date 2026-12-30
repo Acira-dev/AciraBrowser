@@ -22,7 +22,8 @@ const rule = (id, title, items) => Object.freeze({ id, title, items: Object.free
 // Google, read from live results on 26 Oct 2026 (desktop and narrow layouts, five different queries): the AI Overview is the block inside #rcnt that holds
 // #m-x-content (also marked data-async-type="folsrch" data-subtree="mfc"), none of those exist on results without an AI Overview, and the organic results live in #rso.
 // The AI Mode tab is a role=listitem whose link goes to udm=50, and the AI Mode pill in the search box is button[jsname="B6rgad"] (its text also contains the pill's own style rules, so it is matched by selector, not by text length).
-const GOOGLE_OVERVIEW = '#rcnt>div:has(#m-x-content):not(:has(#rso))';
+// Read again on 28 Dec 2026: #rcnt's only child is now a div[role=main] (display:contents), so the block is its grandchild; both shapes are matched.
+const GOOGLE_OVERVIEW = '#rcnt>div:has(#m-x-content):not(:has(#rso)),#rcnt>[role="main"]>div:has(#m-x-content):not(:has(#rso))';
 const GOOGLE = rule('google', 'Google Search', [
   { kind: 'heading', labels: AI_OVERVIEW, unit: { results: true }, label: 'AI answer', keep: 'a h3', pre: GOOGLE_OVERVIEW },
   { kind: 'css', css: '[data-attrid="AIOverview"],[data-attrid="AIOverviewHeader"],#m-x-content', unit: { results: true }, label: 'AI answer', keep: 'a h3', pre: GOOGLE_OVERVIEW },

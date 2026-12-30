@@ -6,6 +6,7 @@
 #include <cmath>
 #include <string>
 #include "mac-passkeys.h"
+#include "mac-text.h"
 #import <Cocoa/Cocoa.h>
 #import <LocalAuthentication/LocalAuthentication.h>
 #import <QuartzCore/QuartzCore.h>
@@ -430,6 +431,19 @@ static NSDictionary *WindowRow(NSWindow *w) {
            @"visible": @(w.isVisible), @"onActiveSpace": @(w.isOnActiveSpace), @"alpha": @(w.alphaValue), @"x": @(r.origin.x), @"y": @(r.origin.y), @"width": @(r.size.width), @"height": @(r.size.height),
            @"title": w.title ?: @"", @"canBecomeKey": @(w.canBecomeKeyWindow), @"key": @(w.isKeyWindow), @"main": @(w.isMainWindow), @"hasParent": @(w.parentWindow != nil), @"fullscreen": @((w.styleMask & NSWindowStyleMaskFullScreen) != 0), @"number": @(w.windowNumber)};
 }
+// 15.1 (the island in the notch): the screens that have a camera housing, each with its place on that screen in points: what lies between the two free corners AppKit names, as high as its safe area.
+static napi_value Notches(napi_env env, napi_callback_info info) {
+  @autoreleasepool {
+    if (![NSThread isMainThread]) { napi_throw_error(env, nullptr, "Screens can only be read on the main thread"); return nullptr; }
+    NSMutableArray *rows = [NSMutableArray array];
+    if (@available(macOS 12.0, *)) for (NSScreen *screen in NSScreen.screens) {
+      CGFloat top = screen.safeAreaInsets.top; NSRect left = screen.auxiliaryTopLeftArea, right = screen.auxiliaryTopRightArea, frame = screen.frame;
+      if (top <= 0 || NSIsEmptyRect(left) || NSIsEmptyRect(right) || NSMinX(right) <= NSMaxX(left)) continue;
+      [rows addObject:@{@"id": screen.deviceDescription[@"NSScreenNumber"] ?: @0, @"x": @(NSMaxX(left) - NSMinX(frame)), @"width": @(NSMinX(right) - NSMaxX(left)), @"height": @(top), @"screen": @(NSWidth(frame))}];
+    }
+    NSData *json = [NSJSONSerialization dataWithJSONObject:rows options:0 error:nil]; napi_value value; napi_create_string_utf8(env, (const char *)json.bytes, json.length, &value); return value;
+  }
+}
 static napi_value NativeWindows(napi_env env, napi_callback_info info) {
   @autoreleasepool {
     if (![NSThread isMainThread]) { napi_throw_error(env, nullptr, "Windows can only be read on the main thread"); return nullptr; }
@@ -526,7 +540,7 @@ static napi_value PipRelease(napi_env env, napi_callback_info info) {
   }
 }
 NAPI_MODULE_INIT() {
-  InstallMacPasskeys(env,exports);
+  InstallMacPasskeys(env,exports);InstallMacText(env,exports);
   { napi_value watch, unwatch; napi_create_function(env, "watchScroll", NAPI_AUTO_LENGTH, WatchScroll, nullptr, &watch); napi_set_named_property(env, exports, "watchScroll", watch); napi_create_function(env, "unwatchScroll", NAPI_AUTO_LENGTH, UnwatchScroll, nullptr, &unwatch); napi_set_named_property(env, exports, "unwatchScroll", unwatch); }
   { napi_value onSpace; napi_create_function(env, "windowOnActiveSpace", NAPI_AUTO_LENGTH, WindowOnActiveSpace, nullptr, &onSpace); napi_set_named_property(env, exports, "windowOnActiveSpace", onSpace); }
   napi_value set, inspect, buttons, available, authenticate;
@@ -541,6 +555,7 @@ NAPI_MODULE_INIT() {
   { napi_value pipSpaces; napi_create_function(env, "pipSpaces", NAPI_AUTO_LENGTH, PipSpaces, nullptr, &pipSpaces); napi_set_named_property(env, exports, "pipSpaces", pipSpaces); }
   { napi_value frame, place; napi_create_function(env, "pipFrame", NAPI_AUTO_LENGTH, PipFrame, nullptr, &frame); napi_set_named_property(env, exports, "pipFrame", frame); napi_create_function(env, "pipPlace", NAPI_AUTO_LENGTH, PipPlace, nullptr, &place); napi_set_named_property(env, exports, "pipPlace", place);
     napi_value hold, release; napi_create_function(env, "pipHold", NAPI_AUTO_LENGTH, PipHold, nullptr, &hold); napi_set_named_property(env, exports, "pipHold", hold); napi_create_function(env, "pipRelease", NAPI_AUTO_LENGTH, PipRelease, nullptr, &release); napi_set_named_property(env, exports, "pipRelease", release); }
+  { napi_value notches; napi_create_function(env, "notches", NAPI_AUTO_LENGTH, Notches, nullptr, &notches); napi_set_named_property(env, exports, "notches", notches); }
   { napi_value windows; napi_create_function(env, "nativeWindows", NAPI_AUTO_LENGTH, NativeWindows, nullptr, &windows); napi_set_named_property(env, exports, "nativeWindows", windows); }
   napi_value strip; napi_create_function(env, "hideFullscreenStrip", NAPI_AUTO_LENGTH, HideFullscreenStrip, nullptr, &strip); napi_set_named_property(env, exports, "hideFullscreenStrip", strip);
   napi_create_function(env, "authenticationAvailable", NAPI_AUTO_LENGTH, AuthenticationAvailable, nullptr, &available);

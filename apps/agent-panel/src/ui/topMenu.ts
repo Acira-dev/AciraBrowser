@@ -43,7 +43,11 @@ function run(menu: HTMLElement, full: Rect, frames: Keyframe[], ms: number, end?
   const back = () => {
     if (under.get(menu) !== back) return
     under.delete(menu); leaving.delete(menu); if (coming?.menu === menu) coming = null
+    // the cut under another menu (ui/holeUnder.ts: a row's "…" over the Chats list) is that helper's, as it is NOW: the list that turned into the delete question took a cut from before the
+    // turn for its own style and stood with an empty hole in the menu's shape from then on (the founder, 26 Dec)
+    const cut = menu.style.getPropertyValue('clip-path')
     put(menu, had); put(inner, kept)
+    if (cut) menu.style.setProperty('clip-path', cut); else if (menu.style.getPropertyValue('clip-path')) menu.style.removeProperty('clip-path')
     for (const x of new Set([a, ...(menu.getAnimations?.() ?? [])])) x.cancel()
     end?.()
   } // once: a cancel is told a turn later, when the next movement has its own style on already

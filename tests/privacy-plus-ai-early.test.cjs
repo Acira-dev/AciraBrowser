@@ -22,6 +22,7 @@ const SPECS=[
  {mode:'sync',theme:'light',zoom:1.5},{mode:'sync',theme:'light',layout:'inset',zoom:1.5},{page:'duckduckgo-indent.html',host:'duckduckgo.com',zoom:1.5},
  ...['opacity','offcanvas','clip','sronly','transform'].map(ghost=>({page:'duckduckgo-indent.html',host:'duckduckgo.com',ghost})),
  {mode:'sync',theme:'light',layout:'responsive',rezoom:1.5},{mode:'sync',theme:'light',dir:'rtl'},
+ {page:'google-2026-12.html',host:'www.google.com',mode:'sync',theme:'light'},{page:'google-2026-12.html',host:'www.google.com',mode:'late',theme:'dark'},{page:'google-2026-12.html',host:'www.google.com',mode:'stream',theme:'light'},
  {mode:'sync',theme:'light',ai:false}
 ];
 const CSSOM=SPECS.findIndex(spec=>spec.theme==='cssom'),PROBE=SPECS.findIndex(spec=>spec.probe),INSET=SPECS.findIndex(spec=>spec.layout==='inset'&&!spec.zoom),DDG=SPECS.findIndex(spec=>spec.page&&!spec.zoom&&!spec.ghost),GHOSTS=SPECS.map((spec,i)=>spec.ghost?i:-1).filter(i=>i>=0),REZOOM=SPECS.findIndex(spec=>spec.rezoom),RTL=SPECS.findIndex(spec=>spec.dir==='rtl'),
@@ -45,6 +46,14 @@ for(const [index,spec] of SPECS.map((item,i)=>[i,item]).filter(([,item])=>item.a
 test('the control (AI-free mode off) paints the AI block on every frame, so the recorder can see it',{skip},()=>{
  const {measured}=results[SPECS.length-1];
  assert.ok(measured.framesWithAi>30,'control frames with AI: '+measured.framesWithAi);assert.ok(measured.tabs.includes('AI Mode'));assert.deepEqual(measured.lines,[]);
+});
+test("Google's new page shape: the answer and its Ask anything box go together, before they are ever painted, and the line stands on the results column",{skip},()=>{
+ const found=SPECS.map((spec,i)=>spec.page==='google-2026-12.html'?i:-1).filter(i=>i>=0);assert.equal(found.length,3);
+ for(const index of found){const {measured}=results[index],name=JSON.stringify(SPECS[index]);
+  assert.ok(measured.framesSeen>30,name+' frames '+measured.framesSeen);assert.equal(measured.aiVisibleNow,0,name);assert.equal(measured.organic,5,name);assert.equal(measured.framesWithAi,0,name+': frames with an AI element on screen '+measured.framesWithAi);
+  assert.deepEqual(measured.lines,['AI answer hidden · Show'],name);
+  assert.ok(Math.abs(measured.textLeft-measured.resultsLeft)<=1,`${name}: text starts at ${measured.textLeft}, the results column at ${measured.resultsLeft}`);
+ }
 });
 test('the "AI answer hidden · Show" line lines up with the results column, is quiet, and Show has an 8px hit area',{skip},()=>{
  for(const index of [0,1,2,3]){

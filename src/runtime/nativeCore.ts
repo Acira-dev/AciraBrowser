@@ -16,7 +16,7 @@ export type NativeRequest=
  | {type:'profiles.remove';id:string}
  | {type:'profiles.kept'}
  | {type:'permissions.list'|'permissions.reset-all'}|{type:'permissions.reset';requester:string;embedder:string;permission:string}
- | {type:'downloads.preferences'|'downloads.choose-folder'|'downloads.choose-screenshot-folder'}|{type:'downloads.preferences.set';askWhere?:boolean;folder?:string|null;screenshotFolder?:string|null;offerFiles?:boolean;offerFilesPrivate?:boolean}
+ | {type:'downloads.preferences'|'downloads.choose-folder'|'downloads.choose-screenshot-folder'}|{type:'downloads.preferences.set';askWhere?:boolean;folder?:string|null;screenshotFolder?:string|null;screenshotAfter?:'copy'|'folder'|'ask';offerFiles?:boolean;offerFilesPrivate?:boolean}
  | {type:'tor.vault-status'|'tor.vault-bookmark'|'tor.vault-list'|'tor.vault-reopen'|'tor.vault-clear'}|{type:'tor.vault-set';enabled:boolean}|{type:'tor.vault-remove';id:string}
  | {type:'tor.update-status'|'tor.update-check'}|{type:'tor.update-set';auto:boolean}
  | {type:'tor.bridges'}|{type:'tor.bridges-set';bridges:TorBridgeChoice}|{type:'tor.bridges-check';text:string}
@@ -24,7 +24,7 @@ export type NativeRequest=
  | {type:'spellcheck.status'}|{type:'spellcheck.set';enabled:boolean;languages:string[]}
  | {type:'billboard.current'}|{type:'billboard.shown'|'billboard.undo';id:string}|{type:'billboard.close';id:string;how:'x'|'cta'|'secondary'};
 export interface ProfileRemoval{ok:boolean;reason?:'unknown'|'private'|'last-profile'|'busy'|'vetoed';failures?:string[];folderPending?:boolean}
-export interface DownloadPreferences{/** Beta 14 (D3): the folder every screenshot goes to without asking ('' = ask each time, or the chosen one is gone: screenshotFolderMissing). */screenshotFolder:string;screenshotFolderMissing:boolean;askWhere:boolean;/** Easy Files: offer recent files when a site asks for a file, in normal windows (default on) and in private windows (default off). */offerFiles:boolean;offerFilesPrivate:boolean;folder:string;defaultFolder:string;customFolder:boolean;folderMissing:boolean}
+export interface DownloadPreferences{/** 15.1: what follows a screenshot, which is always copied. */screenshotAfter:'copy'|'folder'|'ask';/** The folder screenshots go to with 'folder' ('' = none chosen, or the chosen one is gone: screenshotFolderMissing). */screenshotFolder:string;screenshotFolderMissing:boolean;askWhere:boolean;/** Easy Files: offer recent files when a site asks for a file, in normal windows (default on) and in private windows (default off). */offerFiles:boolean;offerFilesPrivate:boolean;folder:string;defaultFolder:string;customFolder:boolean;folderMissing:boolean}
 export interface SitePermission{requester:string;embedder:string;permission:string;decision:'allow'|'block';label:string;temporary?:boolean}
 export interface TorUpdateStatus{auto:boolean;state:'idle'|'checking'|'downloading';current:string;tor:string;latest:string|null;lastChecked:number;updatePending:boolean;error:string|null}
 export interface TorVaultStatus{enabled:boolean;available:boolean;hasItems:boolean;bookmarks?:{id:string;url:string;title:string;addedAt:number}[]}

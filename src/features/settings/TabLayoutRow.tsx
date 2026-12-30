@@ -1,5 +1,5 @@
 import type { MiniLayout } from './ChoiceCards';
-import { Hero, HeroName, Ring } from './look/Look';
+import { Hero, WindowChoice } from './look/Look';
 import { MiniWindow } from './look/Window';
 import { t } from '../../i18n';
 
@@ -14,7 +14,6 @@ export function TabLayoutRow({ layout, onChange, dark, right, picture }: { layou
     { value: 'sidebar-address', label: t('yours.tabsSideAddress') },
   ] as const;
   return <Hero id="sidebar-only-tabs" label={t('yours.tabs')}>
-    <Ring size="window" label={t('yours.tabs')} value={layout} onPick={onChange} items={options.map(({ value, label }) => ({ id: value, label, art: <MiniWindow dark={dark} layout={value} right={right} picture={picture} /> }))} />
-    <HeroName name={options.find(({ value }) => value === layout)?.label} line={t('settings.tabsWhere')} />
+    <WindowChoice label={t('yours.tabs')} line={t('settings.tabsWhere')} value={layout} onPick={onChange} items={options.map(({ value, label }) => ({ id: value, word: label, art: <MiniWindow dark={dark} layout={value} right={right} picture={picture} /> }))} />
   </Hero>;
 }

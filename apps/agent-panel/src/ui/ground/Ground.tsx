@@ -147,8 +147,8 @@ export function Ground() {
     // where the panel stands in the window: the frame's field and light are the window's, so each pixel is read at its window place
     const place = placeOf(W / dpr, H / dpr) ?? { Ww: W / dpr, Wh: H / dpr, x0: 0, y0: 0, W: W / dpr, H: H / dpr }
     // the frame's field (ui/frameField.ts, the browser's own): its colour at each window point; the panel's own frame colour without one
-    const stops = light.field ? diagStops(light.field, look.dark) : null
-    const fieldAt: FieldAt = stops ? (x, y) => { const c = diagColourAt(stops, diagPlace(light.right ? place.Ww - x : x, y, place.Ww, place.Wh)); return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number] } : () => base
+    const stops = light.field ? diagStops(light.field, look.dark, undefined, light.angle) : null
+    const fieldAt: FieldAt = stops ? (x, y) => { const c = diagColourAt(stops, diagPlace(light.right ? place.Ww - x : x, y, place.Ww, place.Wh, light.angle)); return [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255) as [number, number, number] } : () => base
     const lit = frameGround(light, fieldAt, place, w, h, look.dark)
     // the ground is exactly the frame; where its light is strong the panel's inks are raised just enough for 4.5:1 on every part of it (@browser/ui/paneInk.ts, worn by tokens.ts heldOnLight)
     const backs = lightBacks(lit.field.rgb)
