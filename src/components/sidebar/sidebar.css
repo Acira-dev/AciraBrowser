@@ -21,7 +21,7 @@
     dot is the group's only mark, so each colour keeps 3:1 on every light finish (Sand over a dark desktop is the darkest glass):
     blue, yellow, green, pink, cyan and orange take a deeper tone of their own hue, kept inside sRGB (beta.10, contrast-2). */
  --tab-group-grey:oklch(.55 0 0);--tab-group-blue:oklch(.555 .15 255);--tab-group-red:oklch(.57 .17 25);--tab-group-yellow:oklch(.555 .11 90);--tab-group-green:oklch(.54 .13 150);
- --tab-group-pink:oklch(.575 .16 350);--tab-group-purple:oklch(.56 .15 300);--tab-group-cyan:oklch(.545 .09 210);--tab-group-orange:oklch(.565 .14 55);
+ --tab-group-pink:oklch(.575 .16 350);--tab-group-purple:oklch(.56 .15 300);--tab-group-cyan:oklch(.545 .09 210);--tab-group-orange:oklch(.565 .14 55);--own-icon-pink:oklch(.585 .2 352);
  overflow:hidden;font-family:var(--font-ui,inherit);
 }
 .app.style-acira[data-chrome=dark] .ed-rail.acira-sidebar{
@@ -33,7 +33,7 @@
    (it kept these pale colours, yellow about 1.5:1 on it) or dark on a pale one. Without a sidebar colour the two tones are the same (beta.10). */
 @container style(--sidebar-tone: dark){.app.style-acira .ed-rail.acira-sidebar{
  --tab-group-grey:oklch(.7 0 0);--tab-group-blue:oklch(.72 .12 255);--tab-group-red:oklch(.7 .14 25);--tab-group-yellow:oklch(.82 .11 95);--tab-group-green:oklch(.74 .11 150);
- --tab-group-pink:oklch(.74 .12 350);--tab-group-purple:oklch(.72 .12 300);--tab-group-cyan:oklch(.78 .09 210);--tab-group-orange:oklch(.76 .12 60);
+ --tab-group-pink:oklch(.74 .12 350);--tab-group-purple:oklch(.72 .12 300);--tab-group-cyan:oklch(.78 .09 210);--tab-group-orange:oklch(.76 .12 60);--own-icon-pink:oklch(.77 .165 350);
 }}
 /* A deep finish in light mode: its glass is lighter than in dark mode, so labels, counts and the faint notes (section notes, empty states,
    app slots) on 50% white measured 4.15-4.3:1. 54% is the least that keeps 4.5:1 on all seven deep finishes (Emerald and Alpine are the

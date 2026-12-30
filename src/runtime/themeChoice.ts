@@ -8,7 +8,7 @@ import type { BrowserAction } from './types';
  *    is one of LOOK_KEYS. The colour editor's own changes never carry `template`, so they stay out.
  * LOOK_KEYS is exactly the colour editor's list (runtime/ownThemes.ts OWN_THEME_KEYS plus template and ownColours; the team, 7 Dec: "exactly the look keys, nothing more").
  */
-export const LOOK_KEYS: readonly string[] = ['template', 'ownColours', 'colorPreset', 'accentColor', 'browserTint', 'frameGradient', 'frameMaterial', 'frameGlow', 'glassOpacity', 'activeBorder', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor'];
+export const LOOK_KEYS: readonly string[] = ['template', 'ownColours', 'colorPreset', 'accentColor', 'browserTint', 'frameGradient', 'frameAngle', 'frameMaterial', 'frameGlow', 'glassOpacity', 'activeBorder', 'surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor'];
 export function isThemeChoice(action: BrowserAction): boolean {
   if (action.type !== 'settings.update') return false;
   const keys = Object.keys(action.patch);

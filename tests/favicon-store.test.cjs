@@ -113,3 +113,13 @@ test('icons survive a restart and the store stays bounded', async () => {
     assert.ok(Object.keys(f.store.list('p1', hosts)).length <= 400);
   } finally { f.cleanup(); }
 });
+
+test('an icon written into the page is kept too, known by a short hash of it (15.1)', async () => {
+  const f = fixture();
+  try {
+    const iconUrl = 'data:image/svg+xml;base64,' + svg().toString('base64'), page = { profileId: 'p1', privateMode: false, pageUrl: 'https://www.wikipedia.org/', iconUrl, icon: { bytes: svg() } };
+    assert.equal(await f.store.remember(page), true); assert.equal(await f.store.remember(page), false, 'the same one again');
+    assert.match(f.store.get('p1', 'wikipedia.org'), /^data:image\/svg\+xml;base64,/); assert.equal(f.fetched.length, 0);
+    f.store.flush(); assert.match(JSON.parse(fs.readFileSync(f.file, 'utf8')).profiles.p1['wikipedia.org'].url, /^data:[0-9a-f]{24}$/, 'the picture is not kept a second time as its address');
+  } finally { f.cleanup(); }
+});

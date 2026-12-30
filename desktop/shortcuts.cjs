@@ -34,6 +34,7 @@ function resolveDefaultShortcut(input, platform = process.platform) {
   if(input.meta&&input.alt&&key==='b')return {action:'bookmarks'};
   if(input.meta&&input.alt&&!shift&&key==='p')return input.isAutoRepeat?null:{action:'pip'}; // Option+Cmd+P · picture in picture (Option+P alone types a character)
   if(input.meta&&input.alt&&!shift&&key==='z')return input.isAutoRepeat?null:{action:'zap'}; // Option+Cmd+Z · Zap element (Option+Z alone types a character)
+  if(input.meta&&input.alt&&!shift&&key==='y')return input.isAutoRepeat?null:{action:'privacy-mode'}; // Option+Cmd+Y · Privacy mode (Option+Y alone types a character)
   if(input.meta&&input.alt&&!shift&&key==='n')return {action:'tor-window'}; // Option+Cmd+N · New Tor window (Brave's Mac key; Option+Shift+N types a character)
   if(input.meta&&input.alt&&(key==='i'||key==='j'))return {action:'devtools'};
   if(input.meta&&!input.control&&!input.alt){

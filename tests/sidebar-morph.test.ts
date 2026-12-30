@@ -194,7 +194,7 @@ test('the bare state (sidebar away, nothing above the page) still works: focus w
   assert.match(css, /\[data-sbmode='bare'\] \{ overflow: hidden; -webkit-app-region: drag; \}/, 'the strip that is left moves the window');
   assert.match(app, /effectiveMode!=='standard'\|\|topBarHidden\|\|sbHeader==='bare'\)&&<NavigationProgress/, 'a page loading shows its line where the address field is not drawn');
   assert.match(app, /const addrStrip = sbChrome \? windowFullscreen \? 0 : addressStripHeight\(/, 'a fullscreen window has no strip');
-  assert.match(client, /const stale=!!optimistic\.current&&next\.revision<optimistic\.current\.base\+optimistic\.current\.count,morph=stale\?null:morphOf\(latest\.current,next\)/, 'a snapshot older than the local switch is never a morph');
+  assert.match(client, /const stale=isEarly\(optimistic\.current,next\),morph=stale\?null:morphOf\(latest\.current,next\)/, 'a snapshot older than the local switch is never a morph');
   assert.match(client, /if\(\(action\.type==='sidebar\.mode'&&\(direction\|\|sidebarLayoutChanged\(base,next\)\)\)\|\|\(action\.type==='settings\.update'&&toolbarHidesOrReturns\(base,next\)\)\)modeSwitch\(settle,'layout'\);else settle\(\);/, 'a morph that cannot play falls back to the view transition, not to a cut (and Hide the toolbar turned on or off is a layout switch too)');
   const engine = readFileSync(new URL('../src/ui/sidebarMorph.ts', import.meta.url), 'utf8');
   assert.match(engine, /catch \(error\) \{ abort\(\); throw error; \}/, 'a failed start leaves the plain window');

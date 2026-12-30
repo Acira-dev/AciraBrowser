@@ -66,7 +66,7 @@
 /* F39 command bar (§5.4): sentence-case section labels, 32px rows, matched letters at full ink and the rest at 80%,
    host or shortcut right-aligned in Inter 12 at 44%; the keyboard row is a 7% fill. No motion. */
 .app .browser-popup.popup-content-palette .palette-results{display:flex;flex-direction:column;padding:2px 0 6px}
-.app .browser-popup.popup-content-palette .palette-section{height:28px;padding:8px 8px 0;font:500 12px/18px var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 52%,transparent)}
+.app .browser-popup.popup-content-palette .palette-section{height:28px;padding:8px 8px 0;font:500 12px/18px var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 68%,transparent)}
 .app .browser-popup.popup-content-palette .palette-row{display:flex;align-items:center;gap:8px;width:100%;height:32px;min-height:32px;padding:0 8px;border:0;border-radius:var(--radius-menu-row,4px);background:none;color:var(--text-primary,inherit);font:400 13px/1 var(--font-ui);text-align:left;cursor:default}
 .app .browser-popup.popup-content-palette .palette-row[data-active=true]{background:color-mix(in srgb,var(--text-primary,currentColor) 7%,transparent)}
 .app .browser-popup.popup-content-palette .palette-row>svg,.app .browser-popup.popup-content-palette .palette-row>:first-child{flex:0 0 16px;width:16px;height:16px}
@@ -75,7 +75,7 @@
 .app .browser-popup.popup-content-palette .palette-hint{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1 var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 66%,transparent)}
 .app .browser-popup.popup-content-palette .palette-title mark{background:none;color:var(--text-primary,currentColor);font-weight:500}
 .app .browser-popup.popup-content-palette .palette-meta{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:400 12px/1 var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 66%,transparent)}
-.app .browser-popup.popup-content-palette .palette-empty{margin:0;padding:12px 8px;font:400 13px/1.4 var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 52%,transparent)}
+.app .browser-popup.popup-content-palette .palette-empty{margin:0;padding:12px 8px;font:400 13px/1.4 var(--font-ui);color:color-mix(in srgb,var(--text-primary,currentColor) 68%,transparent)}
 /* Acira menu: no header (critique round 3); Bookmarks opens its own surface, marked with a trailing chevron. */
 .app.style-acira .browser-popup.popup-content-menu>.popup-header{display:none}
 .app .browser-popup .menu-row-more>svg:last-child{flex:0 0 14px;margin-left:6px;opacity:.44}

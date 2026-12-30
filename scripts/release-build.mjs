@@ -7,7 +7,7 @@ import {fileURLToPath} from 'node:url';
 import {build as esbuild} from 'esbuild';
 import {build as viteBuild} from 'vite';
 import {bundleSharedExtensionSDK} from './release-shared-sdk.mjs';
-import {bundleDesktop,bundleAnswerPreload,bundleFrameStartPreload,shippedFile,runtimeAlias,workingTreeSource,PATH_LOADED} from './desktop-bundle.mjs';
+import {bundleDesktop,bundleAnswerPreload,bundleFrameStartPreload,bundleShotPicker,shippedFile,runtimeAlias,workingTreeSource,PATH_LOADED} from './desktop-bundle.mjs';
 const require=createRequire(import.meta.url);
 export const root=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
 export const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -56,6 +56,8 @@ export async function buildIsolated(output){
   const frameStart=await bundleFrameStartPreload({root,outfile:path.join(output,'desktop/browser-services/frame-start-preload.cjs'),metafile:true});
   warnings.push(...frameStart.warnings.map(w=>w.text));
   if(Object.values(frameStart.metafile.outputs).some(file=>file.imports.some(entry=>entry.external&&entry.path!=='electron')))throw new Error('Sandbox frame-start preload must bundle every dependency except electron');
+  // 15.1: Acira's own color picker for the screenshot editor's page (src/shotPicker/index.tsx).
+  await bundleShotPicker({root,outfile:path.join(output,'desktop/shot-picker.js')});
   // Optional filtering reads this exact preload source to construct an inert
   // child-frame runtime. Preserve its byte-level source contract after bundling.
   // Files the main process opens by path rather than require(): copied as they are.

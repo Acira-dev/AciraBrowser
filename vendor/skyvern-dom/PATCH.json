@@ -110,6 +110,12 @@
       "why": "network request"
     },
     {
+      "line": 3782,
+      "original": "        isDropdownRelatedElement(node) &&",
+      "patched": "        node.nodeType === Node.ELEMENT_NODE && isDropdownRelatedElement(node) &&",
+      "why": "a shadow root is no element: the watcher threw on it and missed what a web component adds straight under its root"
+    },
+    {
       "line": 4036,
       "original": "        const domElement = document.querySelector(`[unique_id=\"${child.id}\"]`);",
       "patched": "        const domElement = (globalThis._acira?.noStamp ? globalThis._acira : document).querySelector(`[unique_id=\"${child.id}\"]`);",
@@ -136,6 +142,6 @@
     }
   ],
   "patched": {
-    "sha256": "9ea342f2b12dfe7eda01c9748caa89573611799d5ba1cd43455edfdeecfc8ac6"
+    "sha256": "ec83e72fbd311f1106f62a3f820e09dd1464af9d9020339213459fde2de41277"
   }
 }

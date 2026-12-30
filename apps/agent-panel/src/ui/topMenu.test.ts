@@ -162,3 +162,26 @@ describe('A2-07: a long list of chats', () => {
     expect(live.some(a => a.el === p.menu.querySelector('.acira-menu-row'))).toBe(true)
   })
 })
+
+// the founder, 26 Dec 2026, deleting a schedule: the list under the row's menu wore the menu's cut-out (ui/holeUnder.ts) in the moment it turned into the delete question. The turning took that for the list's own style and gave
+// it back at its end, long after the helper had taken the cut away: an empty plate in the shape of the menu stood in the list until it was closed, and what was under it could not be pressed.
+describe('a cut under another menu is the helper\'s, never the turning list\'s own style', () => {
+  const HOLE = 'path(evenodd, "M0 0H9V9H0Z M1 1H2V2H1Z")'
+  const list = () => { const p = part(200); p.open(); wait(1000); return p }
+  it('the cut taken away while the list turns stays away', () => {
+    const p = list(), was = snapshot(p.menu)
+    p.menu.style.setProperty('clip-path', HOLE); (was as { r: { h: number } }).r.h = 520
+    reshape(p.menu, was)
+    p.menu.style.removeProperty('clip-path') // the row's menu is gone: the helper clears the list
+    wait(1000)
+    expect(p.menu.style.getPropertyValue('clip-path')).toBe('')
+    whole(p)
+  })
+  it('the cut made while the list turns stays until the helper takes it away', () => {
+    const p = list(), was = snapshot(p.menu); (was as { r: { h: number } }).r.h = 520
+    reshape(p.menu, was)
+    p.menu.style.setProperty('clip-path', HOLE) // a row's "…" pressed before the list has come to rest
+    wait(1000)
+    expect(p.menu.style.getPropertyValue('clip-path')).toBe(HOLE)
+  })
+})

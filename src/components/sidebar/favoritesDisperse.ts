@@ -13,6 +13,8 @@
  *  icon that taints the copy, the context lost half way: GPU restart, driver reset, sleep) removes it at once and calls `onLost`, so the caller falls back to the plain blur-and-fade.
  *  A canvas is never left on screen with a cleared or stale buffer: it leaves the tree the moment the motion ends, however it ends. Its GPU side is freed only after the frames without it have been
  *  presented (afterPresented): the context lost in the same task as the removal drew the canvas as a white box for a frame or two. */
+import { paintSvg } from '../../ui/paintSvg';
+
 const VS = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const FS = `#version 300 es
@@ -74,6 +76,7 @@ function paintTiles(ctx: CanvasRenderingContext2D, tiles: HTMLElement[], P: DOMR
       const ir = icon.getBoundingClientRect(), ix = (ir.left - P.left) * k, iy = (ir.top - P.top) * k, iw = ir.width * k, ih = ir.height * k, io = alphaOf(getComputedStyle(icon).opacity);
       ctx.globalAlpha *= io;
       if (icon instanceof HTMLImageElement && icon.complete && icon.naturalWidth) ctx.drawImage(icon, ix, iy, iw, ih);
+      else if (icon instanceof SVGSVGElement) paintSvg(ctx, icon, ix, iy, iw);
       else if (icon.classList.contains('sb-app-initial')) { const ics = getComputedStyle(icon); ctx.font = `${ics.fontWeight} ${parsePx(ics.fontSize) * zoom * k}px ${ics.fontFamily}`; ctx.fillStyle = ics.color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(icon.textContent || '', ix + iw / 2, iy + ih / 2); }
     }
     ctx.restore();

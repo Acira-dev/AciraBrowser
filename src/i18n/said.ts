@@ -15,8 +15,9 @@ const AGENT_GROUPS = /^(?:aciraSettings|acp|agent|agentSwitch|agentbox|al|ap|ax|
 const AGENT_SHARED = new Set(['nt.boxGo', 'nt.boxTryAgain', 'nt.continue', 'nt.continueDone', 'nt.continueRunning', 'nt.modeAgent', 'nt.modeAsk', 'nt.modeSearch', 'setup.ai.connected', 'setup.ai.key.placeholder', 'setup.ai.keyTitle', 'setup.mode.legend', 'setup.skipForNow']);
 export const isAgentMessage = (id: string): boolean => AGENT_GROUPS.test(id) || AGENT_SHARED.has(id);
 /** 14.10: words that are never a toast's text: the Mac menu's titles and items and the names of file types in a file chooser. Their English is the same as
- *  some toasts' ("Undo", "Copy", "Back"), and a text two messages share gets no id, so they stay out of the lookup. */
-const NEVER_SAID = /^(?:macmenu|files)\./;
+ *  some toasts' ("Undo", "Copy", "Back"), and a text two messages share gets no id, so they stay out of the lookup. 15.1: the screenshot editor's words too
+ *  (its "Undo" is a key in its bar; the notice after a screenshot says its ids itself, desktop/shot-after.cjs). */
+const NEVER_SAID = /^(?:macmenu|files|shots)\./;
 
 /** Each text's one message id among `entries`, or null where two share it. */
 function byText(entries: Iterable<readonly [string, string]>): Map<string, string | null> {

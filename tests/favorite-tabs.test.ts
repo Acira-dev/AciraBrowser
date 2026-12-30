@@ -310,7 +310,7 @@ test('the bridge takes the favorite fields from the interface and refuses anythi
     assert.deepEqual(validateAction(ok, snapshot), ok);
   for (const bad of [{ type: 'tab.select', id: 'tab-1', here: 'yes' }, { type: 'tab.favorite', id: 'tab-1', favoriteId: 'a b' }, { type: 'tab.favorite', id: 'tab-1' }, { type: 'tab.favorite', id: 'tab-2', favoriteId: 'x' }, { type: 'tab.new', favoriteId: 7 }])
     assert.throws(() => validateAction(bad, snapshot), JSON.stringify(bad));
-  assert.match(readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8'), /'tab\.rename','tab\.favorite'\]\)actionNames\.add\(name\)/, 'the interface may send tab.favorite');
+  assert.match(readFileSync(new URL('../desktop/main.cjs', import.meta.url), 'utf8'), /'tab\.rename',(?:'[a-z.]+',)*'tab\.favorite'\]\)actionNames\.add\(name\)/, 'the interface may send tab.favorite');
 });
 
 test('workspace tab counts include the favorite\'s tab, as the list does (the workspace menu)', () => {

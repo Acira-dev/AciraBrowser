@@ -273,12 +273,17 @@ export function DotMatrix({ preset = 'loader', shape, size = 16, width, height, 
     let leave = () => {}, visible = false;
     const enter = preset === 'audio' ? () => soundLoop.join(t => { paint(t); return !settled; }, !settled) : () => join(paint, shape ? gapMs : GAP_MS);
     // A steady shape that left the loop rejoins it for an appearance change, to repaint in the new colours.
-    const themed = new MutationObserver(() => { read = -Infinity; settled = false; if (reducedMotion) paint(restAt); else if (visible) { leave(); leave = enter(); } });
+    const repaint = () => { read = -Infinity; settled = false; if (reducedMotion) paint(restAt); else if (visible) { leave(); leave = enter(); } }, themed = new MutationObserver(repaint);
     const app = node.closest('.app'); if (app) themed.observe(app, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-finish'] });
-    if (reducedMotion) return () => themed.disconnect();
+    // The open site can colour the toolbar the agent's mark stands on (Settings > Site color, ui/siteBar.ts), with the theme untouched: the mark takes the bar's new ink with it, and once more when the button's own change of colour is through.
+    const bar = lights ? node.closest('.browser-shell') : null, button = bar && node.closest('button'), turned = (event: TransitionEvent) => { if (event.target === button && event.propertyName === 'color') repaint(); };
+    if (bar) themed.observe(bar, { attributes: true, attributeFilter: ['data-site-bar', 'data-site-turn'] });
+    button?.addEventListener('transitionend', turned);
+    const unthemed = () => { themed.disconnect(); button?.removeEventListener('transitionend', turned); };
+    if (reducedMotion) return unthemed;
     const observer = new IntersectionObserver(([entry]) => { leave(); visible = Boolean(entry?.isIntersecting); leave = visible ? enter() : () => {}; });
     observer.observe(node);
-    return () => { observer.disconnect(); themed.disconnect(); leave(); };
+    return () => { observer.disconnect(); unthemed(); leave(); };
   }, [preset, shape, size, width, height, snap, lights, dotPx, gapPx, R, C, tone, reducedMotion, step, bare, dot, unlit]);
   return <canvas ref={canvas} className={`dot-matrix ${className}`} style={crisp ? { width: gridW / density, height: gridH / density } : { width: width ?? size, height: height ?? size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} data-preset={shape ? shape.id : preset} data-state={state} data-lights={lights || undefined} />;
 }

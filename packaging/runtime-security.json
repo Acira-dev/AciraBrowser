@@ -13,13 +13,13 @@
   ],
   "selectedRuntime": {
     "qualified": true,
-    "version": "45.2.1",
-    "chromium": "156.0.8078.75",
-    "node": "24.22.1",
-    "executableSha256": "32e357fc856feadd1e51531f47811d2621483e5a58815eb4999154d7c9baea3b",
-    "archiveSha256": "7c342aee45d5b4ccafe5dfe9037028796b082735a576e21e2b4e2d8422ebb727",
-    "qualification": "Windows laptop, 21 Nov 2026, from 47d06e4b4: release run b141w3 (build-only runner, at the founder's word) passed every release gate: windows-browser-flows, sidebar-hover-overlay, the runtime policy, the candidate and portable-package native runs, the Widevine twin, the sealed VMP-signed copy, release-alive and the installer. Unit group node: 6718 tests, 6609 pass, 1 named Windows test fault, 108 skipped; group serial stopped partway at the founder's word; group tsx not run.",
+    "version": "45.5.0",
+    "chromium": "156.0.8078.109",
+    "node": "24.22.3",
+    "executableSha256": "231ab12bb3b6dbe647855f969d282920a8544968510f6274311ba06da406a63d",
+    "archiveSha256": "20155c8b8aa5b1f575f3757bdf21490e0bac2f19a65a26ce9ba99bcf9f2c69bd",
+    "qualification": "Windows laptop, 30 Dec 2026: hashes checked; the release run from this commit follows",
     "qualificationSource": "docs/workstreams/frontend-runtime-ready.json"
   },
-  "status": "Exact frontend-qualified 45.2.1 Windows executable independently verified after root install; independent immutable package qualification follows."
+  "status": "Exact frontend-qualified 45.5.0 Windows executable independently verified after root install; independent immutable package qualification follows."
 }

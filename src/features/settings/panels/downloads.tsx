@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { DownloadPreferences } from '../../../runtime/nativeCore';
-import { SettingGroup, SettingNote, SettingRow, Switch } from '../controls';
+import { Select, SettingGroup, SettingNote, SettingRow, Switch } from '../controls';
 import { native, readable } from '../nativeClient';
 import type { SettingsPanel } from '../panels';
 import { Front, Hero, Inside } from '../look/Look';
@@ -8,6 +8,24 @@ import { FolderPicture } from '../look/Pictures';
 import '../native-core.css';
 
 import { t } from '../../../i18n';
+type Apply = (request: Parameters<typeof native>[0]) => void;
+/** 15.1: a screenshot is always copied; this says what else happens. The folder's own line stands right under it while its choice is on; choosing it with no folder yet opens the chooser at once (Cancel there keeps the choice as it was). */
+function AfterScreenshot({ prefs, apply }: { prefs: DownloadPreferences; apply: Apply }) {
+  const after = prefs.screenshotAfter, folder = prefs.screenshotFolder, choose = () => apply({ type: 'downloads.choose-screenshot-folder' });
+  return (<>
+    <SettingRow id="downloads-screenshots-folder" title={t('shots.after')} detail={t('shots.afterDetail')}>
+      <Select label={t('shots.after')} value={after} options={[{ value: 'copy', label: t('shots.afterCopy') }, { value: 'folder', label: t('shots.afterFolder') }, { value: 'ask', label: t('shots.afterAsk') }]}
+        onChange={(value) => (value === 'folder' && !folder ? choose() : apply({ type: 'downloads.preferences.set', screenshotAfter: value }))} />
+    </SettingRow>
+    {after === 'folder' && <SettingRow title={t('downloads.screenshotsFolder')} say={prefs.screenshotFolderMissing ? t('shots.afterMissing') : undefined}>
+      <div className="nc-actions">
+        {folder && <span className="nc-mono nc-path" title={folder}>{'‪' + folder}</span>}
+        <button type="button" className="st-button" onClick={choose}>{folder ? t('downloads.change') : t('downloads.choose')}</button>
+      </div>
+    </SettingRow>}
+  </>);
+}
+
 function Downloads() {
   const [prefs, setPrefs] = useState<DownloadPreferences | null>(null);
   const [error, setError] = useState('');
@@ -29,14 +47,7 @@ function Downloads() {
             {prefs.customFolder && <button type="button" className="nc-link" onClick={() => apply({ type: 'downloads.preferences.set', folder: null })}>{t("downloads.useDefault")}</button>}
           </div>
         </SettingRow>
-        {/* Beta 14 (D3): every screenshot goes to this folder without asking; not set (or gone): each one asks where, with the Save dialog */}
-        <SettingRow id="downloads-screenshots-folder" title={t("downloads.screenshotsFolder")} detail={prefs.screenshotFolderMissing ? t('downloads.screenshotsFolderMissing') : t('downloads.screenshotsFolderDetail')}>
-          <div className="nc-actions">
-            <span className={prefs.screenshotFolder ? 'nc-mono nc-path' : 'sx-value'} title={prefs.screenshotFolder || undefined}>{prefs.screenshotFolder ? '‪' + prefs.screenshotFolder : t('downloads.askEachTime')}</span>
-            <button type="button" className="st-button" onClick={() => apply({ type: 'downloads.choose-screenshot-folder' })}>{t("downloads.choose")}</button>
-            {(prefs.screenshotFolder || prefs.screenshotFolderMissing) && <button type="button" className="nc-link" onClick={() => apply({ type: 'downloads.preferences.set', screenshotFolder: null })}>{t("downloads.askEachTime")}</button>}
-          </div>
-        </SettingRow>
+        <AfterScreenshot prefs={prefs} apply={apply} />
       </SettingGroup></Inside></Hero>
       {error && <p className="nc-message" data-bad role="alert">{error}</p>}
       {/* Easy Files (Beta 14 AB): the pop-up of recent files at a page's upload button. On in normal windows; off in private windows unless allowed. */}

@@ -6,6 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 // is cut down to its one best picture and an SVG is kept as it is. Private windows keep nothing, and an icon is forgotten as soon as the
 // profile no longer has the site in its history, bookmarks or open tabs.
 const {normalizeIcon}=require('./icon-image.cjs');
+const {createHash}=require('node:crypto');
 const MAX_BYTES=262144,MAX_PER_PROFILE=400,FRESH=7*86400000,SIDE=96,ENTRY_MAX=24*1024,NEED=48,VERSION=2;
 
 function createFaviconStore({file,nativeImage,now=()=>Date.now()}){
@@ -27,11 +28,14 @@ function createFaviconStore({file,nativeImage,now=()=>Date.now()}){
 
  const shape=bytes=>normalizeIcon({bytes,need:NEED,maxSide:SIDE,maxOut:ENTRY_MAX,nativeImage});
  /** `iconUrl` is the icon the page announced; `icon` ({bytes}) is that file as the tab already fetched it, so nothing is asked of the site a
-  *  second time. Without `icon` the file is fetched here through `session` (no cookies). Resolves true when a new icon was stored. */
+  *  second time (an icon written into the page itself has its bytes there too, and is known by a short hash). Without `icon` the file is
+  *  fetched here through `session` (no cookies). Resolves true when a new icon was stored. */
  async function remember({session,profileId,privateMode,pageUrl,iconUrl,icon}){
   if(privateMode||typeof profileId!=='string'||!profileId)return false;
   const host=hostOf(pageUrl);
-  if(!host||!/^https?:\/\//i.test(iconUrl||''))return false;
+  const inline=/^data:image\//i.test(iconUrl||'')&&icon&&Buffer.isBuffer(icon.bytes);
+  if(!host||!(inline||/^https?:\/\//i.test(iconUrl||'')))return false;
+  if(inline)iconUrl='data:'+createHash('sha256').update(iconUrl).digest('hex').slice(0,24);
   if(!session&&!(icon&&Buffer.isBuffer(icon.bytes)))return false;
   load();
   const profile=(data.profiles[profileId]??={}),known=profile[host];

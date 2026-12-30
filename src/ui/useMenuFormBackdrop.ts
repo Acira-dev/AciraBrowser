@@ -60,7 +60,7 @@ export function useMenuFormBackdrop({trigger,panel,canvas,open,host,bounds,onRet
     };
     const draw=()=>{
       if(!alive||checkRetirement())return;
-      if(root.closest('.opaque-glass')||matchMedia('(forced-colors: active)').matches){fallback();return;}
+      if(root.closest('.opaque-glass,[data-menu-material]')||matchMedia('(forced-colors: active)').matches){fallback();return;}
       const current=layout.current,id=current?.overlay?.id;
       if(failed){fallback();return;}
       if(cache.current.id===id&&paint(cache.current.frames)||paint(primaryFrames()))return;

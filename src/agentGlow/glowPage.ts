@@ -99,7 +99,8 @@ function apply(next: GlowState) {
   if (fill) lineEl.style.setProperty('--line', `rgb(${fill.map(v => Math.round(v * 255)).join(' ')})`);
   if (/^#[0-9a-f]{6}$/i.test(state.accent ?? '')) lineEl.style.setProperty('--ed-blue', state.accent!); else lineEl.style.removeProperty('--ed-blue');
   lineEl.toggleAttribute('data-needs', state.mode === 'needs');
-  lineEl.toggleAttribute('data-on', on && state.intensity !== 'off');
+  lineEl.style.transitionDuration = still() ? '0ms' : '';
+  lineEl.toggleAttribute('data-on', live() && state.intensity !== 'off'); // with the light (lightPage.ts): gone on Take over, Stop and the end
   document.body.toggleAttribute('data-guard', Boolean(state.guard));
   renderPill(state.mode === 'working' || state.mode === 'needs' ? state.pill : null, state.accent);
   if (!state.guard) hideToast();

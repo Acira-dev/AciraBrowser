@@ -63,7 +63,7 @@ export function ownThemeFill(theme: OwnTheme, dark: boolean): string {
   const look = theme.look;
   if (look.colorPreset !== OWN_FINISH) { const a = frameChromeOf({ colorPreset: look.colorPreset, browserTint: look.browserTint } as Pick<Settings, 'colorPreset' | 'browserTint'>, false), b = frameChromeOf({ colorPreset: look.colorPreset, browserTint: look.browserTint } as Pick<Settings, 'colorPreset' | 'browserTint'>, true); return `linear-gradient(135deg, ${a} 50%, ${b} 50%)`; }
   const colours = [look.browserTint, ...(look.frameGradient ?? [])];
-  const field = colours.length > 1 ? `linear-gradient(135deg in oklch, ${colours.map((c, i) => `${c} ${Math.round((i / (colours.length - 1)) * 100)}%`).join(', ')})` : `linear-gradient(${colours[0]}, ${colours[0]})`;
+  const field = colours.length > 1 ? `linear-gradient(${look.frameAngle ?? 135}deg in oklch, ${colours.map((c, i) => `${c} ${Math.round((i / (colours.length - 1)) * 100)}%`).join(', ')})` : `linear-gradient(${colours[0]}, ${colours[0]})`;
   const material = look.frameMaterial === 'glossy' ? `${shineLayer(dark)}, ` : look.frameMaterial === 'matte' ? '' : 'linear-gradient(180deg, rgb(255 255 255 / .22), rgb(255 255 255 / 0) 45%), ';
   return material + field;
 }

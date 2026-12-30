@@ -244,3 +244,12 @@ test('the interface measures the floor from the top chrome and sends it with the
  const hook=fs.readFileSync(path.join(__dirname,'../src/ui/tabHoverCard.ts'),'utf8');
  assert.match(hook,/closest\('\.browser-shell'\)/);assert.match(hook,/side, cardFloor\(row\)/);assert.match(hook,/cardAnchor\(row, side\)/,'the card is placed against the sidebar edge (cardAnchorFor), not the row');
 });
+
+test('15.1 Privacy mode: clear drops every picture, and one that was asked for before it is not kept when it comes later',async t=>{
+ t.mock.timers.enable({apis:['setTimeout','Date'],now:1000});
+ const h=harness(),[a,b]=[h.tab(1),h.tab(2)];h.page(a.id);h.page(b.id);
+ h.select(a.id);await flush();t.mock.timers.tick(200);await flush();h.select(b.id);await flush();t.mock.timers.tick(200);await flush();
+ assert.ok(h.card.pictureOf(a.id));h.card.clear();assert.equal(h.card.pictureOf(a.id),null);assert.equal(h.card.size,0);
+ h.select(a.id);h.select(b.id);h.card.clear();await flush();t.mock.timers.tick(200);await flush();assert.equal(h.card.size,0,'asked for before the clear');
+ h.select(a.id);await flush();t.mock.timers.tick(200);await flush();assert.ok(h.card.pictureOf(b.id),'the next one is kept');
+});

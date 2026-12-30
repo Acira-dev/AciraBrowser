@@ -5,6 +5,8 @@
 //   protected storage (Electron safeStorage; a stand-in in tests).
 // KEYLESS: an account that was kept without an Acira password (a provider sign-in to an account that holds nothing) has no data key: `dataKey` is empty, `read` says `keyless`, `secrets` gives nothing, and there is no sync. `refresh` is
 //   empty too when the session was handed to the agent.
+// `kept` (15.1): the account has no Acira password; its data key came from the account service, which keeps it for the person (supabase-insider 20261228000000_account_kept_key.sql). Here it is an account like any other: the key is wrapped the
+//   same way and syncs the same way. Only what asks for a password asks these people for none. Absent = false.
 // A file without `kdf` is version 1 (the only one there has been).
 // NO PLAINTEXT FALLBACK: without protected storage nothing is written and `write` throws {code:'storage'} (the service then refuses to sign in). The password, the authKey and the wrapKey are
 // never written. The file is written whole and atomically. A file that cannot be read (damaged, or not ours) is reported as `unreadable` (the service treats that as signed out and removes it); one that
@@ -54,11 +56,24 @@ function createAccountStore({ dir, keys = null, fileSystem = fs }) {
     }
     if (!blob || blob.v !== VERSION || typeof blob.email !== 'string' || !blob.email || typeof blob.refresh !== 'string' || typeof blob.dataKey !== 'string') return { state: 'unreadable' };
     if (blob.kdf !== undefined && !(Number.isInteger(blob.kdf) && blob.kdf >= 1)) return { state: 'unreadable' };
-    return { state: 'ready', email: blob.email, userId: typeof blob.userId === 'string' ? blob.userId : null, kdf: blob.kdf === undefined ? 1 : blob.kdf, twoStep: blob.twoStep === true, keyless: blob.dataKey === '', raw: blob };
+    return { state: 'ready', email: blob.email, userId: typeof blob.userId === 'string' ? blob.userId : null, kdf: blob.kdf === undefined ? 1 : blob.kdf, twoStep: blob.twoStep === true, kept: blob.kept === true && blob.dataKey !== '', keyless: blob.dataKey === '', raw: blob };
+  }
+
+  /** One true/false mark of the file, the rest as it is. */
+  function mark(profileId, name, value) {
+    const found = read(profileId);
+    if (found.state !== 'ready') return false;
+    if (found[name] === value) return true;
+    const secrets = api.secrets(profileId);
+    if (!secrets) return false;
+    try {
+      api.write(profileId, { email: found.email, userId: found.userId, kdf: found.kdf, twoStep: found.twoStep, kept: found.kept, refreshToken: secrets.refreshToken, dataKey: secrets.dataKey, [name]: value });
+      return true;
+    } catch { return false; } finally { secrets.dataKey.fill(0); }
   }
 
   const api = {
-    read(profileId) { const found = read(profileId); return found.state === 'ready' ? { state: 'ready', email: found.email, userId: found.userId, kdf: found.kdf, twoStep: found.twoStep, ...(found.keyless ? { keyless: true } : {}) } : found; },
+    read(profileId) { const found = read(profileId); return found.state === 'ready' ? { state: 'ready', email: found.email, userId: found.userId, kdf: found.kdf, twoStep: found.twoStep, ...(found.keyless ? { keyless: true } : {}), ...(found.kept ? { kept: true } : {}) } : found; },
     exists(profileId) { return read(profileId).state !== 'none'; },
     protects,
     /** {refreshToken: string, dataKey: Buffer} opened with the protected storage, or null when there is no file or it cannot be opened. */
@@ -72,11 +87,11 @@ function createAccountStore({ dir, keys = null, fileSystem = fs }) {
       } catch { return null; }
     },
     /** Writes the whole file. Throws {code:'storage'} when the operating system's protection is missing (nothing is written then). */
-    write(profileId, { email, userId = null, kdf = 1, refreshToken, dataKey, twoStep = false }) {
+    write(profileId, { email, userId = null, kdf = 1, refreshToken, dataKey, twoStep = false, kept = false }) {
       if (!protects()) throw storageError();
       let blob;
       try {
-        blob = { v: VERSION, email, userId, kdf, ...(twoStep === true ? { twoStep: true } : {}), refresh: Buffer.from(keys.wrap(Buffer.from(refreshToken, 'utf8'))).toString('base64'), dataKey: Buffer.from(keys.wrap(Buffer.from(dataKey))).toString('base64') };
+        blob = { v: VERSION, email, userId, kdf, ...(twoStep === true ? { twoStep: true } : {}), ...(kept === true ? { kept: true } : {}), refresh: Buffer.from(keys.wrap(Buffer.from(refreshToken, 'utf8'))).toString('base64'), dataKey: Buffer.from(keys.wrap(Buffer.from(dataKey))).toString('base64') };
       } catch { throw storageError(); }
       fileSystem.mkdirSync(dir, { recursive: true });
       writeFileAtomic(fileOf(profileId), JSON.stringify(blob), { mode: 0o600, fileSystem }); unmark(profileId);
@@ -93,20 +108,12 @@ function createAccountStore({ dir, keys = null, fileSystem = fs }) {
     setRefreshToken(profileId, refreshToken) {
       const found = read(profileId), secrets = api.secrets(profileId);
       if (found.state !== 'ready' || !secrets) return false;
-      try { api.write(profileId, { email: found.email, userId: found.userId, kdf: found.kdf, twoStep: found.twoStep, refreshToken, dataKey: secrets.dataKey }); return true; } finally { secrets.dataKey.fill(0); }
+      try { api.write(profileId, { email: found.email, userId: found.userId, kdf: found.kdf, twoStep: found.twoStep, kept: found.kept, refreshToken, dataKey: secrets.dataKey }); return true; } finally { secrets.dataKey.fill(0); }
     },
     /** The cached "this account has a second step" answer: the rest of the file stays. false when the file could not be opened. */
-    setTwoStep(profileId, twoStep) {
-      const found = read(profileId);
-      if (found.state !== 'ready') return false;
-      if (found.twoStep === (twoStep === true)) return true;
-      const secrets = api.secrets(profileId);
-      if (!secrets) return false;
-      try {
-        api.write(profileId, { email: found.email, userId: found.userId, kdf: found.kdf, twoStep: twoStep === true, refreshToken: secrets.refreshToken, dataKey: secrets.dataKey });
-        return true;
-      } catch { return false; } finally { secrets.dataKey.fill(0); }
-    },
+    setTwoStep: (profileId, twoStep) => mark(profileId, 'twoStep', twoStep === true),
+    /** The account has a password of its own by now (chosen on another computer): `kept` goes, the rest of the file stays. */
+    setKept: (profileId, kept) => mark(profileId, 'kept', kept === true),
     /** The profile is signed out: the file is gone, or marked. False when neither worked: it is still signed in. */
     remove(profileId) { return erase(profileId) !== 'here'; },
     /** Beta 15 (security review H6): a create whose mailed code was taken but whose password was not set yet. Only the ADDRESS is written (no key, no token): if Acira stops in between, the next start says

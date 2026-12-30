@@ -18,6 +18,7 @@ import { ArrowUp } from '../../../components/AppIcons';
 import { readCtrlTabMode, readCtrlTabShow, setCtrlTabMode, setCtrlTabShow, subscribeCtrlTabMode, type CtrlTabMode, type CtrlTabShow } from '../../../ui/tabMru';
 import { SidebarPeekRow, SidebarRevealRow, SidebarSideRow } from '../SidebarRows';
 import { SidebarClosedRow } from '../SidebarClosedRow';
+import { IslandRows } from '../IslandRows';
 import { SidebarSizeRow } from '../SidebarSizeRow';
 import { SIDEBAR_RESET, sidebarLayoutChanged, sidebarResetTabs } from '../changed';
 import { sidebarClosedOf } from '../../../runtime/miniSidebar';
@@ -76,6 +77,7 @@ export function SidebarGroups({ state, dispatch }: SettingsPanelProps) {
     <Front><SettingGroup title={t("acirasidebar.sidebar")}>
       <SidebarClosedRow state={state} dispatch={dispatch} />
       <SidebarSideRow state={state} dispatch={dispatch} always />
+      <IslandRows state={state} dispatch={dispatch} />
     </SettingGroup></Front>
     <Behind>
     <SettingGroup title={t("acirasidebar.favorites")} id="favorites" foldValue={apps.hidden ? t("usage.off") : stackLimitOf(apps.limit) === "all" ? t("sidebar.favoritesShowAll") : t("sidebar.favoritesShownValue", { count: stackLimitOf(apps.limit) })}>

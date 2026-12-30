@@ -79,8 +79,8 @@ test('a rise under 8 px (Full to Compact: the toolbar is 4 px lower) leaves the 
 
 test('client.ts queues a layout switch behind a playing transition, in order, and does not treat main\'s confirmation as another switch', () => {
   const client = read('../src/runtime/client.ts');
-  assert.match(client, /if\(kind==='layout'&&\(queuedLayouts>0\|\|modeSwitchPlaying\(\)\)\)\{queuedLayouts\+\+;modeUpdatePending=true;layoutQueue=layoutQueue\.then\(\(\)=>whenModeSwitchSettled\(\)\)\.then\(\(\)=>\{queuedLayouts--;startSwitch\(update,'layout',slideHint\);\}\);return;\}/);
-  assert.match(client, /modeUpdatePending=queuedLayouts>0;(?:const was=kind==='layout'\?miniDockSnapshot\(\):null;)?update\(\);/, 'snapshots keep waiting while a switch is queued (a layout switch notes the Mini dock before it applies, b14-mini 98cd124b1)');
+  assert.match(client, /if\(kind==='layout'&&\(layoutQueue\.busy\|\|modeSwitchPlaying\(\)\)\)\{modeUpdatePending=true;layoutQueue\.add\(update,slideHint\);return;\}/);
+  assert.match(client, /modeUpdatePending=layoutQueue\.busy;(?:const was=kind==='layout'\?miniDockSnapshot\(\):null;)?update\(\);/, 'snapshots keep waiting while a switch is queued (a layout switch notes the Mini dock before it applies, b14-mini 98cd124b1)');
   assert.match(client, /const shownNow=latest\.current;[\s\S]*?if\(sidebarLayoutChanged\(shownNow,next\)\|\|chromeLayoutChanged\(shownNow,next\)\)modeSwitch\(/, 'a snapshot that matches what is on screen is applied as it is');
 });
 
@@ -89,4 +89,22 @@ test('a layout the switch\'s gate has not sent yet hands its slide to the one th
   assert.match(app, /const samePageRef = \(a\?: PageRect \| null, b\?: PageRect \| null\): boolean => !!a && !!b && a\.x === b\.x && a\.y === b\.y && a\.width === b\.width && a\.height === b\.height;/);
   assert.match(app, /if \(moving \|\| \(morph && !s\.reducedMotion\)\) unsentSlide\.current = \{ page, fields \}; else if \(unsentSlide\.current && samePageRef\(unsentSlide\.current\.page, page\)\) fields = unsentSlide\.current\.fields; else unsentSlide\.current = null;/);
   assert.equal((app.match(/sendWhenLayoutSwitchReady\(\(\) => \{ if \(samePageRef\(unsentSlide\.current\?\.page, physical\.pageBounds\)\) unsentSlide\.current = null; runtime\.setBrowserLayout\(physical\); \}, slidesOnSidebarCurve\(physical\)\)/g) || []).length, 3, 'every send clears it when it goes out');
+});
+
+test('15.1: switches asked for while one plays wait for it, then play once, in the order asked, to where the last one leaves the window', async () => {
+  const { createSwitchQueue } = await import('../src/runtime/switchQueue');
+  let land = () => {}; const settled = () => new Promise<void>(resolve => { land = resolve; });
+  const seen: string[] = [], plays: (string | undefined)[] = [];
+  const queue = createSwitchQueue(settled, (update, hint) => { plays.push(hint?.()); assert.equal(queue.busy, false, 'one asked for from here on waits for this one'); update(); });
+  queue.add(() => seen.push('closed'), () => 'out'); queue.add(() => seen.push('open')); queue.add(() => seen.push('closed'), () => 'out');
+  assert.ok(queue.busy); assert.equal(seen.length, 0);
+  land(); await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(seen, ['closed', 'open', 'closed']); assert.deepEqual(plays, ['out'], 'one switch, not three');
+  queue.add(() => seen.push('open')); land(); await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(plays.length, 2); assert.equal(seen.at(-1), 'open');
+});
+test('15.1: a switch that waited goes to the newest state main has sent, in one move', () => {
+  const client = read('../src/runtime/client.ts');
+  assert.match(client, /newest=\(\)=>pending&&pending\.revision>=next\.revision\?pending:next,applyNewest=\(\)=>\{const last=newest\(\);if\(last===next\)return applyNow\(\);pending=null;/);
+  assert.match(client, /modeSwitch\(\(\)=>flushSync\(applyNewest\),'layout'/);
 });

@@ -4,13 +4,14 @@ import { morphSpring,motionScale } from '../ui/splitMotion';
 import { stripLeave } from '../ui/sharedMotion';
 import type { BrowserAction,TabSession } from '../runtime/types';
 import type { SplitGroup } from '../runtime/splitLayout';
-import { ChevronDown, Columns2, Globe2 } from './AppIcons';
+import { ChevronDown, Columns2 } from './AppIcons';
+import { SiteIdentityIcon } from './SiteIdentityIcon';
 import { t } from '../i18n';
 import '../styles/split-groups.css';
 
-/** The members' site icons for a folded chip: up to four, the stored or own favicon, a globe when there is none. */
+/** The members' site icons for a folded chip: up to four, drawn as their rows draw them (the person's own icon, the site's, the site's letter). */
 export function splitMemberIcons(group:SplitGroup,tabs:readonly TabSession[],iconOf?:(url:string)=>string|undefined):ReactNode {
-  return group.tabIds.flatMap(id=>tabs.find(tab=>tab.id===id)||[]).slice(0,4).map(tab=>{const src=tab.favicon||iconOf?.(tab.url);return src?<img key={tab.id} className="split-group-icon" src={src} alt="" draggable={false}/>:<Globe2 key={tab.id} size={12}/>;});
+  return group.tabIds.flatMap(id=>tabs.find(tab=>tab.id===id)||[]).slice(0,4).map(tab=><SiteIdentityIcon key={tab.id} className="split-group-icon" tab={tab} url={tab.url} favicon={tab.favicon||iconOf?.(tab.url)} size={14}/>);
 }
 
 /** The parent opens the saved arrangement; its separate disclosure only shows or hides individual children. */

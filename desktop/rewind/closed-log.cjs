@@ -1,8 +1,8 @@
 'use strict';
 // The closed-tab log (R3-39): one small record per tab you closed, newest first, so Rewind can answer "where is that tab?" without
-// you choosing a snapshot. It keeps what a Rewind moment keeps and nothing more: address, title, group name and colour, pinned,
+// you choosing a snapshot. It keeps what a Rewind moment keeps and nothing more: address, title, the name the person gave the tab, group name and colour, pinned,
 // the split it was in (the partners' addresses and titles, its slot, whether it was a linked copy), the window and workspace it lived in, and when it was closed.
-// Never page contents, forms, cookies or icons. Private and Tor tabs, private profiles and addresses that look like sign-in
+// Never page contents, forms, cookies or a site's icons (the icon a person gave a pinned tab is kept: model.ownOf). Private and Tor tabs, private profiles and addresses that look like sign-in
 // callbacks never get here (entryFromTab), and every deletion path of Rewind reaches the log too (purge, deleteSince, remove).
 // Storage: <rewind dir>/<profileId>/closed.json, written atomically a moment after a change (flush() writes at once).
 const fs=require('node:fs');
@@ -28,7 +28,7 @@ function readEntry(raw){
  // Where the tab sat among the split's panes (the number of partners before it) and whether it was a linked copy: so a reopen can rejoin the split at its slot.
  const slot=Number.isInteger(raw.split?.slot)?Math.max(0,Math.min(partners.length,raw.split.slot)):partners.length;
  return {id:raw.id,url:raw.url,title:clean(raw.title,300)||hostOf(raw.url),closedAt:raw.closedAt,
-  group:clean(raw.group,64),groupColor:typeof raw.groupColor==='string'?clean(raw.groupColor,16):'none',pinned:raw.pinned===true,
+  group:clean(raw.group,64),groupColor:typeof raw.groupColor==='string'?clean(raw.groupColor,16):'none',pinned:raw.pinned===true,...model.ownOf(raw.own),...model.nameOf(raw.name),
   batch:typeof raw.batch==='string'&&BATCH.test(raw.batch)?raw.batch:'',
   ...(partners.length?{split:{layout:LAYOUTS.includes(raw.split.layout)?raw.split.layout:'columns',slot,...(raw.split.linked===true?{linked:true}:{}),partners}}:{}),
   workspaceRef:typeof raw.workspaceRef==='string'&&SAFE.test(raw.workspaceRef)?raw.workspaceRef:null,
@@ -55,7 +55,7 @@ function entryFromTab(state,tab,{windowId='',batch=''}={}){
  const profile=(state?.browserProfiles||[]).find(item=>item.id===tab.browserProfileId);if(!profile||profile.private)return null;
  const source=tab.group&&!tab.pinned?(state.tabGroups||[]).find(group=>group.name===tab.group&&group.browserProfileId===tab.browserProfileId):null;
  const split=splitOf(state,tab);
- return {url:tab.url,title:clean(tab.title,300)||hostOf(tab.url),group:tab.group&&!tab.pinned?clean(tab.group,64):'',groupColor:source?.color||'none',pinned:tab.pinned===true,
+ return {url:tab.url,title:clean(tab.title,300)||hostOf(tab.url),group:tab.group&&!tab.pinned?clean(tab.group,64):'',groupColor:source?.color||'none',pinned:tab.pinned===true,...model.ownOf(tab.ownIcon),...model.nameOf(tab.customTitle),
   batch:BATCH.test(batch)?batch:'',...(split?{split}:{}),workspaceRef:tab.workspaceId||state.activeWorkspaceId||null,windowId:String(windowId||'')};
 }
 

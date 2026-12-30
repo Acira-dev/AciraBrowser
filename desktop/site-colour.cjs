@@ -16,6 +16,11 @@
  * triggers in researcher A's table (load + 250 ms, +1.5 s, +4 s; an in-page navigation +400 ms; a theme-color change; an icon change),
  * never on a timer and never while the tab is off screen. Nothing leaves the machine: pixels are reduced to one #rrggbb string here.
  *
+ * (15.1) RICH also gets the page's PLAIN colour, `siteEdge`, beside the brand colour: with the tabs along the top the open tab and the toolbar blend into the page, and a white page is white, a
+ * black one black. It is the same reading of source 2, kept whatever colour it is: the flat top edge; where the top is not one colour (a photo, a gradient), the page's theme-color, then the
+ * background the page gave itself, then the brand colour; else 'none' (the plain bar). Read on the triggers above, never before the page has drawn (its empty white canvas is not its colour):
+ * until then the bar keeps the colour it has. Only src/ui/siteBar.ts uses it: the glow, the rings and the folders stay with the brand colour. Soft and Off never read or send it.
+ *
  * Never sampled, never emitted: Off, a private, Tor or secured tab, a window in private or Tor mode. The colour is not saved
  * (core.persistedSnapshot drops it); a colour per site is remembered in memory for this run only, in normal windows only.
  */
@@ -32,6 +37,9 @@ function isBrand(rgb) {
   return math.saturation(rgb) >= .3 && lum > .02 && lum < .8;
 }
 const hostOf = url => { try { const u = new URL(url); return /^https?:$/.test(u.protocol) ? u.hostname.replace(/^www\./, '').toLowerCase() : null; } catch { return null; } };
+
+/** (15.1) The hold of the page's plain colour: exact (the bar meets the page, so a step of dE 1 is a line), and as slow to change as the glow's. */
+const edgeHold = () => math.createHold({ enter: .4, same: .4 });
 
 /** The colour of one flat strip, or null: the strip's mode colour when at least 85% of it sits in one cell and its left, middle and right
  *  fifths agree (so a photo, a gradient or a half-and-half header gives nothing). `bitmap` is BGRA. */
@@ -75,6 +83,8 @@ function iconBrand(bitmap, width, height) {
 
 /** How long after a page's first declared theme-color a following one is still part of the page settling (applied without the hold's dwell). */
 const SETTLE_MS = 600;
+/** (15.1) A page that finished loading and never said it drew (or whose capture came back empty) is looked at once more after this long before its top edge is believed. */
+const LOOK_AGAIN_MS = 600;
 
 function createSiteColour({
   now = () => Date.now(), schedule = setTimeout, cancel = clearTimeout,
@@ -84,30 +94,47 @@ function createSiteColour({
   stripOf = async () => null,      // (tabId) -> {bitmap,width,height} of the top 24 DIP, or null
   iconOf = async () => null,       // (tabId, urls) -> '#rrggbb' brand colour of the icon the page announced, or null (one cached fetch, never repeated)
   bandOf = async () => null,       // (14.1) (tabId) -> {bitmap,width,height} of the top BAND_DIP of the page, or null
+  groundOf = () => null,           // (15.1) (tabId) -> '#rrggbb' of the background the page gave itself, or null (known already: page-backing.cjs)
   rememberHosts = true,
 } = {}) {
-  const tabs = new Map(), hostMemory = new Map();
-  const remember = (host, hex) => { if (!rememberHosts || !host) return; hostMemory.delete(host); hostMemory.set(host, hex); if (hostMemory.size > HOST_MEMORY) hostMemory.delete(hostMemory.keys().next().value); };
+  const tabs = new Map(), hostMemory = new Map(), edgeMemory = new Map();
+  const remember = (host, hex, memory = hostMemory) => { if (!rememberHosts || !host) return; memory.delete(host); memory.set(host, hex); if (memory.size > HOST_MEMORY) memory.delete(memory.keys().next().value); };
 
   function attach(tabId, { emit, url = () => '' }) {
-    const tab = { id: tabId, emit, url, host: null, shownHost: null, theme: null, themeSeen: false, settleUntil: 0, hold: math.createHold(), shown: null, none: 0, timers: new Set(), generation: 0, force: false, disposed: false, icons: [], iconColour: undefined, sampledVisible: false };
+    const tab = { id: tabId, emit, url, host: null, shownHost: null, theme: null, themeSeen: false, settleUntil: 0, hold: math.createHold(), shown: null, none: 0, timers: new Set(), generation: 0, force: false, disposed: false, icons: [], iconColour: undefined, sampledVisible: false,
+      edge: null, edgeHold: edgeHold(), edgeNow: true, edgeNone: 0, edgeAgain: false, drawn: false, loaded: false, doubted: false };
     tabs.set(tabId, tab);
     const later = (ms, fn) => { const t = schedule(() => { tab.timers.delete(t); if (!tab.disposed) fn(); }, ms); t.unref?.(); tab.timers.add(t); return t; };
     const clear = () => { for (const t of tab.timers) cancel(t); tab.timers.clear(); };
     // (14.1) every colour goes out with the site it was read for: the interface's ring and folder use it only while that site is the one shown
     const publish = hex => { const host = hex ? tab.host : null; if (hex === tab.shown && host === tab.shownHost) return; tab.shown = hex; tab.shownHost = host; emit({ siteColor: hex, siteColorHost: host }); };
 
+    // (15.1) Rich's plain colour of the page: '#rrggbb', 'none' (read, and the bar is the plain one) or null (not read)
+    const publishEdge = value => { if (value === tab.edge) return; tab.edge = value; emit({ siteEdge: value }); if (value) remember(tab.host, value, edgeMemory); };
+    const forgetEdge = () => { tab.edgeNow = true; publishEdge(null); };
+    /** One reading of it. The first after a navigation, and those of a page load's own passes, are applied at once; any other needs the same colour twice, as the glow does. */
+    function settleEdge(rgb) {
+      const atOnce = tab.edgeNow, want = rgb ? math.toHex(rgb) : 'none'; tab.edgeNow = false;
+      if (rgb) { tab.edgeNone = 0; tab.edgeHold.push(rgb, now(), { force: atOnce }); publishEdge(math.toHex(tab.edgeHold.shown)); }
+      else if (atOnce || ++tab.edgeNone >= 2) { tab.edgeNone = 0; tab.edgeHold = edgeHold(); publishEdge('none'); }
+      if (tab.edgeAgain) { tab.edgeAgain = false; if (tab.edge !== want) later(300, () => resolve()); }   // a page that changed its address itself: the second look comes now, not at the next event
+    }
+
     async function resolve() {
       if (tab.disposed) return;
-      if (level() === 'off' || blocked(tabId)) { tab.none = 0; if (tab.shown) publish(null); return; }
-      const token = ++tab.generation;
-      let found = null;
+      if (level() === 'off' || blocked(tabId)) { tab.none = 0; forgetEdge(); if (tab.shown) publish(null); return; }
+      const token = ++tab.generation, rich = level() === 'rich'; if (!rich) forgetEdge();
+      // Rich reads the page's edge once the page shows something; `due`: this pass still has to answer for it
+      let found = null, due = rich && visible(tabId) && (tab.drawn || tab.loaded);
       if (tab.theme && isBrand(tab.theme)) found = { rgb: tab.theme, from: 'theme-color' };
-      if (!found && visible(tabId)) {
+      if ((!found || due) && visible(tabId)) {
         const strip = await stripOf(tabId).catch(() => null);
         if (token !== tab.generation || tab.disposed) return;
         const flat = strip && flatStrip(strip.bitmap, strip.width, strip.height);
-        if (flat && isBrand(flat.rgb)) found = { rgb: flat.rgb, from: 'edge' };
+        if (!found && flat && isBrand(flat.rgb)) found = { rgb: flat.rgb, from: 'edge' };
+        if (due && !(strip && tab.drawn) && !tab.doubted) { due = false; if (tab.loaded) { tab.doubted = true; later(LOOK_AGAIN_MS, () => resolve()); } }
+        if (due && flat) { due = false; settleEdge(flat.rgb); }
+        if (!tab.loaded) due = false;   // no flat edge yet: a page still loading may get one
       }
       if (!found && (tab.icons.length || tab.iconColour)) {
         if (tab.iconColour === undefined) {
@@ -126,6 +153,7 @@ function createSiteColour({
         if (brand) found = { rgb: brand.rgb, from: 'page' };
       }
       if (token !== tab.generation || tab.disposed) return;
+      if (due) settleEdge(tab.theme || rgbOf(groundOf(tabId) || '') || found?.rgb || null);
       const force = tab.force; tab.force = false;
       if (found) {
         tab.none = 0;
@@ -145,20 +173,24 @@ function createSiteColour({
       else if (tab.shown) later(500, () => resolve());
     }
 
-    const schedulePass = () => { clear(); later(250, () => resolve()); later(1500, () => resolve()); later(4000, () => resolve()); };
+    const schedulePass = () => { clear(); for (const ms of [250, 1500, 4000]) later(ms, () => { tab.edgeNow = true; resolve(); }); };
     return {
       /** A main-frame navigation committed: keep the last colour; another site resets the hold and gets the remembered colour at once. */
       navigated(newUrl) {
         tab.themeSeen = false; tab.settleUntil = 0; // a new page: its first declared colour is applied at once (themeColor below), the same site or not
-        const host = hostOf(newUrl);
+        tab.drawn = tab.loaded = tab.doubted = tab.edgeAgain = false; tab.edgeNow = true; tab.edgeNone = 0; tab.edgeHold = edgeHold();
+        const host = hostOf(newUrl), edge = host !== tab.host && level() === 'rich' && !blocked(tabId) ? edgeMemory.get(host) : undefined;
         if (host !== tab.host) {
           tab.host = host; tab.theme = null; tab.hold = math.createHold(); tab.force = true; tab.none = 0; tab.icons = []; tab.iconColour = undefined; tab.iconHanded = false;
           if (host && hostMemory.has(host) && level() !== 'off' && !blocked(tabId)) { const hex = hostMemory.get(host); if (hex !== tab.shown || (hex ? host : null) !== tab.shownHost) { tab.shown = hex; tab.shownHost = hex ? host : null; emit({ siteColor: hex, siteColorHost: tab.shownHost }); if (hex) tab.hold.push(rgbOf(hex), now(), { force: true }); } }
         }
+        if (edge) publishEdge(edge);
         clear();
       },
-      loaded() { schedulePass(); },
-      inPage() { clear(); later(400, () => resolve()); },
+      loaded() { tab.loaded = true; schedulePass(); },
+      /** (15.1) The page has drawn its first content (its own report, page-input-preload.cjs): from here on its top edge is its own. No reading of its own: the next trigger reads it. */
+      drawn() { tab.drawn = true; },
+      inPage() { clear(); tab.edgeAgain = true; later(400, () => resolve()); },
       /** A page's theme-color. The FIRST brand colour a page declares after a navigation is applied at once, with no debounce and no dwell (13.5: the glow used to start about 165 ms
        *  after the page knew its colour, and a same-site page that changed colour waited for the 1.5 s pass for its second read). Declared colours that follow within SETTLE_MS (a page
        *  that boots with a default and then sets its own) are applied after the short debounce, also without the dwell; after that a change is debounced and goes through the hold
@@ -178,12 +210,12 @@ function createSiteColour({
       shown() { clear(); later(300, () => resolve()); },
       /** Called whenever the tab is on screen (cheap): the first time it is seen with nothing read yet, read it. */
       visibleNow() { if (!tab.sampledVisible) { tab.sampledVisible = true; later(300, () => resolve()); } },
-      recheck() { clear(); later(0, () => resolve()); },
+      recheck() { clear(); tab.edgeNow = true; later(0, () => resolve()); },
       get current() { return tab.shown; },
       dispose() { tab.disposed = true; clear(); tabs.delete(tabId); },
     };
   }
-  return { attach, get tabs() { return tabs; }, hostMemory, forgetMemory: () => hostMemory.clear() };
+  return { attach, get tabs() { return tabs; }, hostMemory, forgetMemory: () => { hostMemory.clear(); edgeMemory.clear(); } };
 }
 
 /** Electron glue: a thin capture of the top strip of a page, as BGRA. */

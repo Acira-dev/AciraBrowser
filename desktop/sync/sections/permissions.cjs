@@ -12,6 +12,7 @@ const permId = (row) => 'perm:' + crypto.createHash('sha256').update(`${row.requ
 function createPermissionsSection(deps) {
   return {
     section: 'permissions', title: 'Site permissions', available: true, quiet: true, applied: 'background', mode: 'merge', limit: CAPS.permissions,
+    cut: (profileId) => (deps.database?.permissions(profileId) || []).filter((row) => permissionMoves(row.permission, row.decision)).length > CAPS.permissions,
     async read(profileId) {
       const payload = await build(deps, profileId, ['privacy']);
       const items = new Map();

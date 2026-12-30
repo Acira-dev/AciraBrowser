@@ -55,13 +55,18 @@
   --menu-sep: var(--divider);
   --sep-line: var(--divider);
   --sep-ink: var(--divider-ink);
+  /* Beta 15.1 (founder, 27 Dec: the browser's menus as round and neat as the agent's, on their own background): one shape for every menu and panel. The corner, the room between the edge
+     and a row, a row's own corner. The agent's menus have the same three numbers (features/agent-ui/parts.css: 24, 8, 10). */
+  --menu-r: 24px;
+  --menu-pad: 8px;
+  --menu-row-r: 10px;
 }
 
 /* ── Container ── */
 .acira-panel {
   box-sizing: border-box;
-  padding: 4px;
-  border-radius: 8px;
+  padding: var(--menu-pad, 8px);
+  border-radius: var(--menu-r, 24px);
   background: var(--menu-surface);
   -webkit-backdrop-filter: var(--menu-backdrop);
   backdrop-filter: var(--menu-backdrop);
@@ -86,7 +91,7 @@
   margin: 0;
   padding: 0 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--menu-row-r, 10px);
   background: none;
   color: inherit;
   font: 400 13px/20px var(--font-ui);
@@ -168,7 +173,9 @@ details[open] > summary .acira-menu-chevron {
   transform: rotate(90deg);
 }
 
-/* ── Groups ── */
+/* ── Groups ──
+   Beta 15.1: space alone sets the groups of a menu apart, as in the agent's menus: the divider keeps its 9px and draws no line. High contrast and forced colours keep the line, and so do the
+   tight rows of a very short window, where the space is only 5px. */
 .acira-menu-sep,
 :root:root:root .browser-popup hr {
   display: block;
@@ -176,8 +183,11 @@ details[open] > summary .acira-menu-chevron {
   height: 1px;
   margin: var(--menu-hairline-gap, 4px) 0;
   border: 0;
-  background: var(--divider);
+  background: var(--menu-group-line, none);
   transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  .app { --menu-group-line: var(--divider); }
 }
 .acira-menu-label {
   padding: 8px 8px 2px;
@@ -188,6 +198,10 @@ details[open] > summary .acira-menu-chevron {
 
 /* ── The popup container (the existing popup surface) ── */
 :root:root:root .browser-popup {
+  padding: 6px var(--menu-pad, 8px);   /* with the body's 2px on top and the measured 2px at the bottom: 8 on every side */
+}
+/* Forms, cards and single bars bring their own room (ui/popup.ts ownRoomKinds is the same list; tests/menus-round.test.ts holds the two together). */
+:root:root:root .browser-popup:is(.popup-content-find, .popup-content-zoom, .popup-content-now-playing, .popup-content-dialog, .popup-content-prompt, .popup-content-feedback, .popup-content-ranks, .popup-content-insider, .popup-content-member-card, .popup-content-transfer, .popup-content-welcome, .popup-content-easy-files, .popup-content-workspace-edit, .popup-content-workspace-cover, .popup-content-bookmark-edit, .popup-content-favorite-edit, .popup-content-share-link) {
   padding: 4px;
 }
 /* Panels have no title bar and no ×: the first row is content; Esc and click-away close. */
@@ -224,7 +238,7 @@ details[open] > summary .acira-menu-chevron {
   min-height: 30px;
   padding: 0 8px;
   gap: 8px;
-  border-radius: 4px;
+  border-radius: var(--menu-row-r, 10px);
 }
 /* A row without a leading icon still reserves the 16px column, so its text starts at x = 36. */
 :root:root:root .browser-popup .menu-row:not(:has(> :is(svg, .menu-icon, .editor-glyph, .acira-symbol, .site-identity-icon, img, .profile-avatar, .ws-char))) {
@@ -299,7 +313,7 @@ details[open] > summary .acira-menu-chevron {
   padding-inline-start: 8px;
 }
 :root:root:root .browser-popup :is(.tab-result-row, .tab-result-list > .tab-switcher-selection) {
-  border-radius: 4px;
+  border-radius: var(--menu-row-r, 10px);
 }
 :root:root:root .browser-popup:is(.popup-content-tabs, .popup-content-palette) .popup-fixed-search,
 :root:root:root .browser-popup.popup-content-palette .popup-search {
@@ -328,7 +342,7 @@ details[open] > summary .acira-menu-chevron {
 /* ── Site popover and extensions (until E's rebuild): one divider style, no line above each row. ── */
 :root:root:root .site-information {
   border-top: 0;
-  background: var(--menu-sep) center top / 100% 1px no-repeat;
+  background: var(--menu-group-line, none) center top / 100% 1px no-repeat;
 }
 :root:root:root .extension-row {
   border-top: 0;
@@ -344,16 +358,16 @@ details[open] > summary .acira-menu-chevron {
   line-height: 16px;
   /* R3-B05: --menu-t3 is a share of currentColor, and a note sits inside a disclosure body whose own colour is already translucent, so
      it compounded to 37 to 40% (2.8:1). The note takes its share of the popup ink instead. */
-  color: color-mix(in srgb, var(--text-primary, currentColor) 66%, transparent);
+  color: var(--menu-note, color-mix(in srgb, var(--text-primary, currentColor) 66%, transparent)); /* --menu-note: a Glossy menu's shine asks for a stronger note (popup-material.css) */
 }
 
-/* ── Appearance popup: the preferences block sits between two fade-ended dividers. ── */
+/* ── Appearance popup: the preferences block is a group of its own, set apart by space like every menu group. ── */
 :root:root:root .appearance-preferences {
   border-top: 0;
   border-bottom: 0;
   background:
-    var(--menu-sep) center top / 100% 1px no-repeat,
-    var(--menu-sep) center bottom / 100% 1px no-repeat;
+    var(--menu-group-line, none) center top / 100% 1px no-repeat,
+    var(--menu-group-line, none) center bottom / 100% 1px no-repeat;
 }
 
 /* ── Downloads popover: the list or empty state starts on the text edge, under no title bar. ── */
@@ -444,7 +458,7 @@ details[open] > summary .acira-menu-chevron {
   padding: 4px 8px;
   gap: 8px;
   min-height: 44px;
-  border-radius: 4px;
+  border-radius: var(--menu-row-r, 10px);
 }
 
 /* ── Light popover glass (round 12): the captured backdrop is blurred 32px but barely saturated (1.1), so a colorful
@@ -513,7 +527,7 @@ details[open] > summary .acira-menu-chevron {
   height: 32px;
   padding: 0 8px;
   gap: 8px;
-  border-radius: 6px;
+  border-radius: var(--menu-row-r, 10px);
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
 }
@@ -628,8 +642,9 @@ details[open] > summary .acira-menu-chevron {
   margin-inline-start: auto;
   pointer-events: none;
 }
+/* a switch row without an icon: the row itself keeps the icon column (the 32px above), so its text starts where every other row's does */
 :root:root:root .browser-popup .menu-toggle > .menu-toggle-blank {
-  flex: 0 0 16px;
+  display: none;
 }
 :root:root:root .browser-popup .menu-toggle > :is(svg, .ed-editor-icon):first-child {
   transition: color 140ms cubic-bezier(.45, .05, .55, .95);
@@ -658,6 +673,11 @@ details[open] > summary .acira-menu-chevron {
   background: none;
 }
 
+/* Beta 15.1: a window a little too short for the 30px rows (a 13-inch screen) takes 28px ones first, before the compact 26. */
+:root:root:root .browser-popup.popup-content-menu[data-density=snug] :is(.menu-row, .zoom-row) {
+  min-height: 28px;
+  height: 28px;
+}
 /* F02 (M's sweep, 900×600): when the window is too short for the Acira menu (menuDense in ui/popup.ts), its rows step
    down to 26px and the whole menu fits without scrolling (490px). Where even that can't fit (a short window at 150%), the
    list scrolls with a clear cue: its bottom edge fades and a chevron shows until the end is reached, both driven by the
@@ -673,6 +693,7 @@ details[open] > summary .acira-menu-chevron {
 }
 :root:root:root .browser-popup.popup-content-menu[data-density=tight] {
   --menu-hairline-gap: 2px;
+  --menu-group-line: var(--divider);
 }
 @property --menu-scroll-fade { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @keyframes menu-scroll-cue { from, 92% { --menu-scroll-fade: 28px; opacity: 1; } to { --menu-scroll-fade: 0px; opacity: 0; } }
@@ -730,7 +751,7 @@ details[open] > summary .acira-menu-chevron {
   padding: 0 12px;
   gap: 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 16px;   /* the menu's corner less its room: 24 - 8 */
   background: transparent;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 14%, transparent);
 }

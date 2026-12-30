@@ -23,10 +23,10 @@ export interface AccountSheetProps{
  /** From the account view: every button is disabled while main is busy. */busy?:boolean;
  /** From the account view: someone is signed in. A sheet that waits for a code is then over (it was typed in another window of this profile) and closes. */signedIn?:boolean;
  onClose:()=>void;
- /** The call went through (the sheet is closing), with main's answer. */onDone?:(kind:SheetKind,result?:AccountResult)=>void;
+ /** The call went through (the sheet is closing), with main's answer. */onDone?:(kind:SheetKind,result?:AccountResult,/** a password was added to an account that had none */added?:boolean)=>void;
  /** Another sheet takes this one's place (the code after a create, the forgotten-password steps, "no synced copy yet"). */onNext?:(next:NextSheet)=>void;
  /** What the previous sheet hands this one (round 4): the secret and QR picture of a scan, the recovery words and the asked positions. Never a password or a code. */data?:SheetData;
- /** New profile: the profile is made when this sheet is through. */forNew?:boolean;/** Sign out: the pass, card and points here came with the account and go with it. */passLeaves?:boolean;/** The account is on another profile of this computer already. */onElsewhere?:(email:string,profileId:string)=>void;
+ /** New profile: the profile is made when this sheet is through. */forNew?:boolean;/** Sign out: the pass, card and points here came with the account and go with it. */passLeaves?:boolean;/** 15.1, from the account view: the account has no Acira password. Deleting it and "use for both" then ask for none, and the forgotten-password sheets are "Add a password" for its own address. */passwordless?:boolean;/** The account is on another profile of this computer already. */onElsewhere?:(email:string,profileId:string)=>void;
  /** The one place a request leaves this sheet: tests replace it. */call?:(request:AccountRequest)=>Promise<AccountResult>;
 }
 
@@ -39,13 +39,14 @@ const submitOf=(kind:SheetKind)=>({'create':t('account.sheet.create.submit'),'co
 /** The secret an authenticator app takes by hand, in groups of four (the service gives it in one piece). */
 const grouped=(secret:string)=>secret.replace(/\s+/g,'').match(/.{1,4}/g)?.join(' ')??secret;
 
-export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=false,onClose,onDone,onNext,data,forNew=false,passLeaves=false,onElsewhere,call=accountAct}:AccountSheetProps){
+export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=false,onClose,onDone,onNext,data,forNew=false,passLeaves=false,passwordless=false,onElsewhere,call=accountAct}:AccountSheetProps){
  const label=useId(),panel=useRef<HTMLDivElement>(null),email=useRef<HTMLInputElement>(null),current=useRef<HTMLInputElement>(null),password=useRef<HTMLInputElement>(null),again=useRef<HTMLInputElement>(null);
  const boxes=useRef<(HTMLInputElement|null)[]>([]),answers=useRef<(HTMLInputElement|null)[]>([]),recovery=useRef<HTMLInputElement>(null),second=useRef<HTMLInputElement>(null);
  const alive=useRef(true);
  const [working,setWorking]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[keyOpen,setKeyOpen]=useState(false),[askSecond,setAskSecond]=useState(false),[losing,setLosing]=useState(false);
- const withEmail=kind==='create'||kind==='sign-in'||kind==='forgot-start',withCurrent=kind==='change-password',withCode=CODE_SHEETS.includes(kind);
- const withPassword=kind==='create'||kind==='sign-in'||kind==='key-missing'||kind==='forgot-finish'||kind==='change-password'||kind==='delete'||PASSWORD_ONLY.includes(kind)||kind==='recovery-confirm';
+ const reset=kind==='forgot-start'||kind==='forgot-finish',adding=useRef(passwordless&&reset).current;   // as it was when the sheet opened: the answer that sets the password must not turn its words
+ const withEmail=kind==='create'||kind==='sign-in'||(kind==='forgot-start'&&!adding),withCurrent=kind==='change-password',withCode=CODE_SHEETS.includes(kind);
+ const withPassword=kind==='create'||kind==='sign-in'||kind==='key-missing'||kind==='forgot-finish'||kind==='change-password'||((kind==='delete'||PASSWORD_ONLY.includes(kind))&&!passwordless)||kind==='recovery-confirm';
  const asked=kind==='recovery-confirm'?(data?.ask??[]):[];
  const withAgain=kind==='create'||kind==='change-password'||kind==='forgot-finish';
  const clear=()=>{for(const field of [current.current,password.current,again.current,recovery.current,second.current,...boxes.current,...answers.current])if(field)field.value='';};
@@ -82,7 +83,7 @@ export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=
   if(answer?.error==='loses_copy'){setLosing(true);return;}
   setLosing(false);
   if('blocked' in outcome)setError(errorLine(kind,outcome.blocked));
-  else if(outcome.ok){onDone?.(kind,answer);onClose();}
+  else if(outcome.ok){onDone?.(kind,answer,adding&&kind==='forgot-finish');onClose();}
   else{
    setError(errorLine(kind,outcome.error));
    // An account with two-step asks for its code on the forgotten-password sheet (the mailed code is kept for a few minutes); wrong recovery words keep the field open.
@@ -134,8 +135,9 @@ export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=
   {Array.from({length:CODE_LENGTH},(_,index)=><input key={index} className="sx-code__digit" ref={box=>{boxes.current[index]=box;}} type="text" inputMode="numeric" pattern="[0-9]*" disabled={disabled}
    autoComplete={index===0?'one-time-code':'off'} aria-label={t('account.code.digit',{number:index+1})} onInput={digitInput(index)} onPaste={digitPaste(index)} onKeyDown={digitKey(index)} onFocus={event=>event.currentTarget.select()}/>)}
  </div>;
- const said=kind==='sign-out'&&passLeaves?t('account.sheet.signOut.pass'):detailOf(kind,known);
- return <Question id={label} step={losing?kind+'-loses':kind} title={losing?t('account.lose.title'):titleOf(kind)} art={kind==='create'?<TwoWindows profileId={profileId} dark={nowDark()}/>:undefined} busy={disabled} panel={panel} onKeyDown={keyDown} marks={{'data-account-sheet':kind}}>
+ const said=kind==='sign-out'&&passLeaves?t('account.sheet.signOut.pass'):adding&&kind==='forgot-start'?t('account.password.addDetail',{email:known}):kind==='agent-use-mine'&&passwordless?t('account.agentOther.mine.detailPlain'):detailOf(kind,known);
+ const title=!adding?titleOf(kind):t(kind==='forgot-start'?'account.password.addTitle':'account.password.chooseTitle'),press=adding&&kind==='forgot-finish'?t('account.password.addTitle'):submitOf(kind);
+ return <Question id={label} step={losing?kind+'-loses':kind} title={losing?t('account.lose.title'):title} art={kind==='create'?<TwoWindows profileId={profileId} dark={nowDark()}/>:undefined} busy={disabled} panel={panel} onKeyDown={keyDown} marks={{'data-account-sheet':kind}}>
   {kind==='sign-out'?<ul className="sx-facts" id={label+'-detail'} data-row="">{fact(passLeaves?<Seal kind="insider" size={24}/>:null,said)}</ul>
    :<p className="sx-lead" id={label+'-detail'} data-row="">{losing?t('account.lose.home'):said}</p>}
   {/* Deleting ends a paid plan at once. Always said: no answer this sheet has tells "no paid plan" from "not heard yet" (main's plan answer says 'free' for both). */}
@@ -164,7 +166,7 @@ export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=
    {withCurrent&&<Field id={label+'-current'} name={t('account.field.current')} field={current} type="password" maxLength={4096} disabled={disabled}/>}
    {withPassword&&<Field id={label+'-password'} name={kind==='change-password'||kind==='forgot-finish'?t('account.field.newPassword'):t('account.field.password')} field={password} type="password" maxLength={4096} disabled={disabled} hint={withAgain?t('account.hint.length'):undefined}/>}
    {withAgain&&<Field id={label+'-again'} name={t('account.field.again')} field={again} type="password" maxLength={4096} disabled={disabled}/>}
-   {kind==='create'&&small(t('account.hint.forget'))}
+   {(kind==='create'||(adding&&kind==='forgot-finish'))&&small(t('account.hint.forget'))}
    {kind==='forgot-finish'&&<>
     {keyOpen?<Field id={label+'-recovery'} name={t('account.field.recovery')} field={recovery} maxLength={600} disabled={disabled} hint={t('account.forgot.keyDetail')} ltr/>:null}
     {askSecond&&<Field id={label+'-second'} name={t('account.field.second')} field={second} maxLength={8} disabled={disabled} digits ltr/>}
@@ -177,12 +179,12 @@ export function AccountSheet({kind,profileId,email:known='',busy=false,signedIn=
     <Key kind="main" data-safe="" disabled={disabled} onClick={leave}>{t('account.lose.notNow')}</Key>
    </>:<>
     <Key disabled={disabled} onClick={leave}>{t('main.cancel')}</Key>
-    <Key type="submit" kind={destructive?'delete':'main'} disabled={busy&&!working} busy={working}>{submitOf(kind)}</Key>
+    <Key type="submit" kind={destructive?'delete':'main'} disabled={busy&&!working} busy={working}>{press}</Key>
    </>}</div>
    {!losing&&<div className="sx-others">
     {kind==='code'&&text('resend',t('account.code.resend'),()=>void resend())}
     {(kind==='sign-in'||kind==='change-password')&&text('forgot',t('account.signIn.forgot'),forgot)}
-    {kind==='forgot-finish'&&text('key',t(keyOpen?'account.forgot.noKey':'account.forgot.haveKey'),()=>{if(keyOpen&&recovery.current)recovery.current.value='';setKeyOpen(open=>!open);})}
+    {kind==='forgot-finish'&&!adding&&text('key',t(keyOpen?'account.forgot.noKey':'account.forgot.haveKey'),()=>{if(keyOpen&&recovery.current)recovery.current.value='';setKeyOpen(open=>!open);})}
     {kind==='recovery-confirm'&&text('again',t('account.recovery.showAgain'),again2)}
    </div>}
   </form>

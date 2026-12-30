@@ -47,4 +47,33 @@ describe('per-chat model pick through the run manager', () => {
     expect(system).toContain('you run on Claude Opus 5.5 through the person')
     expect(system).toContain('Claude plan')
   })
+  // the founder, 26 Dec 2026: a second message sent while the first one is still finding its model said "Acira switched from the first model to ...", with nothing switched
+  it('a pick that arrives before any model was resolved is taken without a word; one after it is told', async () => {
+    let open!: () => void
+    const gate = new Promise<void>((r) => { open = r })
+    let ended!: () => void
+    const answer = new Promise<void>((r) => { ended = r })
+    const { model } = scriptedModel([{ text: 'ok' }, { text: 'ok' }, { text: 'ok' }, { text: 'ok' }])
+    const slow = { ...model, doStream: async (o: never) => { await answer; return (model as unknown as { doStream(o: never): Promise<never> }).doStream(o) } }
+    const h = makeHarness({
+      model,
+      overrides: {
+        models: async (_role: string, providerId?: string, opts?: { modelId?: string }) => {
+          await gate
+          return { ok: true as const, model: slow as never, provider: { id: providerId ?? 'p', kind: 'anthropic' as const, model: opts?.modelId ?? 'claude-sonnet-5-5', apiKey: 'sk-test-keykeykeykeykey' } }
+        },
+      } as never,
+    })
+    hs.push(h)
+    const switched = () => h.events.filter((e) => (e as { type: string }).type === 'notice' && (e as { tpl?: string }).tpl === 'notice.model_switched').map((e) => (e as unknown as { values: { from: string; to: string } }).values)
+    await h.rt.send({ chatId: 'c3', text: 'hello', providerId: 'p' })
+    await h.rt.send({ chatId: 'c3', text: 'and this', providerId: 'p', modelId: 'claude-sonnet-5-5' })
+    expect(switched()).toEqual([])
+    open()
+    await h.waitFor(() => (h.rt as unknown as { models: Map<string, unknown> }).models.size > 0, 5000)
+    await h.rt.send({ chatId: 'c3', text: 'now with Opus', providerId: 'p', modelId: 'claude-opus-5-5' })
+    expect(switched()).toEqual([expect.objectContaining({ from: 'anthropic/claude-sonnet-5-5', to: 'claude-opus-5-5' })])
+    ended()
+    await h.rt.idle()
+  })
 })

@@ -59,7 +59,6 @@ import { runtime,workspaceAhead } from '../../runtime/client';
 import { onPager,pagerActive,pagerMessage,pagerNodes,pagerRig,pagerSwitched,type SwipeMessage } from '../../ui/workspaceSwipe';
 import { isMac } from '../../ui/platform';
 import { siteIdentity } from '../../runtime/sites';
-import { isAddressLike } from '../../runtime/siteMark';
 import { familyTabs,groupForTab,groupPinned,inPinnedFolder } from '../../runtime/tabGroups';
 import { pinnedCloseOffered } from '../../runtime/pinnedClose';
 import { splitPlacements } from '../../runtime/splitPlacement';
@@ -272,7 +271,7 @@ function useStuckHeaders(root:{current:HTMLDivElement|null},enabled:boolean,key=
 const favoriteScope=(state:BrowserSnapshot)=>state.otherWorkspaceTabs?.length?[...state.tabs,...state.otherWorkspaceTabs]:state.tabs;
 /** A favorite tile's click (sidebarApps.ts appClickPlan): the favorite's own tab opens, comes back, or returns to its address. It never changes the Space you are in:
  * a tab from another Space comes to this one (`here`, workspaces.ts bringTabHere). */
-function openApp(event:MouseEvent<HTMLButtonElement>,app:SidebarApp,state:BrowserSnapshot,dispatch:Dispatch,profileId:string){
+export function openApp(event:MouseEvent<HTMLButtonElement>,app:SidebarApp,state:BrowserSnapshot,dispatch:Dispatch,profileId:string){
  const plan=appClickPlan(event,app,favoriteScope(state),state.activeTabId,profileId);
  if(plan.kind==='none')return;
  if(event.button===1||event.ctrlKey||event.metaKey||event.shiftKey)event.preventDefault();
@@ -572,7 +571,7 @@ export function AciraSidebar({state,dispatch}:{state:BrowserSnapshot;dispatch:Di
   </div></div>}
   {/* Below the list, in flow, always in this order: the Bookmarks row (the header's own mark, label and chevron: it stands in for the header while the header is out of view), then the current tab's row. The two used to be the other way round, so the same Bookmarks label swapped places with the pill as the list scrolled, and the row had no mark (Beta 14 A3, A4). */}
   {bookmarksBelow&&<button type="button" className="sb-jump sb-zone-toggle" data-sb-focus onClick={()=>peek.root.current?.querySelector<HTMLElement>('[data-zone=bookmarks]')?.scrollIntoView({block:'start',behavior:reduced?'auto':'smooth'})}><span className="sb-tab-icon sb-zone-mark" aria-hidden="true"><PreviewIcon icon={Bookmark} size={14}/></span><span className="sb-zone-label">{t("browsermenu.bookmarks")}</span><span className="sb-zone-chev sb-zone-chev-end" aria-hidden="true"><PreviewIcon icon={ChevronDown} size={10}/></span></button>}
-  {peek.edge&&active&&<button type="button" className="sb-active-peek" data-edge={peek.edge} title={t("acirasidebar.showTheCurrentTab")} onClick={peek.reveal}><SiteIdentityIcon url={active.url} favicon={active.favicon} size={16}/><span className="sb-active-peek-title">{title(active)}</span><PreviewIcon icon={peek.edge==='above'?ArrowUp:ChevronDown} size={12}/></button>}
+  {peek.edge&&active&&<button type="button" className="sb-active-peek" data-edge={peek.edge} title={t("acirasidebar.showTheCurrentTab")} onClick={peek.reveal}><SiteIdentityIcon tab={active} url={active.url} favicon={active.favicon} size={16}/><span className="sb-active-peek-title">{title(active)}</span><PreviewIcon icon={peek.edge==='above'?ArrowUp:ChevronDown} size={12}/></button>}
   </div>
   <SidebarMedia state={state} dispatch={dispatch}/>
   {bottomNodes}
@@ -705,7 +704,7 @@ function SidebarApps({state,dispatch,current,profileId,privateMode,rail=false}:{
  const colours=useIconColors(apps.map(app=>({key:app.id,site:appHost(app.url),src:app.icon||siteIdentity(app.url).icon||siteIcon(app.url)})),!privateMode);
  const iconOfApp=(app:SidebarApp)=>app.icon||siteIdentity(app.url).icon||siteIcon(app.url);
  // Each stacked icon sits on a plate in its own background colour, or a neutral one, worked out once per icon on this computer (ui/iconPlate.ts)
- const plates=useIconPlates(overflow?stacked.slice(0,STACK_PLATES).map(app=>({key:app.id,src:iconOfApp(app)})):[],!privateMode);
+ const plates=useIconPlates(overflow?stacked.slice(0,STACK_PLATES).map(app=>({key:app.id,src:app.own?undefined:iconOfApp(app)})):[],!privateMode);
  // A panel with nothing to fold (a Favorite removed, a larger limit, the sidebar widened) is gone with the stack it grew from.
  useLayoutEffect(()=>{if(panel&&!overflow){setPanel(false);setFavoritesPanelWanted(panelKey,false);}},[panel,overflow]);
  // another profile of this window comes on screen: its own panel state (open or folded) replaces this one
@@ -768,7 +767,7 @@ function SidebarApps({state,dispatch,current,profileId,privateMode,rail=false}:{
  const openMenu=(app:SidebarApp,tile:HTMLElement,pointer?:{clientX:number;clientY:number})=>{setFavoriteEditTarget({profileId,appId:app.id});popup(state,'favorite-context',tile,state.activeTabId,pointer);};
  const edit=(app:SidebarApp,tile:HTMLElement)=>{if(privateMode){setEditing(app.id);return;}setFavoriteEditTarget({profileId,appId:app.id});popup(state,'favorite-edit',tile);};
  // Edit favorite, asked for from the Favorite's menu (a popup in another renderer): the tile it hangs from is found here (a folded one hangs from the stack)
- editRef.current=id=>{const app=apps.find(item=>item.id===id),tile=grid.current?.parentElement?.querySelector<HTMLElement>(`.sb-apps-panel-grid>[data-app-id="${id}"],.sb-apps>[data-app-id="${id}"]`)||stackRef.current||grid.current;if(app&&tile)edit(app,tile);};
+ editRef.current=id=>{const app=apps.find(item=>item.id===id),area=grid.current?.parentElement,tile=area?.querySelector<HTMLElement>(`.sb-mini-favs:not([inert]) [data-rail-app="${id}"]`)||area?.querySelector<HTMLElement>(`.sb-apps-panel-grid>[data-app-id="${id}"],.sb-apps>[data-app-id="${id}"]`)||stackRef.current||grid.current;if(app&&tile)edit(app,tile);};
  const key=(event:KeyboardEvent<HTMLButtonElement>,app:SidebarApp,index:number)=>{
   if(event.key==='F2'){event.preventDefault();edit(app,event.currentTarget);return;}
   if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();if(privateMode)edit(app,event.currentTarget);else openMenu(app,event.currentTarget);return;}
@@ -834,13 +833,13 @@ function SidebarApps({state,dispatch,current,profileId,privateMode,rail=false}:{
    onClose={closePanel} onClosed={()=>setPanel(false)} dragProps={dragProps}>
    {apps.map((app,index)=>tileFor(app,index,true))}{addTile(true)}
   </FavoritesPanel>}
-  {useMiniRailFavorites&&<MiniFavColumn label={t("acirasidebar.favorites")} hidden={miniPhaseHere!=='rail'}>{apps.map(app=>{const tab=appTabFor(app,favoriteScope(state),profileId),active=tab?.id===state.activeTabId;return <button key={app.id} type="button" tabIndex={-1} className="sb-mini-fav" aria-current={active?'page':undefined} aria-label={app.title} title={app.title} onClick={event=>open(event,app)}><AppIcon app={app} tab={tab} stored={siteIcon(app.url)} reduced={state.settings.reducedMotion}/></button>;})}</MiniFavColumn>}
+  {useMiniRailFavorites&&<MiniFavColumn label={t("acirasidebar.favorites")} hidden={miniPhaseHere!=='rail'}>{apps.map(app=>{const tab=appTabFor(app,favoriteScope(state),profileId),active=tab?.id===state.activeTabId;return <button key={app.id} type="button" tabIndex={-1} className="sb-mini-fav" data-rail-app={app.id} aria-current={active?'page':undefined} aria-label={app.title} title={app.title} onClick={event=>open(event,app)} onContextMenu={event=>{if(privateMode)return;event.preventDefault();event.stopPropagation();openMenu(app,event.currentTarget,event);}}><AppIcon app={app} tab={tab} stored={siteIcon(app.url)} reduced={state.settings.reducedMotion}/></button>;})}</MiniFavColumn>}
   <AnimatePresence initial={false}>{editing&&<AppEditor key={editing} tabs={favoriteScope(state)} app={apps.find(app=>app.id===editing)} tab={editing==='new'?undefined:favoriteTabOf(favoriteScope(state),editing,profileId)} current={current} profileId={profileId} privateMode={privateMode} reduced={state.settings.reducedMotion} dispatch={dispatch} onDone={id=>{setEditing(null);if(id)focusTile(id);}}/>}</AnimatePresence>
  </div>;
 }
 
 /** Local images only: a saved data URL, a bundled site icon, an open tab's live favicon, M's favicon store (kept on
- * this computer while you were on the site), else the initial. */
+ * this computer while you were on the site), else the site's letter on its tile. A person's own icon (15.1) stands before all of them. */
 function AppIcon({app,tab,stored,reduced=false,still=false}:{app:SidebarApp;tab?:TabSession;stored?:string;reduced?:boolean;/** The stack's plates never show the loading matrix: it is the tile's signal. */still?:boolean}){
  const live=tab&&appHost(tab.url)===appHost(app.url)?tab.favicon:'';
  // Favorites are tiles only by default (Beta 14, H): no row shows that the page is loading, so the tile does, as a row does (useLoadingSignal: after 300ms, so a quick load never flashes it).
@@ -848,8 +847,7 @@ function AppIcon({app,tab,stored,reduced=false,still=false}:{app:SidebarApp;tab?
  // The Link preview marker (item 17): while a preview is open from this favorite's tab, a card with the preview's site icon slides out beside the icon.
  const marker=<PeekMarkerCard tabId={tab?.id} size={14} reduced={reduced}/>;
  if(loading)return <><span className="sb-app-loading" aria-hidden="true"><DotMatrix preset="loader" size={16} reducedMotion={reduced}/></span>{marker}</>;
- if(app.icon||siteIdentity(app.url).icon||live||stored||app.url.startsWith('acira://')||isAddressLike(app.url))return <><SiteIdentityIcon url={app.url} favicon={app.icon||live||stored} size={16}/>{marker}</>;
- return <><span className="sb-app-initial" aria-hidden="true">{(app.title||appHost(app.url)||'?').trim()[0]?.toUpperCase()}</span>{marker}</>;
+ return <><SiteIdentityIcon url={app.url} favicon={app.icon||live||stored} own={app.own} name={app.title} size={16}/>{marker}</>;
 }
 
 /** A private window's inline Add / Edit favorite. `tab`: the favorite's own tab while open, which Close tab unloads (as Cmd+W does) keeping the favorite. */
@@ -881,6 +879,8 @@ function AppEditor({app,tab,tabs,current,profileId,privateMode,reduced,dispatch,
 /** The two blocks the tab controller (SidebarTabs) hands its parts to. Each is a direct child of the sidebar's scroll region, so the blocks between them (Bookmarks, History…) never matter to the drag. */
 type TabsParts={pinned:ReactNode|null;list:ReactNode};
 const TabsPartsContext=createContext<TabsParts|null>(null);
+/** The icons kept on this computer, for a row whose tab has none yet: the rows then show what the strips do (15.1). One lookup for the whole list. */
+const KeptIcons=createContext<((url:string)=>string|undefined)|null>(null);
 function SidebarPinned({lead}:{lead:boolean}){const parts=useContext(TabsPartsContext);return parts?.pinned?<>{lead&&<div className="sb-sep" role="separator" data-flip="sep:pinned"/>}{parts.pinned}</>:null;}
 function SidebarTabList({lead}:{lead:boolean}){const parts=useContext(TabsPartsContext);return parts?<>{lead&&<div className="sb-sep" role="separator" data-flip="sep:tabs"/>}{parts.list}</>:null;}
 
@@ -891,6 +891,7 @@ function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='m
  // at the top at once (the model is reordered a moment later), so it never flashes at the bottom first; a reopened
  // tab keeps its own place.
  const known=useRef<Set<string>|null>(null),closedBefore=useRef<Set<string>>(new Set()),topHolds=useRef<Map<string,NewTabHold>>(new Map()),reduced=state.settings.reducedMotion;
+ const keptIcons=useSiteIcons(state);
  // Settings keep a favorite's tab only in its tile: dragging the tile onto the tab list takes the tab out of it, into the list. The favorite stays, its tile loses the dot.
  const tileOnly=favoriteTabsOnlyInTile(state.settings);
  const tileOver=(event:DragEvent<HTMLElement>)=>{if(tileOnly&&event.dataTransfer.types.includes(APP_TYPE)){event.preventDefault();event.dataTransfer.dropEffect='move';}};
@@ -1143,7 +1144,7 @@ function SidebarTabs({state,dispatch,tabs,openCount,groups,newTabsTop,folders='m
  const pinnedBlock=pinnedItems.length>0?<div ref={pinned} className="sb-pinned sb-tabs" role="list" aria-label={t("acirasidebar.pinnedTabs")} {...wrap}>{pinnedItems.map(item=>item.node)}</div>:null;
  // No header (founder, 25 Oct): the separator above is the zone's edge and New tab is its first row. One flat keyed list per zone, so a close never remounts the rows around it.
  const listBlock=<div ref={list} className="sb-tabs" {...wrap}><section className="sb-zone" data-zone="tabs" aria-label={t("acirasidebar.tabs")} onDragOver={tileOver} onDrop={tileDrop}><div className="sb-zone-body" role="list">{body}</div></section></div>;
- return <TabsPartsContext.Provider value={{pinned:pinnedBlock,list:listBlock}}>{children}</TabsPartsContext.Provider>;
+ return <KeptIcons.Provider value={keptIcons}><TabsPartsContext.Provider value={{pinned:pinnedBlock,list:listBlock}}>{children}</TabsPartsContext.Provider></KeptIcons.Provider>;
 }
 
 /** FLIP for the scroll region (bible §3.9: premium and fast, drawn on the GPU with transform and opacity only). After
@@ -1458,6 +1459,7 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,quiet=false,l
  // D's private tabs and N's Tor tabs (TabSession.privacy; 'tor' is typed when N's tabs land).
  const active=tab.id===state.activeTabId,sound=tabSound(tab),name=title(tab),raw=tab.privacy as string|undefined,privacy:'private'|'tor'|undefined=raw==='private'||raw==='tor'?raw:undefined,privateTab=privacy==='private',torTab=privacy==='tor',markInIcon=!!privacy&&isNewTabState(tab.url);
  const loading=useLoadingSignal(tabShowsLoading(tab)),agent=useAgentTabState(tab.id,tab.url),agentPages=useAgentPages(),agentOwned=agent!==undefined||agentPages.pages.includes(tab.id); // 96 §4.7: Acira working / needs you / done on this tab
+ const stored=useContext(KeptIcons); // 15.1: the icon kept for this site on this computer, while the tab has none yet
  // Tab glow (item 11): the site icon's colour, for a row that may wear it (not private, Tor, asleep, outlined for a risk, or a linked copy); the stylesheet (tab-glow.css) decides how much, from Settings › Site colour.
  const siteColor=rowGlowColour({url:tab.url,iconColour:useSiteIconColor(tab.url,tab.favicon,!privacy&&!tab.sleeping&&!tab.risk&&!copy&&!hidden,!!tab.error),siteColor:currentSiteColor(tab),accentGlow:useOwnPageAccent(),enabled:!privacy&&!tab.sleeping&&!tab.risk&&!copy&&!hidden,error:!!tab.error});   /* an Acira page (no icon colour of its own) takes the theme's accent, ui/ownPageGlow.ts */
  // Inline rename (R3 zen-extras): double-click the row, F2, or Rename tab in its menu; the field takes the button's place.
@@ -1477,7 +1479,7 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,quiet=false,l
  return <div className="sb-tab" ref={rowRef} role="listitem" data-flip={hidden?undefined:'t:'+tab.id+(copy?'~split':'')} data-tab-id={tab.id} data-num={number!==undefined&&!numberLeaving?'':undefined} data-link-role={copy?'split':link?'group':undefined} data-split-link={copy?homeGroup?.id||'':undefined} data-in-split={link?.id} style={copy&&homeGroup?{'--group-color':tabGroupColor(homeGroup.color)} as CSSProperties:siteColor?{'--site':siteColor} as CSSProperties:undefined} data-glow={siteColor?'':undefined} data-split-pane={pane?.id} data-solo={solo||undefined} onPointerEnter={event=>startTitleMarquee(event.currentTarget.querySelector<HTMLElement>('.sb-tab-title'))} onPointerLeave={event=>stopTitleMarquee(event.currentTarget.querySelector<HTMLElement>('.sb-tab-title'))} data-private={privateTab||undefined} data-tor={torTab||undefined} data-pinned={pinned||undefined} data-hidden={hidden||undefined} inert={hidden||undefined} aria-hidden={hidden||undefined} data-sleeping={tab.sleeping||undefined} data-capturing={tab.capturing?.length||undefined} data-risk={tab.risk?.kind} title={tab.risk?`${tab.risk.title}. ${tab.risk.detail}`:undefined} aria-current={active||undefined} data-dragging={dragging||undefined} data-drop={hint} data-drop-out={hint&&hintOut||undefined} onPointerDown={event=>{pressChoose(event);onPointerDown?.(event);}} onDragStart={event=>event.preventDefault()}
   onMouseDown={event=>{if(event.button===1)event.preventDefault();}} onAuxClick={event=>{if(event.button===1&&(!pinned||pinnedCloseOffered(tab,pinned))){event.preventDefault();onClose();}}}
   onContextMenu={event=>{event.preventDefault();event.stopPropagation();context(event.currentTarget,event);}}>
-  {renaming?<div className="sb-tab-main sb-tab-editing"><span className="sb-tab-icon" data-loading={loading||undefined}>{loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16} error={!!tab.error}/>}</span><TabNameInput tab={shown} dispatch={dispatch} onDone={()=>{setRenaming(null);requestAnimationFrame(()=>rowRef.current?.querySelector<HTMLElement>('.sb-tab-main')?.focus({preventScroll:true}));}}/></div>:
+  {renaming?<div className="sb-tab-main sb-tab-editing"><span className="sb-tab-icon" data-loading={loading||undefined}>{loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon||stored?.(tab.url)} tab={tab} size={16} error={!!tab.error}/>}</span><TabNameInput tab={shown} dispatch={dispatch} onDone={()=>{setRenaming(null);requestAnimationFrame(()=>rowRef.current?.querySelector<HTMLElement>('.sb-tab-main')?.focus({preventScroll:true}));}}/></div>:
   <button className="sb-tab-main" data-sb-focus onDoubleClick={event=>{event.preventDefault();setRenaming('inline');}} aria-current={active?'page':undefined} aria-label={privacy||sound==='playing'||linkTip?`${name}${privacy?`, ${privacyNames[privacy].label}`:''}${sound==='playing'?`, ${t("tabsound.playing")}`:''}${linkTip?`, ${linkTip}`:''}`:undefined} title={cardAnswers(cardMode,tab)?undefined:`${name}${tab.customTitle?' · '+t("tabrename.renamedTip"):''}${privacy?' · '+privacyNames[privacy].tip:''}${tab.sleeping?' · '+t("tabsleep.tipSleeping"):''}${isWeb(tab)?'\n'+address(tab.url):''}`} onClick={()=>{if(pressMemo.spentBy(tab.id))return;choose();}}
    onKeyDown={event=>{
     if(event.key==='ContextMenu'||event.shiftKey&&event.key==='F10'){event.preventDefault();event.stopPropagation();context(event.currentTarget);return;}
@@ -1487,7 +1489,7 @@ function TabRow({tab,state,dispatch,pinned=false,hidden=false,pane,quiet=false,l
     if(event.key==='F2'&&!event.altKey&&!event.ctrlKey&&!event.shiftKey){event.preventDefault();setRenaming('inline');return;}
     if(event.altKey&&event.shiftKey&&(event.key==='ArrowUp'||event.key==='ArrowDown')){event.preventDefault();onMove(event.key==='ArrowUp'?-1:1);keepTabFocus(tab.id,tabFocusEnvironment());return;}
     moveFocus(event);}}>
-   <span className="sb-tab-icon" data-loading={loading||undefined} data-agent={agent} data-chat-tab={isChatPageUrl(tab.url)||undefined}>{isChatPageUrl(tab.url)&&!markInIcon?<SiteIdentityIcon url={tab.url} size={16}/>:agentLive(agent)&&!(quiet&&agent==='working')?<AgentTabLights state={agent} size={13} reducedMotion={state.settings.reducedMotion}/>:agent==='done'?<CheckMark size={14}/>:loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16} error={!!tab.error}/>}</span><span className="sb-tab-title" dir="auto"><span className="sb-tab-title-text">{name}</span>{copy&&<span className="sb-tab-leave" aria-hidden="true">{t("acirasidebar.removeFromSplit")}</span>}</span>
+   <span className="sb-tab-icon" data-loading={loading||undefined} data-agent={agent} data-chat-tab={isChatPageUrl(tab.url)||undefined}>{isChatPageUrl(tab.url)&&!markInIcon?<SiteIdentityIcon url={tab.url} size={16} tab={agent==='needs'?undefined:tab}/>:agentLive(agent)&&!(quiet&&agent==='working')?<AgentTabLights state={agent} size={13} reducedMotion={state.settings.reducedMotion}/>:agent==='done'?<CheckMark size={14}/>:loading?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:markInIcon?<TabPrivacyMark privacy={privacy!} size={16} className="sb-tab-icon-mark"/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon||stored?.(tab.url)} tab={tab} size={16} error={!!tab.error}/>}</span><span className="sb-tab-title" dir="auto"><span className="sb-tab-title-text">{name}</span>{copy&&<span className="sb-tab-leave" aria-hidden="true">{t("acirasidebar.removeFromSplit")}</span>}</span>
    <PeekMarkerCard tabId={tab.id} size={12} reduced={state.settings.reducedMotion}/>{/* the Link preview marker (item 17): a card with the preview's site icon beside this icon while a preview is open from this tab */}
   </button>}
   {tab.capturing?.length ? <button className="sb-tab-action sb-tab-capture" data-persistent aria-label={t("acirasidebar.stopSharingYourAndWith", { and: tab.capturing.join(' and '), name: name })} title={t("app.usingYourAndClickTo", { and: tab.capturing.join(' and ') })} onClick={()=>void runtime.browserCommand({type:'stop-capture',tabId:tab.id})}><span aria-hidden="true"/></button> : null}

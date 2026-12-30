@@ -38,6 +38,7 @@ function createCaptureIndicator({check, sendStop = () => {}, alive = () => true,
   const waiting = new Map();     // kind -> {since, sawPending, due}: granted, not yet answered for by a tracker
   const unseen = new Set();      // kinds only the outside check sees
   const listeners = new Set();
+  let idle = [];                 // called once when no capture call is in flight any more
   let shown = [], timer = null, checking = null, misses = 0, lastCheckEnd = 0, generation = 0, disposed = false;
 
   const prune = () => { for (const key of [...frames.keys()]) { let here = true; try { here = alive(key) !== false; } catch { here = false; } if (!here) frames.delete(key); } };
@@ -51,6 +52,8 @@ function createCaptureIndicator({check, sendStop = () => {}, alive = () => true,
     shown = next;
     for (const listener of [...listeners]) try { listener(next); } catch { /* one watcher must not stop the others */ }
   }
+
+  const settled = () => { if (disposed || pendingNow()) return; for (const fn of idle.splice(0)) try { fn(); } catch { /* the watcher's own problem */ } };
 
   /** The trackers answered: a granted call they saw start has settled (resolved or failed) once nothing is in flight. */
   function settle() {
@@ -131,14 +134,14 @@ function createCaptureIndicator({check, sendStop = () => {}, alive = () => true,
       if (disposed || typeof key !== 'string' || !value || typeof value !== 'object') return;
       const pending = Number.isSafeInteger(value.pending) && value.pending > 0 ? Math.min(value.pending, 1000) : 0;
       frames.set(key, {kinds: kindsOf(value.kinds), pending});
-      settle(); update(); schedule();
+      settle(); update(); schedule(); settled();
     },
     /** A frame's document went away (it navigated, was removed): its captures ended with it. */
-    frameGone(key) { if (frames.delete(key)) { settle(); update(); schedule(); } },
+    frameGone(key) { if (frames.delete(key)) { settle(); update(); schedule(); settled(); } },
     /** The page committed a new document, or its process ended: every capture of the old one ended (MediaStreamManager cancels them all). */
     reset() {
       generation++; frames.clear(); granted.clear(); waiting.clear(); unseen.clear(); misses = 0;
-      clearTimer(timer); timer = null; update();
+      clearTimer(timer); timer = null; update(); settled();
     },
     /** Stop: every frame stops its captures, the page is told ('ended'); what no tracker can account for is ended from outside.
      *  Resolves true when nothing is left, false when something could not be stopped. */
@@ -166,6 +169,8 @@ function createCaptureIndicator({check, sendStop = () => {}, alive = () => true,
       update(); schedule();
       return done;
     },
+    /** Calls `fn` once, with the next answer of the page's trackers that says no capture call is in flight any more: the person has chosen or cancelled, or the page is gone. */
+    whenSettled(fn) { idle.push(fn); },
     /** Called with the kinds shown, now and on every change. Returns the unsubscribe. */
     watch(listener) { listeners.add(listener); try { listener(shown); } catch { /* the watcher's own problem */ } return () => listeners.delete(listener); },
     kinds: () => shown.slice(),

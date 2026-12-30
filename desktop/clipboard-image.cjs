@@ -17,6 +17,14 @@ async function writeImageToClipboard(clipboard, image, ClipboardItem = electronC
   await clipboard.write([new ClipboardItem({ [PNG_TYPE]: new Blob([png], { type: PNG_TYPE }) })]);
 }
 
+/** The same for a picture that is a PNG already: its bytes go in as they are (a page of 100 megapixels is never unpacked for it). */
+async function writePngToClipboard(clipboard, png, ClipboardItem = electronClipboardItem()) {
+  if (!clipboard || typeof clipboard.write !== 'function') throw new Error('the clipboard has no write()');
+  if (typeof ClipboardItem !== 'function') throw new Error('ClipboardItem is not available');
+  if (!png || !png.length) throw new Error('the picture has no pixels to copy');
+  await clipboard.write([new ClipboardItem({ [PNG_TYPE]: new Blob([png], { type: PNG_TYPE }) })]);
+}
+
 /** Width and height from a PNG's IHDR, or null: for the test stand-in, which records what it was given. */
 function pngSize(bytes) {
   if (!bytes || bytes.length < 24 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return null;
@@ -47,4 +55,4 @@ function createRecordingClipboard(log) {
   };
 }
 
-module.exports = { writeImageToClipboard, createRecordingClipboard, pngSize, PNG_TYPE };
+module.exports = { writeImageToClipboard, writePngToClipboard, createRecordingClipboard, pngSize, PNG_TYPE };

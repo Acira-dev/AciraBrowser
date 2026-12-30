@@ -79,6 +79,7 @@ const COMMANDS=[
  C('find','Find in page','Page',{action:'find'},['Mod+F']),
  C('ai-free','Turn AI-free mode on or off','Page',{action:'ai-free'},['Mod+Shift+X']),
  C('zap','Zap element (remove a part of the page)','Page',{action:'zap'},[],['Mod+Alt+Z']),   // Beta 14 S: Cmd+Option+Z on a Mac. Windows and Linux start with no key: the editor refuses Alt and Ctrl+Alt letters (they type characters on some keyboards) and the free Ctrl+Shift keys are the ones its tests keep for custom keys; the menu rows and the page menu are there, and any key can be given here
+ C('privacy-mode','Privacy mode (blur personal details)','Page',{action:'privacy-mode'},[],['Mod+Alt+Y']),   // 15.1: Option+Cmd+Y on a Mac. Windows and Linux start with no key, as Zap does
  C('find-next','Find next','Page',{action:'find-next',forward:true},['F3','Mod+G']),
  C('find-prev','Find previous','Page',{action:'find-next',forward:false},['Shift+F3','Mod+Shift+G']),
  C('print','Print','Page',{action:'print'},['Mod+P']),
@@ -100,6 +101,7 @@ const COMMANDS=[
  C('rewind','Rewind','Library',{action:'rewind'},['Mod+Shift+H']),
  C('routines','Tab sets','Library',{action:'routines'}),
  C('run-routine','Open a tab set…','Library',{action:'routines',choose:true}),
+ C('themes','Themes','Library',{action:'themes'}), // the themes shop (27 Dec): typed in the address field or the command bar, and a key for it if wanted
  C('downloads','Downloads','Library',{action:'downloads'},['Mod+J'],['Mod+Shift+J','Mod+J']),
  // A Mac's delete key is Backspace (⌫): the stock Mac key is that one, so the key shown is a key every Mac keyboard has (the resolver also takes ⌦).
  C('clear-data','Clear browsing data','Library',{action:'clear-data'},['Mod+Shift+Delete'],['Mod+Shift+Backspace']),

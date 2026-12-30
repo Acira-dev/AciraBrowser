@@ -148,7 +148,7 @@ test('profiles as spaces: a secured workspace still open is sealed and locked be
 test('profiles as spaces: light or dark follows the profile on screen when the space changes', () => {
   // QA #6: the app-wide appearance (and websites' prefers-color-scheme) changed only on focus, so Work's Dark waited for a focus event.
   const commit = body('function commitAction(action){', 'secured().afterAction');
-  assert.match(commit, /if\(state===previous\)return state;(?:\/\*[^*]*\*\/)?if\(previous\.activeBrowserProfileId!==state\.activeBrowserProfileId&&mainWindow\)updateNativeAppearance\(\);/);
+  assert.match(commit, /if\(state===previous\)return state;if\(state\.settings\.islandCodes!==previous\.settings\.islandCodes\|\|state\.settings\.island!==previous\.settings\.island\)setImmediate\(\(\)=>mailCodes\.look\(\)\);(?:\/\*[^*]*\*\/)?if\(previous\.activeBrowserProfileId!==state\.activeBrowserProfileId&&mainWindow\)updateNativeAppearance\(\);/);
 });
 
 test('profiles as spaces: "open in own window" moves the space\'s tabs to the new window, written there before they leave', () => {

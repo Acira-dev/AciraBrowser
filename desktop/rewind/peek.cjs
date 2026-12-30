@@ -10,7 +10,8 @@
 // (the page is not a tab yet), so "Open as tab" is the way to grant them.
 const path=require('node:path');
 const FRAME=path.join(__dirname,'peek-frame.html'),FRAME_PRELOAD=path.join(__dirname,'peek-frame-preload.cjs');
-const WIDTH=.78,HEIGHT=.86,HEADER=36,RADIUS=12;
+const {cardSize,dragSize,shareOf,limits,EDGES}=require('./peek-size.cjs');
+const HEADER=36,RADIUS=12;
 // The look (14.5): a small chip over the card's top-left corner (back, reload, the address) and a column of four icon buttons beside its right edge, the page filling the card.
 // Both are drawn by the frame outside the card's box and ride the card's own opening (peek-frame.html). Where there is no room for them (the page area is too narrow beside the card or
 // too short above it) the card keeps its size and a slim HEADER-high bar over the page carries the same buttons as icons.
@@ -41,10 +42,11 @@ function peekFailure(code,url){
 const keys=()=>{const mod=process.platform==='darwin'?'Cmd':'Ctrl';return {close:'Esc',tab:`${mod}+Enter`,split:`${mod}+Shift+Enter`,back:'Alt+Left',reload:`${mod}+R`};};
 
 /** The card centred in the page area, and the page view exactly on it (no ring: the card is a curve, rounded like the page card, with a soft shadow; the frame's surface sits 2px inside the view so no fringe shows on the curve). `layout` is 'rail' when the chip and the column fit around the card
- * (the page then fills the card), else 'bar': a HEADER-high bar (drawn by the frame) over the page view. The card is the same size either way. Pure; coordinates are the window's. */
-function peekGeometry(page,{rtl=false}={}){
+ * (the page then fills the card), else 'bar': a HEADER-high bar (drawn by the frame) over the page view. The card is the same size either way. `size` is the chosen size (peek-size.cjs), `card` a width and height in
+ * pixels instead (an edge that is being dragged). Pure; coordinates are the window's. */
+function peekGeometry(page,{rtl=false,size='medium',card=null}={}){
  if(!page||!(page.width>0)||!(page.height>0))return null;
- const width=Math.max(320,Math.min(page.width-32,Math.round(page.width*WIDTH))),height=Math.max(240,Math.round(page.height*HEIGHT));
+ const {width,height}=card||cardSize(page,size);
  const x=Math.round(page.x+(page.width-width)/2),y=Math.round(page.y+(page.height-height)/2);
  const layout=(page.width-width)/2>=RAIL_NEED&&(page.height-height)/2>=CHIP_ROOM?'rail':'bar',header=layout==='rail'?0:HEADER;
  const view=layout==='rail'?{x,y,width,height}:{x,y:y+header,width,height:height-header};
@@ -82,7 +84,7 @@ function peekKey(input,platform=process.platform){
  return null;
 }
 
-function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},download=()=>{},pageBounds,configure=()=>{},pagePreload,partitionOf,reducedMotion=()=>false,motionSpeed=()=>'premium',accent=()=>undefined,tabsWebPreferences={},focusSource=()=>{},resolveIcon=()=>{},storedIcon=()=>'',contextMenu=()=>{},dismissMenu=()=>{},pageCreated=()=>{},attachMedia=()=>{},copyText=text=>require('electron').clipboard.writeText(text),/* whether the layout in force shows a tab's page */shows=()=>true,/* the keyboard to a preview's page, through main's focus gate */focusPage=wc=>wc.focus(),mediaSeen=()=>{}}){
+function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},download=()=>{},pageBounds,configure=()=>{},pagePreload,partitionOf,reducedMotion=()=>false,motionSpeed=()=>'premium',accent=()=>undefined,tabsWebPreferences={},focusSource=()=>{},resolveIcon=()=>{},storedIcon=()=>'',contextMenu=()=>{},dismissMenu=()=>{},pageCreated=()=>{},attachMedia=()=>{},copyText=text=>require('electron').clipboard.writeText(text),/* whether the layout in force shows a tab's page */shows=()=>true,/* the keyboard to a preview's page, through main's focus gate */focusPage=wc=>wc.focus(),mediaSeen=()=>{},/* 15.1: the size Settings says (peek-size.cjs sizeOf), and the size an edge was dragged to, to be remembered (null: forget it) */size=()=>'medium',saveSize=()=>{},/* 15.1: the name as Privacy mode lets it be shown (privacy-mode.cjs maskText) */nameOf=name=>name}){
  let current=null;const adopted=new Map();const mediaIdOf=p=>'peek:'+p.sourceTabId;
  /** The previews of tabs that are not on screen, by their tab: alive and hidden, or (tab sleep) only remembered: {asleep:true, url, origin, scroll}. */
  const parked=new Map();
@@ -93,10 +95,10 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
  /** The icon this computer already keeps for the link's site (the favicon store), so a site seen before shows its icon at once; '' when there is none. */
  const stored=(profileId,url)=>{try{const icon=storedIcon(profileId,url);return typeof icon==='string'&&icon.length<=MAX_ICON?icon:'';}catch{return '';}};
  const accentOf=()=>{const value=accent();return typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value)?value:'#3b6eea';};
- const frameState=p=>({geometry:p.geometry,title:p.wc.isDestroyed()?'':p.wc.getTitle(),url:p.wc.isDestroyed()?p.url:p.wc.getURL(),loading:!p.wc.isDestroyed()&&p.wc.isLoading(),canGoBack:!p.wc.isDestroyed()&&p.wc.navigationHistory.canGoBack(),notice:p.notice||'',link:cardLink(p.geometry,p.origin),speed:reducedMotion()?'off':motionSpeed(),reducedMotion:reducedMotion(),revealed:Boolean(p.revealed),failure:p.failure||null,download:p.download?{name:p.download.name,url:p.download.url}:null,copied:Boolean(p.copiedAt&&Date.now()-p.copiedAt<COPIED_MS),dark:darkChrome(),accent:accentOf(),labels:labels(),keys:keys(),layout:p.geometry?.layout||'bar',header:p.geometry?.header??HEADER,dir:p.geometry?.rtl?'rtl':'ltr'});
+ const frameState=p=>({geometry:p.geometry,title:p.wc.isDestroyed()?'':nameOf(p.wc.getTitle()),url:p.wc.isDestroyed()?p.url:p.wc.getURL(),loading:!p.wc.isDestroyed()&&p.wc.isLoading(),canGoBack:!p.wc.isDestroyed()&&p.wc.navigationHistory.canGoBack(),notice:p.notice||'',link:cardLink(p.geometry,p.origin),speed:reducedMotion()?'off':motionSpeed(),reducedMotion:reducedMotion(),revealed:Boolean(p.revealed),failure:p.failure||null,download:p.download?{name:p.download.name,url:p.download.url}:null,copied:Boolean(p.copiedAt&&Date.now()-p.copiedAt<COPIED_MS),dark:darkChrome(),accent:accentOf(),labels:labels(),keys:keys(),layout:p.geometry?.layout||'bar',header:p.geometry?.header??HEADER,dir:p.geometry?.rtl?'rtl':'ltr',limits:p.geometry?limits(p.geometry.frame):null,room:{rail:RAIL_NEED,chip:CHIP_ROOM,header:HEADER}});
  /** What the preview's page plays, for the sidebar's now-playing card (a preview is not a tab: its row is told with the preview's own state). */
  const mediaOf=p=>p.media&&(p.media.state==='playing'||p.media.state==='paused')&&!p.wc.isDestroyed()?{mediaId:mediaIdOf(p),media:p.media.state,mediaAt:p.media.at||0,muted:p.wc.isAudioMuted()}:{};
- const describe=p=>({sourceTabId:p.sourceTabId,url:p.wc.isDestroyed()?p.url:p.wc.getURL()||p.url,title:p.wc.isDestroyed()?'':p.wc.getTitle(),loading:!p.wc.isDestroyed()&&p.wc.isLoading(),canGoBack:!p.wc.isDestroyed()&&p.wc.navigationHistory.canGoBack(),favicon:p.favicon||'',bounds:p.geometry?.view||null,...mediaOf(p)});
+ const describe=p=>({sourceTabId:p.sourceTabId,url:p.wc.isDestroyed()?p.url:p.wc.getURL()||p.url,title:p.wc.isDestroyed()?'':nameOf(p.wc.getTitle()),loading:!p.wc.isDestroyed()&&p.wc.isLoading(),canGoBack:!p.wc.isDestroyed()&&p.wc.navigationHistory.canGoBack(),favicon:p.favicon||'',bounds:p.geometry?.view||null,...mediaOf(p)});
  /** A hidden preview only matters to the interface while it plays or has paused a sound: its now-playing card stays (its video goes on). */
  const hiddenSounds=()=>[...parked.values()].filter(p=>!p.asleep&&mediaOf(p).media).map(p=>({...describe(p),bounds:null}));
  const publish=()=>{const p=current;emit({type:'peek-state',peek:p?describe(p):null,parked:hiddenSounds()});if(p&&!p.frame.webContents.isDestroyed()){const message=frameState(p);if(p.returnSeq){message.returnSeq=p.returnSeq;/* the picture is sent once: the frame keeps it until the page is back */if(p.stillOnce!==undefined){message.still=p.stillOnce;p.stillOnce=undefined;}}p.frame.webContents.send('acira:peek-frame-state',message);}};
@@ -111,8 +113,27 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
  function maybeReveal(p){if(current!==p||!p.formed)return;if(p.painted){reveal(p);return;}if(!p.capTimer)p.capTimer=setTimeout(()=>reveal(p),LOAD_CAP_MS);}
  function place(){
   const p=current,win=getWindow();if(!p||!win||win.isDestroyed())return;
-  const geometry=peekGeometry(pageBounds());if(!geometry){close();return;}
+  const geometry=geometryNow(p);if(!geometry){close();return;}
   p.geometry=geometry;p.frame.setBounds(geometry.frame);p.view.setBounds(geometry.view);publish();
+ }
+ /** Where the preview stands in the page area as it is now: at the chosen size, or at the size its edge is being dragged to. */
+ function geometryNow(p){
+  const page=pageBounds();if(!p?.sizing?.card||!page||!(page.width>0)||!(page.height>0))return peekGeometry(page,{size:size()});
+  return peekGeometry(page,{card:dragSize(page,p.sizing.card,'se',0,0)});
+ }
+ /** An edge or a corner of the card is dragged (15.1). The frame draws the card at each new size and says it here; the page view follows in the same turn. The size is remembered once, at the end.
+  * `reset` (a double click on an edge) goes back to the size chosen in Settings: the frame glides there the same way and ends with `up`. */
+ function resize(p,message){
+  if(current!==p||!p.formed||!message||typeof message!=='object')return;
+  if(message.type==='down'){if(EDGES.includes(message.edge)&&p.geometry)p.sizing={edge:message.edge,card:{width:p.geometry.card.width,height:p.geometry.card.height},moved:false};return;}
+  if(message.type==='reset'){p.sizing=null;const page=pageBounds();saveSize(null);const target=page&&cardSize(page,size());if(!target||!p.geometry)return;const card={width:p.geometry.card.width,height:p.geometry.card.height};
+   if(card.width===target.width&&card.height===target.height)return;p.sizing={edge:'se',card,moved:true,back:true};p.frame.webContents.send('acira:peek-frame-state',{glideTo:target});return;}
+  if(!p.sizing)return;
+  if(message.type==='size'&&message.width>0&&message.height>0){
+   const page=pageBounds();if(!page)return;p.sizing.card=dragSize(page,{width:message.width,height:message.height},'se',0,0);p.sizing.moved=true;
+   const geometry=geometryNow(p);if(geometry){p.geometry=geometry;p.view.setBounds(geometry.view);}return;
+  }
+  if(message.type==='up'){const {card,moved,back}=p.sizing,page=pageBounds();p.sizing=null;if(moved&&!back&&page)saveSize(shareOf(page,card));place();}
  }
  /** Keep both views above the page views (layout re-adds those) and follow the page area. */
  function relayout(){if(!current)return;const win=getWindow();if(!win||win.isDestroyed())return;const visible=pageBounds()&&getState().tabs.some(t=>t.id===current.sourceTabId);if(!visible){close();return;}raise();place();}
@@ -120,7 +141,7 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
  function restore(){if(current||!parked.size)return false;const p=parked.get(getState().activeTabId),win=getWindow();if(!p||!win||win.isDestroyed()||!pageBounds()||!shows(p.sourceTabId))return false;unpark(p);return true;}
  /** Leaving the tab: both views leave the window at once (nothing covers the other tab); the page lives on, hidden, with its place, its scroll and its sound. */
  function park(p){
-  if(current!==p)return;current=null;clearTimeout(p.revealTimer);clearTimeout(p.capTimer);clearTimeout(p.copiedTimer);p.capTimer=null;p.notice='';p.copiedAt=0;p.returnFocus=false;p.stillOnce=undefined;p.still='';
+  if(current!==p)return;current=null;clearTimeout(p.revealTimer);clearTimeout(p.capTimer);clearTimeout(p.copiedTimer);p.capTimer=null;p.notice='';p.copiedAt=0;p.returnFocus=false;p.stillOnce=undefined;p.still='';p.sizing=null;
   menuGone();
   // A picture of the page as it is now, for the way back: asked for before the view goes, encoded after the switch.
   const take=(p.revealed&&!p.failure&&!p.download&&!p.wc.isDestroyed()&&typeof p.wc.capturePage==='function')?p.wc.capturePage():null;
@@ -137,7 +158,7 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
   const win=getWindow();parked.delete(p.sourceTabId);
   if(p.asleep){if(open({url:p.url,sourceTabId:p.sourceTabId,origin:p.origin}).ok&&current&&p.scroll)restoreScroll(current,p.scroll,p.url);return;}
   thaw(p);if(p.wc.isDestroyed()){dispose(p);return;}
-  const geometry=peekGeometry(pageBounds());if(!geometry){parked.set(p.sourceTabId,p);return;}
+  const geometry=peekGeometry(pageBounds(),{size:size()});if(!geometry){parked.set(p.sourceTabId,p);return;}
   current=p;p.geometry=geometry;p.formed=false;p.revealed=false;p.returnFocus=true;p.parkTurn=(p.parkTurn||0)+1;p.encode?.();
   p.returnSeq=(p.returnSeq||0)+1;p.stillOnce=p.still||'';p.still='';
   p.frame.setBounds(geometry.frame);p.view.setBounds(geometry.view);p.view.setVisible?.(false);win.contentView.addChildView(p.frame);win.contentView.addChildView(p.view);
@@ -234,6 +255,7 @@ function createPeek({WebContentsView,getWindow,getState,dispatch,emit=()=>{},dow
   });
   for(const name of ['did-navigate','did-navigate-in-page','page-title-updated','did-start-loading','did-stop-loading'])on(wc,name,()=>{if(alive(p))publish();});
   frame.webContents.ipc.on('acira:peek-frame',(_event,command)=>{if(command==='gone'){p.gone?.();return;}if(current!==p)return;if(command==='ready')publish();else if(command==='entered'){p.formed=true;maybeReveal(p);}else act(p,command);});
+  frame.webContents.ipc.on('acira:peek-frame-size',(_event,message)=>resize(p,message));
   frame.webContents.on('before-input-event',keyed);frame.webContents.on('before-mouse-event',pressed);
   win.contentView.addChildView(frame);win.contentView.addChildView(view);
   view.setVisible?.(false);p.revealTimer=setTimeout(()=>{p.formed=true;maybeReveal(p);},reducedMotion()?0:REVEAL_MS);

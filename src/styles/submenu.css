@@ -16,7 +16,7 @@
   height: 30px;
   padding: 0 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--menu-row-r, 10px);
   background: none;
   color: var(--menu-t1, var(--text-primary, inherit));
   text-align: left;

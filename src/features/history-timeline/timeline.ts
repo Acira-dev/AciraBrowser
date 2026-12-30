@@ -19,5 +19,5 @@ export function stopSite(url: string): string {
 }
 
 /** The list's height before it is drawn (ui/popup.ts): 40 px a stop and the panel's own 12 px, and never more than twelve stops and a half (the list scrolls past that). */
-export const TIMELINE_ROW = 40, TIMELINE_CHROME = 12, TIMELINE_MAX = TIMELINE_CHROME + TIMELINE_ROW * 11 + TIMELINE_ROW / 2;
+export const TIMELINE_ROW = 40, TIMELINE_CHROME = 16, TIMELINE_MAX = TIMELINE_CHROME + TIMELINE_ROW * 11 + TIMELINE_ROW / 2;
 export const timelineHeight = (stops: number) => Math.min(TIMELINE_MAX, TIMELINE_CHROME + TIMELINE_ROW * Math.max(1, stops));

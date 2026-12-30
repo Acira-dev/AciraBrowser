@@ -5,6 +5,7 @@
 // only thing that ever reaches the disk is this sealed file: the tabs' addresses, titles and back/forward lists, and the workspace's tab groups and splits.
 // Reading a sealed list back (unlock) is the caller's job to gate with Windows Hello; this module never decides who may read.
 const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path');
+const {keptOwnIcon}=require('../runtime.cjs');
 
 const MAX_TABS=200,URL_MAX=2048,TITLE_MAX=300,HISTORY_MAX=50,GROUP_MAX=64,MAX_GROUPS=100,MAX_SPLITS=50,SPLIT_ID=/^split-[a-zA-Z0-9-]{1,100}$/,COLORS=new Set(['none','grey','blue','red','yellow','green','pink','purple','cyan','orange']),ID=/^[A-Za-z0-9_.:-]{1,120}$/;
 class SecuredVaultError extends Error{constructor(code,message){super(message||code);this.name='SecuredVaultError';this.code=code;}}
@@ -20,7 +21,7 @@ function cleanTabs(list){
   const url=web(tab.url);if(!url)continue;
   const history=(Array.isArray(tab.history)?tab.history:[]).map(web).filter(Boolean).slice(-HISTORY_MAX);
   const historyIndex=Math.max(0,Math.min(history.length-1,Number.isInteger(tab.historyIndex)?tab.historyIndex:history.length-1));
-  out.push({id:tab.id,url,title:text(tab.title,TITLE_MAX),...(tab.group?{group:text(tab.group,GROUP_MAX)}:{}),...(tab.customTitle?{customTitle:text(tab.customTitle,TITLE_MAX)}:{}),history:history.length?history:[url],historyIndex:history.length?historyIndex:0,zoom:Number.isFinite(tab.zoom)?tab.zoom:100});
+  out.push({id:tab.id,url,title:text(tab.title,TITLE_MAX),...(tab.group?{group:text(tab.group,GROUP_MAX)}:{}),...(tab.customTitle?{customTitle:text(tab.customTitle,TITLE_MAX)}:{}),/* 15.1: its pin and its own icon; an Acira before them reads the rest and leaves these out */...(tab.pinned===true?{pinned:true}:{}),...(keptOwnIcon(tab.ownIcon)?{ownIcon:tab.ownIcon}:{}),history:history.length?history:[url],historyIndex:history.length?historyIndex:0,zoom:Number.isFinite(tab.zoom)?tab.zoom:100});
   if(out.length>=MAX_TABS)break;
  }
  return out;
@@ -32,7 +33,7 @@ function cleanGroups(list,tabIds){
  for(const group of Array.isArray(list)?list:[]){
   if(!group||typeof group!=='object'||typeof group.id!=='string'||!ID.test(group.id)||seen.has(group.id))continue;
   const name=text(group.name,GROUP_MAX).trim();if(!name)continue;seen.add(group.id);
-  out.push({id:group.id,name,color:COLORS.has(group.color)?group.color:'none',...(typeof group.auto==='boolean'?{auto:group.auto}:{}),...(typeof group.parentGroupId==='string'&&ID.test(group.parentGroupId)?{parentGroupId:group.parentGroupId}:{}),collapsed:group.collapsed===true,...(typeof group.lastActiveTabId==='string'&&tabIds.has(group.lastActiveTabId)?{lastActiveTabId:group.lastActiveTabId}:{})});
+  out.push({id:group.id,name,color:COLORS.has(group.color)?group.color:'none',...(typeof group.auto==='boolean'?{auto:group.auto}:{}),...(group.pinned===true?{pinned:true}:{}),...(typeof group.parentGroupId==='string'&&ID.test(group.parentGroupId)?{parentGroupId:group.parentGroupId}:{}),collapsed:group.collapsed===true,...(typeof group.lastActiveTabId==='string'&&tabIds.has(group.lastActiveTabId)?{lastActiveTabId:group.lastActiveTabId}:{})});
   if(out.length>=MAX_GROUPS)break;
  }
  return out;

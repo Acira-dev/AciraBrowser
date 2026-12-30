@@ -1,0 +1,45 @@
+/* All open tabs, the Pictures view (15.1, components/TabPictures.tsx). Interface px; the sizes are ui/tabPictures.ts's. No card, no shadow slab: a picture stands on the panel's own glass with a
+   hairline, its name under it. The tab you are on wears the accent ring the rows of the list wear; the cursor is the list's soft fill, on the whole tile. */
+:root:root:root .browser-popup .tab-pictures{padding-top:2px}
+:root:root:root .browser-popup .tab-pictures-grid{position:relative;display:grid;grid-template-columns:repeat(var(--tp-columns,4),minmax(0,1fr));gap:6px}
+:root:root:root .browser-popup .tab-picture{position:relative;min-width:0;height:var(--tp-row,184px);border-radius:14px;transition:background-color 110ms linear}
+:root:root:root .browser-popup .tab-picture[data-cursor]{background:var(--menu-hover,color-mix(in srgb,currentColor 7%,transparent))}
+:root:root:root .browser-popup .tab-picture-open{display:block;width:100%;height:100%;padding:6px;border:0;border-radius:inherit;background:none;color:inherit;text-align:start;outline:none;box-shadow:none}
+:root:root:root .browser-popup .tab-picture-page{position:relative;display:block;height:var(--tp-page,140px);border-radius:10px}
+:root:root:root .browser-popup .tab-picture-page>.sw-pic{width:100%;height:100%;aspect-ratio:auto;border-radius:10px;box-shadow:none}
+:root:root:root .browser-popup .tab-picture-page>.sw-pic>img.sw-pic-image{object-position:left top;animation:tab-picture-in 160ms cubic-bezier(.2,0,0,1) backwards}/* a page reads from its start: what does not fit is cut at its far side */
+@keyframes tab-picture-in{from{opacity:0}}
+:root:root:root .browser-popup .tab-picture[data-current] .tab-picture-page::after{content:'';position:absolute;inset:-2px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--accent,currentColor);pointer-events:none}
+:root:root:root .browser-popup .tab-picture-name{display:flex;align-items:center;gap:8px;height:30px;padding:4px 4px 0;min-width:0}
+:root:root:root .browser-popup .tab-picture-mark{flex:none}
+:root:root:root .browser-popup .tab-picture-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 13px/18px var(--font-ui,inherit);color:var(--text-primary,var(--text))}
+:root:root:root .browser-popup .tab-picture[data-current] .tab-picture-title{font-weight:600}
+/* a tab with no picture yet (not opened since the start): its icon on a quiet tile, not a slab */
+:root:root:root .browser-popup .tab-picture-page>.sw-pic[data-state=loading]{background:color-mix(in oklab,var(--sw-tile) 7%,transparent)}
+/* the picture's marks (asleep, playing) stand at the foot of its start: clear of the close button, and of the page's own name at its top */
+:root:root:root .browser-popup .tab-picture-page :is(.sw-moon,.sw-audio){inset-block:auto 6px;inset-inline:6px auto}
+:root:root:root .browser-popup .tab-picture-page .sw-moon+.sw-audio{inset-inline:30px auto}
+:root:root:root .browser-popup .tab-picture-close{position:absolute;top:12px;inset-inline-end:12px;display:grid;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:50%;color:rgb(255 255 255 / .94);
+ background:rgb(24 24 27 / .8);box-shadow:0 0 0 1px rgb(255 255 255 / .1);opacity:0;transition:opacity 110ms linear,background-color 110ms linear}
+:root:root:root .browser-popup .tab-picture:is([data-cursor],:focus-within) .tab-picture-close{opacity:1}
+:root:root:root .browser-popup .tab-picture-close:hover{background:rgb(24 24 27);color:#fff}
+:root:root:root .browser-popup[data-input-mode=keyboard] .tab-picture-open:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:-2px}
+/* the haze the rows form out of (SheetPopupSurface) is made of copies: a copy never carries the pictures */
+.popup-vapor .tab-picture-page .sw-pic-image{visibility:hidden}
+:root:root:root .browser-popup .tab-pictures-group{padding-top:6px}
+:root:root:root .browser-popup .tab-pictures-group>.tab-result-group-head{padding-inline:8px}
+:root:root:root .browser-popup .tab-pictures-none{display:flex;flex-direction:column;align-items:center;gap:8px;padding:36px 12px}
+:root:root:root .browser-popup .tab-pictures-none-line{margin:0;padding:0;color:var(--menu-t2,var(--text-2))}
+:root:root:root .browser-popup .tab-pictures-none>.menu-row{width:auto;max-width:100%}
+/* the foot: what is one press away, then New tab */
+:root:root:root .browser-popup .tab-foot{display:flex;align-items:center;gap:0;height:44px;padding-inline:4px 0;min-width:0}
+:root:root:root .browser-popup .tab-foot-kind{display:flex;align-items:center;flex:none}
+:root:root:root .browser-popup .tab-foot-kind+.tab-foot-kind::before{content:'';width:1px;height:20px;margin-inline:6px;background:color-mix(in srgb,currentColor 16%,transparent)}
+:root:root:root .browser-popup .tab-foot-icon{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:var(--menu-row-r,10px);background:none;color:inherit;transition:background-color 110ms linear}
+:root:root:root .browser-popup .tab-foot-icon:hover{background:var(--menu-hover,color-mix(in srgb,currentColor 7%,transparent))}
+:root:root:root .browser-popup .tab-foot-icon[aria-disabled=true]{opacity:.5}
+:root:root:root .browser-popup .tab-foot-icon:focus-visible{outline:2px solid var(--focus-ring-color,var(--accent));outline-offset:-2px}
+:root:root:root .browser-popup .tab-foot-new{width:auto;margin-inline-start:auto;flex:none;white-space:nowrap}
+.app[data-reduced-motion=true] .browser-popup :is(.tab-picture,.tab-picture-close,.tab-foot-icon){transition:none}
+.app[data-reduced-motion=true] .browser-popup .tab-picture-page>.sw-pic>img.sw-pic-image{animation:none}
+@media (forced-colors:active){:root:root:root .browser-popup .tab-picture[data-current] .tab-picture-page::after{box-shadow:inset 0 0 0 2px Highlight}:root:root:root .browser-popup .tab-picture[data-cursor]{outline:1px solid CanvasText}}

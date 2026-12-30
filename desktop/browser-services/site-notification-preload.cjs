@@ -3,7 +3,10 @@
 // 14.3: a page's notifications go to Acira's own panel (desktop/site-notifications.cjs) while "Show site notifications" is In Acira. With "As system
 // notifications" the page is left exactly as it was (nothing is wrapped: Chromium shows them as before). Registered on ordinary and private sessions only.
 const {ipcRenderer, contextBridge} = require('electron');
-if (/^https?:/.test(location.href)) {
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// 15.1: a page that is kept unchanged (page-changes.cjs) is left out as well; the system then shows its notifications.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
+if (/^https?:/.test(location.href) && !keptUnchanged()) {
   try {
     let mode = 'off'; try { mode = ipcRenderer.sendSync('acira:site-notification-mode'); } catch { mode = 'off'; }
     if (mode === 'acira') {

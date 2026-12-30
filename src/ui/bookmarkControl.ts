@@ -12,6 +12,12 @@ export function bookmarkControl(state:BrowserSnapshot,tab:TabSession){
  return {available:reason===null,reason,saved,tor};
 }
 
+/** A tab let go over the bookmarks bar, by the same rule: a private tab and one of a locked workspace save nothing, a Tor tab saves a Tor bookmark. Null: nothing to save. */
+export function barDrop(state:BrowserSnapshot,tab:TabSession,index:number):BrowserAction|null{
+ const {available,tor}=bookmarkControl(state,tab);
+ return available?{type:'bookmark.add',url:tab.url,title:tab.title,parentId:'bookmarks-bar',index,...(tor?{tor:true}:{})}:null;
+}
+
 /** A Tor bookmark opens in a Tor tab: the one already showing its page, or a new one. */
 export function openTorBookmark(state:BrowserSnapshot,dispatch:(action:BrowserAction)=>void,url:string,background=false){
  const open=state.tabs.find(tab=>tab.privacy==='tor'&&tab.url===url);

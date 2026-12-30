@@ -41,11 +41,11 @@ export function lookOf(tab:TabSession,picture:TabPicture|undefined):Look{
 }
 
 /** The page picture, or what stands in for it. Never a blank box: no picture = the site icon on a soft tile of its colour. */
-function Picture({tab,look,size,state,src}:{tab:TabSession;look:Look;size:number;state:BrowserSnapshot;src?:string}){
+export function Picture({tab,look,size,state,src}:{tab:TabSession;look:Look;size:number;state:BrowserSnapshot;src?:string}){
  const tile={'--sw-tile':look.color||'rgb(var(--ink))'} as CSSProperties;
  return <span className="sw-pic" data-state={look.state} style={tile}>
   {src&&<img className="sw-pic-image" src={src} alt="" draggable={false}/>}
-  {look.state==='loading'&&<span className="sw-pic-icon">{tabShowsLoading(tab)?<DotMatrix preset="loader" size={Math.round(size*.6)} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={size} error={!!tab.error}/>}</span>}
+  {look.state==='loading'&&<span className="sw-pic-icon">{tabShowsLoading(tab)?<DotMatrix preset="loader" size={Math.round(size*.6)} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon} size={size} error={!!tab.error}/>}</span>}
   {look.state==='private'&&<span className="sw-pic-icon sw-private"><SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={size} privacy={look.privacy} className="sw-private-icon"/><span className="sw-private-word">{look.privacy==='tor'?t("tabprivacymark.torTab"):t("pvt.title")}</span></span>}
   {look.state==='sleeping'&&<span className="sw-moon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M10.6 2.2a6 6 0 1 0 3.2 9.4A5.2 5.2 0 0 1 10.6 2.2Z" fill="currentColor"/></svg></span>}
   {look.audio&&<span className="sw-audio"><TabSoundMeter reducedMotion={state.settings.reducedMotion}/></span>}
@@ -138,7 +138,7 @@ export function PictureSwitcher({tabs,index,state,hover,pick}:{tabs:TabSession[]
  useLayoutEffect(()=>{setFirst(f=>rowFirst(f,index,L.n,tabs.length));},[index,L.n]);// eslint-disable-line react-hooks/exhaustive-deps
  const step=R4.thumb[0]+R4.gap,more={s:first>0,e:first+L.n<tabs.length},rtl=document.documentElement.dir==='rtl';
  const dpr=window.devicePixelRatio||1;
- const icon=(tab:TabSession,size:number)=>tabShowsLoading(tab)?<DotMatrix preset="loader" size={size-2} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={size} privacy={shownPrivacy(tab)} error={!!tab.error}/>;
+ const icon=(tab:TabSession,size:number)=>tabShowsLoading(tab)?<DotMatrix preset="loader" size={size-2} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon} size={size} privacy={shownPrivacy(tab)} error={!!tab.error}/>;
  const site=(tab:TabSession)=>tab.id===state.activeTabId?t("browsersettings.current")+' · '+host(tab.url):host(tab.url);
  const layered=(cls:string,render:(tab:TabSession,look:Look,at:number)=>ReactNode)=>layers.map((layer,k)=>{const tab=tabs[layer.at],look=looks[layer.at];if(!tab||!look)return null;
   const top=k===layers.length-1;

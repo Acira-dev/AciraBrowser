@@ -1,9 +1,10 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { BrowserAction, BrowserSnapshot, Settings } from '../runtime/types';
-import { colourSourceOf, colourSourcePatch } from '../runtime/ownColours';
+import { colourSourceOf, colourSourcePatch, frameColours } from '../runtime/ownColours';
 import { defaultAppearancePalette, palettePreference } from '../runtime/appearancePalettes';
 import { readNewTabPreferences, selectedArtwork } from './newTabPreferences';
 import { sampleColors } from './artColorSample';
+import { useLeadWindow } from './windowActive';
 import builtIn from './artColorTable.json';
 
 /* FROM MY PICTURE (the founder, 24 Dec; runtime/ownColours.ts): the window takes the colours of the picture really showing on the New Tab: a painting, the daily one,
@@ -13,7 +14,10 @@ import builtIn from './artColorTable.json';
  * - Nothing about the picture leaves this computer. Collection photos are fetched by the main process, checked and served from this computer
  *   (desktop/artwork-remote.cjs), so the page reads its own copy and the sample needs no request. Only the colours are written, into the same fields as your
  *   own colours, so every painter takes them the same way; the look's transfer and sync carry the source, never the picture's colours (desktop/transfer/payload.cjs).
- * - The New Tab says which picture it shows (notePicture); a private window never does. Until a New Tab has shown one, the profile's chosen painting stands in. */
+ * - The New Tab says which picture it shows (notePicture); a private window never does. Until a New Tab has shown one, the profile's chosen painting stands in.
+ * - ONE writer (27 Dec, the founder: "when I changed the picture everything glitched out"): the settings are shared by every window and every view, the picture is not.
+ *   Every view used to answer another view's write with its own, without end: the overlay's view (menus, pop-ups) kept the picture of its first look and fought
+ *   the window's. Now only the window in front writes (windowActive.ts, never the overlay's view), and it writes on its own news alone, never on a settings change. */
 type Shown = { key: string; src: string } | null;
 const STORE = 'acira-picture-shown:';
 const listeners = new Set<() => void>();
@@ -21,9 +25,12 @@ const noted = new Map<string, Shown>();
 const known = new Map<string, string[]>(Object.entries(builtIn.pictures).map(([src, entry]) => [src, entry.colors]));
 const worked = new Map<string, Promise<string[]>>();
 
-/** The New Tab's report: the picture it shows now, or null when the picture is turned off. */
+/** A theme's own picture (newTabPreferences.ts templateArtwork): it comes with the theme's palette and is never the person's picture, so the colours of the time
+ *  after the theme are not taken from it. */
+const isThemePicture = (shown: Shown): boolean => Boolean(shown?.key.startsWith('template:'));
+/** The New Tab's report: the picture it shows now, or null when the picture is turned off. A theme's picture leaves the person's own as the one last shown. */
 export function notePicture(profile: string, shown: Shown): void {
-  if (!profile) return;
+  if (!profile || isThemePicture(shown)) return;
   const before = noted.get(profile);
   if (before === shown || (before && shown && before.key === shown.key && before.src === shown.src)) return;
   noted.set(profile, shown);
@@ -37,9 +44,9 @@ export function shownPicture(profile: string): Shown {
   if (noted.has(profile)) return noted.get(profile)!;
   if (cached.has(profile)) return cached.get(profile)!;
   let value: Shown = null;
-  try { const raw = localStorage.getItem(STORE + profile); if (raw) { const parsed = JSON.parse(raw) as Shown; if (parsed === null || (typeof parsed?.key === 'string' && typeof parsed.src === 'string')) value = parsed; } else throw new Error('none'); }
+  try { const raw = localStorage.getItem(STORE + profile); if (raw) { const parsed = JSON.parse(raw) as Shown; if (isThemePicture(parsed)) throw new Error('a theme'); if (parsed === null || (typeof parsed?.key === 'string' && typeof parsed.src === 'string')) value = parsed; } else throw new Error('none'); }
   catch {
-    // no New Tab has said yet: the profile's chosen painting, if its picture is on
+    // no New Tab has said yet (or it was a theme's, noted before 15.1): the profile's chosen painting, if its picture is on
     try { const prefs = readNewTabPreferences(profile); if (prefs.modules.artwork !== false) { const art = selectedArtwork(prefs, profile); value = { key: art.id, src: art.src }; } } catch { value = null; }
   }
   cached.set(profile, value);
@@ -62,7 +69,7 @@ export function pictureColours(src: string): Promise<string[]> {
     const image = new Image();
     image.decoding = 'async';
     image.onload = () => { try { resolve(sampleColors(image, 3).map(rgbToHex).filter((c): c is string => Boolean(c)).slice(0, 3)); } catch { resolve([]); } };
-    image.onerror = () => resolve([]);
+    image.onerror = () => { worked.delete(src); resolve([]); };   // not kept: the next look may find it
     image.src = src;
   });
   worked.set(src, work);
@@ -80,23 +87,40 @@ export function noPicturePatch(s: Settings): Partial<Settings> {
   return { ...off, colourSource: 'picture', pictureColoursFor: NONE };
 }
 
-/** Keeps the window's colours on the New Tab picture while From my picture is chosen (no theme on: a theme brings its own palette). One per window; a write
- *  only when the picture changed, so every window agrees after the first. */
+/** The colours a window's frame has, as one word to compare; NONE while From my picture has no picture to take them from. */
+const lookNow = (s: Settings): string => (s.pictureColoursFor === NONE ? NONE : frameColours(s).join('+'));
+/** Keeps the colours on the picture, without React (so a test can let several run against one another). Call it with every new state. It acts on this window's own
+ *  news alone: From my picture came on here (a press, a start, a theme taken off, the window came to the front), or this window's New Tab shows another picture. A change
+ *  of the settings by anyone else is never answered, so two of them can not start a fight, whatever each believes. One write per piece of news, none when the
+ *  colours are right already. */
+export function createPictureKeeper(write: (patch: Partial<Settings>) => void, coloursOf: (src: string) => Promise<string[]> = pictureColours): (s: Settings, on: boolean, shown: Shown) => void {
+  let news = '', turn = 0, latest: Settings, sent: string | null = null;
+  return (s, on, shown) => {
+    latest = s;
+    if (!on) { news = ''; sent = null; turn += 1; return; }
+    const asked = s.pictureColoursFor === '', now = JSON.stringify([asked, shown?.key ?? null, shown?.src ?? null]);
+    if (now === news) return;
+    news = now; turn += 1;
+    const mine = turn;
+    const settle = (colours: string[]) => {
+      if (mine !== turn) return;
+      const patch = shown && colours.length ? picturePatch(colours, shown.key) : noPicturePatch(latest), look = lookNow({ ...latest, ...patch });
+      if (!asked && look === (sent ?? lookNow(latest))) return;   // `sent`: what this window wrote last, whether or not it has come back yet
+      sent = look;
+      write(patch);
+    };
+    if (shown) void coloursOf(shown.src).then(settle); else settle([]);
+  };
+}
+
+/** Keeps the window's colours on the New Tab picture while From my picture is chosen (no theme on: a theme brings its own palette). */
 export function usePictureColourKeeper(state: BrowserSnapshot, dispatch: (action: BrowserAction) => void, enabled = true): void {
-  const s = state.settings, profile = state.activeBrowserProfileId ?? '';
+  const s = state.settings, profile = state.activeBrowserProfileId ?? '', lead = useLeadWindow();
   const privateProfile = Boolean(state.browserProfiles.find(item => item.id === profile)?.private);
-  const on = enabled && !privateProfile && colourSourceOf(s) === 'picture' && !s.template;
+  const on = enabled && lead && !privateProfile && colourSourceOf(s) === 'picture' && !s.template;
   const shown = useSyncExternalStore(subscribe, () => (on ? shownPicture(profile) : null));
-  useEffect(() => {
-    if (!on) return;
-    if (!shown) { if (s.pictureColoursFor !== NONE) dispatch({ type: 'settings.update', patch: noPicturePatch(s) }); return; }
-    if (s.pictureColoursFor === shown.key) return;
-    let live = true;
-    void pictureColours(shown.src).then(colours => {
-      if (!live) return;
-      if (colours.length) dispatch({ type: 'settings.update', patch: picturePatch(colours, shown.key) });
-      else if (s.pictureColoursFor !== NONE) dispatch({ type: 'settings.update', patch: noPicturePatch(s) });
-    });
-    return () => { live = false; };
-  }, [on, shown?.key, shown?.src, s.pictureColoursFor]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const send = useRef(dispatch); send.current = dispatch;
+  const keeper = useRef<ReturnType<typeof createPictureKeeper> | null>(null);
+  keeper.current ??= createPictureKeeper(patch => send.current({ type: 'settings.update', patch }));
+  useEffect(() => { keeper.current?.(s, on, shown); }, [s, on, shown]);
 }

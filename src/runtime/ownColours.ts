@@ -100,5 +100,20 @@ export function sourceFollows(s: SourceFields, patch: Partial<Settings>): Partia
   if (next === now) return { ...patch, colourSource: next };
   return { ...patch, colourSource: next, colourSaved: putAside(s) };
 }
+/* THE DIRECTION OF YOUR GRADIENT (the founder, 27 Dec): degrees as CSS counts them (0 up, 90 to the right, 180 down), in steps of 15. 135 is corner to corner, the frame's own way since
+ * 14.3 and what a look without the setting has. It is kept as with the sidebar on the left; with the sidebar on the right the field is the mirror, as it always was. Only your own
+ * colours turn (My colors): a theme and From my picture keep the corner-to-corner field they were drawn for. */
+export const CORNER_ANGLE = 135, ANGLE_STEP = 15;
+/** A stored direction, cleaned: a whole step from 0 to 345; undefined for corner to corner and for anything that is not a direction. */
+export function cleanAngle(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const angle = ((Math.round(value / ANGLE_STEP) * ANGLE_STEP) % 360 + 360) % 360;
+  return angle === CORNER_ANGLE ? undefined : angle;
+}
+/** The direction the frame's gradient runs now. */
+export const frameAngleOf = (s: Partial<Pick<Settings, 'frameAngle' | 'colourSource' | 'template' | 'colorPreset' | 'browserTint'>>): number =>
+  colourSourceOf(s as Settings) === 'own' && isOwnFinish(s as Settings) ? cleanAngle(s.frameAngle) ?? CORNER_ANGLE : CORNER_ANGLE;
+/** The direction as it is seen: the mirror of the kept one while the sidebar stands on the right (and back). */
+export const seenAngle = (angle: number, sidebarRight: boolean): number => sidebarRight ? (360 - angle) % 360 : angle;
 /** Is the still glow in the own colours on? */
 export const frameGlowOn = (s: Pick<Settings, 'colorPreset' | 'browserTint' | 'frameGlow'>): boolean => isOwnFinish(s) && s.frameGlow === true;

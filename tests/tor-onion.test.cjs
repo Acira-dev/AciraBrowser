@@ -169,6 +169,6 @@ test('the header wins over the meta tag, and a new response clears a meta offer 
 test('main.cjs reads the tag when a Tor tab\'s main document is there and files it with the header\'s offer', () => {
   const main = fs.readFileSync(path.join(__dirname, '..', 'desktop/main.cjs'), 'utf8');
   assert.match(main, /function onionMeta\(id,entry,wc\)\{\s*if\(!\(torMode\|\|entry\.privacy==='tor'\)\)return;\s*void torWindows\(\)\.noteOnionMeta\(wc\)\.then\(found=>\{if\(found&&pages\.get\(id\)===entry&&!wc\.isDestroyed\(\)\)browserEvent\(id,onionState\(id,entry,wc,true\)\);\}\);/);
-  assert.match(main, /wc\.on\('dom-ready',\(\)=>\{if\(entry\.navigation\.phase==='committed'&&!entry\.navigation\.waitingForCommit\(wc\.getURL\(\)\)\)\{entry\.progress\.milestone\(\.7,wc\.getURL\(\)\);onionMeta\(tab\.id,entry,wc\);\}\}\);/);
+  assert.match(main, /wc\.on\('dom-ready',\(\)=>\{if\(entry\.navigation\.phase==='committed'&&!entry\.navigation\.waitingForCommit\(wc\.getURL\(\)\)\)\{entry\.progress\.milestone\(\.7,wc\.getURL\(\)\);onionMeta\(tab\.id,entry,wc\);\}mailCodes\.loaded\(wc\);\}\);/);
   assert.match(main, /currentState\(\);onionMeta\(tab\.id,entry,wc\);\}\}\);/, 'again when the main frame has finished loading');
 });

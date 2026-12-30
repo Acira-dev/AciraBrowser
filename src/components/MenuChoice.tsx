@@ -14,7 +14,7 @@ export function MenuChoice({ icon: Icon, label, on, shortcut, onChoose }: {
   return <button type="button" className="menu-row menu-choice" role="menuitemradio" aria-checked={on} onClick={onChoose}>
     {Icon ? <Icon size={16}/> : <span className="menu-toggle-blank" aria-hidden="true"/>}
     <span>{label}</span>
-    {shortcut && <kbd>{shortcut}</kbd>}
+    {shortcut && <kbd className="menu-choice-key">{shortcut}</kbd>}
     <span className="menu-choice-check" aria-hidden="true">{on && <Check size={16} className="acira-menu-check"/>}</span>
   </button>;
 }

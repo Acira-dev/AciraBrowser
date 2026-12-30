@@ -2,7 +2,7 @@
  * The card, its tokens and its buttons are DialogLayer's (src/features/dialogs/dialogs.css); this file is only what sits inside a prompt: the markup is the sample's, class for class (the sample's `.g.pr` family), and
  * prompts.css holds the few rules the sample's `.tile.accent`, `.well`, `.li`, `.s` and `.k` give these two. The question and the buttons come from main (desktop/site-prompt.cjs `describe`); the answer goes back as
  * DialogLayer's `answer`. */
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { runtime } from '../../runtime/client';
 import type { DialogSpec } from '../../runtime/dialogSpec';
 import { clearRevealed, useRevealed } from './dialogStore';
@@ -19,6 +19,28 @@ const buttonOf = (spec: DialogSpec, answer: PromptCardProps['answer'], index: nu
   const found = spec.buttons.find(item => item.index === index);
   return found ? <button key={index} type="button" className={`dlg-btn dlg-btn-${kind}`} data-default={index === spec.defaultIndex || undefined} onClick={() => answer(index)}>{label ?? found.label}</button> : null;
 };
+
+/** 15.1: the devices a website may be given one of, inside the permission question: one choice, none made beforehand, arrows move it (Tab reaches the list once). A name is the device's own text. */
+export function DeviceList({ devices, chosen, choose }: { devices: NonNullable<DialogSpec['devices']>; chosen: string; choose: (id: string) => void }) {
+  const { items } = devices, at = items.findIndex(item => item.id === chosen);
+  const move = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (!step || !items.length) return;
+    event.preventDefault();
+    const next = at < 0 ? (step > 0 ? 0 : items.length - 1) : (at + step + items.length) % items.length;
+    choose(items[next].id);
+    event.currentTarget.querySelectorAll<HTMLElement>('.dlg-device')[next]?.focus();
+  };
+  return <>
+    <div className="dlg-well dlg-devices" role="radiogroup" aria-label={devices.label} onKeyDown={move}>
+      {items.map((item, index) => <button key={item.id} type="button" role="radio" aria-checked={index === at} tabIndex={index === Math.max(at, 0) ? 0 : -1} className="dlg-device" onClick={() => choose(item.id)}>
+        <span className="dlg-pick"/><span className="dlg-device-name">{item.name}</span>{item.note ? <span className="dlg-device-note">{item.note}</span> : null}
+      </button>)}
+      {items.length ? null : <div className="dlg-device-none" role="status">{devices.empty}</div>}
+    </div>
+    {devices.hint ? <div className="dlg-device-hint">{devices.hint}</div> : null}
+  </>;
+}
 
 /** "Open Zoom?" (the sample's `extapp:1`): an accent tile with the open glyph, the app in the title, one quiet line saying who asks, "Always for this site" on the left of the row, Cancel and Open on the right. */
 export function OpenAppCard({ spec, answer, muted, setMuted }: PromptCardProps) {

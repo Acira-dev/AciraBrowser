@@ -30,7 +30,7 @@
    sidebar on the right), the float's fill is placed from its own corner. The repeated attribute is specificity over frame.css, frost-preview.css,
    sidebar-right.css and view-morph.css, without !important. */
 :root[data-frame-diag] { --frame-dir: to bottom right; --frame-anchor: left 0 top 0; }
-:root[data-frame-diag][data-sidebar-side=right] { --frame-dir: to bottom left; --frame-anchor: right 0 top 0; }
+:root[data-frame-diag][data-sidebar-side=right] { --frame-dir: to bottom left; --frame-anchor: right 0 top 0; --frame-flip: -1; }
 /* Glass: ONE window-sized veil (today's two side-by-side layers, and the column the switch carves out, would not line up on a diagonal). */
 :root[data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag][data-frame-diag]:is([data-material=acrylic],[data-material=vibrancy]):not([data-edge-float]):not([data-material=acrylic]:is([data-window-active=false],[data-system-transparency=off])) .app.style-acira:not(.native-layer) { background: var(--frame-veil); }
 /* A layout switch over glass (view-morph.css): the sidebar's own copy of the veil, the band and strip pieces beside it and the cut in the window's old

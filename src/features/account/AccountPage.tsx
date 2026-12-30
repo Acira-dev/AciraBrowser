@@ -40,7 +40,9 @@ export function AccountPage({view,open,note,sync,computers,endComputer,security,
    {plan}
   </>;
  }
- const password=view.available&&!view.keyless&&<SettingRow id="account-password" title={t('account.field.password')} detail={t('account.changePassword.detail')}><button type="button" className="st-button" aria-label={t('account.changePassword.title')} disabled={off} onClick={()=>open('change-password')}>{t('account.changePassword.open')}</button></SettingRow>;
+ /* 15.1: signed in with Google, Microsoft or GitHub, there is no password and none is needed; the row says who keeps the key then, and a password can be added (the mailed code, then the password) */
+ const none=view.passwordless===true;
+ const password=view.available&&!view.keyless&&<SettingRow id="account-password" title={t('account.field.password')} detail={none?undefined:t('account.changePassword.detail')} say={none?t('account.password.none'):undefined}><button type="button" className="st-button" aria-label={t(none?'account.password.addTitle':'account.changePassword.title')} disabled={off} onClick={()=>open(none?'forgot-start':'change-password')}>{t(none?'account.password.add':'account.changePassword.open')}</button></SettingRow>;
  return <>
   {view.agentOther&&<Hero id="account-agent-other" label={t('account.agentOther.title')}>
    {/* Beta 15, one account a profile: this page and Acira's agent of this profile are on two accounts (from before the rule, or the agent kept its own). Nothing is switched without the person's word. */}
@@ -55,7 +57,7 @@ export function AccountPage({view,open,note,sync,computers,endComputer,security,
   {problem}
   {sync?.view.available
    ?<SyncGroup view={sync.view} busy={sync.busy||off} send={sync.send} now={sync.now??Date.now()} tabViewer={sync.tabViewer} />
-   :view.keyless&&view.available?<Front><SettingGroup title={t('sync.group')}>{act('account-finish','sign-in',t('profiles.account.syncNeedsPassword'),t('profiles.account.finishSync'),{detail:t('sync.invite.detail')})}</SettingGroup></Front>
+   :view.keyless&&view.available?<Front><SettingGroup title={t('sync.group')}>{act('account-finish','sign-in',t('profiles.account.turnOnSync'),undefined,{detail:t('account.finish.detail')})}</SettingGroup></Front>
    :<SettingNote>{t(view.available?'account.syncLater':'profiles.account.syncForInsiders')}</SettingNote>}
   {view.computers&&<Front><SettingGroup title={t('account.computers.title')} id="account-computers">
    {Array.isArray(computers)&&computers.map(row=><SettingRow key={row.id} id={`account-computer-${row.id}`} title={computerTitle(row)} say={computerLine(row,now)}>
@@ -80,7 +82,7 @@ export function AccountPage({view,open,note,sync,computers,endComputer,security,
   <Front><SettingGroup title={t('account.group.account')}>
    {!view.security&&password}
    {act('account-sign-out','sign-out',t('account.signOut'),undefined)}
-   {view.available&&(view.keyless?act('account-delete','sign-in',t('account.delete.title'),undefined,{danger:true,detail:t('account.delete.needsPassword')}) /* 22 Dec: every account can be deleted; one with no Acira password chooses it first (main proves the deletion with it) */:act('account-delete','delete',t('account.delete.title'),undefined,{danger:true,detail:t('account.delete.detail')}))}
+   {view.available&&(view.keyless?act('account-delete','sign-in',t('account.delete.title'),undefined,{danger:true,detail:t('account.delete.needsSignIn')}) /* 22 Dec: every account can be deleted; one from before 15.1 with no Acira password signs in once more first (main proves the deletion with that) */:act('account-delete','delete',t('account.delete.title'),undefined,{danger:true,detail:t('account.delete.detail')}))}
   </SettingGroup></Front>
  </>;
 }

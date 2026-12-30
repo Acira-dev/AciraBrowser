@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { BrowserAction, BrowserSnapshot, SiteNotificationRow } from '../../runtime/types';
 import { MenuToggle } from '../../components/MenuToggle';
 import { ActionRow } from '../../components/PanelParts';
+import { Settings2, Trash2 } from '../../components/AppIcons';
 import { SiteIcon } from '../rewind/SiteIcon';
 import { t, useT } from '../../i18n';
 import { ago } from './ago';
@@ -45,7 +46,7 @@ export function NotificationsPanel({ state, dispatch, tabId, onSettings }: { sta
       : <div className="acira-menu-row acira-menu-row-fact"><BellIcon size={16}/><span className="acira-menu-title">{t('sitenotes.empty')}</span><span/></div>}
     {list.muted.map(item => <div key={item.origin} className="acira-menu-row acira-menu-row-fact sn-muted"><span/><span className="acira-menu-title">{t('sitenotes.muted', { site: item.site, count: item.count })}</span><button type="button" className="sn-link" onClick={() => void siteNotesCommand(tabId, 'unmute', { url: item.origin })}>{t('sitenotes.unmute')}</button></div>)}
     <hr className="acira-menu-sep"/>
-    {list.entries.length > 0 && <ActionRow label={t('sitenotes.clearAll')} onClick={() => void siteNotesCommand(tabId, 'clear')}/>}
-    <ActionRow label={t('sitenotes.settings')} onClick={onSettings}/>
+    {list.entries.length > 0 && <ActionRow icon={<Trash2 size={16} className="acira-menu-icon"/>} label={t('sitenotes.clearAll')} onClick={() => void siteNotesCommand(tabId, 'clear')}/>}
+    <ActionRow icon={<Settings2 size={16} className="acira-menu-icon"/>} label={t('sitenotes.settings')} onClick={onSettings}/>
   </section>;
 }

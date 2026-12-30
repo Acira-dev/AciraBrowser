@@ -4,6 +4,7 @@ dist/
 desktop/runtime.cjs
 desktop/i18n.cjs
 desktop/season-overlay.js
+desktop/shot-picker.js
 desktop/ui-preload.cjs
 desktop/browser-services/autoconsent-preload.cjs
 desktop/browser-services/frame-start-preload.cjs

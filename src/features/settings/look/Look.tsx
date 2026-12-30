@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { Segmented } from '../../../components/Segmented';
 import { systemReducedMotion } from '../../../ui/sharedMotion';
 import { fieldColours, fromOklab, GROUND, hueOfColour, softenForWords } from './groundColour';
 import '../../agent-ui/parts.css';
@@ -36,7 +37,7 @@ export const Keys = ({ children, narrow }: { children: ReactNode; narrow?: boole
 
 export interface RingItem<T extends string> { id: T; label: string; art: ReactNode; /** it opens something instead of being chosen (the plus) */ act?: () => void; disabled?: boolean; anchor?: string }
 /** One of a few: the chosen one swells into the middle, the others wait beside it. One radio group: Tab reaches the chosen one, the arrows move and choose, Home and End jump. */
-export function Ring<T extends string>({ items, value, onPick, label, size = 'face' }: { items: ReadonlyArray<RingItem<T>>; value: T; onPick: (id: T) => void; label: string; /** 'face': a round picture; 'window': a small window; 'mark': a sign; 'word': a word */ size?: 'face' | 'window' | 'mark' | 'word' }) {
+export function Ring<T extends string>({ items, value, onPick, label, size = 'face', quiet = false }: { /** pictures only (WindowChoice): the words under them are the control, so these are for the mouse and say nothing */ quiet?: boolean; items: ReadonlyArray<RingItem<T>>; value: T; onPick: (id: T) => void; label: string; /** 'face': a round picture; 'window': a small window; 'mark': a sign; 'word': a word */ size?: 'face' | 'window' | 'mark' | 'word' }) {
   const root = useRef<HTMLDivElement>(null), at = Math.max(0, items.findIndex(item => item.id === value)), drag = useRef<number | null>(null);
   const pick = (index: number) => { const item = items[index]; if (!item || item.disabled) return; if (item.act) item.act(); else if (item.id !== value) onPick(item.id); };
   const side = () => (root.current && getComputedStyle(root.current).direction === 'rtl' ? -1 : 1);
@@ -51,12 +52,21 @@ export function Ring<T extends string>({ items, value, onPick, label, size = 'fa
     all[next]?.focus({ preventScroll: true });
     if (!items[next]!.act) pick(next); // the plus is reached, not pressed, by an arrow
   };
-  return <div ref={root} className="sx-ring" data-size={size} role="radiogroup" aria-label={label} onKeyDown={keys}
+  return <div ref={root} className="sx-ring" data-size={size} role={quiet ? undefined : 'radiogroup'} aria-label={quiet ? undefined : label} aria-hidden={quiet || undefined} onKeyDown={quiet ? undefined : keys} onMouseDown={quiet ? event => event.preventDefault() : undefined}
     onPointerDown={event => { drag.current = event.clientX; }} onPointerUp={event => { const x = drag.current; drag.current = null; if (x !== null && Math.abs(event.clientX - x) > 36) { const to = at + (event.clientX < x ? 1 : -1) * side(); if (!items[to]?.act) pick(to); } }}>
     {items.map((item, index) => { const d = index - at, e = Math.abs(d);
-      return <button key={item.id} type="button" className="sx-ring__one" role={item.act ? 'button' : 'radio'} aria-checked={item.act ? undefined : index === at} aria-label={item.label} title={index === at ? undefined : item.label} aria-disabled={item.disabled || undefined} tabIndex={index === at || item.act ? 0 : -1}
+      return <button key={item.id} type="button" className="sx-ring__one" role={quiet ? undefined : item.act ? 'button' : 'radio'} aria-checked={quiet || item.act ? undefined : index === at} aria-label={quiet ? undefined : item.label} title={index === at ? undefined : item.label} aria-disabled={item.disabled || undefined} tabIndex={!quiet && (index === at || item.act) ? 0 : -1}
         data-on={index === at || undefined} data-away={e > 2 || undefined} data-id={item.id} data-setting={item.anchor} style={{ '--d': d, '--e': e } as CSSProperties} onClick={() => pick(index)}>{item.art}</button>; })}
   </div>;
+}
+
+/** One of a few windows (Light or dark, where the tabs stand, what opens at the start): the pictures, and under them EVERY choice in words. Beta 15 had the pictures and only the chosen
+ *  one's name, and a card under 600 px hides the neighbours: at a usual window size nothing said that there was a Light at all (the founder, 27 Dec: "i cant change to light where is it"). */
+export function WindowChoice<T extends string>({ items, value, onPick, label, line }: { items: ReadonlyArray<{ id: T; word: string; /** read out, where the word alone would be unclear */ said?: string; art: ReactNode }>; value: T; onPick: (id: T) => void; label: string; line?: ReactNode }) {
+  return <>
+    <Ring size="window" quiet label={label} value={value} onPick={onPick} items={items.map(({ id, word, said, art }) => ({ id, label: said ?? word, art }))} />
+    <div className="sx-choices" data-many={items.length > 3 || undefined}><Segmented fit label={label} value={value} onChange={onPick} options={items.map(({ id, word, said }) => [id, word, said ?? word] as const)} />{line && <span className="sx-name__line">{line}</span>}</div>
+  </>;
 }
 
 export interface Pick { id: string; title: string; note?: string; on: boolean; onChange: (on: boolean) => void; disabled?: boolean; /** the long explanation, read out and shown while the pointer rests on it */ detail?: string }

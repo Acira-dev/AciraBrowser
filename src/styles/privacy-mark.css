@@ -1,0 +1,3 @@
+/* Privacy mode (15.1): the closed eye in the site button's place (features/PrivacySiteRow.tsx). It takes the button's own colour and stands still. */
+.address-privacy-mark { display: inline-flex; }
+.address-privacy-mark > .dlg-ico, :is(.acira-menu-row, .menu-row) > .dlg-ico.acira-menu-icon { flex: none; inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

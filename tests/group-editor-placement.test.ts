@@ -53,7 +53,7 @@ test('it flips to the left of the header only when the right has no room, and dr
   assert.equal(under.placed.side, 'below');
   assert.equal(under.geometry.bounds.y, wide.y + wide.height + 8);
   // Exactly enough room on the right still opens on the right.
-  const edge = { x: 8, y: 100, width: 224, height: 32 }, exact = place(edge, 'sidebar', { width: 8 + 224 + 8 + 260 + 12, height: 700 });
+  const edge = { x: 8, y: 100, width: 224, height: 32 }, exact = place(edge, 'sidebar', { width: 8 + 224 + 8 + 268 + 12, height: 700 });
   assert.equal(exact.placed.side, 'right');
 });
 

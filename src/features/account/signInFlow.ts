@@ -2,7 +2,7 @@ import {t} from '../../i18n';
 import type {AccountView,ProviderState} from '../../runtime/account';
 
 /* The logic of the sign-in sheet, apart from its drawing: which step it shows, and what is said when a provider sign-in ended without an account. */
-export type SignInStep='start'|'waiting'|'unlock'|'choose'|'empty'|'elsewhere';
+export type SignInStep='start'|'waiting'|'unlock'|'choose'|'ready'|'empty'|'elsewhere';
 
 /** `here`: the answer to an e-mail and password sign-in that found the account on another profile. */
 export function signInStep(attempt:ProviderState|undefined,here:{profileId:string}|null):SignInStep{

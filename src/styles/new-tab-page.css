@@ -253,6 +253,8 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 .app[data-reduced-motion='true'] .nt-page[data-style=full] .nt-scroll { transition: none; }
 @media (prefers-reduced-motion: reduce) { .nt-page[data-style=full] .nt-scroll { transition: none; } }
 .nt-page[data-style=framed] .nt-scroll { overflow: hidden; padding-top: max(24px, calc(var(--nt-top, 18cqh) - var(--nt-head, 0px)), var(--nt-band-room, 0px)); padding-bottom: 44px; scrollbar-gutter: auto; transition: padding-top calc(320ms * var(--motion-pace, 1)) cubic-bezier(.16, 1, .3, 1); }
+/* 15.1: while a card leaves, the room under it closes on the card's own leaving curve (NoticeBand.tsx easeBack, the entrance mirrored), so the heading stays under the card's edge all the way and never slides in behind it */
+.nt-page[data-band-going] .nt-scroll { transition-timing-function: cubic-bezier(.7, 0, .84, 0); }
 /* The notice band is a layer over the page (band.css): only a page too SHORT for the card to sit above the heading makes room for it (--nt-band-room = the card's height + 32 px, set by NewTabPage.tsx); on a tall page the
    term never wins, so closing the card moves nothing. Closing glides the room away (the picture is fitted again every frame meanwhile). */
 .app[data-reduced-motion='true'] .nt-page[data-style=framed] .nt-scroll { transition: none; }
@@ -306,8 +308,9 @@ html[dir='rtl'] :is(.nt-credit-title, .nt-credit-meta) { text-align: right; }
 .nt-art-controls .nt-next-icon { display: none; }
 /* an earlier pass D3 (an old fault of the page in a narrow pane, 14.9 included): a caption row too narrow for its title beside the five buttons (the controls never wrap below the caption: tests/newtab-caption-row) keeps the two that matter, the next picture
    and the eye, and lets the star, the collection and the cover choice go, so the title stays readable instead of being cut to a letter. Both are in Settings > Appearance > New tab background. Only under 340 px of caption row. */
-@container nt-credit (max-width: 340px) { .app.style-acira .nt-page .nt-credit .nt-art-controls :is(.nt-pick, .nt-collection, .nt-cover-choose) { display: none; } }
-@container nt-credit (max-width: 320px) {
+/* 27 Dec: Themes joined the row (about 60 px), so both steps come that much earlier and the title keeps the room it had */
+@container nt-credit (max-width: 400px) { .app.style-acira .nt-page .nt-credit .nt-art-controls :is(.nt-pick, .nt-collection, .nt-cover-choose) { display: none; } }
+@container nt-credit (max-width: 380px) {
   .app.style-acira .nt-page .nt-next { width: 30px; justify-content: center; padding-inline: 0; }
   .nt-next-label { display: none; }
   .nt-art-controls .nt-next-icon { display: block; }

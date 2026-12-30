@@ -1,5 +1,5 @@
 import type { ActiveBorderStyle, FrameMaterial, Settings } from './types';
-import { GRADIENT_EXTRA, OWN_FINISH, addOwnColour, cleanHexList, cleanMaterial, frameColours, isHex } from './ownColours';
+import { CORNER_ANGLE, GRADIENT_EXTRA, OWN_FINISH, addOwnColour, cleanAngle, cleanHexList, cleanMaterial, frameColours, isHex } from './ownColours';
 import { appearancePalette, defaultAppearancePalette, palettePreference } from './appearancePalettes';
 
 /**
@@ -16,7 +16,7 @@ import { appearancePalette, defaultAppearancePalette, palettePreference } from '
  */
 export interface OwnThemeLook {
   colorPreset: string; accentColor: string; browserTint: string;
-  frameGradient?: string[]; frameMaterial?: FrameMaterial; frameGlow?: boolean; glassOpacity?: number; activeBorder?: ActiveBorderStyle;
+  frameGradient?: string[]; frameAngle?: number; frameMaterial?: FrameMaterial; frameGlow?: boolean; glassOpacity?: number; activeBorder?: ActiveBorderStyle;
   surfaceColor?: string; sidebarColor?: string; toolbarColor?: string; tabColor?: string;
 }
 export interface OwnTheme { id: string; name: string; look: OwnThemeLook }
@@ -25,7 +25,7 @@ export const OWN_THEME_NAME_MAX = 40;
 const PARTS = ['surfaceColor', 'sidebarColor', 'toolbarColor', 'tabColor'] as const;
 const BORDERS: readonly ActiveBorderStyle[] = ['divider-fade', 'lit-edge', 'hairline', 'inner-light', 'plain'];
 /** Every key a theme sets when it is used (the absent ones are taken back to none). */
-export const OWN_THEME_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'frameGradient', 'frameMaterial', 'frameGlow', 'glassOpacity', 'activeBorder', ...PARTS] as const;
+export const OWN_THEME_KEYS = ['colorPreset', 'accentColor', 'browserTint', 'frameGradient', 'frameAngle', 'frameMaterial', 'frameGlow', 'glassOpacity', 'activeBorder', ...PARTS] as const;
 
 /** The look in use now, as a theme keeps it. */
 export function lookOf(s: Partial<Settings>): OwnThemeLook {
@@ -33,7 +33,7 @@ export function lookOf(s: Partial<Settings>): OwnThemeLook {
   const look: OwnThemeLook = { colorPreset: String(s.colorPreset ?? ''), accentColor: String(s.accentColor ?? ''), browserTint: String(s.browserTint ?? '') };
   if (own) {
     const field = frameColours(s as Settings);
-    if (field.length > 1) look.frameGradient = field.slice(1);
+    if (field.length > 1) { look.frameGradient = field.slice(1); const angle = cleanAngle(s.frameAngle); if (angle !== undefined) look.frameAngle = angle; }
     const material = cleanMaterial(s.frameMaterial); if (material && material !== 'glass') look.frameMaterial = material;
     if (s.frameGlow === true) look.frameGlow = true;
   }
@@ -60,6 +60,7 @@ export function ownThemePatch(s: Pick<Settings, 'ownColours'>, theme: OwnTheme):
   const look = theme.look, patch: Partial<Settings> = { template: '' };
   for (const key of OWN_THEME_KEYS) (patch as Record<string, unknown>)[key] = look[key];
   if (!look.frameGradient) patch.frameGradient = [];
+  if (look.frameAngle === undefined) patch.frameAngle = CORNER_ANGLE;
   if (look.frameGlow !== true) patch.frameGlow = false;
   if (look.glassOpacity === undefined) delete patch.glassOpacity;
   if (look.activeBorder === undefined) delete patch.activeBorder;
@@ -73,7 +74,7 @@ export function ownThemePatch(s: Pick<Settings, 'ownColours'>, theme: OwnTheme):
  *  Acira's own colour (no gradient, material, glow or part colours; Window opacity and the active border stay as they are). Your theme stays in the row. */
 export function noThemePatch(s: Partial<Settings>): Partial<Settings> {
   if (s.template || !ownThemeInUse(s)) return { template: '' };
-  const patch: Partial<Settings> = { template: '', ...palettePreference(defaultAppearancePalette), frameGradient: [], frameGlow: false, frameMaterial: undefined };
+  const patch: Partial<Settings> = { template: '', ...palettePreference(defaultAppearancePalette), frameGradient: [], frameAngle: CORNER_ANGLE, frameGlow: false, frameMaterial: undefined };
   for (const key of PARTS) patch[key] = undefined;
   return patch;
 }
@@ -116,6 +117,7 @@ export function cleanOwnThemes(value: unknown): OwnTheme[] | undefined {
     if (!isHex(look.browserTint) || !isHex(look.accentColor) || !(preset === OWN_FINISH || appearancePalette(preset) || preset === 'Custom')) continue;
     const clean: OwnThemeLook = { colorPreset: preset, accentColor: String(look.accentColor).toLowerCase(), browserTint: String(look.browserTint).toLowerCase() };
     const gradient = cleanHexList(look.frameGradient, GRADIENT_EXTRA); if (gradient) clean.frameGradient = gradient;
+    const angle = cleanAngle(look.frameAngle); if (gradient && angle !== undefined) clean.frameAngle = angle;
     const material = cleanMaterial(look.frameMaterial); if (material) clean.frameMaterial = material;
     if (look.frameGlow === true) clean.frameGlow = true;
     if (typeof look.glassOpacity === 'number' && look.glassOpacity >= 40 && look.glassOpacity <= 100) clean.glassOpacity = Math.round(look.glassOpacity);

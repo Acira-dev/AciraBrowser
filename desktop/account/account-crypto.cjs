@@ -13,6 +13,7 @@
 //   wrapKey    = HKDF-SHA256(stretched, salt "", info "acira-account-v1/wrap", 32 bytes)
 //   wrapped    = base64url("AK1" | nonce(12) | AES-256-GCM(wrapKey, dataKey, AAD "acira-account-v1/key/password") | tag(16))
 //   keyCheck   = base64url(first 16 bytes of HMAC-SHA256(dataKey, "acira-account-v1/check"))
+//   ownProof   = base64url(HMAC-SHA256(dataKey, "acira-account-v1/own")), 15.1: sent once, when an account that had no Acira password gets one (account_kept_lock): only who holds the data key can make it
 // (A `password-next` row is wrapped the same way, under the NEW password's wrapKey, with the same AAD: it is the same kind of lock; a password change writes it first and promotes it last.)
 //   recovery   the optional recovery key (security round): 16 random bytes shown as 12 BIP-39 words (the transfer feature's list, 128 bits and the standard 4-bit check); recoveryKey =
 //              HKDF-SHA256(bytes, salt "", info "acira-account-v1/recovery", 32 bytes) locks a SECOND copy of the data key the same way as the password's wrapKey (kind `recovery`).
@@ -31,7 +32,7 @@ const KDF = Object.freeze({ 1: SCRYPT }), KDF_CURRENT = 1;
 const kdfKnown = (version) => Number.isInteger(version) && Object.hasOwn(KDF, version);
 const MAGIC = Buffer.from('AK1'), NONCE = 12, TAG = 16, DATA_KEY = 32;
 const AAD = Buffer.from('acira-account-v1/key/password');
-const SALT_PREFIX = 'acira-account-v1/salt\n', INFO_AUTH = 'acira-account-v1/auth', INFO_WRAP = 'acira-account-v1/wrap', CHECK_LABEL = 'acira-account-v1/check';
+const SALT_PREFIX = 'acira-account-v1/salt\n', INFO_AUTH = 'acira-account-v1/auth', INFO_WRAP = 'acira-account-v1/wrap', CHECK_LABEL = 'acira-account-v1/check', OWN_LABEL = 'acira-account-v1/own';
 const MIN_LENGTH = 10, MAX_PASSWORD = 1024;
 
 const b64u = (bytes) => Buffer.from(bytes).toString('base64url');
@@ -103,6 +104,8 @@ function unwrapDataKey(wrapKey, wrapped) {
 
 /** The check value kept beside the locked key: it tells two computers they hold the same data key, and says nothing that helps to find it. */
 const keyCheck = (dataKey) => b64u(crypto.createHmac('sha256', dataKey).update(CHECK_LABEL).digest().subarray(0, 16));
+/** 15.1: what only a holder of the data key can say (base64url, all 32 bytes). The service asks for it before it gives up the key it keeps for an account (account_kept_lock). Never shown, never stored. */
+const ownProof = (dataKey) => b64u(crypto.createHmac('sha256', dataKey).update(OWN_LABEL).digest());
 function checkMatches(dataKey, check) {
   try { const a = Buffer.from(keyCheck(dataKey)), b = Buffer.from(String(check)); return a.length === b.length && crypto.timingSafeEqual(a, b); } catch { return false; }
 }
@@ -174,4 +177,4 @@ function openLabel(dataKey, sealed) {
 }
 
 module.exports = {
-  newRecoveryBytes, recoveryWords, recoveryFromWords, recoveryKey, recoveryWord, sealLabel, openLabel, RECOVERY_WORDS, normalizeEmail, normalizePassword, validEmail, passwordProblem, deriveKeys, saltOf, newDataKey, wrapDataKey, unwrapDataKey, keyCheck, checkMatches, SCRYPT, KDF, KDF_CURRENT, kdfKnown, MIN_LENGTH };
+  newRecoveryBytes, recoveryWords, recoveryFromWords, recoveryKey, recoveryWord, sealLabel, openLabel, RECOVERY_WORDS, normalizeEmail, normalizePassword, validEmail, passwordProblem, deriveKeys, saltOf, newDataKey, wrapDataKey, unwrapDataKey, keyCheck, ownProof, checkMatches, SCRYPT, KDF, KDF_CURRENT, kdfKnown, MIN_LENGTH };

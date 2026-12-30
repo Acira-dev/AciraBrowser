@@ -1,10 +1,10 @@
 /* 99 B10 (26.3), the Acira toolbar button's chats menu (components/AgentChatsMenu.tsx). It is the browser's own popup sheet (the 'toolbar-context' kind, node
-   agent-chats), drawn exactly like the presence menu beside it: 4 px of padding (beta 14 put every menu on the 4 px grid), no visible header, the rows of every popup (30 px, set in popup-menu.css), THE
+   agent-chats), drawn exactly like the presence menu beside it: the menus' own room (panels.css --menu-pad), no visible header, the rows of every popup (30 px, set in popup-menu.css), THE
    divider between the lists and the actions. Only what is the chats' own is here: the 16 px state slot, a quieter group label, the status note at a row's end.
    Every rule ends in a class (costly-selectors.test.mjs). */
-.app .browser-popup.popup-content-toolbar-context[data-agent-chats] { padding: 4px; }
+.app .browser-popup.popup-content-toolbar-context[data-agent-chats] { padding: 6px var(--menu-pad, 8px); }
 .app .browser-popup.popup-content-toolbar-context[data-agent-chats] > .popup-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: -1px; }
-.app .browser-popup.popup-content-toolbar-context[data-agent-chats] .menu-row { padding: 0 8px; gap: 8px; border-radius: 6px; font-size: 13px; text-align: left; }
+.app .browser-popup.popup-content-toolbar-context[data-agent-chats] .menu-row { padding: 0 8px; gap: 8px; border-radius: var(--menu-row-r, 10px); font-size: 13px; text-align: left; }
 .app .browser-popup.popup-content-toolbar-context[data-agent-chats] .menu-row:is(:hover, :focus-visible) { outline: none; background: var(--hover); color: var(--hover-text); --text-2: var(--hover-text); }
 /* group labels: the popup's own heading, a little shorter so three groups stay compact; the count sits at the end in the same quiet ink */
 .app .browser-popup.popup-content-toolbar-context[data-agent-chats] .agent-chats-heading { height: 26px; min-height: 26px; padding: 0 8px; } /* round 101, UI-11 (founder S1): the label starts on the rows' content edge, the icon column (the popup's own .menu-heading: padding 0 8px), not on their text edge */

@@ -48,6 +48,23 @@ describe('dom-probe: the vendored script behind our adapter', () => {
     await p.close()
   })
 
+  // SHADOWROOT1: a web component that puts its list straight under its own root (no wrapper): the root is no element, and the vendored rule for "is this a dropdown" asked it for its role
+  run('a dropdown placed directly under the shadow root is found, and the watcher throws nothing in the page', async () => {
+    const p = await chrome!.open(enc(SHADOW.replace(/sr\.getElementById\('slot'\)/g, 'sr')))
+    const thrown: string[] = []
+    await p.api.Runtime.enable({})
+    ;(p.api.Runtime as unknown as { on(e: string, f: (x: { exceptionDetails?: { exception?: { description?: string }; text?: string } }) => void): void }).on('exceptionThrown', (x) => thrown.push(String(x.exceptionDetails?.exception?.description ?? x.exceptionDetails?.text)))
+    const anchor = await objectIdOf(p, "document.getElementById('host').shadowRoot.getElementById('b')")
+    const watch = await ListWatch.begin(p.api, { objectId: anchor })
+    await p.evaluate("document.getElementById('host').shadowRoot.getElementById('b').click()")
+    const reading = await watch!.readStable(4_000, () => true)
+    watch!.dispose()
+    expect(await p.evaluate<string>("document.getElementById('host').shadowRoot.lastElementChild.tagName")).toBe('UL')
+    expect(thrown).toEqual([])
+    expect(reading?.texts).toEqual(['Alpha', 'Beta', 'Gamma'])
+    await p.close()
+  })
+
   run('reading leaves the page untouched: no attribute, no global, no extra mutation', async () => {
     const p = await chrome!.open(enc(PLAIN))
     await p.evaluate("window.__m=[]; new MutationObserver(function(rs){rs.forEach(function(x){window.__m.push([x.type,x.attributeName||'',x.target.nodeName])})}).observe(document,{subtree:true,attributes:true,childList:true,characterData:true}); true")

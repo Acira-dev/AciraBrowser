@@ -20,7 +20,7 @@ function plan({types=GROUPS,audio=false,platform=process.platform}={}){
  return {groups,audio:{screen:!!audio&&platform==='win32'&&groups.includes('screen'),window:false,tab:!!audio&&groups.includes('tab')}};
 }
 
-function createShareUi({BaseWindow,WebContentsView,ipcMain,nativeTheme,screen,desktopCapturer,preload,pageURL,tm,listTabs=()=>[],platform=process.platform,setTimer=setInterval,clearTimer=clearInterval}){
+function createShareUi({BaseWindow,WebContentsView,ipcMain,nativeTheme,screen,desktopCapturer,preload,pageURL,tm,listTabs=()=>[],nameOf=name=>name,settled=()=>true,platform=process.platform,setTimer=setInterval,clearTimer=clearInterval}){
  const surfaces=new Map();let chain=Promise.resolve(),current=null;const shares=new Map();
  const dark=()=>!!nativeTheme?.shouldUseDarkColors;
 
@@ -76,15 +76,15 @@ function createShareUi({BaseWindow,WebContentsView,ipcMain,nativeTheme,screen,de
   const kinds=groups.filter(group=>group!=='tab');if(!kinds.length)return [];
   let found=[];try{found=await desktopCapturer.getSources({types:kinds,thumbnailSize:{width:320,height:180},fetchWindowIcons:false});}catch{return [];}
   const own=new Set(ownSourceIds());
-  return found.filter(source=>!own.has(source.id)).slice(0,24).map(source=>{const group=source.id.startsWith('screen:')?'screen':'window';return {key:source.id,group,label:source.name||'',thumb:jpeg(source.thumbnail),source:{type:group,id:source.id,name:source.name||''}};});
+  return found.filter(source=>!own.has(source.id)).slice(0,24).map(source=>{const group=source.id.startsWith('screen:')?'screen':'window';return {key:source.id,group,label:nameOf(source.name||''),thumb:jpeg(source.thumbnail),source:{type:group,id:source.id,name:source.name||''}};});
  }
  function tabs(session){
   let list=[];try{list=listTabs(session)||[];}catch{}
-  return list.filter(wc=>wc&&!wc.isDestroyed()).slice(0,16).map(wc=>({key:'tab:'+wc.id,group:'tab',label:wc.getTitle()||host(wc.getURL()),detail:host(wc.getURL()),thumb:'',source:{type:'tab',tabId:wc.id},wc}));
+  return list.filter(wc=>wc&&!wc.isDestroyed()).slice(0,16).map(wc=>({key:'tab:'+wc.id,group:'tab',label:nameOf(wc.getTitle()||host(wc.getURL())),detail:host(wc.getURL()),thumb:'',source:{type:'tab',tabId:wc.id},wc}));
  }
  async function tabThumbs(items){
   const out={};
-  for(const item of items){if(item.group!=='tab'||item.wc.isDestroyed())continue;try{const image=await item.wc.capturePage(undefined,{stayHidden:true});const resized=image.isEmpty()?image:image.resize({width:320});const data=jpeg(resized);if(data)out[item.key]=data;}catch{}}
+  for(const item of items){if(item.group!=='tab'||item.wc.isDestroyed()||!settled(item.wc)/* Privacy mode came on and this page has not drawn its blur yet: its picture comes with the next round */)continue;try{const image=await item.wc.capturePage(undefined,{stayHidden:true});const resized=image.isEmpty()?image:image.resize({width:320});const data=jpeg(resized);if(data)out[item.key]=data;}catch{}}
   return out;
  }
 

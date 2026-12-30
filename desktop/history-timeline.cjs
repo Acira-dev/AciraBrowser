@@ -69,7 +69,7 @@ function routeTo(tab, view, index, url) {
 /**
  * The two requests the interface makes (acira:service): 'history.timeline' {tabId} for the rows, 'history.go' {tabId, index, url, newTab?} to go to one (or to open it in a
  * background tab beside this one). deps: tabOf(id), contentsOf(id) (the tab's page view contents, or null), visits() (the browsing history, for titles), activeTabId(), dispatch(action).
- * Nothing is kept: every answer is made from the tab as it is now, and a row is only used when it is still the same address in the same place.
+ * nameOf(title), when given, is the name as it may be shown (Privacy mode). Nothing is kept: every answer is made from the tab as it is now, and a row is only used when it is still the same address in the same place.
  */
 function serve(request, deps) {
   const tab = typeof request.tabId === 'string' ? deps.tabOf(request.tabId) : undefined;
@@ -83,7 +83,7 @@ function serve(request, deps) {
     return {timeline: {tabId: tab.id, current, rows: rows.map(row => {
       // an address in another stretch of the list has no title in the page view: the one the history kept for this profile
       const title = row.title || (appPage(row.url) ? '' : visits.find(visit => visit.url === row.url && visit.browserProfileId === tab.browserProfileId)?.title || '');
-      return {url: row.url, title: String(title).slice(0, 300)};
+      return {url: row.url, title: String(deps.nameOf ? deps.nameOf(title) : title).slice(0, 300)};
     })}};
   }
   if (!tab) return {went: false};

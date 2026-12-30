@@ -153,7 +153,8 @@ export class Follow {
       if (this.anchoredTop !== undefined && top < this.anchoredTop && top >= el.scrollHeight - el.clientHeight - 1) this.anchoredTop = top
       return !this.isNear(el)
     }
-    if (top < last) this.escaped = true
+    // 26 Dec 2026: up, and exactly at the end, is the browser pulling the view to a new end (the pane grew as a strip over the box closed, with Return just pressed): nobody went up, so it stays as it was
+    if (top < last) { if (this.distance(el) >= 1) this.escaped = true }
     else if (this.isNear(el) && !this.pinned) this.escaped = false
     return !this.isNear(el)
   }

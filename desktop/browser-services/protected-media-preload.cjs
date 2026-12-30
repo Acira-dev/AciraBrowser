@@ -4,7 +4,10 @@
 // notices that refusal and tells the browser once per page, so it can say so calmly. The page is never changed in any way it can
 // see: the call is passed through untouched (same arguments, same promise, same errors); we only watch the promise.
 const {ipcRenderer,webFrame}=require('electron');
-if(process.isMainFrame&&/^https?:/.test(location.href)){
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// A page that is kept unchanged (page-changes.cjs) is not watched.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
+if(process.isMainFrame&&/^https?:/.test(location.href)&&!keptUnchanged()){
  try{
   // An unguessable event name carries the signal from the page's world to this one; nothing else crosses.
   const bytes=new Uint8Array(12);crypto.getRandomValues(bytes);

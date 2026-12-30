@@ -7,6 +7,7 @@ import { mainMediaTab, mediaTabsOf, orderCards } from '../../ui/nowPlaying';
 import { isSiteRow, sidePanelRequest, siteRowDispatch, sitesOf, useSidePanelState, useSiteMediaRows } from '../../ui/sidePanelSites';
 import { animateSpring, useListMotion } from '../../ui/sharedMotion';
 import { askPeek, goToPreview, isPreviewRow, previewRowDispatch, usePreviewMediaRows } from '../../ui/previewMedia';
+import { useIslandSounds } from '../../features/island/islandStore';
 import { NowPlayingCard, useOpenCard } from './NowPlaying';
 import './sidebar-media.css';
 
@@ -40,7 +41,7 @@ function useListTouches(block: RefObject<HTMLElement | null>, on: boolean): bool
 export function SidebarMedia({ state, dispatch }: { state: BrowserSnapshot; dispatch: (action: BrowserAction) => void }) {
   // Beta 14 AF: a side panel site's sound is a card too, as a tab-shaped row (ui/sidePanelSites.ts); "Go to tab" opens its panel, the volume's mute reaches its page.
   const siteRows = useSiteMediaRows(state), previewRows = usePreviewMediaRows(state), panelState = useSidePanelState(), everything = useMemo<TabSession[]>(() => [...mediaTabsOf(state), ...siteRows, ...previewRows], [state.tabs, state.otherWorkspaceTabs, siteRows, previewRows]);
-  const live = orderCards(everything), held = useRef<TabSession[]>([]), block = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
+  /* 15.1: what the island shows is not shown twice */const mine = useIslandSounds(), live = orderCards(everything).filter(tab => !mine.has(tab.id)), held = useRef<TabSession[]>([]), block = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null);
   const [, redraw] = useState(0);
   const touches = useListTouches(block, live.length > 0 || held.current.length > 0);
   if (live.length) held.current = live;

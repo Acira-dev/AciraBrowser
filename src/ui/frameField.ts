@@ -1,5 +1,5 @@
 import { contrast, fromOklch, mix, rgb, toOklch } from './colorMath';
-import { frameColours, frameMaterialOf, isOwnFinish } from '../runtime/ownColours';
+import { CORNER_ANGLE, frameAngleOf, frameColours, frameMaterialOf, isOwnFinish } from '../runtime/ownColours';
 import type { FrameMaterial, Settings } from '../runtime/types';
 
 /**
@@ -41,9 +41,27 @@ interface Stop { color: string; at: number }
  *  colour of the worst layout within 8 points of even: the band along the top is part covered by the toolbar's controls and the address field). No two closer than 0.05: a blend is never a hard step. Beyond the last place the
  *  last colour runs to the far corner (under the page). */
 export const DIAG_PLACES: Record<2 | 3 | 4, number[]> = { 2: [.0704, .52], 3: [.1086, .3, .45], 4: [.1091, .22, .3684, .47] };
-export const diagPlaces = (n: number): number[] => n <= 1 ? [0] : n <= 4 ? DIAG_PLACES[n as 2 | 3 | 4] : Array.from({ length: n }, (_, i) => .5 * i / (n - 1));
+export const diagPlaces = (n: number, angle = CORNER_ANGLE): number[] => n <= 1 ? [0] : angle !== CORNER_ANGLE ? turnedPlaces(n, angle) : n <= 4 ? DIAG_PLACES[n as 2 | 3 | 4] : Array.from({ length: n }, (_, i) => .5 * i / (n - 1));
+/* A DIRECTION OF YOUR OWN (27 Dec; runtime/ownColours.ts frameAngleOf). The direction is read in the window's own proportions: a point's place is .5 + a (x/W - .5) + b (y/H - .5) with
+ * (a, b) the direction's share across and down, |a| + |b| = 1. So 135 degrees is exactly the diagonal above (a = b = .5), 90 runs side to side and 180 top to bottom in every window,
+ * and between them the ends always lie on the window's corners. In CSS that is the angle atan2(a H, -b W) (`turnedDir`), mirrored by --frame-flip (-1 with the sidebar on the right). */
+export const turn = (angle: number): { a: number; b: number } => {
+  const r = angle * Math.PI / 180, x = Math.sin(r), y = -Math.cos(r), all = Math.abs(x) + Math.abs(y), tidy = (v: number) => +(v / all).toFixed(4) + 0;
+  return { a: tidy(x), b: tidy(y) };
+};
+/** The colours of a turned field stand across the part of it the frame shows: from the least to the greatest place on the sidebar's column and the band along the top
+ *  (their three ends), a tenth of it in from either end so the first and the last colour each have room of their own. */
+function turnedPlaces(n: number, angle: number): number[] {
+  const ends = [diagPlace(0, 0, 1, 1, angle), diagPlace(0, 1, 1, 1, angle), diagPlace(1, 0, 1, 1, angle)], from = Math.min(...ends), wide = Math.max(...ends) - from;
+  return Array.from({ length: n }, (_, i) => +(from + wide * (.1 + .8 * i / (n - 1))).toFixed(4));
+}
+const turnedDir = (angle: number, mirrored = false): string => { const { a, b } = turn(angle); return `atan2(calc(${mirrored ? -a + 0 : a} * var(--frame-flip, 1) * 100vh), calc(${-b + 0} * 100vw))`; };
 /** A point's place on the field (0 the window's top-left corner, 1 its foot-right), sidebar on the left; mirror x for the right. */
-export const diagPlace = (x: number, y: number, w: number, h: number): number => x / (2 * w) + y / (2 * h);
+export function diagPlace(x: number, y: number, w: number, h: number, angle = CORNER_ANGLE): number {
+  if (angle === CORNER_ANGLE) return x / (2 * w) + y / (2 * h);
+  const { a, b } = turn(angle);
+  return .5 + a * (x / w - .5) + b * (y / h - .5);
+}
 /** 14.2's places (B, top to bottom), kept for the one-colour field and the record of what B measured. */
 export const EVEN_PLACES: Record<2 | 3 | 4, number[]> = { 2: [.1349, .7308], 3: [.0105, .4262, .8357], 4: [.0009, .2332, .6341, .8288] };
 /** One point of a blend in OKLCH, the shorter way round the hue wheel. Measured 22 Nov: between far hues (indigo and amber) an sRGB blend goes grey
@@ -57,8 +75,8 @@ export function lchBlend(a: string, b: string, u: number): string {
 }
 /** The colours along the diagonal: the frame colours at their places, blended in OKLCH (sampled eight times between two colours), the first and the
  *  last flat beyond their places. */
-export function diagStops(colours: string[], dark: boolean, tone: (hex: string, dark: boolean) => string = frameStop): Stop[] {
-  const tones = colours.map(c => tone(c, dark)), places = diagPlaces(tones.length), steps = 8, out: Stop[] = [];
+export function diagStops(colours: string[], dark: boolean, tone: (hex: string, dark: boolean) => string = frameStop, angle = CORNER_ANGLE): Stop[] {
+  const tones = colours.map(c => tone(c, dark)), places = diagPlaces(tones.length, angle), steps = 8, out: Stop[] = [];
   for (let i = 0; i < tones.length - 1; i++) for (let k = 0; k < steps; k++) out.push({ color: lchBlend(tones[i], tones[i + 1], k / steps), at: +(places[i] + (places[i + 1] - places[i]) * k / steps).toFixed(4) });
   out.push({ color: tones[tones.length - 1], at: places[places.length - 1] });
   if (out[0].at > 0) out.unshift({ color: tones[0], at: 0 });
@@ -80,20 +98,27 @@ export function pageStop(hex: string, dark: boolean): string {
   return tone;
 }
 /** The page's field as one CSS background (layers to paint with background-attachment: fixed): the frame's geometry, the page's colours. Empty with no colours. */
-export function pageFieldImage(colours: string[], dark: boolean, attach = ''): string {
+export function pageFieldImage(colours: string[], dark: boolean, attach = '', angle = CORNER_ANGLE): string {
   if (!colours.length) return '';
   const tones = colours.map(c => pageStop(c, dark));
   const a = attach ? ` ${attach}` : '';
   if (tones.length === 1) return `linear-gradient(${tones[0]}, ${tones[0]})${a}`;
-  const places = diagPlaces(tones.length), steps = 8, stops: Stop[] = [];
+  const places = diagPlaces(tones.length, angle), steps = 8, stops: Stop[] = [];
   for (let i = 0; i < tones.length - 1; i++) for (let k = 0; k < steps; k++) stops.push({ color: lchBlend(tones[i], tones[i + 1], k / steps), at: +(places[i] + (places[i + 1] - places[i]) * k / steps).toFixed(4) });
   stops.push({ color: tones[tones.length - 1], at: places[places.length - 1] });
   if (stops[0].at > 0) stops.unshift({ color: tones[0], at: 0 });
   if (stops[stops.length - 1].at < 1) stops.push({ color: tones[tones.length - 1], at: 1 });
   const pct = (at: number) => `${+(at * 100).toFixed(2)}%`;
-  const field = `linear-gradient(var(--frame-dir, to bottom right), ${stops.map(st => `${st.color} ${pct(st.at)}`).join(', ')})`;
-  const mirror = `linear-gradient(calc(180deg + atan2(100vh, 100vw)), ${stops.map(st => `rgb(${triple(st.color)} / var(--frame-mirror, 0)) ${pct(Math.min(1, st.at / .75))}`).join(', ')}) right 0 top 0 / 50% 100% no-repeat`;
+  const turned = angle !== CORNER_ANGLE, half = halfOf(angle);
+  const field = `linear-gradient(${turned ? turnedDir(angle) : 'var(--frame-dir, to bottom right)'}, ${stops.map(st => `${st.color} ${pct(st.at)}`).join(', ')})`;
+  const mirror = `linear-gradient(${turned ? turnedDir(angle, true) : 'calc(180deg + atan2(100vh, 100vw))'}, ${stops.map(st => `rgb(${triple(st.color)} / var(--frame-mirror, 0)) ${pct(turned ? half.near(st.at) : Math.min(1, st.at / .75))}`).join(', ')}) right 0 top 0 / 50% 100% no-repeat`;
   return `${mirror}${a}, ${field}${a}`;
+}
+/** The field's place read inside one half of the window's width (its own gradient box): `near` the half on the sidebar's side, `far` the other one. */
+function halfOf(angle: number): { near: (at: number) => number; far: (at: number) => number } {
+  if (angle === CORNER_ANGLE) return { near: at => at / .75, far: at => (at - .25) / .75 };
+  const { a, b } = turn(angle), long = Math.abs(a) / 2 + Math.abs(b);
+  return { near: at => .5 + (at - .5 + a / 4) / long, far: at => .5 + (at - .5 - a / 4) / long };
 }
 /** The field's colour at a place on the diagonal (a linear blend between its stops, as the browser paints it). */
 export function diagColourAt(stops: Stop[], at: number): string {
@@ -123,11 +148,11 @@ export function fieldStops(colours: string[], material: FrameMaterial, dark: boo
 }
 /** The CSS variables for the frame's field, or none when an own colour paints the frame flat (one colour on Glass or Matte: the frame rules
  *  already paint the finish's own colour). `--frame-rim` is Glossy's 1 px top edge, a stop pair at the head of the list. */
-export function frameFieldTokens(s: Pick<Settings, 'colorPreset' | 'browserTint' | 'frameGradient' | 'frameMaterial' | 'sidebarColor'>, dark: boolean): Record<string, string> {
+export function frameFieldTokens(s: Pick<Settings, 'colorPreset' | 'browserTint' | 'frameGradient' | 'frameMaterial' | 'sidebarColor'> & Partial<Pick<Settings, 'frameAngle' | 'colourSource' | 'template'>>, dark: boolean): Record<string, string> {
   if (!isOwnFinish(s) || s.sidebarColor) return {};
   const colours = frameColours(s), material = frameMaterialOf(s);
   if (colours.length < 2 && material !== 'glossy') return {};
-  if (colours.length >= 2) return diagTokens(colours, material, dark);
+  if (colours.length >= 2) return diagTokens(colours, material, dark, frameAngleOf(s));
   const stops = fieldStops(colours, material, dark), first = stops[0], last = stops[stops.length - 1], mid = stops.slice(1, -1);
   const pct = (at: number) => `${+(at * 100).toFixed(2)}%`;
   const veilAt = (at: number) => `calc(var(--chrome-veil-top) + (var(--chrome-veil-bottom) - var(--chrome-veil-top)) * ${+at.toFixed(4)})`;
@@ -171,9 +196,10 @@ export function frameFieldTokens(s: Pick<Settings, 'colorPreset' | 'browserTint'
  *    (`--frame-anchor`), so it lines up with the frame beside it.
  *  - `--frame-top-rgb` / `--frame-mid-veil` / `--frame-bottom-rgb` stay for anything that still reads the top-to-bottom veil: the first colour, the
  *    last, nothing between. */
-function diagTokens(colours: string[], material: FrameMaterial, dark: boolean): Record<string, string> {
-  const stops = diagStops(colours, dark, material === 'glass' ? glassStop : frameStop), first = stops[0].color, last = stops[stops.length - 1].color, glossy = material === 'glossy';
-  const pct = (at: number) => `${+(at * 100).toFixed(2)}%`, dir = 'var(--frame-dir, to bottom right)';
+function diagTokens(colours: string[], material: FrameMaterial, dark: boolean, angle: number): Record<string, string> {
+  const turned = angle !== CORNER_ANGLE, place = (x: number, y: number) => diagColourAt(stops, diagPlace(x, y, 1, 1, angle));
+  const stops = diagStops(colours, dark, material === 'glass' ? glassStop : frameStop, angle), first = stops[0].color, last = stops[stops.length - 1].color, glossy = material === 'glossy';
+  const pct = (at: number) => `${+(at * 100).toFixed(2)}%`, dir = turned ? turnedDir(angle) : 'var(--frame-dir, to bottom right)';
   const field = (alpha?: string) => `linear-gradient(${dir}, ${stops.map(st => `${alpha ? `rgb(${triple(st.color)} / ${alpha})` : st.color} ${pct(st.at)}`).join(', ')})`;
   const veilA = 'calc((var(--chrome-veil-top) + var(--chrome-veil-bottom)) / 2)', floatA = dark ? '.775' : '.76';
   const placed = (layer: string) => `${layer} var(--frame-anchor, left 0 top 0) / 100vw 100vh no-repeat`;
@@ -184,8 +210,8 @@ function diagTokens(colours: string[], material: FrameMaterial, dark: boolean): 
      --frame-mirror (0 to 1, styles/own-colours.css) moves with the pane: Matte lays the mirror over the field at that share; Glass crossfades the right half's two veils
      so the tint stays the veil's own strength at every step (the field's half at a(1 - m) / (1 - a m) under the mirror at a m). */
   const half = (map: (at: number) => number, alpha: string, mirrored: boolean) =>
-    `linear-gradient(calc(180deg ${mirrored ? '+' : '-'} atan2(100vh, 100vw)), ${stops.map(st => `rgb(${triple(st.color)} / ${alpha}) ${pct(map(st.at))}`).join(', ')})`;
-  const own = (at: number) => at / .75, ownRight = (at: number) => (at - .25) / .75;
+    `linear-gradient(${turned ? turnedDir(angle, mirrored) : `calc(180deg ${mirrored ? '+' : '-'} atan2(100vh, 100vw))`}, ${stops.map(st => `rgb(${triple(st.color)} / ${alpha}) ${pct(map(st.at))}`).join(', ')})`;
+  const { near: own, far: ownRight } = halfOf(angle);
   const m = 'var(--frame-mirror, 0)', at = (side: string) => `${side} 0 top 0 / 50% 100% no-repeat`;
   const aM = `calc(${veilA} * ${m})`, aO = `calc(${veilA} * (1 - ${m}) / (1 - ${veilA} * ${m}))`;
   return {
@@ -194,13 +220,13 @@ function diagTokens(colours: string[], material: FrameMaterial, dark: boolean): 
     '--frame-solid': `${glossy ? `${shineLayer(dark)}, ` : ''}${field()}`,
     '--frame-veil': `${glossy ? `${shineLayer(dark, veilA)}, ` : ''}${field(veilA)}`,
     '--frame-float': `${glossy ? `${placed(shineLayer(dark, floatA))}, ` : ''}${placed(field(floatA))}`,
-    '--frame-top-rgb': triple(first), '--frame-bottom-rgb': triple(last), '--frame-mid-veil': '',
+    '--frame-top-rgb': triple(turned ? place(0, 0) : first), '--frame-bottom-rgb': triple(turned ? place(0, 1) : last), '--frame-mid-veil': '',
     /* the low corner piece beside the float's foot (sidebar-overlay.css): the field's colour there (x about 240 of a 1272 window, at the foot) */
-    '--frame-corner-low-rgb': triple(diagColourAt(stops, diagPlace(240, 1, 1272, 1))),
+    '--frame-corner-low-rgb': triple(diagColourAt(stops, diagPlace(240, 1, 1272, 1, angle))),
     /* the caption buttons sit at the top right (Windows, without the window material: a flat box of 138 pt): their colour is the field's where the box
        meets the field, at its left edge (t about .45 with the sidebar on the left; seen on the Mac stand-in, 23 Nov: the corner's own colour, t .5,
        stood 10 to 19 levels off the field beside the box); on the right side the mirror puts the first colour there */
-    '--frame-caption': diagColourAt(stops, .45), '--frame-caption-right': first,
+    '--frame-caption': turned ? place(.9, 0) : diagColourAt(stops, .45), '--frame-caption-right': turned ? place(.1, 0) : first,
   };
 }
 
@@ -233,13 +259,13 @@ export function glowColour(hex: string): [number, number, number] {
   while (lumaOf(v) < 150 && k < 1) { k = Math.min(1, k + .02); v = c.map(x => Math.round(x + (255 - x) * k)); }
   return [v[0], v[1], v[2]];
 }
-export function fixedGlowSample(colours: string[], side: 'left' | 'right'): { id: string; side: 'left' | 'right'; l: [number, number, number][]; t: [number, number, number][]; r: [number, number, number][]; b: [number, number, number][] } {
+export function fixedGlowSample(colours: string[], side: 'left' | 'right', angle = CORNER_ANGLE): { id: string; side: 'left' | 'right'; l: [number, number, number][]; t: [number, number, number][]; r: [number, number, number][]; b: [number, number, number][] } {
   const glow = colours.map(c => rgb(toHex(glowColour(c))));
   if (colours.length < 2) { const c = glow[0] as [number, number, number]; const flat = (n: number) => Array.from({ length: n }, () => [...c] as [number, number, number]); return { id: 'own-glow', side, l: flat(16), t: flat(24), r: flat(16), b: flat(24) }; }
   // 14.3: the light along each edge is the diagonal field's own colour there (ui/frameField.ts diagPlace, a 16:10 window), the colours at the field's
   // places, blended as the field is. Rows as main sends them: down the sidebar's side (l) and the far side (r) top to bottom; along the top (t) and
   // the bottom (b) from the window's left to its right.
-  const places = diagPlaces(glow.length);
+  const places = diagPlaces(glow.length, angle);
   const at = (p: number): [number, number, number] => {
     if (p <= places[0]) return [...glow[0]] as [number, number, number];
     for (let i = 1; i < places.length; i++) if (p <= places[i]) { const k = (p - places[i - 1]) / (places[i] - places[i - 1]); return rgb(lchBlend(toHex(glow[i - 1]), toHex(glow[i]), k)) as [number, number, number]; }
@@ -247,6 +273,6 @@ export function fixedGlowSample(colours: string[], side: 'left' | 'right'): { id
   };
   // the sidebar's side is the field's first column whichever side it stands on; along the top and the bottom the right side's field is the mirror
   const W = 1.6, H = 1, mirror = (x: number) => side === 'left' ? x : W - x, row = (n: number, f: (k: number) => number) => Array.from({ length: n }, (_, i) => at(f(n === 1 ? 0 : i / (n - 1))));
-  return { id: 'own-glow', side, l: row(16, k => diagPlace(0, k * H, W, H)), t: row(24, k => diagPlace(mirror(k * W), 0, W, H)), r: row(16, k => diagPlace(W, k * H, W, H)), b: row(24, k => diagPlace(mirror(k * W), H, W, H)) };
+  return { id: 'own-glow', side, l: row(16, k => diagPlace(0, k * H, W, H, angle)), t: row(24, k => diagPlace(mirror(k * W), 0, W, H, angle)), r: row(16, k => diagPlace(W, k * H, W, H, angle)), b: row(24, k => diagPlace(mirror(k * W), H, W, H, angle)) };
 }
 const toHex = (c: number[]) => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');

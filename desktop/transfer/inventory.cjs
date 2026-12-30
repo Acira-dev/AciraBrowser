@@ -14,13 +14,13 @@ const DEFAULT_ROWS = Object.freeze(['look', 'spaces', 'bookmarks', 'history', 's
 // ---------------------------------------------------------------- 9.1 Settings (src/runtime/types.ts `Settings`)
 
 /** Row "Look and layout": theme, colors, glass, site colour, scale. Run through the reducer's material normalization. */
-const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'materialSplit', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameGlow', 'frameMaterial', 'ownThemes', 'colourSource', 'colourSaved']);
+const LOOK_SETTINGS = Object.freeze(['appearance', 'style', 'stylePreferences', 'accentColor', 'browserTint', 'colorPreset', 'glassOpacity', 'translucentOpacity', 'surfaceColor', 'sidebarColor', 'tabColor', 'toolbarColor', 'reducedTransparency', 'materialSplit', 'systemTheme', 'interfaceScale', 'siteColor', 'websiteAppearance', 'activeBorder', 'ambientMode', 'noelOn', 'noelSnow', 'noelHat', 'noelKeepSnowing', 'ownColours', 'frameGradient', 'frameAngle', 'frameGlow', 'frameMaterial', 'ownThemes', 'colourSource', 'colourSaved']);
 /** Row "Look and layout": window view, the sidebar (side, size, tabs layout), toolbar, menu. The Tabs layout is verticalTabs + addressInSidebar + the rail's `tabs` switch (9.1). */
-const LAYOUT_SETTINGS = Object.freeze(['windowView', 'toolbarLayout', 'seamlessEdges', 'sidebarPeek', 'verticalTabs', 'addressInSidebar', 'hideToolbar', 'sidebarWidth', 'sidebarSide', 'favoriteTabsInList', 'panelWidth', 'compactTabTitles', 'showHome', 'showTabOverview', 'showZoomIcon', 'showBookmarkStar', 'shelf', 'sidebarRail', 'bookmarksBar', 'bookmarksOnNewTabOnly', 'tabViewerDensity', 'tabSize', 'tabHoverCard', 'sidebarShortcut', 'spaces', 'sidebarReveal', 'sidebarHandleAt', 'sidebarClosed', 'screenshotButton']);
+const LAYOUT_SETTINGS = Object.freeze(['windowView', 'toolbarLayout', 'seamlessEdges', 'sidebarPeek', 'verticalTabs', 'addressInSidebar', 'hideToolbar', 'sidebarWidth', 'sidebarSide', 'favoriteTabsInList', 'panelWidth', 'compactTabTitles', 'showHome', 'showTabOverview', 'showZoomIcon', 'showBookmarkStar', 'shelf', 'sidebarRail', 'bookmarksBar', 'bookmarksOnNewTabOnly', 'tabViewerDensity', 'tabSize', 'tabHoverCard', 'sidebarShortcut', 'spaces', 'sidebarReveal', 'sidebarHandleAt', 'sidebarClosed', 'island', 'islandAt', 'islandNotch', 'islandCodes', 'screenshotButton']);
 /** Row "Look and layout": motion. */
-const MOTION_SETTINGS = Object.freeze(['animationSpeed', 'reducedMotion']);
+const MOTION_SETTINGS = Object.freeze(['animationSpeed', 'reducedMotion', 'moveTabs']);
 /** Row "Settings, search and shortcuts": behaviour. */
-const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'memorySaverChosen', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'sidePanelCloseOnOutside', 'fullscreenFillsWindow', 'touchpadSwipe', 'closeTabLanding']);
+const BEHAVIOUR_SETTINGS = Object.freeze(['askBeforeClosing', 'linkPreview', 'linkPreviewSize', 'linkPreviewOwn', 'openTabsInFront', 'commandSearchNewTab', 'addressSuggestions', 'memorySaver', 'memorySaverChosen', 'securedLockMinutes', 'onStartup', 'loadAhead', 'autoPictureInPicture', 'sidePanelKeepMinutes', 'sidePanelCloseOnSwitch', 'sidePanelCloseOnOutside', 'fullscreenFillsWindow', 'shakeForTabs', 'touchpadSwipe', 'closeTabLanding']);
 /** Row "Settings, search and shortcuts": search. */
 const SEARCH_SETTINGS = Object.freeze(['searchEngine', 'searchProviders', 'engineSuggestions', 'engineSuggestionsFrom', 'engineSuggestionsService', 'engineSuggestionsAddress', 'imageSearch', 'imageSearchCustom', 'imageSearchCustomPost']);
 /** Never applied silently: the Done screen offers "Switch to <language>". */
@@ -50,6 +50,7 @@ const NEVER_SETTINGS = Object.freeze({
   zoom: 'mirrors the active tab\'s zoom; writing it zooms the tab on screen (per-site zoom moves with the site settings)',
   workspace: 'an unused legacy label; the active Space is window state',
   screenshotLast: 'the kind of screenshot this computer took last (area, visible or full); a memory of use, not a row in Settings',
+  screenshotColour: 'the last own colour used in the screenshot editor on this computer; a memory of use, not a row in Settings',
   pinnedCloseHinted: 'set once the "Pinned tabs stay" hint has been shown on this computer',
   reducedMotionChosen: 'a marker that the person (not this computer\'s software drawing) chose Reduce motion; each computer decides it for itself',
   imageSearchUploadOk: 'the person\'s OK to send a picture to an image search service ("Don\'t ask again"): asked again on each computer, whatever the file says',
@@ -57,7 +58,10 @@ const NEVER_SETTINGS = Object.freeze({
   templateSaved: 'what the theme in use overwrote on this computer, put back when it is taken off here; meaningless without the theme',
   themesOwned: 'the themes got in the shop on this computer (local only, no account: the shop\'s rule, 7 Dec)',
   themeTweaks: 'the dials of the themes got on this computer (Make it yours, 8 Dec): local, like the list of yours',
-  windowGlass: 'the Windows glass (Acrylic, Mica, Mica Alt, 14.12): a choice about this computer\'s Windows 11 backdrop; a Mac, a Linux PC or another Windows PC keeps its own'
+  windowGlass: 'the Windows glass (Acrylic, Mica, Mica Alt, 14.12): a choice about this computer\'s Windows 11 backdrop; a Mac, a Linux PC or another Windows PC keeps its own',
+  privacyOptions: 'Privacy mode (15.1): the person\'s own words and the sites left out are personal details themselves, so they stay on this computer',
+  privacyMode: 'only in the state the interface is sent: whether Privacy mode is on right now (the switch is the profile\'s own setting)',
+  privacyState: 'only in the state the interface is sent, never saved'
 });
 
 /** One realistic value per moved key, so the guard can run each through `validateSettings` (many optional keys have no default). */
@@ -68,16 +72,16 @@ const SAMPLE_SETTINGS = Object.freeze({
   accentColor: '#3b82f6', browserTint: '#101827', colorPreset: 'ocean', glassOpacity: 64, translucentOpacity: 64,
   surfaceColor: '#101827', sidebarColor: '#0b1220', tabColor: '#16213a', toolbarColor: '#0f172a',
   reducedTransparency: false, materialSplit: true, systemTheme: false, interfaceScale: 100, siteColor: 'soft', websiteAppearance: 'dark', activeBorder: 'hairline', ambientMode: true, noelOn: true, noelSnow: 'window', noelHat: false, noelKeepSnowing: false,
-  ownColours: ['#8b5cf6', '#14b8a6'], frameGradient: ['#14b8a6'], frameGlow: true, frameMaterial: 'glossy',
+  ownColours: ['#8b5cf6', '#14b8a6'], frameGradient: ['#14b8a6'], frameAngle: 90, frameGlow: true, frameMaterial: 'glossy',
   ownThemes: [{ id: 'tmine', name: 'Violet and Teal', look: { colorPreset: 'Own', accentColor: '#8b5cf6', browserTint: '#8b5cf6', frameGradient: ['#14b8a6'], frameMaterial: 'glossy', frameGlow: true } }],
   windowView: 'full', toolbarLayout: 'expanded', seamlessEdges: { top: true, side: true }, sidebarPeek: { full: false, compact: true, focus: true },
   verticalTabs: true, addressInSidebar: false, hideToolbar: true, sidebarWidth: 240, sidebarSide: 'left', favoriteTabsInList: true, panelWidth: 360,
   compactTabTitles: true, showHome: true, showTabOverview: true, showZoomIcon: false, showBookmarkStar: false, shelf: false, sidebarRail: true, bookmarksBar: false, bookmarksOnNewTabOnly: true,
   tabViewerDensity: 'comfortable', tabSize: 'large', tabHoverCard: 'preview', sidebarShortcut: true, spaces: 'workspaces',
-  animationSpeed: 'premium', reducedMotion: false,
-  askBeforeClosing: true, linkPreview: true, openTabsInFront: false, commandSearchNewTab: false, addressSuggestions: true,
+  animationSpeed: 'premium', reducedMotion: false, moveTabs: true,
+  askBeforeClosing: true, linkPreview: true, linkPreviewSize: 'large', linkPreviewOwn: { w: .7, h: .8 }, openTabsInFront: false, commandSearchNewTab: false, addressSuggestions: true,
   memorySaver: { enabled: true, idleMinutes: 30, neverSleep: [] }, memorySaverChosen: true, securedLockMinutes: 5, onStartup: 'continue',
-  sidebarReveal: 'handle', sidebarHandleAt: 0.5, sidebarClosed: 'hidden', screenshotButton: 'top', loadAhead: 'pinned', autoPictureInPicture: true, sidePanelKeepMinutes: 15, sidePanelCloseOnSwitch: false, sidePanelCloseOnOutside: false, fullscreenFillsWindow: true, touchpadSwipe: true, closeTabLanding: 'empty',
+  sidebarReveal: 'handle', sidebarHandleAt: 0.5, sidebarClosed: 'hidden', island: 'always', islandAt: 0.25, islandNotch: true, islandCodes: true, screenshotButton: 'top', loadAhead: 'pinned', autoPictureInPicture: true, sidePanelKeepMinutes: 15, sidePanelCloseOnSwitch: false, sidePanelCloseOnOutside: false, fullscreenFillsWindow: true, shakeForTabs: true, touchpadSwipe: true, closeTabLanding: 'empty',
   engineSuggestions: true, engineSuggestionsFrom: 'service', engineSuggestionsService: 'duckduckgo', engineSuggestionsAddress: 'https://suggest.example.com/complete?q=%s',
   imageSearch: 'tineye', imageSearchCustom: 'https://images.example.com/search?url=%s', imageSearchCustomPost: 'source=acira',
   searchEngine: 'google', searchProviders: null, language: 'en'
@@ -113,6 +117,7 @@ const NEVER_UI_KEYS = Object.freeze({
   'acira-own-turn': 'whose turn it is in the round of the person\'s own New Tab pictures (14.1): a counter of this computer; the next computer starts its own round',
   'acira-autohide-toolbar': 'a legacy flag that Seamless replaced (R3-68): read once at start and cleared, so there is nothing to move',
   'acira-seamless-tip': 'hint shown once', 'acira-hide-toolbar-tip': 'hint shown once', 'acira-window-strip-tip': 'hint shown once', 'acira.rewind.intro.v3': 'intro shown once', 'acira-protected-media-seen': 'hint shown once',
+  'acira-emoji-recent': 'the emoji last put on a pinned tab or a Favorite (15.1), learned on this computer',
   'acira-palette-recent': 'recent commands', 'acira-tab-mru': 'recent tab order', 'acira-tab-switcher-order': 'legacy switcher state', 'acira-tab-switcher-open': 'switcher session state', 'acira-tab-switcher-released': 'switcher session state',
   'acira-workspace-target': 'where the next tab goes right now', 'acira-settings-target': 'one-shot scroll target',
   'acira-locale': 'cache of the interface language', 'acira-locale-reloads': 'reload guard', 'acira-icon-colors': 'cache of site icon colours', 'acira-first-frame': 'performance mark', 'acira-render-begin': 'performance mark', 'acira-ui-recovery': 'crash recovery guard',
@@ -206,11 +211,11 @@ const STORE_FIELDS = Object.freeze({
   'download-preferences.json': {
     source: 'desktop/download-preferences.cjs', pattern: /let value=\{/,
     moved: ['askWhere', 'offerFiles', 'offerFilesPrivate'],
-    never: { folder: 'a path on this computer', lastSaveFolder: 'a path on this computer (the last folder a Save dialog used)', screenshotFolder: 'a path on this computer (the screenshots folder)' }
+    never: { folder: 'a path on this computer', lastSaveFolder: 'a path on this computer (the last folder a Save dialog used)', screenshotFolder: 'a path on this computer (the screenshots folder)', screenshotAfter: 'goes with the screenshots folder of this computer' }
   },
   'privacy-plus.json': {
     source: 'desktop/browser-services/privacy-plus.cjs', pattern: /const defaultsFor = platform => Object\.freeze\(\{/,
-    moved: ['cnameUncloaking', 'skipTrackingRedirects', 'stripTrackingParams', 'deAmp', 'fingerprint', 'phishingLists', 'pageWarnings', 'passkeys'], never: {}
+    moved: ['cnameUncloaking', 'skipTrackingRedirects', 'stripTrackingParams', 'deAmp', 'fingerprint', 'phishingLists', 'pageWarnings', 'passkeys'], never: { pagesUnchanged: 'a remedy for a website that does not work here; it leaves out protection, so it does not travel' }
   },
   'native-network-preferences.json': {
     source: 'desktop/native-network-preferences.cjs', pattern: /const defaults=\(\)=>\(\{/,
@@ -259,14 +264,15 @@ const POLICY_WRITERS = Object.freeze([
   'desktop/browser-services/exit-cleanup.cjs', 'desktop/browser-services/https-first.cjs', 'desktop/browser-services/https-only.cjs',
   'desktop/browser-services/optional-filtering.cjs', 'desktop/browser-services/proxy-settings.cjs', 'desktop/browser-services/script-rules.cjs',
   'desktop/browser-services/search-providers.cjs', 'desktop/browser-services/spellcheck-policy.cjs', 'desktop/browser-services/website-languages.cjs', 'desktop/browser-services/zap.cjs',
-  'desktop/content-blocking.cjs', 'desktop/database.cjs', 'desktop/main.cjs', 'desktop/site-appearance.cjs'
+  'desktop/content-blocking.cjs', 'desktop/database.cjs', 'desktop/main.cjs', 'desktop/privacy-mode.cjs', 'desktop/site-appearance.cjs'
 ]);
 /** Keys of the `'*'` profile policy that move. */
 const MOVED_POLICY_KEYS = Object.freeze(['blocking', 'httpsOnly', 'searchProviders', 'websiteLanguages', 'aiContent', 'annoyances', 'rejectCookies', 'popupAds', 'sourceDomains']);
 const NEVER_POLICY_KEYS = Object.freeze({
   networkProxy: 'can hold proxy credentials and is specific to a network',
   exitCleanup: 'arms jobs that delete this computer\'s data when Acira closes; the person turns it on where they want it',
-  spellcheck: 'depends on the dictionaries installed on each computer and the platform'
+  spellcheck: 'depends on the dictionaries installed on each computer and the platform',
+  'privacy:always-shown': 'salted hashes of the personal details Privacy mode always shows (15.1): about the person\'s own details, it stays on this computer'
 });
 /** Keys of the profile policy that are not part of the `'*'` row. Per-site rows are `scripts:<site>`, `http://<host>` (HTTPS-first fallback) and the per-site blocking/filtering rows. */
 const SCRIPTS_MODE_SITE = 'scripts:*';

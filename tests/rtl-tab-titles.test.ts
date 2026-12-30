@@ -42,3 +42,12 @@ test('RTL titles: the words sit in an inline box of their own, so the title must
   assert.ok(css.indexOf('unicode-bidi: isolate; }') > css.indexOf('unicode-bidi: plaintext;'), 'after the plaintext rule, and more specific');
   assert.match(css, /html\[dir='rtl'\] \.app\.style-acira \.acira-sidebar \.sb-new-tab \{ text-align: right; \}/, 'the New tab button sits beside its plus too');
 });
+
+test('RTL, 15.1: the words of every two-way switch stand in the middle of their half, by the one shared rule: it covers each surface whose buttons start at the right edge, and wins there', () => {
+  const css = read('src/styles/rtl.css'), rule = (align: string, inner: RegExp) => [...css.matchAll(/html\[dir='rtl'\] \.app :is\(([^)]*)\) :is\(([^)]*)\) \{\s*text-align: (start|center);\s*\}/g)].find(found => found[3] === align && inner.test(found[2]));
+  const start = rule('start', /^button\b/), middle = rule('center', /\.acira-seg__one\b/);
+  assert.ok(start && middle, 'both rules'); assert.equal(middle[1], start[1], 'the same surfaces');
+  assert.ok(!middle[2].split(',').some(part => !part.trim().startsWith('.')), 'a class each: more specific than the plain button'); assert.ok(middle.index! > start.index!);
+  assert.match(read('src/components/Segmented.tsx'), /className="acira-seg__one" role="radio"/);
+  assert.doesNotMatch(read('src/features/tabIcon/tab-icon.css'), /acira-seg__one/, 'no switch mends this for itself');
+});

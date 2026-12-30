@@ -27,7 +27,7 @@
 //   eligible({profileId, twoStepOn})   asked at every use: false = "not available" (its own constant is off, no protected storage, no two-step sign-in...): never read, uploaded or listed
 //   optIn: true                        passwords: OFF until the person turns that row on; it is never in the first choice and never turned on by it
 //   hidden: true                       identity: no row and no switch; it runs whenever sync does (its own one-time choice is `sync.identity-choice`)
-//   follows: 'history'                 history-removed: no row; it follows the switch of that kind
+//   follows: 'history'                 history-removed (15.1: favorite-icons, under 'favorites'): no row; it follows the switch of that kind, and what waits in it waits under that kind's name
 //   sealBase / openBase                the base copy of a secret kind (passwords) is written only through these (the operating system's protected storage), never as plain JSON
 //   resolve(here, server)              picks the winner of an item both computers changed (passwords: the newer `updatedAt`)
 //   mode 'days'                        history: one package per computer per day (part = computer id + day), the other computers' days are handed to `absorb`
@@ -41,7 +41,10 @@ const path = require('node:path');
 const { writeFileAtomic } = require('../atomic-file.cjs');
 const { createSyncClient } = require('./sync-client.cjs');
 const { seal, open } = require('./sync-crypto.cjs');
-const { syncRound, planOf, canonical } = require('./sync-merge.cjs');
+const { withWords, syncRound, planOf, canonical } = require('./sync-merge.cjs');
+const { mergeHeld, notesOf, agreed, wholeOf, readNotes, stamped, versionIn, untaken } = require('./sync-held.cjs');
+const { bare, rowOf, sameRow, mergePlaced, placedAs } = require('./sync-places.cjs');
+const { APART_FILE } = require('./sections/apart.cjs');
 const rendererBridge = require('./renderer-bridge.cjs');
 
 const MINUTE = 60 * 1000, HOUR = 60 * MINUTE;
@@ -53,6 +56,8 @@ const SECTION_NAME = /^[a-z-]{1,24}$/;
 const FIELDS = { state: ['profileId'], now: ['profileId'], setSection: ['profileId', 'section', 'on'], setOn: ['profileId', 'on'], firstChoice: ['profileId', 'sections', 'mode'], firstChoiceCancel: ['profileId'], identityChoice: ['profileId', 'keep'], bridgeAnswer: ['profileId', 'id', 'ok', 'value'], otherTabs: ['profileId'] };
 const ROUTES = { 'sync.state': 'state', 'sync.now': 'now', 'sync.set-section': 'setSection', 'sync.set-on': 'setOn', 'sync.first-choice': 'firstChoice', 'sync.first-choice-cancel': 'firstChoiceCancel', 'sync.identity-choice': 'identityChoice', 'sync.bridge-answer': 'bridgeAnswer', 'sync.other-tabs': 'otherTabs' };
 const KEEP = ['mine', 'account'];
+/** How many things the person has in a section: `counted` leaves out what only belongs to one of them (Spaces: a pinned tab's own icon). */
+const countOf = (adapter, items) => (adapter.counted ? items.filter(adapter.counted) : items).length;
 const DAY_PUTS = 100, DAY_FETCHES = 100, HISTORY_KEEP = 5000;
 const MODES = ['add', 'account-only'];
 const fail = (message) => { throw new Error(message); };
@@ -122,11 +127,12 @@ function createSyncService({
   /** The base copy. A kind with secrets (`sealBase`/`openBase`: passwords) keeps it only sealed by the operating system's protected storage; one that cannot be opened reads as "no base" (the next sync is a first sync with "add": nothing is lost). */
   const loadBase = (profileId, name, keyCheck, adapter = null) => {
     const raw = readJson(baseFile(profileId, name));
-    if (!raw || raw.v !== 1 || raw.keyCheck !== keyCheck || !Number.isSafeInteger(raw.version)) return null;
-    if (adapter && typeof adapter.openBase === 'function') { try { const items = adapter.openBase(raw.sealed, profileId); return Array.isArray(items) ? { v: 1, keyCheck: raw.keyCheck, version: raw.version, items } : null; } catch { return null; } }
-    return Array.isArray(raw.items) ? raw : null;
+    const version = raw ? versionIn(raw) : null;
+    if (!raw || raw.v !== 1 || raw.keyCheck !== keyCheck || !Number.isSafeInteger(version)) return null;
+    if (adapter && typeof adapter.openBase === 'function') { try { const items = adapter.openBase(raw.sealed, profileId); return Array.isArray(items) ? { v: 1, keyCheck: raw.keyCheck, version, items, held: raw.sealedHeld === undefined ? null : readNotes(adapter.openBase(raw.sealedHeld, profileId)) } : null; } catch { return null; } }
+    return Array.isArray(raw.items) ? { ...raw, version, held: readNotes(raw.held), row: Array.isArray(raw.row) ? raw.row.filter((id) => typeof id === 'string') : null } : null;
   };
-  const saveBase = (profileId, name, value, adapter = null) => writeJson(baseFile(profileId, name), adapter && typeof adapter.sealBase === 'function' ? { v: 1, keyCheck: value.keyCheck, version: value.version, sealed: adapter.sealBase(value.items, profileId) } : { v: 1, ...value });
+  const saveBase = (profileId, name, value, adapter = null) => writeJson(baseFile(profileId, name), adapter && typeof adapter.sealBase === 'function' ? { v: 1, keyCheck: value.keyCheck, ...stamped(value.version, value.held), sealed: adapter.sealBase(value.items, profileId), sealedHeld: adapter.sealBase(value.held, profileId) } : { v: 1, ...value, ...stamped(value.version, value.held) });
   /** What an adapter gets as its last argument: a private little file of its own (ids and times, never content) and this computer's id. */
   const contextOf = (profileId) => ({
     computerId: load(profileId).computerId, now: now(),
@@ -134,7 +140,8 @@ function createSyncService({
     load: (name) => { const raw = readJson(baseFile(profileId, name)), state = load(profileId); return raw && raw.v === 1 && (raw.account === undefined ? state.leftovers !== true : raw.account === (state.account ?? null)) ? raw.value ?? null : null; },
     save: (name, value) => writeJson(baseFile(profileId, name), { v: 1, account: load(profileId).account ?? null, value }),
   });
-  const forgetBases = (profileId) => { try { for (const file of fileSystem.readdirSync(dirOf(profileId))) if (file.startsWith('base-')) fileSystem.rmSync(path.join(dirOf(profileId), file), { force: true }); } catch { /* none */ } };
+  /** Which workspaces stopped traveling (ids only, apart.cjs) outlives a new key of the same account: the marks went with the old key, and the other computers would send theirs again. */
+  const forgetBases = (profileId) => { try { for (const file of fileSystem.readdirSync(dirOf(profileId))) if (file.startsWith('base-') && file !== `base-${APART_FILE}.json`) fileSystem.rmSync(path.join(dirOf(profileId), file), { force: true }); } catch { /* none */ } };
   /** Every local sync file of the profile (sync.json and the base copies). */
   const wipe = (profileId) => {
     try { local.delete(profileId); fileSystem.rmSync(dirOf(profileId), { recursive: true, force: true }); } catch {
@@ -205,7 +212,8 @@ function createSyncService({
     const floor = rt.seen[key] || 0;
     if (header.version < floor) throw new SectionStop('rollback');
     if (header.keyCheck !== keyCheck) return { items: [], version: header.version, foreign: true }; // an older data key's package: ignored, never deleted from here
-    if (base && base.version === header.version) return { items: base.items, version: header.version, foreign: false };
+    // The base stands in for the server's list only with its notes (sync-held.cjs): one an Acira before 15.1 wrote may be short of what that computer could not take, so the list is fetched once
+    if (base && base.held && base.version === header.version) return { items: wholeOf(base.items, base.held), version: header.version, foreign: false };
     if (!download) return { items: null, version: header.version, foreign: false };
     const fetched = await client.get(name, part);
     if (!fetched.ok) throw new RoundStop(fetched.error);
@@ -242,16 +250,19 @@ function createSyncService({
   async function mergeSection(context, adapter, { manual }) {
     const { profileId, keyCheck, rows } = context, name = adapter.section, rt = load(profileId);
     const header = rows.find((row) => row.section === name && row.part === '') || null;
+    if (typeof adapter.cut === 'function' && adapter.cut(profileId)) throw new SectionStop('too_many'); // 15.1: more here than the list can carry: what was cut off would read as removed here
     let base = loadBase(profileId, name, keyCheck, adapter);
     const canApply = adapter.quiet || manual || applyAtLaunch;
     const server = await serverOf(context, name, '', header, base, { download: canApply });
     // A deferred section in a background round: while the server holds what we last synced, local changes may go up; if it moved (or this is a first sync that has something to adopt), the section only waits
     if (server.items === null) { stateOf(profileId).waiting.set(name, true); return { status: 'waiting' }; }
-    let here = await adapter.read(profileId);
+    const apart = adapter.apart ? adapter.apart(profileId, contextOf(profileId)) : null, own = async () => { const all = await adapter.read(profileId); return apart ? apart.fromHere(all) : all; };
+    if (apart) apart.learn(server.items, base?.items || [], base?.held || []);
+    let here = await own();
     // A first sync: the same thing on both computers becomes one
     if (!base && server.items.length && adapter.join) {
       const joined = adapter.join(here, server.items);
-      if (joined.idMap.size) { await adapter.rekey(profileId, joined.idMap); here = await adapter.read(profileId); }
+      if (joined.idMap.size) { await adapter.rekey(profileId, joined.idMap); here = await own(); }
     }
     // "Use only the account": what is only on this computer is set aside (its ids are kept) and neither uploaded now nor later; it is never removed. An id the account holds by now is an ordinary item again.
     const pull = Boolean(rt.pullFirst && rt.pullFirst[name]);
@@ -266,10 +277,13 @@ function createSyncService({
       aside.clear(); for (const id of kept) aside.add(id);
       here = here.filter((item) => !aside.has(item.id));
     }
-    const visible = async () => { const all = await adapter.read(profileId); return aside.size ? all.filter((item) => !aside.has(item.id)) : all; };
-    let first = true, skipped = new Set(), current = here;
+    const visible = async () => { const all = await own(); return aside.size ? all.filter((item) => !aside.has(item.id)) : all; };
+    // Tried again only at the first round after the start and on "Sync now" (sync-held.cjs)
+    const tried = stateOf(profileId).tried ||= new Set(), retry = canApply && (manual || !tried.has(name));
+    let first = true, current = here;
+    const skipped = new Set((base?.held || []).map((note) => note.id)), place = adapter.place || null;
     const result = await syncRound({
-      base: base ? base.items : [], here,
+      base: base ? withWords(base.items, base.words) : [], here,
       readServer: async () => {
         if (first) { first = false; return { items: server.items, version: server.version }; }
         const again = await context.client.state();
@@ -279,23 +293,38 @@ function createSyncService({
         return { items: fresh.items, version: fresh.version };
       },
       writeServer: (items, version) => put(context, adapter, name, '', items, version),
-      applyHere: async (items) => {
+      mergeWith: (all, options) => {
+        const seen = apart ? apart.sides(all, base?.held || []) : { lists: all, notes: base?.held || [], left: [] };
+        if (apart) { const wanted = (list) => list.filter((item) => !aside.has(item.id)); seen.lists.here = wanted(seen.lists.here); current = wanted(apart.view(current)); }
+        const held = place ? seen.notes.map((note) => ({ ...note, had: bare(note.had, place), server: bare(note.server, place) })) : seen.notes, mergeItems = (lists) => mergeHeld(lists, options, { held, retry });
+        const merged = place ? mergePlaced(place, seen.lists, mergeItems, { had: base?.row || null, retry }) : mergeItems(seen.lists);
+        if (seen.left.length) { merged.items = [...merged.items, ...seen.left].sort((a, b) => (a.id < b.id ? -1 : 1)); for (const item of seen.left) merged.untouched.add(item.id); }
+        return merged;
+      },
+      applyHere: async (items, { untouched }) => {
         if (!canApply) throw new SectionStop('failed'); // cannot happen: a deferred section only reaches here with the server where it was
         if (!context.still()) throw new RoundStop('signed-out');
-        const outcome = await adapter.apply(profileId, { ...planOf(current, items) });
+        const plan = planOf(current, items), ours = (id) => !untouched.has(id);
+        const asked = { ...plan, add: plan.add.filter((item) => ours(item.id)), change: plan.change.filter((item) => ours(item.id)), remove: plan.remove.filter(ours), removed: plan.removed.filter((item) => ours(item.id)) };
+        const outcome = await adapter.apply(profileId, asked);
         for (const id of outcome?.skipped || []) skipped.add(id);
         current = await visible();
+        for (const id of untaken(asked, items, current, { resolve: adapter.resolve, place })) skipped.add(id); // whatever the section said: what is not here as asked must not go up as this computer's word
+        const now = [...items.filter((item) => !skipped.has(item.id)), ...current.filter((item) => skipped.has(item.id))]; // what it could not take is not here
+        return place ? placedAs(now, current, place) : now;
       },
-      keepBoth: adapter.keepBoth || null, resolve: adapter.resolve || null, lasting: adapter.lasting || null,
+      keepBoth: adapter.keepBoth || null, resolve: adapter.resolve || null, lasting: adapter.lasting || null, again: !tried.has(name),
     });
     if (result.status === 'busy') return { status: 'busy' };
     if (!context.still()) throw new RoundStop('signed-out');
-    const kept = result.base.filter((item) => !skipped.has(item.id));
-    saveBase(profileId, name, { keyCheck, version: result.version, items: kept }, adapter);
+    const held = notesOf(skipped, current, result.base, place), kept = agreed(result.base, held);
+    const row = place ? rowOf(current, place) : [], ownRow = place && !sameRow(row, rowOf(result.base, place)) ? { row } : {}; // it could not take the account's order (its Spaces are put away): its own is no move
+    saveBase(profileId, name, { keyCheck, version: result.version, items: kept, held, ...ownRow, ...(result.words?.length ? { words: result.words } : {}) }, adapter);
+    tried.add(name);
     rt.seen[seenKey(name, '')] = Math.max(rt.seen[seenKey(name, '')] || 0, result.version);
     stateOf(profileId).waiting.delete(name);
-    stateOf(profileId).counts[name] = kept.length;
-    return { status: 'synced', applied: result.applied, uploaded: result.uploaded, skipped: skipped.size };
+    stateOf(profileId).counts[name] = countOf(adapter, [...kept, ...held.flatMap((note) => (note.had && note.server ? [note.server] : []))]);
+    return { status: 'synced', applied: result.applied, uploaded: result.uploaded, skipped: held.length };
   }
 
   /** A section with one package per computer (the list of extensions, the list of open tabs): upload this computer's own, read the others' for the offers and the listing. Nothing here is ever applied.
@@ -718,7 +747,7 @@ function createSyncService({
     const state = load(ctx.profileId), rt = stateOf(ctx.profileId);
     // Signed in with no pass on this profile: no sync. The one thing the person may still be asked is which points and card to keep (the read at sign-in found both sides with their own).
     if (!entitled(ctx.profileId)) return { available: false, needsPass: true, pulling: Boolean(rt.pulling), identityChoice: rt.identityChoice?.needed ? rt.identityChoice : { needed: false } };
-    const out = {}, needed = !chosen(ctx.profileId), first = {};
+    const out = {}, needed = !chosen(ctx.profileId), first = {}, waits = new Set([...rt.waiting.keys()].map((name) => listed().find((adapter) => adapter.section === name)?.follows || name));
     let identity = false;
     for (const adapter of listed()) {
       if (adapter.hidden || adapter.follows) { if (adapter.hidden && usable(adapter, ctx.profileId)) identity = true; continue; }   // no row of its own (identity, deleted history)
@@ -729,14 +758,14 @@ function createSyncService({
         : { on: false, count: null, available: false, reason: adapter.reason || 'not available' };
     }
     const choice = identity && rt.identityChoice && rt.identityChoice.needed ? rt.identityChoice : null;
-    return { available: true, on: state.on === true, identityChoice: choice || { needed: false }, firstChoice: needed ? { needed: true, sections: first } : { needed: false }, lastSyncAt: rt.lastSyncAt || null, lastError: rt.lastError, waiting: rt.waiting.size, waitingSections: [...rt.waiting.keys()], running: Boolean(rt.running), sections: out, storage: { used: rt.usage, limit: STORAGE_LIMIT }, offers: { ...rt.offers } };
+    return { available: true, on: state.on === true, identityChoice: choice || { needed: false }, firstChoice: needed ? { needed: true, sections: first } : { needed: false }, lastSyncAt: rt.lastSyncAt || null, lastError: rt.lastError, waiting: waits.size, waitingSections: [...waits], running: Boolean(rt.running), sections: out, storage: { used: rt.usage, limit: STORAGE_LIMIT }, offers: { ...rt.offers } };
   }
   /** While the first choice is pending: how many items of each real kind are on this computer (the adapters' own local read; nothing leaves the computer). */
   async function countHere(profileId) {
     const rt = stateOf(profileId);
     for (const adapter of listed()) {
       if (!choosable(adapter, profileId)) continue;   // an opt-in kind (passwords) is never read just to be counted
-      try { const items = await adapter.read(profileId); rt.here[adapter.section] = Array.isArray(items) ? items.length : null; } catch { rt.here[adapter.section] = null; }
+      try { const items = await adapter.read(profileId); rt.here[adapter.section] = Array.isArray(items) ? countOf(adapter, items) : null; } catch { rt.here[adapter.section] = null; }
     }
   }
   const pending = (ctx) => load(ctx.profileId).on === true && !chosen(ctx.profileId);
@@ -766,7 +795,7 @@ function createSyncService({
       if (!chosen(ctx.profileId)) return reply(ctx, false, 'off'); // every kind is off until the first choice is made
       const state = load(ctx.profileId);
       state.sections[request.section] = request.on === true; save(ctx.profileId);
-      if (request.on !== true) { stateOf(ctx.profileId).waiting.delete(request.section); } else if (state.on) setDue(ctx.profileId, now() + NOW_DELAY);
+      if (request.on !== true) { for (const each of listed()) if ((each.follows || each.section) === request.section) stateOf(ctx.profileId).waiting.delete(each.section); } else if (state.on) setDue(ctx.profileId, now() + NOW_DELAY);
       return reply(ctx, true);
     },
     async setOn(ctx, request) {
@@ -788,7 +817,7 @@ function createSyncService({
       if (!names.length) return reply(ctx, false, 'empty');
       const mode = request.mode === undefined ? 'add' : request.mode, state = load(ctx.profileId);
       for (const name of real) state.sections[name] = names.includes(name);
-      state.pullFirst = mode === 'account-only' ? Object.fromEntries(names.map((name) => [name, true])) : {};
+      state.pullFirst = mode === 'account-only' ? Object.fromEntries([...names, ...listed().filter((adapter) => adapter.follows && adapter.mode === 'merge' && names.includes(adapter.follows)).map((adapter) => adapter.section)].map((name) => [name, true])) : {}; // what goes with a chosen kind goes the same way
       state.firstChoice = { mode, at: now() };
       save(ctx.profileId);
       setDue(ctx.profileId, now() + NOW_DELAY, true);

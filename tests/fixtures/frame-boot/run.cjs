@@ -14,6 +14,7 @@ const answers = {
   'acira:page-risk-config': event => { event.returnValue = {enabled: true}; },
   'acira:page-risk-script': event => { event.returnValue = 'window.__risk=1'; },
   'acira:autoconsent-setup': event => { event.returnValue = null; },
+  'acira:page-changes': event => { event.returnValue = {helpers: true, warnings: true, passkeys: true}; },
 };
 for (const [channel, handler] of Object.entries(answers)) ipcMain.on(channel, handler);
 // The 13.5 boot handler when this tree has it (a tree without it simply keeps asking one question per preload).

@@ -38,6 +38,9 @@
 // it against stand-in windows. `allowed` is the bridged answer from the main process (true only when the person turned passkeys on);
 // `mac` selects the macOS answers above, which ask nothing of the main process; `refused` (macOS) is the bridged notice.
 const {ipcRenderer,contextBridge}=require('electron');
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// 15.1: no guard on the few pages that check their browser (page-changes.cjs, ATTESTED_PAGE_HOSTS). A site the person keeps unchanged has it.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.passkeys === false; } catch { return false; } };
 const guard = function (allowed, mac, refused) {
   // The page's own globals can be replaced by page scripts later: everything the guard calls at request time is taken now, before any
   // page script runs. (A page that swapped Reflect.apply used to be handed the unguarded original on its next ordinary call.)
@@ -180,7 +183,7 @@ const guard = function (allowed, mac, refused) {
   };
   install(window);
 };
-if(process.platform==='win32'&&(/^(?:blob:)?https?:/.test(location.href)||location.href==='about:srcdoc')){
+if(process.platform==='win32'&&(/^(?:blob:)?https?:/.test(location.href)||location.href==='about:srcdoc')&&!keptUnchanged()){
  try{
   // The live answer is asked of the main process at each call (a closed or missing answer reads as off), never cached in the page.
   const allowed=(kind,activated)=>{try{if(typeof ipcRenderer.send==='function')ipcRenderer.send('acira:passkey-asked',kind,activated===true);}catch{/* the question below is the same without it */}try{return ipcRenderer.sendSync('acira:passkeys-allowed')===true;}catch{return false;}};
@@ -189,7 +192,7 @@ if(process.platform==='win32'&&(/^(?:blob:)?https?:/.test(location.href)||locati
   const refused=()=>{if(notice!=='ready'||window.top!==window)return;notice='asking';ipcRenderer.invoke('acira:passkey-refused').then(shown=>{notice=shown===true?'shown':'ready';},()=>{notice='ready';});};
   contextBridge.executeInMainWorld({func:guard,args:[allowed,false,refused]});
  }catch{/* A closing window. */}
-}else if(process.platform==='darwin'&&(/^(?:blob:)?https?:/.test(location.href)||location.href==='about:srcdoc')){
+}else if(process.platform==='darwin'&&(/^(?:blob:)?https?:/.test(location.href)||location.href==='about:srcdoc')&&!keptUnchanged()){
  // Registered before mac-passkey-preload.cjs: in a main frame where Apple's passkeys are approved, that bridge sits on top and hands
  // the guard only what it leaves to the engine (security keys, unsupported extensions).
  // The notice: asked of main from the top frame only; once main has shown it, never again in this document (this world's own state,

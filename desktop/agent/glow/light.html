@@ -9,15 +9,15 @@
      R101 PERF: the animation lives in these small windows only; the page-sized window (glow.html) holds the cursor, the guard, the pill and the toast and repaints only when one of them changes. -->
 <style>
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
-.g{position:fixed;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 600ms cubic-bezier(.4,0,.2,1)}
+.g{position:fixed;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 600ms cubic-bezier(.8,0,.6,1)} /* leaving: the arrival (.g[data-on]) played back. #line in glow.html keeps the same time */
 .g[data-side=top]{border-radius:8px 8px 0 0}
 .g[data-side=bottom]{border-radius:0 0 8px 8px}
-.g[data-on]{opacity:1}
+.g[data-on]{opacity:1;transition:opacity 600ms cubic-bezier(.4,0,.2,1)}
 .g[data-light][data-on]{opacity:.92}
 .g canvas{position:absolute;display:block}
 /* 100 section 6. (1) the bottom band: the music card's aura, 168 px of field along the bottom edge, and its lit 1 px edge (now-playing.css .np-aura / .np-edge: the edge fades at both ends).
    (2) the top band: the same aura, 120 px, drawn upside down along the top edge at about 60 %, with its own 1 px edge. Dark pages add the light (plus-lighter), light pages lay it normally, as the card.
-   No rim round the four edges, no side or top hazes. No blur filter: the kernel's falloff is the softness. */
+   The thin line round the page is glow.html's; no side or top hazes. No blur filter: the kernel's falloff is the softness. */
 .g canvas{mix-blend-mode:plus-lighter}
 .g[data-light] canvas{mix-blend-mode:normal}
 #band{left:0;bottom:0;width:100%;height:168px}

@@ -5,7 +5,10 @@
 // when the person has answered. If the browser can't show its card (a window with no interface), it replies {native: true} and
 // the original function runs, so a dialog is never lost. Nothing the page passes is trusted; the main process clamps and validates it.
 const {ipcRenderer, contextBridge} = require('electron');
-if (process.isMainFrame && /^https?:/.test(location.href)) {
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// A page that is kept unchanged (page-changes.cjs) uses the engine's own dialogs.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
+if (process.isMainFrame && /^https?:/.test(location.href) && !keptUnchanged()) {
   try {
     const ask = (kind, message, initial) => {
       try {

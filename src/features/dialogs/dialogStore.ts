@@ -13,7 +13,7 @@ export const useShownDialog = (): ShownDialog | null => useSyncExternalStore(lis
 /** The card's own width, as in the sample: the Close Acira? card 424, the destructive confirm 432, the other centred cards 420, a toolbar prompt by its kind (permission 380, open an app 372, save password 360). */
 export const dialogWidthOf = (spec: DialogSpec) => spec.mode === 'anchored' ? PROMPT_WIDTH[spec.prompt || 'perm'] : spec.variant === 'close' ? 424 : spec.tone === 'danger' && spec.icon === 'trash' ? 432 : 420;
 /** The sample's widths for the toolbar prompts (dlg-lab.html: permission 380, open an app 372, save password 360). */
-const PROMPT_WIDTH = { perm: 380, extapp: 372, savepw: 360 } as const;
+const PROMPT_WIDTH = { perm: 380, device: 380, extapp: 372, savepw: 360 } as const;
 /** The password a Save / Update prompt was asked to show (the eye): main sends it once, on a press, and it is dropped the moment the prompt goes or the eye closes. */
 let revealed: { id: number; text: string } | null = null;
 export const setRevealed = (id: number, text: string) => { revealed = { id, text }; emit(); };

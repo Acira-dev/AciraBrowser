@@ -32,6 +32,15 @@ export const MODEL_MSG = {
   /** R101 ENGINE8a (design 5): added to the egress R6 refusal of a site that is not on the task's plan: what makes the step acceptable. `site` is sanitised by the caller. */
   addToPlan: (site: string): string =>
     ` ${site} is not one of the sites the person agreed to for this task. If the task needs it, ask the person to add it to the plan (call propose_task_rules with that site and wait for the answer), then repeat this step.`,
+  /** SENDONCE1: the same button again while the person was being asked about what its first press sends: they said yes, the first press went on. */
+  pressLetGo:
+    'You had already pressed this button and what the page sends for it was waiting for the person\'s answer. They have just allowed it, so your first press is going through. The button was not pressed a second time. Look at the tab again (snapshot) to see that it went through; do not press it again unless the page shows that it did not.',
+  /** SENDONCE1: the same, but it was not allowed (a no, or no answer). */
+  pressNotLetGo:
+    'You had already pressed this button and what the page sends for it was waiting for the person\'s answer. It was not allowed, so it was not sent and the button was not pressed a second time. Do not press it again and do not try another way to the same result. Tell them briefly what was not sent.',
+  /** SENDTWICE1: the same send button again before the agent looked at the page: the first press may be on its way. */
+  pressedAlready:
+    'You pressed this same button a moment ago and nothing was typed since, so it was not pressed a second time: that would send the same thing twice. Look at the tab (snapshot) to see whether the first press went through. It can take a few seconds.',
   /** The person said no (panel or phone). */
   declined: (note?: string): string =>
     `The person declined this action, so it was not run. Do not retry it and do not try another tool or route to the same result. Tell them briefly what you were about to do and ask what they want instead.${note ? ` They said: "${note}".` : ''}`,

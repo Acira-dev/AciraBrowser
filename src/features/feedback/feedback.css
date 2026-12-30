@@ -78,7 +78,7 @@
 .app .fb-card-head{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:24px}
 .app .fb-card-label{display:contents;font:500 13px/20px var(--font-ui)}
 .app .fb-card-name{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.app .fb-points{grid-column:3;display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:6px;background:var(--menu-hover);box-shadow:inset 0 0 0 1px var(--menu-line);font:500 12px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .fb-points{grid-column:3;display:inline-flex;align-items:center;flex:none;height:20px;padding:0 8px;border-radius:10px;background:var(--menu-hover);font:500 12px/1 var(--font-ui);font-variant-numeric:tabular-nums;white-space:nowrap}
 .app .fb-away{margin:4px 0 0;padding-inline-start:24px;font:400 12px/16px var(--font-ui);color:var(--menu-t3)}
 .app .fb-also{margin-block-start:2px}
 .app .fb-note{position:relative;margin:0 0 8px;padding:12px 32px 12px 12px;border-radius:8px;background:var(--menu-hover);box-shadow:inset 0 0 0 1px var(--menu-line)}

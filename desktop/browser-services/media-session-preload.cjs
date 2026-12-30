@@ -21,8 +21,11 @@
 // the element it was called on is remembered through a WeakRef (never kept alive; at most 48, the oldest and the dead dropped first) and `note.all()` answers the live ones, the
 // most recently played first. A page that never calls play() (an element with `autoplay` alone) is only found if it is in the document, as before. `note.hooks` is a list of
 // functions media-controls.cjs may add (the tab's volume is given to an element the first time it plays); each is called with the element and may throw.
-const {contextBridge}=require('electron');
-if(/^https?:/.test(location.href)){
+const {ipcRenderer,contextBridge}=require('electron');
+/* frame-boot client (frame-boot.cjs) */const bootAnswer=(channel,...args)=>{try{const KEY=Symbol.for('acira.frame-boot');let boot=globalThis[KEY];if(!boot)boot=globalThis[KEY]=ipcRenderer.sendSync('acira:frame-boot',location.href,process.isMainFrame,window===window.top)||{};if(Object.prototype.hasOwnProperty.call(boot,channel))return boot[channel];}catch{/* ask directly */}return ipcRenderer.sendSync(channel,...args);};/* end frame-boot client */
+// A page that is kept unchanged (page-changes.cjs): Previous / Next then step ten seconds.
+const keptUnchanged = () => { try { return bootAnswer('acira:page-changes')?.helpers === false; } catch { return false; } };
+if(/^https?:/.test(location.href)&&!keptUnchanged()){
   try{
     contextBridge.executeInMainWorld({func:function(){
       const proto=window.MediaSession&&window.MediaSession.prototype,key=Symbol.for('acira.mediaSession');

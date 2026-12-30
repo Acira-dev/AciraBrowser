@@ -15,11 +15,11 @@
 .app .address-bar .address-agent-run-review[data-compact] { display: grid; place-items: center; width: 22px; padding: 0; }
 .app .address-bar :is(.address-agent-run-review, .address-agent-run-lights):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* The presence menu is the browser's own popup sheet (the 'toolbar-context' kind, node agent-presence): the tab menu's sheet, byte for byte: 4 px of
-   padding (beta 14 put every menu on the 4 px grid), no header, the rows of every popup (30 px, set in popup-menu.css), THE divider between the controls and the stops. Nothing new is drawn. */
-.app .browser-popup.popup-content-toolbar-context[data-agent-presence] { padding: 4px; }
+/* The presence menu is the browser's own popup sheet (the 'toolbar-context' kind, node agent-presence): the tab menu's sheet, byte for byte: the menus' own room
+   (panels.css --menu-pad), no header, the rows of every popup (30 px, set in popup-menu.css), THE divider between the controls and the stops. Nothing new is drawn. */
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] { padding: 6px var(--menu-pad, 8px); }
 .app .browser-popup.popup-content-toolbar-context[data-agent-presence] > .popup-header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; margin: -1px; }
-.app .browser-popup.popup-content-toolbar-context[data-agent-presence] .menu-row { padding: 0 8px; gap: 8px; border-radius: 6px; font-size: 13px; text-align: left; }
+.app .browser-popup.popup-content-toolbar-context[data-agent-presence] .menu-row { padding: 0 8px; gap: 8px; border-radius: var(--menu-row-r, 10px); font-size: 13px; text-align: left; }
 /* Every rule here ends in a class (costly-selectors.test.mjs). The 16 px icon box, the label's flex/ellipsis and THE divider (panels.css) are the
    popup system's own, so they are not repeated; the label's alignment is inherited from the row; the icon takes the hover ink through --text-2,
    the colour popup-menu.css gives a row's icon. */

@@ -11,7 +11,7 @@
 // 512 bytes of evenly spaced samples (speed), wrappers are patched to print as native functions but remain detectable by
 // determined scripts, and a copy of the canvas is perturbed instead of the internal bitmap.
 const { createHmac, randomBytes } = require('node:crypto'), { getDomain } = require('tldts');
-const { nativeAuthenticationContext } = require('./authentication-compatibility.cjs');
+const { nativeAuthenticationContext, attestedGooglePage } = require('./authentication-compatibility.cjs');
 const LEVELS = new Set(['standard', 'strict']);
 /** Per-session secret -> per-site values. A new key every launch, so farbled values never persist across sessions. */
 function createFarbling({ sessionKey = randomBytes(32), getLevel = () => 'standard' } = {}) {
@@ -147,7 +147,9 @@ function inject(cfg, win, covered) {
 const HIGH_ENTROPY_HINTS = new Set(['sec-ch-ua-full-version-list', 'sec-ch-ua-full-version', 'sec-ch-ua-platform-version', 'sec-ch-ua-arch', 'sec-ch-ua-bitness', 'sec-ch-ua-model', 'sec-ch-ua-wow64']);
 function reduceClientHints(details, level, { allowNativeAuthentication = true } = {}) {
   if (!LEVELS.has(level)) return {};
-  if (allowNativeAuthentication && nativeAuthenticationContext(details.referrer || details.webContents?.getURL?.(), details.url)) return {};
+  const asking = details.referrer || details.webContents?.getURL?.();
+  // 15.1: also what an attested page itself asks other hosts for (AI Studio's own calls go to clients6.google.com): the page reads the full values, so its requests carry them.
+  if (allowNativeAuthentication && (nativeAuthenticationContext(asking, details.url) || attestedGooglePage(asking))) return {};
   const headers = details.requestHeaders || {}, hit = Object.keys(headers).filter(name => HIGH_ENTROPY_HINTS.has(name.toLowerCase()));
   if (!hit.length) return {};
   if (level !== 'strict') { let crossSite = false; try { const page = details.referrer || details.webContents?.getURL?.() || '', a = getDomain(new URL(details.url).hostname) || '', b = getDomain(new URL(page).hostname) || ''; crossSite = !!page && a !== b; } catch { } if (!crossSite) return {}; }

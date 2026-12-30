@@ -9,7 +9,7 @@ export interface ProtectionSummary{rows:ProtectionRow[];scope:string}
 export interface SafeBrowsingStatus{state:'off-no-key'|'initializing'|'ready'|'error';hasKey:boolean;lists:{type:string;prefixes:number;updatedAt:number|null}[];lastUpdate:number|null;nextUpdate:number|null;lastError:string|null}
 
 /** Anti-tracking beyond lists (services `antitracking.status|set`): CNAME uncloaking, tracking-redirect skipping, fingerprint protection. */
-export interface AntiTrackingChoice{cnameUncloaking:boolean;skipTrackingRedirects:boolean;stripTrackingParams:boolean;deAmp:boolean;fingerprint:'off'|'standard'|'strict';phishingLists:boolean;pageWarnings:boolean;passkeys:boolean}
+export interface AntiTrackingChoice{cnameUncloaking:boolean;skipTrackingRedirects:boolean;stripTrackingParams:boolean;deAmp:boolean;fingerprint:'off'|'standard'|'strict';phishingLists:boolean;pageWarnings:boolean;passkeys:boolean;/** "Keep web pages unchanged" (15.1): for every website */pagesUnchanged:boolean}
 /** The phishing and malware lists as the running browser sees them. */
 export interface ThreatListsStatus{enabled:boolean;state:'off'|'loading'|'downloading'|'updating'|'partial'|'active'|'stale'|'error';lists:{id:string;title:string;credit:string;entries:number;updated:number|null}[];lastError:string|null;warned?:number;blocked?:number}
 /** Why a page was blocked, for the warning page. */

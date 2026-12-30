@@ -1,4 +1,5 @@
 import { carriesHttpsFirst,navigationTitle,resolveNavigation } from '../runtime/navigation';
+import { coverEmails } from '../runtime/privacyMode';
 import { siteIdentity } from '../runtime/sites';
 import { effectiveProviders,resolveSearch,type SearchProviders } from '../runtime/searchProviders';
 import { queryOfSearchUrl,SUGGEST_MAX_ROWS } from '../runtime/searchSuggest';
@@ -7,11 +8,12 @@ import { bookmarksVisibleFrom,historyVisibleFrom,tabVisibleFrom } from './sugges
 
 import { t } from '../i18n';
 import { answerFor } from './addressAnswers';
+import { timerRow,type TypedTimer } from './typedTimer';
 import { matchCommands,type AddressCommand } from './addressCommands';
 /** DI-3: 'ask' is the Acira box's own row (what Enter does in AI mode, or the one "Ask Acira to do this" hint while typing a search): it hands the typed text to the Acira panel, never opens a URL. Round 101: one AI mode, so one kind. */
-export type AddressSuggestionKind='tab'|'bookmark'|'history'|'url'|'search'|'answer'|'command'|'suggestion'|'ask';
+export type AddressSuggestionKind='tab'|'bookmark'|'history'|'url'|'search'|'answer'|'command'|'suggestion'|'ask'|'timer';
 /** A `suggestion` row (Beta 14 W) is a plain-text suggestion from the search engine the person chose: its `title` is the text, its `url` the default engine's search for it, its `detail` the service's name. It only ever comes after the person's own rows. An `answer` row (a calculation, a conversion, the time in a city) has no address: choosing it copies `copy`. A `command` row runs the registry command `commandId`, with its shortcut in `keys`. */
-export interface AddressSuggestion {id:string;kind:AddressSuggestionKind;title:string;url:string;detail:string;tabId?:string;historyId?:string;copy?:string;commandId?:string;keys?:string;/** The Acira hint row ("Ask Acira to do this", Tab): last in the list, after THE divider. */hint?:true}
+export interface AddressSuggestion {id:string;kind:AddressSuggestionKind;title:string;url:string;detail:string;tabId?:string;/** the open tab's own icon (15.1, runtime/ownIcon.ts) */own?:string;historyId?:string;copy?:string;commandId?:string;keys?:string;/** What the row starts (ui/typedTimer.ts). */timer?:TypedTimer;/** The Acira hint row ("Ask Acira to do this", Tab): last in the list, after THE divider. */hint?:true}
 /** The typed row is ONE row for as long as it means the same thing (a search, or an address that is none of the stored pages): its id does not carry the text. The id is the row's React key and its
  *  motion identity (ui/suggestionMotion.ts re-forms a row it has not placed), so an id that changed with every letter re-formed the whole row, the engine's name beside it too (blurred, faded in
  *  again), once per keystroke (a member's report, 14.4). Now the row's node stays and only its text changes; a row that changes place, or becomes another kind of row, still re-forms. */
@@ -69,7 +71,7 @@ export function bookmarkMatches(input:string,state:BookmarkSource&Pick<BrowserSn
   const score=Math.max(matchScore(normalized,entry.title,valid),...entry.alsoNamed.map(text=>matchScore(normalized,text,valid)));if(score<0)continue;
   const known=found.get(valid);if(!known||score>known.score)found.set(valid,{url:valid,title:entry.title,score,index:entry.index});
  }
- return [...found.values()].sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit).map(({url,title,score})=>({url,title,score}));
+ return [...found.values()].sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit).map(({url,title,score})=>({url,title:coverEmails(state.settings,title),score}));
 }
 /** Pure local ranking. Profile-specific history never crosses browsing profiles, and no source crosses a privacy line
  * (`suggestionPrivacy.ts`): an ordinary tab never names a private, Tor or secured tab; a Tor tab reads nothing ordinary. */
@@ -77,15 +79,15 @@ export function rankAddressSuggestions(input:string,state:Pick<BrowserSnapshot,'
  const query=input.trim().slice(0,4096),normalized=query.toLocaleLowerCase(),current=state.tabs.find(tab=>tab.id===state.activeTabId),profile=current?.browserProfileId||state.activeBrowserProfileId;
  const viewer=current??{browserProfileId:profile},history=historyVisibleFrom(state,viewer,state.browsingHistory),bookmarks=bookmarksVisibleFrom(state,viewer)?state.bookmarks:[];
  const candidates=new Map<string,{item:AddressSuggestion;score:number;order:number}>();let order=0;
- const add=(kind:AddressSuggestionKind,url:string,title:string,bonus:number,detail:string,tabId?:string,historyId?:string,alsoMatching:readonly string[]=[])=>{
+ const add=(kind:AddressSuggestionKind,url:string,title:string,bonus:number,detail:string,tabId?:string,historyId?:string,alsoMatching:readonly string[]=[],own?:string)=>{
   const valid=normalizedUrl(url);if(!valid||valid==='acira://new')return;
   const score=Math.max(matchScore(normalized,title,valid),...alsoMatching.map(text=>matchScore(normalized,text,valid)));if(score<0)return;
-  const item:AddressSuggestion={id:`local:${valid}`,kind,title:title||navigationTitle(valid),url:valid,detail,...tabId?{tabId}:{},...historyId?{historyId}:{}};
+  const item:AddressSuggestion={id:`local:${valid}`,kind,title:coverEmails(state.settings,title||navigationTitle(valid)),url:valid,detail,...tabId?{tabId}:{},...own?{own}:{},...historyId?{historyId}:{}};
   const previous=candidates.get(valid),candidate={item,score:score+bonus,order:order++};
   if(!previous||candidate.score>previous.score)candidates.set(valid,candidate);
  };
  const alreadyOpen=t('addresssuggestions.alreadyOpen'),bookmarkLabel=t('addresssuggestions.bookmark'),fromHistory=t('addresssuggestions.fromHistory');
- state.tabs.forEach((tab,index)=>{if(tab.browserProfileId===profile&&tab.id!==state.activeTabId&&tabVisibleFrom(state,viewer,tab))add('tab',tab.url,tab.customTitle||tab.title,220-index,alreadyOpen,tab.id);});
+ state.tabs.forEach((tab,index)=>{if(tab.browserProfileId===profile&&tab.id!==state.activeTabId&&tabVisibleFrom(state,viewer,tab))add('tab',tab.url,tab.customTitle||tab.title,220-index,alreadyOpen,tab.id,undefined,undefined,tab.ownIcon);});
  for(const entry of bookmarkEntries(state,viewer,profile,history))add('bookmark',entry.url,entry.title,150-entry.index,bookmarkLabel,undefined,undefined,entry.alsoNamed);
  history.forEach((visit,index)=>{if(visit.browserProfileId===profile)add('history',visit.url,visit.title,100-Math.min(index,99),fromHistory,undefined,visit.id);});
  const local=[...candidates.values()].sort((a,b)=>b.score-a.score||a.order-b.order).map(candidate=>candidate.item);
@@ -102,12 +104,14 @@ export function rankAddressSuggestions(input:string,state:Pick<BrowserSnapshot,'
  }
  const first=local.find(item=>item!==typed&&completesAddress(normalized,item.url))??(typed?.kind==='search'?knownSite(normalized,local):undefined);
  const ordered=[...first?[first]:[],...typed?[typed]:[],...local.filter(item=>item!==first&&item!==typed)];
- return withExtraRows(query,ordered,extras).slice(0,Math.max(1,limit));
+ return withExtraRows(query,ordered,extras,state.settings.island!=='off').slice(0,Math.max(1,limit));
 }
 
 /** The rows that are not places: the typed row Enter takes as ever, then an answer, then matching commands, then the rest. Typing a URL or an ordinary search adds nothing, so Enter does what it always did.
  *  Beta 15: the answer stood first, so Enter copied "3.43" for "24/7" instead of searching: an answer is a row to click or reach with the arrow keys, never what Enter takes (it stays first only when there is no other row). */
-function withExtraRows(query:string,rows:AddressSuggestion[],extras:{commands?:readonly AddressCommand[];now?:Date}):AddressSuggestion[]{
+function withExtraRows(query:string,rows:AddressSuggestion[],extras:{commands?:readonly AddressCommand[];now?:Date},timers=false):AddressSuggestion[]{
+ const timer=timers?timerRow(query):null; // 15.1: "timer 10m tea", "stopwatch": the row that starts it in the island; first when Enter starts it (startOrder in ui/addressRows.ts), else below the search
+ if(timer){const at=timer.timer.clear?0:1;return [...rows.slice(0,at),{id:'timer',kind:'timer',title:timer.title,url:'',detail:'',timer:timer.timer},...rows.slice(at)];}
  const answer=answerFor(query,extras.now?{now:extras.now}:{});
  const commands=matchCommands(query,extras.commands??[]);
  if(!answer&&!commands.length)return rows;

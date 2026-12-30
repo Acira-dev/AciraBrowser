@@ -22,9 +22,9 @@ const channels = Object.values(boot.CHANNELS);
 
 test('which questions a frame asks: websites and srcdoc get identity and farbling, the main frame scriptlets, the top frame page-risk, websites autoconsent', () => {
   const names = (href, main, top) => boot.questionsFor(href, main, top).map(([channel]) => channel.replace('acira:', ''));
-  assert.deepEqual(names('https://a.test/', true, true), ['chrome-identity', 'farbling', 'scriptlets', 'page-risk-config', 'autoconsent-setup', 'zap-early']);
-  assert.deepEqual(names('https://ads.test/x', false, false), ['chrome-identity', 'farbling', 'autoconsent-setup'], 'an iframe: no scriptlets, no page-risk');
-  assert.deepEqual(names('about:srcdoc', false, false), ['chrome-identity', 'farbling'], 'a srcdoc frame is a website document for identity and farbling only');
+  assert.deepEqual(names('https://a.test/', true, true), ['page-changes', 'chrome-identity', 'farbling', 'scriptlets', 'page-risk-config', 'autoconsent-setup', 'zap-early', 'privacy']);
+  assert.deepEqual(names('https://ads.test/x', false, false), ['page-changes', 'chrome-identity', 'farbling', 'autoconsent-setup', 'privacy'], 'an iframe: no scriptlets, no page-risk');
+  assert.deepEqual(names('about:srcdoc', false, false), ['page-changes', 'chrome-identity', 'farbling', 'privacy'], 'a srcdoc frame is a website document for identity, farbling and Privacy mode only');
   assert.deepEqual(names('about:blank', true, true), []);
   assert.deepEqual(names('acira://new', true, true), []);
   assert.deepEqual(names('file:///tmp/a.html', true, true), []);
@@ -41,12 +41,14 @@ test('one boot question answers what the five handlers would have answered, each
     'acira:page-risk-script': e => { e.returnValue = 'risk-script'; },
     'acira:autoconsent-setup': (e, main) => { e.returnValue = main ? {rules: 'r'} : null; },
     'acira:zap-early': e => { e.returnValue = {css: '#x{display:none!important}', rules: []}; },
+    'acira:page-changes': e => { e.returnValue = {helpers: true, warnings: true, passkeys: true}; },
+    'acira:privacy': e => { e.returnValue = null; },
   });
   boot.install(ipc);
   const {answers, setCount} = ask(ipc, 'https://a.test/p', true, true);
   assert.equal(setCount, 1, 'the real event is answered exactly once');
-  assert.deepEqual(answers, {'acira:chrome-identity': 'identity-script', 'acira:farbling': 'farble:https://a.test/p', 'acira:scriptlets': ['s1:https://a.test/p'], 'acira:page-risk-config': {enabled: true}, 'acira:page-risk-script': 'risk-script', 'acira:autoconsent-setup': {rules: 'r'}, 'acira:zap-early': {css: '#x{display:none!important}', rules: []}});
-  assert.equal(calls.length, 7);
+  assert.deepEqual(answers, {'acira:chrome-identity': 'identity-script', 'acira:farbling': 'farble:https://a.test/p', 'acira:scriptlets': ['s1:https://a.test/p'], 'acira:page-risk-config': {enabled: true}, 'acira:page-risk-script': 'risk-script', 'acira:autoconsent-setup': {rules: 'r'}, 'acira:zap-early': {css: '#x{display:none!important}', rules: []}, 'acira:page-changes': {helpers: true, warnings: true, passkeys: true}, 'acira:privacy': null});
+  assert.equal(calls.length, 9);
   for (const call of calls) { assert.equal(call[2], 7, 'the handler sees the asking page as event.sender'); assert.equal(call[3], 'https://a.test/p', 'and the asking frame as event.senderFrame'); }
   assert.deepEqual(new Set(calls.map(c => c[0])), new Set(channels));
 });
@@ -81,14 +83,15 @@ test('a boot question that is malformed or fails still gets an answer, never non
   assert.deepEqual(ask(ipc, 'https://a.test/', 'yes', 1).answers, {'acira:chrome-identity': 'x'}, 'flags that are not booleans count as false');
 });
 
-test('the five preloads ask through one identical client with the old question as fallback, and main installs the boot handler', () => {
-  const folded = ['chrome-identity-preload.cjs', 'farbling-preload.cjs', 'page-risk-preload.cjs', 'scriptlet-preload.cjs', 'autoconsent-preload-entry.cjs'];
+test('the preloads ask through one identical client with the old question as fallback, and main installs the boot handler', () => {
+  const folded = ['chrome-identity-preload.cjs', 'farbling-preload.cjs', 'page-risk-preload.cjs', 'scriptlet-preload.cjs', 'autoconsent-preload-entry.cjs',
+    /* 15.1: they ask whether the page is kept unchanged (page-changes.cjs) */ 'js-dialog-preload.cjs', 'permission-state-preload.cjs', 'capture-tracker-preload.cjs', 'media-session-preload.cjs', 'site-notification-preload.cjs', 'mac-passkey-preload.cjs', 'passkey-guard-preload.cjs', 'protected-media-preload.cjs'];
   for (const file of folded) {
     const text = src('browser-services/' + file), match = /\/\* frame-boot client \(frame-boot\.cjs\) \*\/(.*)\/\* end frame-boot client \*\//.exec(text);
     assert.ok(match, file + ' carries the client');
     assert.equal(match[1], boot.CLIENT, file + ' carries the same client text');
     const outside = text.replace(match[0], '');
-    assert.doesNotMatch(outside, /ipcRenderer\.sendSync\('acira:(chrome-identity|farbling|scriptlets|page-risk-config|page-risk-script|autoconsent-setup)'/, file + ' no longer asks its question by itself');
+    assert.doesNotMatch(outside, /ipcRenderer\.sendSync\('acira:(chrome-identity|farbling|scriptlets|page-risk-config|page-risk-script|autoconsent-setup|page-changes)'/, file + ' no longer asks its question by itself');
     assert.match(outside, /bootAnswer\('acira:/, file + ' asks through the client');
   }
   assert.match(boot.CLIENT, /return ipcRenderer\.sendSync\(channel,\.\.\.args\);\};$/, 'the old question is the fallback');

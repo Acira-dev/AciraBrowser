@@ -30,11 +30,11 @@ test('the Protection menu has the switch under the pop-up ads one, with the </> 
   assert.match(row, /disabled/, 'disabled until the status is read');
 });
 
-test('Page information has the same row, without a glyph (its other rows have none), and a Tor tab has none in either menu', () => {
+test('Page information has the same row, with its glyph like every other row there (Beta 15.1), and a Tor tab has none in either menu', () => {
   const info = renderToStaticMarkup(createElement(ShieldsSummary, { tab }));
   const row = scriptsRow(info);
   assert.ok(row, 'a "Block scripts on this site" row');
-  assert.doesNotMatch(row, /<svg/);
+  assert.match(row, /<svg/);
   assert.ok(info.indexOf('id="popups-t1"') < info.indexOf('id="scripts-t1"'));
   for (const blockingOnly of [true, false]) assert.doesNotMatch(renderToStaticMarkup(createElement(ShieldsSummary, { tab, blockingOnly, tor: true })), /Block scripts on this site/);
 });

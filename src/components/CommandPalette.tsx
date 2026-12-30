@@ -1,3 +1,5 @@
+import { startTyped } from '../ui/addressRows';
+import { timerRow } from '../ui/typedTimer';
 import { handoverEnter } from '../ui/addressHandover';
 import { useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from 'react';
 import { Download as TransferDownload, Send as TransferSend } from 'lucide-react';
@@ -66,6 +68,7 @@ function Title({ text, indices }: { text: string; indices: number[] }) {
   return <span className="palette-title">{parts}</span>;
 }
 
+const TIMER_COMMAND = 'island-timer';
 export function CommandPalette({ state, dispatch, close, onNavigate, onOpenNewTab, pages, findSettings, address, onAddress }: { /** D179: opened for the address (ui/addressHandover.ts): it starts with this text, selected, and an Enter that has not moved onto a row goes to what is typed. */ address?: string; onAddress?: (text: string, newTab: boolean) => void; state: BrowserSnapshot; dispatch: (action: BrowserAction) => void; close: () => void; onNavigate: (url: string) => void; /** Opens the address in a new tab and closes the palette. */ onOpenNewTab: (url: string) => void; pages: PaletteLink[]; /** Beta 14.4: settings for the query (ui/settingsFinder.ts), given by the window. */ findSettings?: (query: string) => PaletteSetting[] }) {
   const [query, setQuery] = useState(address ?? ''), [active, setActive] = useState(0), [commands, setCommands] = useState(registry), list = useRef<HTMLDivElement>(null);
   const recent = useMemo(readRecent, []), field = useRef<HTMLInputElement>(null), selected = useRef(false);
@@ -101,7 +104,9 @@ export function CommandPalette({ state, dispatch, close, onNavigate, onOpenNewTa
   }, [query, findSettings]);
   // 14.5: bookmarks, found and named as the address field does (this profile's ordinary bookmarks; none from a Tor tab of an ordinary window). Not in the `>` command list.
   const bookmarkRows = useMemo(() => query.trim().startsWith('>') ? [] : bookmarkMatches(query, state).map(entry => ({ url: entry.url, title: entry.title, score: entry.score })), [query, state.bookmarks, state.bookmarkNodes, state.browsingHistory, state.browserProfiles, state.activeBrowserProfileId, state.tabs, state.activeTabId]);
-  const sections = useMemo(() => paletteSections({ query, commands: [...offered, ...spaces, ...sitePanels, ...transfer], tabs, activeTabId: state.activeTabId, history, pages, recent, otherTabs, settings: settingRows, bookmarks: bookmarkRows }), [settingRows, query, offered, spaces, sitePanels, transfer, tabs, state.activeTabId, history, pages, recent, otherTabs, bookmarkRows]);
+  const typed = useMemo(() => state.settings.island === 'off' ? null : timerRow(query), [query, state.settings.island]);   // 15.1: "timer 10m tea" starts one in the island
+  const found = useMemo(() => paletteSections({ query, commands: [...offered, ...spaces, ...sitePanels, ...transfer], tabs, activeTabId: state.activeTabId, history, pages, recent, otherTabs, settings: settingRows, bookmarks: bookmarkRows }), [settingRows, query, offered, spaces, sitePanels, transfer, tabs, state.activeTabId, history, pages, recent, otherTabs, bookmarkRows]);
+  const sections = useMemo<typeof found>(() => typed ? [{ key: 'timer', label: t('island.timer'), items: [{ kind: 'command', key: 'timer', title: typed.title, indices: [], meta: '', score: 200, command: { id: TIMER_COMMAND, label: typed.title, category: 'Browser' } }] }, ...found] : found, [found, typed]);
   const items = flatItems(sections), current = Math.min(active, Math.max(0, items.length - 1));
   // Typing filters the results on the shared list motion (A, round 2): sections that stay glide, new ones settle in.
   useListMotion(list, query, { frequent: true });
@@ -120,6 +125,7 @@ export function CommandPalette({ state, dispatch, close, onNavigate, onOpenNewTa
     // Beta 14.4: a setting opens Settings on its row (the same jump as Settings' own search), whatever the new-tab choice says.
     if (item.kind === 'setting') { close(); openSettings(state, dispatch, { setting: item.setting }); return; }
     if (item.kind !== 'command') return;
+    if (item.command.id === TIMER_COMMAND) { if (typed) startTyped(typed.timer); close(); return; }
     remember(item.command.id); close();
     if (runTransferCommand(item.command.id, () => dispatch({ type: 'toast', text: `${item.command.label} isn’t available here`, tone: 'error' }))) return;
     if (item.command.id.startsWith('side-panel:')) { const id = item.command.id.slice('side-panel:'.length); setTimeout(() => { void sidePanelRequest({ type: 'sidepanel.toggle', id }); }, 0); return; }
@@ -142,7 +148,7 @@ export function CommandPalette({ state, dispatch, close, onNavigate, onOpenNewTa
       {sections.map(section => <div key={section.key} role="group" aria-label={section.label}><div className="palette-section" aria-hidden="true">{section.label}</div>
         {section.items.map(item => { const at = ++index, Icon = item.kind === 'command' ? transferIcon(item.command.id) || categoryIcon[item.command.category] || Settings2 : item.kind === 'setting' ? Settings2 : item.kind === 'page' ? pageIcon(item.url) : item.kind === 'web' ? Globe2 : null;
           return <button type="button" key={item.key} id={`palette-${item.key}`} role="option" aria-selected={at === current} data-active={at === current} tabIndex={-1} className="palette-row" onPointerMove={() => { if (at !== current) { moved.current = true; setActive(at); } }} onClick={event => run(item, event.altKey || event.ctrlKey || event.metaKey)}>
-            {Icon ? <Icon size={16}/> : <SiteIdentityIcon url={item.kind === 'tab' ? item.tab.url : item.kind === 'history' || item.kind === 'bookmark' ? item.url : ''} favicon={item.kind === 'tab' ? item.tab.favicon : undefined}/>}
+            {Icon ? <Icon size={16}/> : <SiteIdentityIcon url={item.kind === 'tab' ? item.tab.url : item.kind === 'history' || item.kind === 'bookmark' ? item.url : ''} favicon={item.kind === 'tab' ? item.tab.favicon : undefined} tab={item.kind === 'tab' ? item.tab : undefined}/>}
             <Title text={item.title} indices={item.indices}/>{item.hint && <span className="palette-hint" title={item.hint}>{item.hint}</span>}{item.meta && <span className="palette-meta">{item.meta}</span>}
           </button>; })}
       </div>)}

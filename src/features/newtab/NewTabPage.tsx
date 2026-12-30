@@ -38,6 +38,7 @@ import { siteIdentity } from '../../runtime/sites';
 import { isAddressLike } from '../../runtime/siteMark';
 import type { BrowserAction, BrowserSnapshot, TabSession } from '../../runtime/types';
 import { bookmarkContext, openPage, savedPageIdentity } from '../../ui/pageActions';
+import { startOrder } from '../../ui/addressRows';
 import { artworkCatalog, hideWorkspaceArtwork, readNewTabPreferences, selectedArtwork, updateNewTabPreferences, useNewTabPreferences, type CatalogArtwork } from '../../ui/newTabPreferences';
 import { artworkSignature, dropStaleTabArtwork, shuffleTabArtwork, shuffleTabPick, useTabArtwork } from '../../ui/tabArtwork';
 import { pickKind, pickSources, rotationChoice, togglePick } from '../../ui/artworkPicks';
@@ -162,7 +163,9 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   const decoded = useDecodedArtwork(remote.active ? remote.picture : builtIn, builtIn, prefs.artStyle !== 'full', artOn, profileId + ':' + privateMode, tab.id, awaitingVideo || awaitingOwn || awaitingPicks || awaitingPersonal);
   const artwork = decoded.artwork;
   // 24 Dec: From my picture takes the window's colours from the picture this page really shows (ui/pictureColours.ts); a private window never tells it
-  useEffect(() => { if (!privateMode) notePicture(profileId, artOn ? { key: artwork.id, src: artwork.src } : null); }, [profileId, privateMode, artOn, artwork.id, artwork.src]);
+  // (27 Dec: only once it is on the page: until the first one is decoded `artwork` is a stand-in nobody sees, and its colours flashed by)
+  const artPainted = Boolean(decoded.src);
+  useEffect(() => { if (!privateMode && (!artOn || artPainted)) notePicture(profileId, artOn ? { key: artwork.id, src: artwork.src } : null); }, [profileId, privateMode, artOn, artPainted, artwork.id, artwork.src]);
   const live = videoPicture && ownVideo.video && decoded.artwork.id === videoPicture.id ? { video: ownVideo.video, playOnBattery: prefs.videoOnBattery } : null;
   // A theme's live picture (14.9, ThemeLive.tsx): its night picture's moving part, when the theme's own switch is on (themeTweaks[name].live) and that picture is the one shown
   const themeName = decoded.artwork.id.startsWith('template:') ? decoded.artwork.id.slice(9) : '', themeEntry = themeName ? templateNamed(themeName) : undefined;
@@ -219,7 +222,10 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   const [artMounted, setArtMounted] = useState(artOn);
   const layout = useRef<HTMLDivElement>(null), pageRef = useRef<HTMLDivElement>(null), tilesRef = useRef<HTMLElement>(null);
   // The notice band lives in a layer over the page (founder's notes 17 Nov, A1); it reports its card's height so a SHORT page can make room under it (new-tab-page.css, --nt-band-room), and the picture's height follows.
-  const [bandRoom, setBandRoom] = useState(0), onBandRoom = useCallback((height: number) => setBandRoom(height), []);
+  const [bandRoom, setBandRoom] = useState(0), [bandGoing, setBandGoing] = useState(false), bandHad = useRef(0);
+  // 15.1: the card leaves on its own curve run backwards (band/NoticeBand.tsx), slow at first; the page used to glide back up on the quick one, so the heading stood under a card that was still there. While a card goes, the page goes with it (new-tab-page.css).
+  const onBandRoom = useCallback((height: number) => { setBandGoing(height === 0 && bandHad.current > 0); bandHad.current = height; setBandRoom(height); }, []);
+  useEffect(() => { if (!bandGoing) return; const over = setTimeout(() => setBandGoing(false), 900); return () => clearTimeout(over); }, [bandGoing]);
   const measureFrame = useRef<(() => void) | null>(null), lastBandRoom = useRef(0);
   /* The composer's size: the lines the words need (a hidden mirror in the field, AddressField `multiline`) and the page's height give the box's height in whole lines (composerGeometry.ts). */
   const [lines, setLines] = useState(1), [pageH, setPageH] = useState(0);
@@ -281,7 +287,7 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   const showHead = modules.mark || nameInHead;
   const hasStack = modules.workspace || showHead || showFrame || modules.search || showTiles;
   const artColors = useArtColors(artwork.src, artwork.averageColor, showFrame);
-  const attachable: AttachableTab[] = composerOn ? state.tabs.filter(item => item.id !== tab.id && /^https?:\/\//i.test(item.url) && !(item as { privacy?: string }).privacy && (item.browserProfileId || state.activeBrowserProfileId) === profileId).slice(0, 24).map(item => ({ id: item.id, title: item.title, url: item.url, favicon: (item as { favicon?: string }).favicon })) : [];
+  const attachable: AttachableTab[] = composerOn ? state.tabs.filter(item => item.id !== tab.id && /^https?:\/\//i.test(item.url) && !(item as { privacy?: string }).privacy && (item.browserProfileId || state.activeBrowserProfileId) === profileId).slice(0, 24).map(item => ({ id: item.id, title: item.title, url: item.url, favicon: (item as { favicon?: string }).favicon, ownIcon: item.ownIcon })) : [];
   const boxProviders = effectiveProviders(state.settings.searchProviders ?? undefined, state.settings.searchEngine);
   const engineName = (boxProviders.engines.find((engine) => engine.id === boxProviders.defaultId) ?? boxProviders.engines[0])?.name ?? t('nt.search');
   const leaving = !artOn ? true : undefined;
@@ -302,7 +308,7 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   const agentInset = useAgentPanelInset(), interfaceScale = (Number(state.settings.interfaceScale) || 100) / 100, panelInset = state.windowUi.split?.tabIds?.includes(tab.id) ? 0 : Math.round(agentInset / interfaceScale * 100) / 100; /* window pixels to this page's own (interface) pixels: at 150 % the page was padded by 1.5 times the panel */
   const insetStyle = { '--nt-panel-inset': `${panelInset}px`, paddingRight: 'calc(clamp(24px, calc(4 * var(--pz-vw, 1vw)), 72px) + var(--nt-panel-inset, 0px))', transition: reduced ? 'none' : 'padding-right calc(240ms * var(--motion-pace, 1)) cubic-bezier(.23, 1, .32, 1)' } as CSSProperties; /* R101 UI-10: with the side panel's pane (enter 240 ms, its curve), so the page and its cut move as one */
   const stackStyle = framed ? { '--nt-head': `${headHeight}px`, '--nt-top': modules.search ? '18cqh' : '10cqh' } as CSSProperties : undefined;
-  const artControls = <ArtworkControls collection={prefs.collection} own={ownMode !== 'off'} video={!!videoPicture} visible={artOn} loading={artOn && artLoading} failed={remote.failed || decoded.failed} kept={Boolean(decoded.src) && !decoded.fallback} visibilityOnly={!framed} pickable={Boolean(decoded.src) && !decoded.fallback} pickBusy={artLoading} picked={prefs.picks.includes(artwork.id)} onPick={togglePicked} onRetry={() => remote.failed ? remote.retry() : decoded.retry()} onNext={change} onVisibility={toggleArt} onChoose={target => popup('workspace-cover', target)} />;
+  const artControls = <ArtworkControls collection={prefs.collection} own={ownMode !== 'off'} video={!!videoPicture} visible={artOn} loading={artOn && artLoading} failed={remote.failed || decoded.failed} kept={Boolean(decoded.src) && !decoded.fallback} visibilityOnly={!framed} pickable={Boolean(decoded.src) && !decoded.fallback} pickBusy={artLoading} picked={prefs.picks.includes(artwork.id)} onPick={togglePicked} onRetry={() => remote.failed ? remote.retry() : decoded.retry()} onNext={change} onVisibility={toggleArt} onChoose={target => popup('workspace-cover', target)} onThemes={privateMode ? undefined : event => openPage(event, 'acira://themes', dispatch, onNavigate)} />;
   // Measure actual wrapped links and the stable credit row, then fit the 16:9 picture in the remaining viewport.
   useLayoutEffect(() => {
     const root = layout.current; if (!framed || !root) return;
@@ -399,6 +405,7 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
     if (!value) return;
     const intent = aciraBox.intent;
     if (isAiMode(intent.mode)) { runAi(intent.mode); return; }
+    if (startOrder(value, state.settings)) { suggest?.leave(); aciraBox.onInput('', 'deleteContent'); draft.edit(''); return; }   // "timer 10m tea"
     // R3: a card number, IBAN, password or one-time code is never sent anywhere without a second Enter.
     if (ai && intent.sensitive && sensitiveAsked !== value) { setSensitiveAsked(value); setBoxNotice(`This looks like ${intent.sensitive === 'card' ? 'a card number' : intent.sensitive === 'iban' ? 'a bank account number' : intent.sensitive === 'code' ? 'a one-time code' : 'a password'}. Press Enter again to search for it with ${engineName}.`); return; }
     setSensitiveAsked(''); setBoxNotice('');
@@ -436,7 +443,7 @@ export function NewTabPage({ state, tab, dispatch, onNavigate, suggest }: Props)
   // a theme's credit stays readable over any part of its picture (creditInk.ts)
   useCreditInk(pageRef, decoded.src, !framed && artOn && artwork.id.startsWith('template:'));
 
-  return <div ref={pageRef} className="nt-page" data-art={artOn ? 'on' : 'off'} data-style={framed ? 'framed' : 'full'} data-glass={!framed && artOn ? 'true' : undefined} data-blank={!hasStack ? 'true' : undefined} data-resumed={resumed || undefined} data-composer={composerOn || undefined} data-menu={menuNow > 0 || undefined} data-ai={ai || undefined} data-scene={`${tab.id}:home`} style={{ '--nt-band-room': bandRoom ? `${bandRoom + 32}px` : '0px', ...(!framed && bandPush ? { '--nt-band-push': `${bandPush}px` } : {}), ...(ai ? { '--nt-panel-inset': `${panelInset}px` } : {}) } as CSSProperties}>
+  return <div ref={pageRef} className="nt-page" data-art={artOn ? 'on' : 'off'} data-style={framed ? 'framed' : 'full'} data-glass={!framed && artOn ? 'true' : undefined} data-blank={!hasStack ? 'true' : undefined} data-resumed={resumed || undefined} data-composer={composerOn || undefined} data-band-going={bandGoing || undefined} data-menu={menuNow > 0 || undefined} data-ai={ai || undefined} data-scene={`${tab.id}:home`} style={{ '--nt-band-room': bandRoom ? `${bandRoom + 32}px` : '0px', ...(!framed && bandPush ? { '--nt-band-push': `${bandPush}px` } : {}), ...(ai ? { '--nt-panel-inset': `${panelInset}px` } : {}) } as CSSProperties}>
     {showFrame && <div className="nt-glow" data-leaving={leaving || (yielded ? true : undefined)} aria-hidden="true" style={{ '--g1': artColors[0], '--g2': artColors[1] ?? artColors[0], '--g3': artColors[2] ?? artColors[0] } as CSSProperties} />}
     {!framed && artMounted && <ArtLayer decoded={decoded} reduced={reduced} leaving={leaving} live={live} themeLive={themeLive} />}
     {/* 14.9: while a picture moves under the page, the glass over it shows the still blurred once (FrozenGlass.tsx), not the moving picture re-blurred every frame */}

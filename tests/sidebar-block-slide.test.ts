@@ -90,9 +90,9 @@ test('a hint that turns out wrong (the sidebar stays: a tab switch) is taken bac
 test('the client asks before the switch starts, and when it starts: the optimistic path and the snapshot path both pass a sidebarCloses hint, evaluated lazily, and it reaches startModeTransition (also from the queue)', () => {
   const client = read('../src/runtime/client.ts');
   assert.ok(client.includes("hint=()=>sidebarCloses(latest.current,{...latest.current.windowUi,...patch},latest.current.activeTabId)?'out' as const:undefined"));
-  assert.ok(client.includes("modeSwitch(()=>flushSync(applyNow),'layout',()=>sidebarCloses(latest.current,next.windowUi,next.activeTabId,next.tabs)?'out' as const:undefined)"), 'the snapshot path reads the tab that will be active in the NEW tab list');
+  assert.ok(client.includes("modeSwitch(()=>flushSync(applyNewest),'layout',()=>{const last=newest();return sidebarCloses(latest.current,last.windowUi,last.activeTabId,last.tabs)?'out' as const:undefined;})"), 'the snapshot path reads the tab that will be active in the NEW tab list');
   assert.ok(client.includes('else startModeTransition(run,kind,slideHint?.())'), 'read when the switch starts, so a switch that waited reads the state it starts from');
-  assert.ok(client.includes("startSwitch(update,'layout',slideHint)"), 'a switch that waits for the one playing keeps its hint');
+  assert.ok(client.includes("layoutQueue.add(update,slideHint)") && client.includes("(update,hint)=>startSwitch(update,'layout',hint)"), 'a switch that waits for the one playing keeps its hint');
   assert.ok(client.includes('startSwitch(update,kind,slideHint)'));
   assert.ok(/,'layout',hint\);\}/.test(client), 'the optimistic modeSwitch call ends with the hint');
 });

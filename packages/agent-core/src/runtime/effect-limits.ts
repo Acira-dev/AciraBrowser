@@ -33,6 +33,8 @@ const BUY_CLASSES: ReadonlySet<string> = new Set(['purchase', 'transfer', 'subsc
 const ADD_CLASSES: ReadonlySet<string> = new Set(['click', 'submit_form'])
 /** Classes a double submit is refused for (payments already have the same guard in the journal). */
 export const DOUBLE_SUBMIT_CLASSES: ReadonlySet<string> = new Set(['submit_form', 'send_message', 'post_public'])
+/** SENDONCE1: a press the person was asked about ("Send once"): the button, and for a key press the key */
+const askedPressKey = (facts: ActionFacts, profileId: string): string => `${effectKey(facts, profileId, 'asked_press')}|${facts.keys ?? ''}`
 /** Typing into the page after the last submit makes the next submit a new request. */
 const TYPING_KINDS: ReadonlySet<string> = new Set(['type', 'fill', 'select', 'check', 'uncheck', 'upload', 'vault_fill'])
 
@@ -52,6 +54,34 @@ const ADD_FIRST: ReadonlySet<string> = new Set([
   'aggiungi', 'crea', 'nuovo', 'nuova', 'invita',
   'dobavit', 'sozdat', 'ekle', 'olustur', 'davet',
 ])
+
+/** SENDTWICE1: words on a button that sends what was typed (a comment, a reply, a post, a message), in the catalog languages. */
+const SEND_WORDS = compileEntries([
+  'send', 'reply', 'comment', 'post', 'publish', 'tweet', 'submit',
+  'envoyer', 'repondre', 'commenter', 'publier', 'poster', 'soumettre',
+  'enviar', 'responder', 'comentar', 'publicar',
+  'senden', 'absenden', 'antworten', 'kommentieren', 'posten', 'veroffentlichen', 'einreichen',
+  'postar', 'invia', 'rispondi', 'commenta', 'pubblica',
+  'ارسال', 'إرسال', 'رد', 'تعليق', 'نشر',
+  '发送', '發送', '傳送', '回复', '回覆', '评论', '評論', '留言', '发布', '發佈', '发表', '發表', '提交',
+  '送信', '返信', 'コメント', '投稿', '公開する',
+  '보내기', '전송', '답글', '댓글', '게시', '등록',
+  'отправить', 'ответить', 'комментировать', 'опубликовать',
+  'gonder', 'yanitla', 'yorum yap', 'paylas', 'yayinla',
+  'भेजें', 'जवाब दें', 'टिप्पणी करें', 'पोस्ट करें', 'प्रकाशित करें',
+])
+/** Words that make such a label open or show something instead ("Post options", "Show comments"). */
+const NOT_SEND_WORDS = compileEntries(['options', 'settings', 'menu', 'show', 'view', 'hide', 'more', 'all', 'draft', 'later', 'history', 'schedule', 'sort', 'filter', 'edit', 'delete', 'cancel'])
+const SEND_ROLES: ReadonlySet<string> = new Set(['button', 'link', 'menuitem', 'generic', ''])
+
+/** SENDTWICE1: a press of a button whose own short label says it sends. Its policy class does not say so everywhere: on many pages "Comment" is a plain click. */
+export function isSendPress(facts: ActionFacts): boolean {
+  if (facts.effect !== 'write' || !facts.tabId || !facts.target || (facts.kind !== 'click' && facts.kind !== 'press')) return false
+  const role = String(facts.target.role ?? '').toLowerCase()
+  if (facts.kind === 'press' ? role !== 'button' : !SEND_ROLES.has(role)) return false
+  const id = identityOf(facts.target.name)
+  return id.tokens.length > 0 && id.tokens.length <= 5 && matchEntries(id, SEND_WORDS) !== undefined && matchEntries(id, NOT_SEND_WORDS) === undefined
+}
 
 /** What an action counts under, if anything. */
 export interface LimitKey {
@@ -128,6 +158,9 @@ interface RunCounters {
   last: Map<string, { at: number; url: string; label: string; settled: 'sent' | 'done' | 'unknown'; node?: number; opener?: boolean }>
   /** Tabs typed into since their last submit. */
   typed: Set<string>
+  /** SENDTWICE1: the presses that sent what was typed (per button and page), and the tabs typed into since. `seen`: the agent has looked at the tab again after the press. */
+  sends: Map<string, { at: number; tab: string; url: string; label: string; node?: number; seen: boolean }>
+  typedToSend: Set<string>
   /** FIX3 (item 1a): steps that passed the limit check and have not started yet (token = the step), counted by `status` so that two parallel steps never both slip under the limit. */
   reserved: Map<object, { key: string; at: number }>
 }
@@ -153,7 +186,7 @@ export class EffectLimits {
 
   private of(run: object): RunCounters {
     let r = this.runs.get(run)
-    if (!r) this.runs.set(run, (r = { n: new Map(), limit: new Map(), stopped: new Set(), last: new Map(), typed: new Set(), reserved: new Map() }))
+    if (!r) this.runs.set(run, (r = { n: new Map(), limit: new Map(), stopped: new Set(), last: new Map(), typed: new Set(), sends: new Map(), typedToSend: new Set(), reserved: new Map() }))
     return r
   }
 
@@ -240,6 +273,32 @@ export class EffectLimits {
     return { at: prev.at, state: prev.settled === 'done' ? 'done' : 'unknown', label: prev.label }
   }
 
+  /**
+   * SENDONCE1: a press whose request the person was asked about ("Send once") is a send, whatever its button is called. `asked`: remembered from the question on; `sent`: they let it go (the time counts from here); `dropped`:
+   * nothing went out, forgotten.
+   */
+  notePress(run: object, facts: ActionFacts, profileId: string, state: 'asked' | 'sent' | 'dropped'): void {
+    const r = this.of(run)
+    const key = askedPressKey(facts, profileId)
+    if (state === 'dropped') {
+      this.sendNotMade(run, facts, profileId) // SENDTWICE1: nothing went out, so what was typed is still to be sent
+      return void r.last.delete(key)
+    }
+    if (state === 'asked' && facts.tabId) r.typed.delete(String(facts.tabId))
+    r.last.set(key, { at: this.now(), url: pageOf(facts), label: sanitizeValue(facts.target?.name || facts.tool, 80), settled: state === 'sent' ? 'done' : 'sent' })
+  }
+
+  /** SENDONCE1: the same button again on the same page, with nothing typed since, while such a press waits for the person or moments after they let it go. */
+  duplicatePress(run: object, facts: ActionFacts, profileId: string): { at: number; state: 'done' | 'unknown'; label: string } | undefined {
+    if (facts.effect !== 'write' || (facts.kind !== 'click' && facts.kind !== 'press')) return undefined
+    const r = this.of(run)
+    const prev = r.last.get(askedPressKey(facts, profileId))
+    if (!prev || prev.url !== pageOf(facts) || (facts.tabId && r.typed.has(String(facts.tabId)))) return undefined
+    // while it waits the time does not count (the question has its own limit)
+    if (prev.settled !== 'sent' && this.now() - prev.at > (this.fixed ? DUPLICATE_WINDOW_MS : limitsOfRun((run as { id?: string }).id, this.client).duplicateWindowMs)) return undefined
+    return { at: prev.at, state: prev.settled === 'done' ? 'done' : 'unknown', label: prev.label }
+  }
+
   /** The write starts: remember it for the double-submit check (and the page is "not typed into" again). */
   remember(run: object, facts: ActionFacts, actionClass: string, profileId: string): void {
     if (!doubleSubmitApplies(facts, actionClass)) return
@@ -266,7 +325,48 @@ export class EffectLimits {
 
   /** Typing into a page (a field filled, an option chosen) makes the next submit a new request. */
   noteTyping(run: object, facts: ActionFacts): void {
-    if (facts.effect === 'write' && facts.tabId && TYPING_KINDS.has(facts.kind)) this.of(run).typed.add(String(facts.tabId))
+    if (facts.effect !== 'write' || !facts.tabId || !TYPING_KINDS.has(facts.kind)) return
+    const r = this.of(run)
+    r.typed.add(String(facts.tabId))
+    r.typedToSend.add(String(facts.tabId))
+  }
+
+  // ---- the same send button twice (SENDTWICE1) ----------------------------------------------------------------------------------------------------
+  // A model that asks for the same press twice in one go posts a comment twice: the second press comes before the page has sent anything, so no question is open yet and nothing else tells the two apart.
+
+  /** A press starts: one that sends what was typed in its tab is remembered; the same one again (the person said "run it again") is remembered anew. */
+  sendStarted(run: object, facts: ActionFacts, profileId: string): void {
+    if (!isSendPress(facts)) return
+    const r = this.of(run)
+    const tab = String(facts.tabId)
+    const key = askedPressKey(facts, profileId)
+    if (!r.typedToSend.delete(tab) && !r.sends.has(key)) return // nothing typed: it opens a box, or it is no send at all
+    const node = nodeOf(facts)
+    r.sends.set(key, { at: this.now(), tab, url: pageOf(facts), label: sanitizeValue(facts.target?.name || facts.tool, 80), seen: false, ...(node !== undefined ? { node } : {}) })
+    if (r.sends.size > 50) r.sends.delete(r.sends.keys().next().value as string)
+  }
+
+  /** The press ended without being made: what was typed is still to be sent. */
+  sendNotMade(run: object, facts: ActionFacts, profileId: string): void {
+    const r = this.runs.get(run)
+    if (r && isSendPress(facts) && r.sends.delete(askedPressKey(facts, profileId))) r.typedToSend.add(String(facts.tabId))
+  }
+
+  /** The agent looked at the tab. */
+  noteLook(run: object, tabId: string): void {
+    for (const x of this.runs.get(run)?.sends.values() ?? []) if (x.tab === tabId) x.seen = true
+  }
+
+  /** The same send button again on the same page moments later, with nothing typed since. `seen` false: the agent has not looked at the page in between. */
+  sentBefore(run: object, facts: ActionFacts, profileId: string): { at: number; state: 'unknown'; label: string; seen: boolean } | undefined {
+    const r = this.runs.get(run)
+    if (!r || r.sends.size === 0 || !isSendPress(facts) || r.typedToSend.has(String(facts.tabId))) return undefined
+    const prev = r.sends.get(askedPressKey(facts, profileId))
+    if (!prev || prev.tab !== String(facts.tabId) || prev.url !== pageOf(facts)) return undefined
+    if (this.now() - prev.at > (this.fixed ? DUPLICATE_WINDOW_MS : limitsOfRun((run as { id?: string }).id, this.client).duplicateWindowMs)) return undefined
+    // after a look, another button of the same name (the next comment's Reply, a "Post" of a dialog that opened) is another action
+    if (prev.seen && prev.node !== undefined && nodeOf(facts) !== prev.node) return undefined
+    return { at: prev.at, state: 'unknown', label: prev.label, seen: prev.seen }
   }
 }
 
@@ -275,6 +375,11 @@ function doubleSubmitApplies(facts: ActionFacts, actionClass: string): boolean {
   if (facts.effect !== 'write' || !DOUBLE_SUBMIT_CLASSES.has(actionClass)) return false
   if (actionClass !== 'submit_form') return true
   return !!facts.target?.formAction || !!facts.fields?.some((f) => !!f.target.formAction)
+}
+
+function nodeOf(facts: ActionFacts): number | undefined {
+  const n = facts.target?.backendNodeId
+  return typeof n === 'number' && n > 0 ? n : undefined
 }
 
 function pageOf(facts: ActionFacts): string {

@@ -6,7 +6,7 @@ import { runtime } from '../../runtime/client';
 import type { DialogButton, DialogIcon, DialogSpec } from '../../runtime/dialogSpec';
 import { dialogWidthOf } from './dialogStore';
 import './dialogs.css';
-import { OpenAppCard, SavePasswordCard } from './PromptCards';
+import { DeviceList, OpenAppCard, SavePasswordCard } from './PromptCards';
 import { GLYPHS as SHARED_GLYPHS } from './glyphs';
 
 /* The sample's line icons (dlg-lab.html `P`): 24 x 24, 1.5-1.6 stroke, round caps and joins, drawn in the text colour. */
@@ -38,6 +38,8 @@ export function DialogLayer({ spec, tabId, glass, onNaturalHeight }: { spec: Dia
   const root = useRef<HTMLDivElement>(null);
   const [muted, setMuted] = useState(false), [text, setText] = useState(spec.input?.value ?? ''), [keys, setKeys] = useState(false);
   const [typed, setTyped] = useState<Record<string, string>>(() => Object.fromEntries((spec.fields ?? []).map(field => [field.name, field.value])));
+  // 15.1: the device chosen from a list; one that was unplugged meanwhile is not chosen any more
+  const [picked, setPicked] = useState(''), device = spec.devices?.items.find(item => item.id === picked)?.id ?? '';
   const anchored = spec.mode === 'anchored';
   // the theme is the app's own (the same attribute every surface reads); the surface and the card both carry it
   const theme = typeof document !== 'undefined' && document.querySelector('.app')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
@@ -81,7 +83,7 @@ export function DialogLayer({ spec, tabId, glass, onNaturalHeight }: { spec: Dia
     attempt();
     return () => clearTimeout(timer);
   }, [spec.token]);
-  const answer = (index: number, dismissed = false) => void runtime.browserCommand({ type: 'dialog-answer', tabId, id: spec.token, index, ...(dismissed ? { dismissed: true } : {}), ...(spec.input ? { text } : {}), ...(spec.mute ? { muted } : {}), ...(spec.fields?.length && index !== spec.cancelIndex ? { values: { username: typed.username ?? '', password: typed.password ?? '' } } : {}) });
+  const answer = (index: number, dismissed = false) => void runtime.browserCommand({ type: 'dialog-answer', tabId, id: spec.token, index, ...(dismissed ? { dismissed: true } : {}), ...(spec.input ? { text } : {}), ...(spec.mute ? { muted } : {}), ...(spec.fields?.length && index !== spec.cancelIndex ? { values: { username: typed.username ?? '', password: typed.password ?? '' } } : {}), ...(device && index !== spec.cancelIndex ? { device } : {}) });
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Tab') { setKeys(true); return; }
     if (event.key === 'Escape') { event.preventDefault(); answer(spec.cancelIndex, true); return; }
@@ -102,7 +104,7 @@ export function DialogLayer({ spec, tabId, glass, onNaturalHeight }: { spec: Dia
   const buttons = spec.buttons.map(button => <button key={button.index} type="button" className={`dlg-btn dlg-btn-${button.role === 'primary' ? 'primary' : button.role === 'danger' ? 'danger' : 'glass'}`} data-default={button.index === spec.defaultIndex || undefined} onClick={() => answer(button.index)}>{button.label}</button>);
   // a prompt: the cancel answer is a quiet button on the left; the rest sit on the right, the quiet-glass ones first and the primary last
   const roleOf = (b: DialogButton) => b.role === 'primary' ? 'primary' : b.role === 'danger' ? 'danger' : 'glass';
-  const promptButton = (b: DialogButton, kind: string) => <button key={b.index} type="button" className={`dlg-btn dlg-btn-${kind}`} data-default={b.index === spec.defaultIndex || undefined} onClick={() => answer(b.index)}>{b.label}</button>;
+  const promptButton = (b: DialogButton, kind: string) => <button key={b.index} type="button" className={`dlg-btn dlg-btn-${kind}`} data-default={b.index === spec.defaultIndex || undefined} disabled={spec.devices !== undefined && b.index !== spec.cancelIndex && !device} onClick={() => answer(b.index)}>{b.label}</button>;
   const cancelButton = spec.buttons.filter(b => b.index === spec.cancelIndex).map(b => promptButton(b, 'quiet'));
   const others = [...spec.buttons.filter(b => b.index !== spec.cancelIndex)].sort((a, b) => Number(a.role === 'primary') - Number(b.role === 'primary')).map(b => promptButton(b, roleOf(b)));
   return <div ref={root} className={`dlg ${anchored ? 'dlg-pad-p' : 'dlg-pad'}`} data-theme={theme} data-keys={keys || undefined} data-family={anchored ? 'prompt' : 'dialog'} style={style} tabIndex={-1} role="dialog" aria-modal={anchored ? undefined : true} aria-label={spec.message} onKeyDown={onKeyDown}>
@@ -128,6 +130,7 @@ export function DialogLayer({ spec, tabId, glass, onNaturalHeight }: { spec: Dia
         </div>
       </div>
       <button type="button" className="dlg-btn dlg-btn-icon dlg-x" aria-label={spec.closeLabel} onClick={() => answer(spec.cancelIndex, true)}><Glyph name="x"/></button>
+      {spec.devices ? <DeviceList devices={spec.devices} chosen={device} choose={setPicked}/> : null}
       <div className="dlg-foot dlg-foot-p">
         {spec.mute ? <label className="dlg-chk"><input className="dlg-chk-input" type="checkbox" checked={muted} onChange={event => setMuted(event.target.checked)}/>{spec.mute.label}</label> : null}
         {cancelButton}

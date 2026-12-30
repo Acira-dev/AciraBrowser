@@ -11,7 +11,8 @@ export interface AccountView{
  /** The addresses signed in on this computer's OTHER profiles, by profile id. */others?:Record<string,string>;
  /** The providers the sign-in sheet offers, in order. */providers?:Provider[];
  /** A provider sign-in on its way or just over (main keeps it, so the sheet finds it again after the person was in the provider's tab). */provider?:ProviderState;
- /** Signed in with no Acira password chosen (an account that held nothing and was kept): no sync until one is. */keyless?:boolean;
+ /** Signed in before 15.1 with no Acira password (an account that held nothing and was kept): no sync until they sign in once more. */keyless?:boolean;
+ /** 15.1: signed in with Google, Microsoft or GitHub and no Acira password: it syncs like any other, and nothing asks for one (the service keeps the key; a password can be added). */passwordless?:boolean;
  /** The Insider pass, card and points here came with the account that is signed in: they go with it at Sign out. */passLeaves?:boolean;
  /** Signed out: a pass an account had brought was put away here without the person's doing, and they have not been told yet. 'deleted': the account was deleted; 'ended': the service ended the session (it does not always say why). */passAway?:'deleted'|'ended';
  signedIn:boolean;email:string|null;
@@ -32,12 +33,12 @@ export const NO_ACCOUNT:AccountView={available:false,signedIn:false,email:null,b
 export type CreateError='invalid_email'|'weak_password'|'not_allowed'|'offline'|'rate_limited'|'network_limit'|'busy_hour'|'mail_busy'|'clock'|'storage'|'failed';
 export type ConfirmError='wrong_code'|'expired_code'|'offline'|'rate_limited'|'prepared'|'failed';
 export type ResendError='rate_limited'|'offline'|'failed';
-export type SignInError='wrong'|'key_missing'|'offline'|'rate_limited'|'storage'|'failed'|'agent_other';
+export type SignInError='wrong'|'key_missing'|'offline'|'rate_limited'|'storage'|'failed'|'agent_other'|'unfinished';
 export type StartFreshError='wrong'|'offline'|'storage'|'failed';
 export type ForgotStartError='offline'|'rate_limited';
 export type ForgotFinishError='wrong_code'|'expired_code'|'weak_password'|'offline'|'storage'|'failed';
 export type ChangePasswordError='wrong'|'weak_password'|'offline'|'failed';
-export type DeleteError='wrong'|'offline'|'failed';
+export type DeleteError='wrong'|'has_password'|'offline'|'failed';
 /* Round 4: the security messages (desktop/account/account-service.cjs, "ROUND 4"). `wrong_second` / `second_step` / `wrong_recovery` belong to forgot-finish. */
 export type SecondStepError='wrong_code'|'expired_code'|'offline'|'rate_limited'|'key_missing'|'storage'|'failed';
 export type SecurityError='wrong'|'wrong_code'|'expired_code'|'wrong_words'|'expired_key'|'offline'|'rate_limited'|'failed';
@@ -52,17 +53,17 @@ export type AccountBody=
  |{type:'account.state'|'account.sign-out'|'account.pass-away-seen'|'account.resend-code'}
  |{type:'account.create';email:string;password:string}
  |{type:'account.sign-in'|'account.start-fresh';email:string;password:string;/** New profile: it is made once the account is open. */forNew?:boolean;/** Beta 15: the person read the question naming the agent's other account and its plan, and goes on. */agentSwitch?:boolean}
- |{type:'account.agent-use-mine';password:string}
+ |{type:'account.agent-use-mine';/** none for an account that has no password */password?:string}
  |{type:'account.agent-use-theirs'}
  |{type:'account.provider-start';provider:Provider;forNew?:boolean}
- |{type:'account.provider-finish';password:string}
+ |{type:'account.provider-finish';/** none at the stage 'ready' */password?:string}
  |{type:'account.provider-focus'|'account.provider-cancel'|'account.provider-keep'}
  |{type:'account.confirm';code:string}
  |{type:'account.forgot-start';email:string}
  |{type:'account.forgot-finish';email:string;code:string;password:string;recovery?:string;second?:string;forNew?:boolean;/** The person has read that the synced copy starts over (after the answer 'loses_copy'). */lose?:boolean}
  |{type:'account.forgot-cancel'}
  |{type:'account.change-password';current:string;password:string}
- |{type:'account.delete';password:string}
+ |{type:'account.delete';/** none for an account that has no password */password?:string}
  |{type:'account.second-step'|'account.two-step-confirm';code:string}
  |{type:'account.computers'|'account.security'|'account.two-step-cancel'}
  |{type:'account.computer-end';id:string}
@@ -70,8 +71,8 @@ export type AccountBody=
  |{type:'account.recovery-confirm';password:string;answers:string};
 /** The three ways in beside e-mail and password. */
 export type Provider='google'|'microsoft'|'github';
-/** 'waiting': its tab is open; 'unlock' / 'choose': the Acira password is asked (the one the account has / a first one); 'empty': the account holds nothing yet; 'ended': over without an account, `error` says why. */
-export interface ProviderState{provider:Provider;stage:'waiting'|'unlock'|'choose'|'empty'|'ended';email?:string;error?:'cancelled'|'timeout'|'no_account'|'elsewhere'|'other_account'|'offline'|'failed';/** 'elsewhere': the profile that has the account. */elsewhere?:string;forNew:boolean}
+/** 'waiting': its tab is open; 'unlock' / 'choose': the Acira password is asked (the one the account has / a first one); 'ready' (15.1): nothing is asked, the sheet finishes by itself; 'empty': the account holds nothing yet; 'ended': over without an account, `error` says why. */
+export interface ProviderState{provider:Provider;stage:'waiting'|'unlock'|'choose'|'ready'|'empty'|'ended';email?:string;error?:'cancelled'|'timeout'|'no_account'|'elsewhere'|'other_account'|'offline'|'failed';/** 'elsewhere': the profile that has the account. */elsewhere?:string;forNew:boolean}
 /** Every message names the profile its page was opened for (round 3): main refuses one that is missing or is not the window's active profile, and the account service acts on that id. */
 export type AccountRequest=AccountBody&{profileId:string};
 /** `step` is 'code' after a create that now waits for its mailed code; `kept` is true after a forgotten-password reset when this computer still held the data key (false: a fresh synced copy was started). */

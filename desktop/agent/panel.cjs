@@ -170,7 +170,7 @@ function createPanel(opts){
  const tone=()=>appearance()==='dark'?'dark':'light';
  // DI-1 (80-design-system.md §15.4): the browser's appearance *settings*, so the panel runs the browser's own themeTokens() and follows the finish, accent,
  // glass, contrast and motion exactly like the chrome (agent-panel/src/ui/tokens.ts). Only these appearance fields leave main; nothing else of the settings.
- const LOOK_KEYS=['colorPreset','accentColor','browserTint','glassOpacity','surfaceColor','sidebarColor','toolbarColor','tabColor','interfaceScale','reducedTransparency','reducedMotion','animationSpeed','language','frameMaterial','frameGradient','sidebarSide','template','colourSource'];
+ const LOOK_KEYS=['colorPreset','accentColor','browserTint','glassOpacity','surfaceColor','sidebarColor','toolbarColor','tabColor','interfaceScale','reducedTransparency','reducedMotion','animationSpeed','language','frameMaterial','frameGradient','frameAngle','sidebarSide','template','colourSource'];
  // UX calibration (98 D16): the chrome pushes its EFFECTIVE look through aciraAgentic.look(): the same keys plus systemAccent / frameTint (#rrggbb) and windowFinish (private | tor),
  // which main cannot derive from the stored settings. What it pushed wins over what main reads; nothing else of the settings leaves main.
  const HEX6=/^#[0-9a-f]{6}$/i;

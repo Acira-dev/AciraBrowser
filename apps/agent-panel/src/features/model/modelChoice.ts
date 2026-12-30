@@ -6,12 +6,13 @@ import { ipc } from '../../ipc/client'
 import type { ProviderInfo } from '../../ipc/types'
 import { normalizeProvider } from '../../ipc/normalize'
 import { appStore, codingAgentProviderId, loadProviders, patchPrefs, prefsOf, rememberCare, saveSetting, selectedProvider, setCodingAgentFrom, showToast, usesCodingAgent, type AppState } from '../../state/app'
+import { runsOfChat, runsStore, type RunView } from '../../state/runs'
 import { isIncludedAi, PROVIDER_TEMPLATES, providerName, templateOf } from './providerTemplates'
 // R101 UI-14: the rules and words of "which model" live in ONE module the New Tab box's controls row reads too (src/features/agent-choice/names.ts); the panel keeps its store and its IPC.
 import { chipLabel as chipLabelOf, connectionTitle as connectionTitleOf, looksRaw, oneRowPerModel, prettyModel as prettyModelOf, readEfforts, sameModel, shortModelName, type ConnectionFacts, type ModelChoice, type ModelChoices } from '@browser/features/agent-choice/names'
 
 import { tr } from '../../ui/tr'
-import { effortKey, pickForModel, type MenuModel } from '@browser/features/agent-choice/menu'
+import { effortKey, LEVEL_IDS, pickForModel, type MenuModel } from '@browser/features/agent-choice/menu'
 
 export type { ModelChoice, ModelChoices }
 export { looksRaw, oneRowPerModel, sameModel, shortModelName }
@@ -154,9 +155,74 @@ export function plainModelName(raw: string): string {
   return !known ? id : nice.toLowerCase().includes(name.toLowerCase()) ? nice : looksRaw(nice) ? name : local ? `${name} · ${nice}` : nice
 }
 
+// ---- "Model changed to X" ----------------------------------------------------------------------------------------------------------
+// the founder, 26 Dec 2026: "sometimes ... it gives like an error which says the model has changed and glitch, and then it continues". The line used to follow what the chat works out as its AI, so settings that
+// arrived after the chat, or a coding agent's status that was late for a moment, wrote it with nobody having changed anything. It is written in two places only: the person's own pick, and a message that goes
+// to another AI than the one before it from this view. What is not known is never a change.
+
+/** The AI a chat is on: its connection or coding agent, and the model ('' = not known yet, e.g. an agent that has not said which one it runs on). */
+export interface ChatAi { who: string; model: string }
+
+export function aiOf(s: AppState, chatId: string): ChatAi | undefined {
+  const c = chosenModel(s, chatId)
+  if (c.kind === 'none') return undefined
+  return c.kind === 'agent' ? { who: `a:${c.agent!.id}`, model: c.modelId ?? s.codingAgent?.currentModel ?? '' } : { who: `p:${c.provider!.id}`, model: c.modelId ?? '' }
+}
+const sameAi = (a: ChatAi, b: ChatAi): boolean => a.who === b.who && (!a.model || !b.model || sameModel(a.model, b.model))
+
+/** A coding agent's own name for a run ("Claude Code · Opus 5.5 · high · fast") without the thinking level and Fast: those are not another AI. */
+export function agentRan(raw: string): { agent: string; model: string } {
+  const [agent = '', ...rest] = raw.split(' · ').map(x => x.trim()).filter(Boolean)
+  while (rest.length > 0 && (rest.at(-1) === 'fast' || (LEVEL_IDS as readonly string[]).includes(rest.at(-1)!))) rest.pop()
+  return { agent, model: rest.join(' · ') }
+}
+
+/** The last answer really came from this AI, as its receipt says (a pick of the very model that just answered is no change). */
+function answeredWith(run: RunView, s: AppState, ai: ChatAi): boolean {
+  const raw = run.receipt?.leaves?.model.provider?.trim()
+  if (!raw) return false
+  if (ai.who.startsWith('a:')) {
+    const ran = agentRan(raw), agent = s.codingAgent
+    return !!agent && !!ran.model && ran.agent === agent.name && ran.model === agent.models?.find(m => m.id === ai.model)?.name
+  }
+  const p = s.providers.find(x => `p:${x.id}` === ai.who), m = /^([a-z0-9_-]+)\/(.+)$/i.exec(raw)
+  return !!p && !!m && p.kind === m[1]!.toLowerCase() && !!ai.model && sameModel(m[2]!, ai.model)
+}
+
+/** What each chat's last message from this view went out with, and the run that was the latest then. In memory. */
+const wentWith = new Map<string, ChatAi & { after?: string }>()
+
+/** The line under the latest turn, when the chat is on another AI than `was`. One line only: another pick rewrites its words, and the AI that answered picked again takes it away. */
+function tellChange(chatId: string, was: ChatAi | undefined): void {
+  const s = appStore.get(), now = aiOf(s, chatId), run = runsOfChat(runsStore.get(), chatId).at(-1)
+  if (!now || !run) return
+  const all = prefsOf(s, chatId).modelNotices ?? [], here = all.find(n => n.runId === run.runId), from = here?.from ?? was
+  if (sameAi(from ?? now, now) || answeredWith(run, s, now)) { if (here) patchPrefs(chatId, { modelNotices: all.filter(n => n !== here) }); return }
+  const label = chosenModel(s, chatId).label
+  if (here?.label === label) return
+  patchPrefs(chatId, { modelNotices: [...all.filter(n => n !== here), { id: here?.id ?? `mn-${Date.now().toString(36)}`, label, runId: run.runId, from: from! }] })
+}
+
+/** The person's own pick: told at once. After a message that has no task yet the line would stand above that message, so it waits for the next one (noteSentWith). */
+function picked(chatId: string, change: () => void): void {
+  const was = aiOf(appStore.get(), chatId)
+  change()
+  const sent = wentWith.get(chatId), latest = runsOfChat(runsStore.get(), chatId).at(-1)?.runId
+  if (!sent || sent.after !== latest) tellChange(chatId, was)
+}
+
+/** A message is about to go out as a new turn: when it goes to another AI than the last one from this view did, the line is there before the message is. */
+export function noteSentWith(chatId: string): void {
+  const now = aiOf(appStore.get(), chatId)
+  if (!now) return
+  tellChange(chatId, wentWith.get(chatId))
+  const after = runsOfChat(runsStore.get(), chatId).at(-1)?.runId
+  wentWith.set(chatId, { ...now, ...(after ? { after } : {}) })
+}
+
 /** Choose a model for THIS chat only (between runs): the provider and the model together. */
 export function pickModel(chatId: string, provider: ProviderInfo, modelId: string, effort?: string): void {
-  patchPrefs(chatId, { providerId: provider.id, modelId: sameModel(modelId, provider.model) ? undefined : modelId, effort })
+  picked(chatId, () => patchPrefs(chatId, { providerId: provider.id, modelId: sameModel(modelId, provider.model) ? undefined : modelId, effort }))
   rememberCare(chatId) // B15: kept with the chat
 }
 
@@ -250,7 +316,7 @@ export function isDefaultModel(s: AppState, provider: ProviderInfo, modelId: str
 
 /** Pick the coding agent for this chat (a model of its own when it offers one). */
 export function pickAgent(chatId: string, agent: { id: string }, modelId?: string, effort?: string): void {
-  patchPrefs(chatId, { providerId: codingAgentProviderId(agent.id), modelId, effort })
+  picked(chatId, () => patchPrefs(chatId, { providerId: codingAgentProviderId(agent.id), modelId, effort }))
   rememberCare(chatId)
 }
 

@@ -20,8 +20,8 @@ import { PlainFooter } from './PlainFooter'
 import { limitAnswered, limitStopOf } from '../run/endState'
 import { CONTINUE_TEXT } from '../run/StatusLine'
 import { shortfallOf } from './ChatError'
-import { appStore, patchPrefs, prefsOf, useApp } from '../state/app'
-import { chosenModel } from '../features/model/modelChoice'
+import { prefsOf, useApp } from '../state/app'
+import { agentRan } from '../features/model/modelChoice'
 import { ModelNotice } from './ModelNotice'
 import { modelLabel } from '../run/WorkLog'
 import { isBlockedOnPerson, isTerminal, runsStore, useChatRunIds, useRun, type RunView } from '../state/runs'
@@ -229,22 +229,30 @@ export function rerunKeysOf(turns: Turn[], runs: Record<string, RunView>): strin
 
 /** MDL-1: the model that answered a turn (its display name), known once the run has its receipt. */
 // U1-12: the AI by its own name ("Opus 5.5", "Qwen3 8B"), never the kind of provider or a raw id ("Custom (OpenAI-compatible) qa-model")
-const modelOf = (run: RunView | undefined): string => {
-  const raw = run?.receipt?.leaves?.model.provider
+// 26 Dec 2026: a coding agent by its name and model, without the thinking level and Fast; `model` is '' while the agent had not said which one it runs on
+const ranOn = (run: RunView | undefined): { name: string; agent?: string; model?: string } | undefined => {
+  const raw = String(run?.receipt?.leaves?.model.provider ?? '').trim()
   // 14.12 clarity (found in the schedules walk): a turn answered without any AI (typed words that pause a schedule, a rule-only message) has no model: it never draws "Model changed to unknown"
-  if (!raw || /^unknown$/i.test(String(raw).trim())) return ''
-  if (run?.timeline.some((t) => t.kind === 'event' && t.event.type === 'notice' && (t.event.tpl === 'notice.schedule_words' || t.event.tpl === 'notice.agent_words'))) return ''
-  return answeredBy(raw)?.name || modelLabel(raw)
+  if (!raw || /(^|\/)unknown$/i.test(raw)) return undefined
+  if (run?.timeline.some((t) => t.kind === 'event' && t.event.type === 'notice' && (t.event.tpl === 'notice.schedule_words' || t.event.tpl === 'notice.agent_words'))) return undefined
+  const name = answeredBy(raw)?.name || modelLabel(raw)
+  if (!name) return undefined
+  if (name !== raw) return { name }
+  const { agent, model } = agentRan(raw)
+  return { name: model ? `${agent} · ${model}` : agent, agent, model }
 }
+const sameRan = (a: NonNullable<ReturnType<typeof ranOn>>, b: NonNullable<ReturnType<typeof ranOn>>): boolean => a.name === b.name || (!!a.agent && a.agent === b.agent && (!a.model || !b.model))
 
 /** MDL-1: the turns in which the person's model differs from the one before ("Now using ..."): between runs, never inside one. */
 export function modelSwitchKeysOf(turns: Turn[], runs: Record<string, RunView>): string[] {
   const out: string[] = []
-  let prev = ''
+  let prev: ReturnType<typeof ranOn>
   for (const t of turns) {
-    const now = t.runId ? modelOf(runs[t.runId]) : ''
-    if (now && prev && now !== prev) out.push(`${t.key}@@${now}`)
-    if (now) prev = now
+    const now = t.runId ? ranOn(runs[t.runId]) : undefined
+    if (!now) continue
+    if (prev && sameRan(prev, now)) { if (now.model) prev = now; continue }
+    if (prev) out.push(`${t.key}@@${now.name}`)
+    prev = now
   }
   return out
 }
@@ -527,19 +535,8 @@ export function Messages({ chatId, messages, streaming, pending, starting, onRun
   const runByMessage = useStore(runsStore, s => s.runByMessage)
   // R101 UI-6: only a chat the core has saved can be forked (a new chat has nothing stored yet), and never an imported archive
   const forkable = useApp(s => { const c = s.chats.find(x => x.id === chatId); return !!c && c.readOnly !== true })
-  // R101 E5: the AI the person has chosen for this chat, as a primitive (provider + model: a name that only finishes loading later is not a change)
-  const choice = useApp(s => { const c = chosenModel(s, chatId); return c.kind === 'none' ? '' : `${c.kind}|${c.provider?.id ?? c.agent?.id ?? ''}|${c.modelId ?? ''}` })
+  // R101 E5: another AI from here on is told once, under the last turn; written by the person's own pick or by the message that goes to it (features/model/modelChoice.ts), never by a setting that finishes loading
   const modelNotices = useApp(s => prefsOf(s, chatId).modelNotices)
-  const lastChoice = useRef(choice)
-  const latestRunId = runIds[runIds.length - 1]
-  useEffect(() => {
-    const was = lastChoice.current
-    lastChoice.current = choice
-    // switching the AI between turns (also while a task runs: it applies from the next message) is told once, after the run that was the latest then
-    if (!was || !choice || was === choice || !latestRunId) return
-    const label = chosenModel(appStore.get(), chatId).label
-    patchPrefs(chatId, p => ({ modelNotices: [...(p.modelNotices ?? []), { id: `mn-${Date.now().toString(36)}`, label, runId: latestRunId }] }))
-  }, [choice, chatId, latestRunId])
   const scroller = useRef<HTMLDivElement>(null)
   // where the person was reading when they left this chat (kept for the session): a chat left in the middle comes back in the middle, one left at its bottom at its bottom
   const place = useRef(placeMemory.get(chatId))
@@ -572,6 +569,10 @@ export function Messages({ chatId, messages, streaming, pending, starting, onRun
   const reruns = new Set(rerunKey ? rerunKey.split('|') : [])
   // MDL-1: "Now using <model>" where the model changed between two runs (a primitive string, so the selector stays stable)
   const switchKey = useStore(runsStore, s => modelSwitchKeysOf(turns, s.runs).join('|'))
+  // 26 Dec 2026: a turn that was drawn before its run had ended never gets the line from its receipt: it would be pushed in above a message the person is looking at
+  const drawnLive = useRef(new Set<string>())
+  const runStates = useStore(runsStore, s => turns.map(t => (t.runId && s.runs[t.runId] && isTerminal(s.runs[t.runId]!.state) ? '1' : '0')).join(''))
+  turns.forEach((t, i) => { if (runStates[i] === '0') { drawnLive.current.add(t.key); if (t.runId) drawnLive.current.add(t.runId) } })
   const switches = new Map(switchKey ? switchKey.split('|').map(x => x.split('@@') as [string, string]) : [])
   const [away, setAway] = useState(false)
   // RULED 14 Dec 2026 (founder: "when I send the task ... it glitches up and moves up completely"): the person's own new message is ANCHORED near the top of the view at once (before the next paint), the live line under it, also when they had
@@ -777,7 +778,7 @@ export function Messages({ chatId, messages, streaming, pending, starting, onRun
           const told = !!before && (modelNotices ?? []).some(n => n.runId && before.runId === n.runId)
           return (
             <Fragment key={t.key}>
-              <ErrorBoundary label="chat.turn"><TurnView chatId={chatId} user={t.user} assistants={t.assistants} extraUsers={t.extraUsers} tailUsers={t.tailUsers} runId={t.runId} {...(t.sharedRun ? { sharedRun: true as const } : {})} isLast={ti === tail.visible.length - 1} streaming={streaming} rerun={reruns.has(t.key)} nowUsing={told ? undefined : switches.get(t.key)} forkable={forkable} pending={(pending && ti === tail.visible.length - 1 && !t.runId) || undefined} starting={(starting && ti === tail.visible.length - 1 && !t.runId) || undefined} onRunAgain={stableRunAgain} /></ErrorBoundary>
+              <ErrorBoundary label="chat.turn"><TurnView chatId={chatId} user={t.user} assistants={t.assistants} extraUsers={t.extraUsers} tailUsers={t.tailUsers} runId={t.runId} {...(t.sharedRun ? { sharedRun: true as const } : {})} isLast={ti === tail.visible.length - 1} streaming={streaming} rerun={reruns.has(t.key)} nowUsing={told || drawnLive.current.has(t.key) || (!!t.runId && drawnLive.current.has(t.runId)) ? undefined : switches.get(t.key)} forkable={forkable} pending={(pending && ti === tail.visible.length - 1 && !t.runId) || undefined} starting={(starting && ti === tail.visible.length - 1 && !t.runId) || undefined} onRunAgain={stableRunAgain} /></ErrorBoundary>
               {after.map(n => <ModelNotice key={n.id} label={n.label} />)}
             </Fragment>
           )

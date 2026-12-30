@@ -14,7 +14,7 @@ export function signInBlocked(view: AccountView, privateWindow = false): string 
 
 /** What the signed-in account is doing, in a few words: "Synced 2 minutes ago", "Syncing…", "Sync is off". */
 export function syncWords(view: AccountView, sync: SyncView, now: number): string {
-  if (view.keyless && view.available) return t("profiles.account.syncNeedsPassword");
+  if (view.keyless && view.available) return t("profiles.account.syncOff");
   if (sync.needsPass || view.keyless) return t("profiles.account.syncForInsiders");
   if (!sync.available) return t("profiles.account.signedIn");
   if (!sync.on || isFirstChoicePending(sync)) return t("profiles.account.syncOff");

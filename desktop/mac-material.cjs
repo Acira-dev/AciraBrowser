@@ -7,6 +7,8 @@ function inspectMaterial(window){
  if(!bridge||!window||window.isDestroyed())return [];
  return JSON.parse(bridge.inspect(window.getNativeWindowHandle()));
 }
+/* 15.1: the screens with a camera housing (desktop/island-notch.cjs). None without the native part, before macOS 12, or on a Mac without one. */
+function notches(){if(!bridge?.notches)return [];try{return JSON.parse(bridge.notches());}catch{return [];}}
 function setMaterialAppearance(window,tone){
  if(!bridge||!window||window.isDestroyed())return [];
  try{return JSON.parse(bridge.setAppearance(window.getNativeWindowHandle(),tone));}
@@ -78,4 +80,4 @@ function pipRelease(){
  try{return bridge.pipRelease()|0;}
  catch(error){if(!warningShown){console.warn('Mac picture in picture release:',error.message);warningShown=true;}return 0;}
 }
-module.exports={pipFrame,pipPlace,pipHold,pipRelease,pipOverFullscreen,nativeWindows,setMaterialAppearance,inspectMaterial,setOverlayMaterial,hideFullscreenStrip,windowOnActiveSpace,watchScroll,unwatchScroll};
+module.exports={notches,pipFrame,pipPlace,pipHold,pipRelease,pipOverFullscreen,nativeWindows,setMaterialAppearance,inspectMaterial,setOverlayMaterial,hideFullscreenStrip,windowOnActiveSpace,watchScroll,unwatchScroll};

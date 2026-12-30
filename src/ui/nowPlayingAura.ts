@@ -23,6 +23,12 @@ const HOME = [.2, .4, .6, .8];
 const PA = [11.3, 13.7, 17.9, 15.1], PB = [9.1, 12.3, 10.7, 14.9], FA = [.3, 2.1, 4, 5.3], FB = [1.1, 3.7, .4, 2.9];
 const RB = [8.3, 10.9, 9.7, 12.1], DR = [19.7, 23.3, 17.1, 27.9];
 
+/** 15.1 (a member, through the founder: "if the glow moves in subtle motion like a wave, it will look alive"): the swell of the compact card. Squeezed to a quarter of its
+ * height the glow's own undulation is a pixel or two, so it read as still. With `swell` 1 one long wave and a shorter one run along the card, both the same way, and lift and
+ * lower the crests as they pass; each colour rides a little behind the one before. The random part steps back by as much, and light is thinner where the wave stands tall,
+ * so the words above it have a little less light behind them than before. 0 (the open card, the new tab's tip, the agent) is the approved picture, pixel for pixel. */
+export const SWELL = { a: .7, k: 1.6, period: 5.8, a2: .12, k2: 2.9, period2: 4.1, lag: .4, calm: .95, thin: .45, ms: 700 } as const;
+
 /** The field covers the card's bottom 72 CSS px on a 2 px row grid, 4 px columns. */
 export const AURA_G = 72, AURA_CELL = 2, AURA_CELLX = 4, AURA_ROWS = AURA_G / AURA_CELL;
 const LUT_N = 1024, LUT_K = LUT_N / 2.4;
@@ -81,6 +87,8 @@ export interface AuraFrame {
   colors: readonly number[][];
   /** The light theme: laid normally, the border is not lifted towards white. */
   light: boolean;
+  /** The compact card's travelling wave, 0 (none, the default) .. 1. */
+  swell?: number;
 }
 export interface AuraKernel { render(frame: AuraFrame, field: Uint8ClampedArray, edge: Uint8ClampedArray): void; /** Rows of the field (its height / 2 CSS px). */ rows: number }
 
@@ -98,16 +106,19 @@ export function createAuraKernel(size: AuraSize = {}): AuraKernel {
   for (let k = 0; k <= LUT_N + 1; k++) { const u = k / LUT_K; lut[k] = u >= 2.4 ? 0 : Math.exp(-(u ** V.fall)) * (1 - sm(1.2, 2.4, u)); }
   const hk = new Float64Array(4), mm = new Float64Array(4), br = new Float64Array(4), pa = new Float64Array(4), pb = new Float64Array(4), pr = new Float64Array(4);
   const raw = new Float64Array(4), ih = new Float64Array(4), pn = new Float64Array(4), pw = new Float64Array(4), col = new Float64Array(12), lcol = new Float64Array(12);
+  const thin = new Float64Array(4).fill(1);
   const rowY = new Float64Array(ROWS), rowTop = new Float64Array(ROWS);
   for (let yi = 0; yi < ROWS; yi++) { rowY[yi] = (ROWS - 1 - yi + .5) * AURA_CELL; rowTop[yi] = 1 - sm(G - fade, G, rowY[yi]); }
   return {
     rows: ROWS,
-    render({ columns: nx, t, pz, colors: c, light }, d, ed) {
+    render({ columns: nx, t, pz, colors: c, light, swell = 0 }, d, ed) {
+      if (!(swell > 0)) thin.fill(1);
+      const own = 1 - SWELL.calm * swell, sa = TAU * t / SWELL.period, sb = TAU * t / SWELL.period2;
       const sp = V.spd, sink = (1 - PAUSE.sink * pz) * scale, dim = 1 - PAUSE.dim * pz;
       // Each layer's own height breathes out of phase (hb), so the strata trade places (which colour rides on top changes). Everything
       // that depends on time only is computed once per frame, not per column.
       for (let i = 0; i < 4; i++) {
-        hk[i] = V.H * V.s[i] * (1 + V.hb * Math.sin(TAU * t / (RH[i] * sp) + FH[i])) * sink;
+        hk[i] = V.H * V.s[i] * (1 + V.hb * own * Math.sin(TAU * t / (RH[i] * sp) + FH[i])) * sink;
         mm[i] = HOME[i] + V.drift * Math.sin(TAU * t / (DR[i] * sp) + i * 1.3);
         br[i] = 1 + V.breath * Math.sin(TAU * t / (RB[i] * sp) + i * 1.7);
         pa[i] = TAU * t / (PA[i] * sp) + FA[i]; pb[i] = -TAU * t / (PB[i] * sp) + FB[i]; pr[i] = (i % 2 ? 1 : -1) * TAU * t / (6.1 * sp) + i * 1.9;
@@ -121,10 +132,16 @@ export function createAuraKernel(size: AuraSize = {}): AuraKernel {
         for (let i = 0; i < 4; i++) {
           const xw = x + V.warp * (.6 * Math.sin(TAU * .5 * x + wa + .3 + WPH[i]) + .4 * Math.sin(TAU * .95 * x - wb + 1.9 + WPH[i] * .7));
           const q = (xw - mm[i]) * isig; raw[i] = Math.exp(-q * q) * br[i]; tot += raw[i];
-          ih[i] = LUT_K / (hk[i] * dome * (1 + V.A * (.6 * Math.sin(TAU * V.k1 * x + pa[i]) + .4 * Math.sin(TAU * V.k2 * x + pb[i])) + V.R * Math.sin(TAU * 2.2 * x + pr[i])));
+          let lift = 1 + (V.A * (.6 * Math.sin(TAU * V.k1 * x + pa[i]) + .4 * Math.sin(TAU * V.k2 * x + pb[i])) + V.R * Math.sin(TAU * 2.2 * x + pr[i])) * own;
+          if (swell > 0) {
+            const w = SWELL.a * Math.sin(TAU * SWELL.k * x - sa - i * SWELL.lag) + SWELL.a2 * Math.sin(TAU * SWELL.k2 * x - sb - i * SWELL.lag * 1.4);
+            lift *= Math.exp(swell * w);   // never below zero: tall crests, long shallow troughs, as water has
+            thin[i] = 1 - SWELL.thin * swell * Math.max(0, w);
+          }
+          ih[i] = LUT_K / (hk[i] * dome * lift);
         }
         const env = sm(0, .26, x) * sm(0, .26, 1 - x);
-        for (let i = 0; i < 4; i++) { pn[i] = raw[i] / tot; pw[i] = pn[i] * env * gk; }
+        for (let i = 0; i < 4; i++) { pn[i] = raw[i] / tot; pw[i] = pn[i] * env * gk * thin[i]; }
         // The field, rows from the top of the canvas (row ROWS-1 sits on the bottom edge).
         for (let yi = 0; yi < ROWS; yi++) {
           const y = rowY[yi]; let r = 0, g = 0, b = 0;

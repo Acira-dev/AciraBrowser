@@ -1,0 +1,82 @@
+/* 15.1 (a member's ask), Settings > Site color with the tabs along the top: the open tab, the toolbar row and the bookmarks row are one surface in the open site's colour, as they are
+   with a Toolbar color (frame.css). `data-site-bar` and the tokens (ui/siteBar.ts) sit on the shell alone; Off, a private or Tor window, a theme, a toolbar colour of the person's own
+   and the layouts with the tabs in the sidebar never carry them, and none of this applies. Solid on every material: the inks are worked out on this very colour. */
+:root:root .app.style-acira .browser-shell[data-site-bar] { --tab-surface: rgb(var(--toolbar-rgb)); --tab-lift-active: var(--bar-tab-edge, none); --tg-wash: 0%; --navigation-progress-core: var(--toolbar-ink); --navigation-progress-glow: rgb(var(--toolbar-ink-rgb) / .3); }
+/* !important: in some looks the two rows are clear on the frame, through selectors of up to 17 classes (frame.css, own-colours.css) */
+:root .app.style-acira .browser-shell[data-site-bar] > :is(.browser-toolbar.acira-persistent-toolbar, .acira-bookmarks-row) { background-color: var(--tab-surface) !important; --focus-ring-color: var(--toolbar-ink); }
+/* The fill says which tab is open and whose it is: no ring, halo or shadow round it, so tab and row are one flat colour (a hairline only where a black page's tab would be lost in the dark frame: --bar-tab-edge). */
+:root .app.style-acira .browser-shell[data-site-bar] .tab-strip-container .tab-strip-selection::before,
+:root .app.style-acira .browser-shell[data-site-bar] .tab-strip-container .tab-strip-selection::after { opacity: 0 !important; }
+/* The bar's ink on its rows and its open tab: the list a Toolbar color re-points (frame.css, whose own rule is pinned as it is: tests/tab-ring-fidelity.test.mjs). A tab being carried keeps the card's ink. */
+:root:root .app.style-acira .browser-shell[data-site-bar] > :is(.browser-toolbar.acira-persistent-toolbar, .acira-bookmarks-row),
+:root:root .app.style-acira .browser-shell[data-site-bar] .tab-strip-container .browser-tab.selected:not([data-drag-surface]) {
+  color: var(--toolbar-ink);
+  --chrome-fg: var(--toolbar-ink); --chrome-ink: var(--toolbar-ink-rgb); --ink: var(--toolbar-ink-rgb);
+  --text-primary: var(--toolbar-ink); --ed-ink: var(--toolbar-ink); --text: var(--toolbar-ink); --frame-text: var(--toolbar-ink); --frame-hover-text: var(--toolbar-ink); --frame-selection-fg: var(--toolbar-ink);
+  --chrome-text-secondary: var(--toolbar-muted); --text-secondary: var(--toolbar-muted); --text-placeholder: var(--toolbar-muted); --ed-muted: var(--toolbar-muted); --muted: var(--toolbar-muted); --frame-muted: var(--toolbar-muted);
+  --chrome-icon: var(--toolbar-muted); --ed-icon: var(--toolbar-muted);
+  --chrome-hover: var(--toolbar-hover); --ed-hover: var(--toolbar-hover); --frame-hover: var(--toolbar-hover);
+  --input-fill: rgb(var(--toolbar-ink-rgb) / .08); --input-hover: rgb(var(--toolbar-ink-rgb) / .11); --input-edge: rgb(var(--toolbar-ink-rgb) / .1); --ed-line: rgb(var(--toolbar-ink-rgb) / .12);
+  --frame: rgb(var(--toolbar-rgb));
+}
+/* the bookmarks' names and the empty row's hint are 84 and 66 % of the ink (toolbar-controls.css, bookmarks-bar.css), which falls short on a loud colour: the bar's own two inks */
+:root:root .app.style-acira .browser-shell[data-site-bar] .acira-bookmarks-row .bookmarks-bar > [data-bookmark],
+:root:root .app.style-acira .browser-shell[data-site-bar] .acira-bookmarks-row .bookmarks-bar > .bookmark-folder { color: var(--toolbar-ink); }
+:root:root .app.style-acira .browser-shell[data-site-bar] .acira-bookmarks-row .bookmarks-bar > .bookmarks-bar-hint { color: var(--toolbar-muted); }
+/* A button's plate under the pointer and pressed is a step of the bar's own ink (the look's are black in Light and white in Dark, whatever lies under them); a saved page's star wears that ink too. */
+:root:root:root:root .app.style-acira .browser-shell.acira-shell[data-site-bar] .browser-toolbar .icon-button:hover:not(:disabled),
+:root:root:root:root .app.style-acira .browser-shell.acira-shell[data-site-bar] .browser-toolbar .profile-button:hover:not(:disabled) { background: var(--toolbar-hover); }
+:root:root:root:root .app.style-acira .browser-shell.acira-shell[data-site-bar] .browser-toolbar .icon-button:active:not(:disabled),
+:root:root:root:root .app.style-acira .browser-shell.acira-shell[data-site-bar] .browser-toolbar .profile-button:active:not(:disabled) { background: var(--toolbar-pressed); }
+:root:root .app.style-acira .browser-shell[data-site-bar] .address-bar .address-star.bookmarked { color: var(--toolbar-ink); }
+/* Back, Reload and Home under the pointer: selection.css gives them the page's ink (made for a frosted well), near-black on a dark page's color. They are the bar's buttons, as the others. */
+:root:root:root .app.style-acira .acira-shell.browser-shell[data-site-bar] .expanded-navigation .navigation-controls .icon-button:hover:not(:disabled) { background: var(--toolbar-hover); color: var(--toolbar-ink); }
+/* Rich: the red mark before "Not secure" wears a ring of the bar's ink, or it is gone on a red page */
+:root:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-display .address-insecure::before { box-shadow: 0 0 0 1.5px var(--toolbar-ink); }
+/* Rich: at rest the address field has no plate (--bar-field is clear, ui/siteBar.ts); the pointer brings it and takes it away as it does a button's beside it. Seamless holds the resting fill
+   under the pointer (toolbar-controls.css): here that is nothing, so the pointer shows the field there too. The address's quiet part (92 % of the ink, agent-soft-look.css) read on the plate;
+   on a loud page's own colour it needs the share that reads there (4.1:1 on a red one). */
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar { transition: background .12s, border-color .22s, box-shadow .22s; }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar:not(:focus-within):hover { background: var(--address-hover); }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-display .address-quiet { color: color-mix(in srgb, currentColor max(92%, calc(var(--bar-ink-floor) * 100%)), transparent); }
+/* Rich: the Agent button's own plate is a step of the bar's ink; the look's (agent-soft-look.css: black in Light, white in Dark) is not there on a page of the other tone. */
+:root:root:root .app.style-acira .browser-shell[data-site-bar=rich] .toolbar-actions .icon-button:has(> .acira-agent-badge) { background: var(--toolbar-hover); }
+:root:root:root .app.style-acira .browser-shell[data-site-bar=rich] .toolbar-actions .icon-button:has(> .acira-agent-badge):is(:hover, :active) { background: var(--toolbar-pressed); }
+/* ... and its count is a plate of the bar's ink with the bar's colour for the digit: the look's own digit (agent-presence.css: white in Light, dark in Dark) was gone on a plate of that same tone. */
+:root:root:root .app.style-acira .browser-shell[data-site-bar=rich] .acira-agent-badge .acira-agent-badge-count { color: rgb(var(--toolbar-rgb)); }
+/* Copy link (toolbar-controls.css, address-copy: at once) comes and goes with the plate here, and the end of a long address gives way under it at the same pace. `--address-tail`: how much of that
+   end shows; the stops are that file's own, with and without the Reader button. A click into the field takes both at once, as before. */
+@property --address-tail { syntax: '<number>'; inherits: false; initial-value: 1; }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar .address-copy { transition: opacity .12s; }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar .address-field[data-focused=true] ~ .address-copy-slot .address-copy { transition: none; }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar > .address-field:not([data-focused=true]) { transition: --address-tail .12s; mask-image: linear-gradient(to left, rgb(0 0 0 / var(--address-tail)) calc(26px + var(--address-reader-room, 0px)), #000 calc(40px + var(--address-reader-room, 0px))); }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar > .address-field[data-glidable]:not([data-focused=true]) { transition: --address-tail .12s, --af-p var(--af-ms, 0ms) var(--af-ease, linear); }   /* (address-glide.css: the text's own glide, kept) */
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar[data-reader=on] > .address-field:not([data-focused=true]) { mask-image: linear-gradient(to left, transparent 24px, rgb(0 0 0 / var(--address-tail)) 36px 48px, #000 62px); }
+:root:root .app.style-acira .browser-shell[data-site-bar=rich] .address-bar:is(:hover, :has(.address-copy:focus-visible)) > .address-field { --address-tail: 0; }
+/* Rich: the open tab's icon is set off the page's colour, not the look's frame (components/icon-tone.css; ui/siteBar.ts iconEdges. The extensions' icons: extension-actions.css) */
+:root .app.style-acira .browser-shell[data-site-bar=rich] .tab-strip-container .browser-tab.selected:not([data-drag-surface]) .site-identity-icon[data-icon-tone=dark] { filter: var(--bar-dark-icon-edge); }
+:root .app.style-acira .browser-shell[data-site-bar=rich] .tab-strip-container .browser-tab.selected:not([data-drag-surface]) .site-identity-icon[data-icon-tone=light] { filter: var(--bar-light-icon-edge); }
+/* One change of colour, there and back, on the three painted pieces; the tab's shadow and halo leave and return with it. `data-site-turns`: only where a site may colour the bar.
+   Not in a change of layout or of theme, which have their own motion; with Reduce motion at once.
+   (`data-hidden`: a chosen split fades the tab's plate its own way, split-groups.css. `inert`: a row being put away fades out before it hides, frost-preview.css) */
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] > :is(.browser-toolbar.acira-persistent-toolbar, .acira-bookmarks-row):not([inert]),
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] .tab-strip-container .tab-strip-selection:not([data-hidden]) { transition: background-color calc(220ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1), box-shadow calc(220ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] .tab-strip-container .tab-strip-selection:not([data-hidden])::after { transition: opacity calc(220ms * var(--motion-scale, 1)) cubic-bezier(.2, 0, 0, 1); }
+/* The words and marks that have no change of their own turn as the buttons beside them do (120 ms at the usual speed): at once, they would be white on a bar still pale.
+   A tab's name and icon wait for the plate to slide under them. */
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] .address-display,
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] .address-security > .toolbar-icon { transition: color calc(70ms * var(--motion-scale, 1)) ease; }
+:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turns] .tab-strip-container .browser-tab:not(:hover) :is(.tab-title-text, .site-identity-icon) { transition: color calc(70ms * var(--motion-scale, 1)) ease calc(50ms * var(--motion-scale, 1)); }
+/* Rich, from a dark page to a pale bar or back (`data-site-turn`, ui/siteBar.ts siteTurn: only while the change runs). Letters and marks do not fade against the ground, they would be gone where
+   the two meet: they switch in one step, when the new ink reads better than the old (what has a fade of its own inside one of them follows it), and a tab's name as the plate comes and goes: ui/plateNames.ts. */
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .browser-toolbar :is(.icon-button, .address-display, .address-security, .address-star),
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .browser-toolbar .address-field:not([data-display]) > .address-input::placeholder,
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .acira-bookmarks-row [data-bookmark],
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .acira-bookmarks-row .bookmark-overflow { transition: color 0s var(--turn-ink); }
+/* Between a site and New Tab the address and the field's hint take each other's place: each starts in the ink of the bar it comes onto. */
+@starting-style {
+  :root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .browser-toolbar .address-display,
+  :root:root:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .browser-toolbar .address-field:not([data-display]) > .address-input::placeholder { color: var(--turn-was); }
+}
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn~=ink] > .browser-toolbar :is(.address-display, .address-security, .address-star) :is(.toolbar-icon, .li-star, .address-quiet) { transition: none; }
+:root:root:not([data-mode-switch], [data-theme-settle]) .app.style-acira .browser-shell[data-site-turn] .tab-strip-container .browser-tab :is(.tab-title-text, .site-identity-icon) { transition: none; }

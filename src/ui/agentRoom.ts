@@ -24,7 +24,7 @@ const num = (v: unknown, lo: number, hi: number): number | null => (typeof v ===
 const hex = (v: unknown): string | null => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.slice(1).toLowerCase() : null);
 const fix = (v: number) => String(Math.round(v * 1000) / 1000);
 export const LIGHT_LINE_MAX = 300;
-export interface FrameOptions { /** the frame's own colours (frameGradient) and material: a field only when it is solid */ colours?: unknown; material?: unknown; sidebarRight?: boolean;
+export interface FrameOptions { /** the frame's own colours (frameGradient) and material: a field only when it is solid */ colours?: unknown; material?: unknown; /** the direction it runs, when it is not corner to corner (`a`) */ angle?: unknown; sidebarRight?: boolean;
   /** the theme's dials as Make it yours keeps them (per cent) and its parts */ light?: unknown; grain?: unknown; lightPart?: boolean; interfaceScale?: number }
 export function frameLightLine(pack: unknown, bakeDark: boolean, o: FrameOptions = {}): string {
   const p = (pack ?? {}) as NonNullable<PackSide['light']>, side = p.side, colours = p.light;
@@ -40,6 +40,7 @@ export function frameLightLine(pack: unknown, bakeDark: boolean, o: FrameOptions
   const parts = [...lamps, `s${fix(sky)},${fix(bakeDark ? shadow : 0)},${fix(bakeDark ? foot : 0)}`, `c${bakeDark ? skyC : 'ffffff'},${bakeDark ? deepC : mixHex(bodyA, deepC, 0.35)}`];
   if (!bakeDark) parts.push('b1');
   if (field.length >= 1 && field.every(Boolean)) parts.push(`f${field.join(',')}`);
+  const angle = num(o.angle, 0, 345); if (field.length >= 2 && angle !== null && angle !== 135) parts.push(`a${fix(angle)}`);
   if (o.sidebarRight) parts.push('r1');
   if (lightK !== 1 || grainK !== 1) parts.push(`k${fix(lightK)},${fix(grainK)}`);
   if (o.lightPart === false) parts.push('p0');
@@ -49,10 +50,10 @@ export function frameLightLine(pack: unknown, bakeDark: boolean, o: FrameOptions
 }
 type Tweak = { parts?: { light?: boolean }; light?: number; grain?: number } | undefined;
 /** The frame line for the effective theme and look (the bake as the template's root picks it: `dark` is the frame's, a deep finish in Light included). */
-export function useAgentLight(template: string | undefined, dark: boolean, frame: { colours?: unknown; material?: unknown; sidebarRight?: boolean; interfaceScale?: number; tweak?: Tweak }): string {
+export function useAgentLight(template: string | undefined, dark: boolean, frame: { colours?: unknown; material?: unknown; angle?: unknown; sidebarRight?: boolean; interfaceScale?: number; tweak?: Tweak }): string {
   const [line, setLine] = useState('');
   const bakeDark = dark;
-  const key = JSON.stringify([frame.colours, frame.material, frame.sidebarRight, frame.interfaceScale, frame.tweak?.parts?.light, frame.tweak?.light, frame.tweak?.grain]);
+  const key = JSON.stringify([frame.colours, frame.material, frame.angle, frame.sidebarRight, frame.interfaceScale, frame.tweak?.parts?.light, frame.tweak?.light, frame.tweak?.grain]);
   useEffect(() => {
     let live = true;
     if (!template || !templateNamed(template)) { setLine(''); return; }
@@ -61,7 +62,7 @@ export function useAgentLight(template: string | undefined, dark: boolean, frame
     const files = import.meta.glob(['../templates/packs/*.json', '!../templates/packs/index.json', '!../templates/packs/*.about.json'], { import: 'default' }) as Record<string, () => Promise<unknown>>;
     const load = (!bakeDark && files[`../templates/packs/${template}.day.json`]) || files[`../templates/packs/${template}.json`];
     if (!load) { setLine(''); return; }
-    const o: FrameOptions = { colours: frame.colours, material: frame.material, sidebarRight: frame.sidebarRight, interfaceScale: frame.interfaceScale, light: frame.tweak?.light, grain: frame.tweak?.grain, lightPart: frame.tweak?.parts?.light !== false };
+    const o: FrameOptions = { colours: frame.colours, material: frame.material, angle: frame.angle, sidebarRight: frame.sidebarRight, interfaceScale: frame.interfaceScale, light: frame.tweak?.light, grain: frame.tweak?.grain, lightPart: frame.tweak?.parts?.light !== false };
     void load().then(pack => { if (live) setLine(frameLightLine(pack, bakeDark, o)); }, () => { if (live) setLine(''); });
     return () => { live = false; };
   }, [template, bakeDark, key]); // eslint-disable-line react-hooks/exhaustive-deps

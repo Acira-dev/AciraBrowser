@@ -1,6 +1,8 @@
 /* The material, edge and shadow share one transform. No stationary frame. */
 .app .popup-surface{isolation:isolate;border:0;border-radius:var(--geometry-materialRadius,8px);box-sizing:border-box;background:transparent;backdrop-filter:none;box-shadow:none;overflow:visible;will-change:auto}
 .app .popup-surface::before{display:none}
+/* Beta 15.1: every menu and panel has the round corner (panels.css --menu-r). The address suggestions stand flush under their field and the tab switcher has its own drawing: both keep theirs (SheetPopupSurface.tsx data-round). */
+.acira-popup-surface[data-round]{--geometry-materialRadius:var(--menu-r,24px)}
 .popup-surface .popup-material{position:absolute;inset:0;box-sizing:border-box;border-radius:inherit;background:var(--surface);box-shadow:0 6px 24px #00000024;pointer-events:none}
 .app .acira-popup-surface{--muted:var(--popup-muted);--popup-rim-shadow:var(--elevation-rim,inset 0 0 0 1px rgb(var(--ink) / .14))}
 /* Original Formation paint inputs; the frontend's one lifecycle consumes them. */
@@ -99,3 +101,24 @@
  .app .acira-popup-surface .popup-backdrop-base{background:Canvas}
  .app .acira-popup-surface:is([data-material-provider="live"],[data-material-provider="opaque"]) .popup-material{box-shadow:inset 0 0 0 1px CanvasText}
 }
+
+/* THE MENUS TAKE THE WINDOW'S MATERIAL (Beta 15.1; the founder, 27 Dec: "Menus too"). Glass is the menus' own frost, all of the rules above, unchanged: the attribute is not there
+   (ui/popupMaterial.ts menuMaterialOf). Matte is one flat solid colour, the window's own tone at the menus' lightness (--overlay). Glossy is that plate under the window's shine
+   (ui/frameField.ts shineLayer): white from the top, most of it in the first 44 px and gone by 280 px (sooner in a short menu, so it never ends in a line), and a bright top edge that follows the round corner. In Light a white plate can show no
+   shine, so Glossy stands on the window's own tone there. Every menu, panel, form beside a menu and dialog. The notices keep their own frozen card (tests/tab-ring-fidelity.test.mjs), solid here as no page is taken for them; the agent's menus stay glass in every look. */
+.app[data-menu-material],.app[data-menu-material] .acira-popup-surface{
+ --menu-plate:var(--overlay,var(--surface));--menu-shine:linear-gradient(transparent,transparent);--menu-top-edge:0 0 0 0 transparent;
+ --menu-surface:var(--menu-plate);--menu-backdrop:none;
+}
+.app[data-menu-material=glossy],.app[data-menu-material=glossy] .acira-popup-surface{
+ --menu-shine:linear-gradient(180deg,rgb(255 255 255 / .15),rgb(255 255 255 / .07) min(44px,30%),rgb(255 255 255 / .02) min(150px,65%),transparent min(280px,100%));--menu-top-edge:inset 0 1px 0 rgb(255 255 255 / .2);--menu-note:color-mix(in srgb,currentColor 80%,transparent);
+}
+.app[data-menu-material=glossy][data-theme=light],.app[data-menu-material=glossy][data-theme=light] .acira-popup-surface{
+ --menu-plate:color-mix(in oklab,color-mix(in oklab,#fff 34%,var(--frame,#e4e5e9)) 98%,#000);--menu-t2:color-mix(in srgb,currentColor 78%,transparent);--menu-t3:color-mix(in srgb,currentColor 78%,transparent);--menu-shine:linear-gradient(180deg,#fff,rgb(255 255 255 / .6) min(44px,30%),rgb(255 255 255 / .18) min(150px,65%),transparent min(280px,100%));--menu-top-edge:inset 0 1px 0 #fff;
+}
+:root:root:root:root:root .app[data-menu-material] .acira-popup-surface .popup-backdrop-base{background:var(--menu-shine),var(--menu-plate)!important;box-shadow:var(--menu-top-edge)}
+:root:root:root:root:root .app .acira-popup-surface[data-menu-kept] .popup-backdrop-base{background:var(--overlay,var(--surface))!important}
+:root:root:root:root:root .app[data-menu-material] .acira-popup-surface.local-popup .popup-material{background:var(--menu-shine),var(--menu-plate);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:root:root:root:root .app[data-menu-material] .menu-form-flyout{background:var(--menu-shine),var(--menu-plate);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root:root:root:root:root .app[data-menu-material] :is(.acira-panel,.nt-artwork-material){background:var(--menu-shine),var(--menu-plate);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(forced-colors:active){:root:root:root:root:root .app[data-menu-material] .acira-popup-surface .popup-backdrop-base,:root:root:root:root:root .app .acira-popup-surface[data-menu-kept] .popup-backdrop-base{background:Canvas!important}}

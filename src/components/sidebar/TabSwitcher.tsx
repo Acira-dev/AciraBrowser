@@ -61,7 +61,7 @@ export function TabSwitcher({state,dispatch,close,onNaturalHeight}:{state:Browse
  return <div ref={root} className="tab-switcher" role="listbox" aria-label={t("tabswitcher.recentTabs")} aria-activedescendant={tabs[index]?`switcher-${tabs[index].id}`:undefined} tabIndex={-1}>
   {tabs.map((tab,at)=><div key={tab.id} id={`switcher-${tab.id}`} role="option" aria-selected={at===index} data-index={at} className="tab-switcher-row" data-current={tab.id===state.activeTabId||undefined}
    onPointerMove={event=>{if(pointerMoved(pointer.current,event)&&latest.current!==at)setIndex(at);}} onClick={()=>commit(at)}>
-   <span className="tab-switcher-icon">{tabShowsLoading(tab)?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon url={tab.url} favicon={tab.favicon} size={16} privacy={shownPrivacy(tab)} error={!!tab.error}/>}</span>
+   <span className="tab-switcher-icon">{tabShowsLoading(tab)?<DotMatrix preset="loader" size={14} reducedMotion={state.settings.reducedMotion}/>:<SiteIdentityIcon tab={tab} url={tab.url} favicon={tab.favicon} size={16} privacy={shownPrivacy(tab)} error={!!tab.error}/>}</span>
    <span className="tab-switcher-title">{tab.customTitle||name(tab.title,tab.url)}</span>
    <span className="tab-switcher-host">{tab.id===state.activeTabId?t("browsersettings.current"):host(tab.url)}</span>
   </div>)}

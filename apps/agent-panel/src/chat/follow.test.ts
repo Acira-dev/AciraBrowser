@@ -156,3 +156,31 @@ describe('follow: a pinned view (an expander was pressed)', () => {
     expect(f.following).toBe(true)
   })
 })
+
+// 26 Dec 2026 (hidden app, filmed): a strip above the box closed in the moment a message went out. The pane grew, the browser pulled the view to its new end, and because Return had just been pressed that was read as the person scrolling up:
+// the chat stood 35 px short of its end and followed nothing for the whole answer
+describe('follow: the view pulled to its end is not the person going up', () => {
+  const live = (height: number, pane: number, top: number) => {
+    const el = thread(height, pane, top), size = (h: number, p: number) => { Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => h }); Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => p }) }
+    return { el, size }
+  }
+  it('Return, and the pane grows within moments: it still follows', () => {
+    const f = new Follow(), { el, size } = live(677, 642, 35)
+    f.markOwn(el, 1000); f.key('Enter', 1010)
+    size(693, 693); el.scrollTop = 0 // clamped by the browser
+    f.scroll(el, 1040)
+    expect(f.following).toBe(true)
+  })
+  it('a view the person holds higher up is not brought back by the same pull', () => {
+    const f = new Follow(true), { el, size } = live(677, 642, 20)
+    f.markOwn(el, 1000); f.key('Enter', 1010)
+    size(693, 693); el.scrollTop = 0
+    f.scroll(el, 1040)
+    expect(f.following).toBe(false)
+  })
+  it('the person really going up, by a pixel, still leaves', () => {
+    const f = new Follow(), { el } = live(3000, 600, 2400)
+    f.markOwn(el, 1000); f.input(1500); el.scrollTop = 2399; f.scroll(el, 1510)
+    expect(f.following).toBe(false)
+  })
+})

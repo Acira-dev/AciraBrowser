@@ -58,7 +58,7 @@
 .tm-item .acira-menu-sub > .tm-live { display: inline-block; width: 12px; height: 12px; margin-inline-end: 4px; vertical-align: -2px; color: var(--accent); }
 .tm-item:is(:hover, :focus-within) > .tm-row.acira-menu-row { background: var(--menu-hover); }
 /* A sleeping tab is dimmed: its name and icon step back, its line says "Sleeping". */
-.tm-item[data-state='sleeping'] .tm-name, .tm-item[data-state='sleeping'] .site-identity-icon { opacity: 0.55; }
+.tm-item[data-state='sleeping'] .tm-name, .tm-item[data-state='sleeping'] .site-identity-icon { opacity: 0.7; }
 /* Acira itself opens to its parts: the chevron sits after the name, so its figure stays in the one column. */
 .tm-own-name { display: flex; align-items: center; gap: 4px; }
 .tm-row[aria-expanded='true'] .acira-menu-chevron { transform: rotate(90deg); }

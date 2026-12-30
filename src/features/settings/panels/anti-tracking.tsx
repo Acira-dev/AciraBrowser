@@ -13,6 +13,7 @@ import { t, translateText } from '../../../i18n';
 const message = (error: unknown) => (error instanceof Error ? error.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : t('connection.error.generic'));
 
 export function AntiTracking({ disabled, fold, children, part }: { disabled: boolean; fold?: boolean; /** Beta 14.4: Send Global Privacy Control, the same kind of choice, in this group */ children?: ReactNode; /** The switches alone, or the fingerprint choice alone (Protection puts them in two places). */ part?: 'switches' | 'fingerprint' }) {
+  const place = usePlace();
   const [status, setStatus] = useState<AntiTrackingStatus>();
   const [problem, setProblem] = useState('');
   useEffect(() => {
@@ -26,6 +27,7 @@ export function AntiTracking({ disabled, fold, children, part }: { disabled: boo
   }, []);
   const settings = status?.settings;
   return (
+    <>
     <SettingGroup title={t("antiTracking.antiTracking")} fold={fold} foldDetail={fold ? t('settings.antiTrackingFoldDetail') : undefined}>
       {part !== 'fingerprint' && <>
       <SettingRow id="anti-cname" title={t("privacy.blockHiddenTrackers")} detail={status ? translateText(status.notes.cname) : t('antiTracking.cnameDetail')}>
@@ -42,15 +44,22 @@ export function AntiTracking({ disabled, fold, children, part }: { disabled: boo
       </SettingRow>
       </>}
       {part !== 'switches' && <>
-      <SettingRow id="anti-fingerprint" title={t("privacy.fingerprintProtection")} detail={status ? translateText(status.notes.fingerprint) : t('antiTracking.fingerprintDetail')}>
+      <SettingRow id="anti-fingerprint" title={t("privacy.fingerprintProtection")} detail={status ? translateText(status.notes.fingerprint) : t('antiTracking.fingerprintDetail')} say={settings?.pagesUnchanged ? t('antiTracking.fingerprintUnchanged') : undefined}>
         {/* as drawn: Off, Standard or Strict, three words (Strict's note says it can break sites) */}
-        <Segmented<'off' | 'standard' | 'strict'> label={t("privacy.fingerprintProtection")} value={settings?.fingerprint ?? 'standard'} off={disabled || !settings ? ['off', 'standard', 'strict'] : undefined} onChange={(next) => void change({ fingerprint: next })} options={[['off', t('antiTracking.fingerprintOff')], ['standard', t("antiTracking.standard")], ['strict', t("antiTracking.strict")]] as const} />
+        <Segmented<'off' | 'standard' | 'strict'> label={t("privacy.fingerprintProtection")} value={settings?.fingerprint ?? 'standard'} off={disabled || !settings || settings.pagesUnchanged ? ['off', 'standard', 'strict'] : undefined} onChange={(next) => void change({ fingerprint: next })} options={[['off', t('antiTracking.fingerprintOff')], ['standard', t("antiTracking.standard")], ['strict', t("antiTracking.strict")]] as const} />
       </SettingRow>
-      {settings?.fingerprint === 'strict' && <SettingNote>{t("antiTracking.strictAlsoReportsGenericGraphics")}</SettingNote>}
+      {!settings?.pagesUnchanged && settings?.fingerprint === 'strict' && <SettingNote>{t("antiTracking.strictAlsoReportsGenericGraphics")}</SettingNote>}
       </>}
       {problem && <SettingNote>{problem}</SettingNote>}
     {children}
     </SettingGroup>
+    {/* 15.1, a tester's ask: one switch for a website that does not load or work (desktop/browser-services/page-changes.cjs); one site has its own in the site panel (ShieldsSummary) */}
+    {part !== 'switches' && <SettingGroup title={t('settings.unchangedGroup')}>
+      <SettingRow id="pages-unchanged" title={t('privacy.pagesUnchanged.title')} detail={t('privacy.pagesUnchanged.detail')} say={place === 'front' || place === 'hero' ? t('settings.unchangedGroup') : undefined}>
+        <Switch label={t('privacy.pagesUnchanged.title')} checked={settings?.pagesUnchanged ?? false} disabled={disabled || !settings} onChange={(next) => void change({ pagesUnchanged: next })} />
+      </SettingRow>
+    </SettingGroup>}
+    </>
   );
 }
 

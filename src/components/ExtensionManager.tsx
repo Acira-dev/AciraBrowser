@@ -5,7 +5,7 @@ import { runtime } from '../runtime/client';
 import type { ExtensionRequest,ExtensionsSnapshot,TabSession } from '../runtime/types';
 import {BrowserExtensionActions} from './BrowserExtensionActions';
 import {useExtensionToolbar} from '../ui/useExtensionToolbar';
-import { ChevronRight,FolderOpen,Trash2 } from './AppIcons';
+import { CheckCheck,ChevronRight,CircleSlash2,Code2,FolderOpen,Keyboard,Link2,Pin,Plus,RotateCw,ShieldCheck,ShoppingBag,Trash2 } from './AppIcons';
 import './ExtensionManager.css';
 import { ExtensionsIcon } from './ToolbarIcon';
 import {ActionRow,Disclosure,SwitchRow} from './PanelParts';
@@ -45,19 +45,19 @@ export function ExtensionManager({profileId,profileName,tab,privateMode=false,on
    {!snapshot&&!error&&<p className="extension-panel-note" role="status">{t("extensionmanager.readingExtensions")}</p>}
    {snapshot&&!list.length&&<div className="acira-menu-row acira-menu-row-identity"><ExtensionsIcon size={16} className="acira-menu-icon"/><span className="acira-menu-title">{t("extensionmanager.noExtensionsYet")}<span className="acira-menu-sub">{t("extensionmanager.addThemFromTheChrome")}</span></span><span/></div>}
    {list.map(extension=><Disclosure key={extension.id} className="acira-extension" icon={<ExtensionsIcon size={16} className="acira-menu-icon"/>} title={extension.name} sub={t('extensionmanager.versionStatus',{version:extension.version,status:secured&&extension.enabled?t('extensionmanager.unavailableHere'):extension.status==='loaded'?t('extensionmanager.on'):extension.status==='disabled'?t('extensionmanager.off'):t('extensionmanager.unavailable')})+(extension.compat?' · '+compatWord(extension.compat.status):'')}>
-    <ActionRow label={extension.enabled?t("extensionmanager.turnOff"):t("antiTracking.turnOn")} disabled={busy} onClick={()=>void request({type:extension.enabled?'disable':'enable',profileId,extensionId:extension.id})}/>
-    {extension.hasAction&&<ActionRow label={extension.pinned?t("extensionmanager.unpinFromToolbar"):t("extensionmanager.pinToToolbar")} disabled={busy||!extension.enabled} onClick={()=>void request({type:'pin',profileId,extensionId:extension.id,pinned:!extension.pinned})}/>}
-    {extension.overridesNewTab&&<SwitchRow id={`extension-newtab-${extension.id}`} label={t("extensionmanager.useAsNewTab")} checked={extension.newTabChosen??false} disabled={busy||!extension.enabled} onChange={()=>void request({type:'newTab',profileId,extensionId:extension.id,allowed:!extension.newTabChosen})}/>}
-    <ActionRow label={extension.source==='Chrome Web Store'?t("extensionmanager.checkForUpdate"):t("error.reload")} disabled={busy||!extension.enabled} onClick={()=>void request({type:extension.source==='Chrome Web Store'?'update':'reload',profileId,extensionId:extension.id})}/>
-    <ActionRow label={t("acirasidebar.remove")} danger disabled={busy} onClick={()=>void request({type:'remove',profileId,extensionId:extension.id})}/>
-    <Disclosure className="acira-nested" title={t("extensionmanager.whatItCanAccess")}>{(extension.access??extension.permissions).length?<ul>{(extension.access??extension.permissions).map(line=><li key={line}>{line}</li>)}</ul>:<p>{t("extensionmanager.itAsksForNoSpecial")}</p>}<p>{t("extensionmanager.itCannotOpenFilesOn")}</p></Disclosure>
+    <ActionRow icon={extension.enabled?<CircleSlash2 size={16} className="acira-menu-icon"/>:<CheckCheck size={16} className="acira-menu-icon"/>} label={extension.enabled?t("extensionmanager.turnOff"):t("antiTracking.turnOn")} disabled={busy} onClick={()=>void request({type:extension.enabled?'disable':'enable',profileId,extensionId:extension.id})}/>
+    {extension.hasAction&&<ActionRow icon={<Pin size={16} className="acira-menu-icon"/>} label={extension.pinned?t("extensionmanager.unpinFromToolbar"):t("extensionmanager.pinToToolbar")} disabled={busy||!extension.enabled} onClick={()=>void request({type:'pin',profileId,extensionId:extension.id,pinned:!extension.pinned})}/>}
+    {extension.overridesNewTab&&<SwitchRow icon={<Plus size={16} className="acira-menu-icon"/>} id={`extension-newtab-${extension.id}`} label={t("extensionmanager.useAsNewTab")} checked={extension.newTabChosen??false} disabled={busy||!extension.enabled} onChange={()=>void request({type:'newTab',profileId,extensionId:extension.id,allowed:!extension.newTabChosen})}/>}
+    <ActionRow icon={<RotateCw size={16} className="acira-menu-icon"/>} label={extension.source==='Chrome Web Store'?t("extensionmanager.checkForUpdate"):t("error.reload")} disabled={busy||!extension.enabled} onClick={()=>void request({type:extension.source==='Chrome Web Store'?'update':'reload',profileId,extensionId:extension.id})}/>
+    <ActionRow icon={<Trash2 size={16} className="acira-menu-icon"/>} label={t("acirasidebar.remove")} danger disabled={busy} onClick={()=>void request({type:'remove',profileId,extensionId:extension.id})}/>
+    <Disclosure className="acira-nested" icon={<ShieldCheck size={16} className="acira-menu-icon"/>} title={t("extensionmanager.whatItCanAccess")}>{(extension.access??extension.permissions).length?<ul>{(extension.access??extension.permissions).map(line=><li key={line}>{line}</li>)}</ul>:<p>{t("extensionmanager.itAsksForNoSpecial")}</p>}<p>{t("extensionmanager.itCannotOpenFilesOn")}</p></Disclosure>
     {extension.compat&&<p className="extension-panel-note" data-compat={extension.compat.status}>{t("extensionmanager.compatInAcira", { status: compatWord(extension.compat.status) })} {extension.compat.note}</p>}
     {extension.error&&<p className="extension-panel-note">{extension.error}</p>}
     {extension.supportWarnings?.map(warning=><p className="extension-panel-note" key={warning}>{warning}</p>)}
    </Disclosure>)}
    <hr className="acira-menu-sep"/>
-   {onGetExtensions&&<ActionRow label={t("extensionmanager.getExtensions")} onClick={onGetExtensions}/>}
-   <MenuFormFlyout title={t("extensionmanager.addFromAWebStore")}>
+   {onGetExtensions&&<ActionRow icon={<ShoppingBag size={16} className="acira-menu-icon"/>} label={t("extensionmanager.getExtensions")} onClick={onGetExtensions}/>}
+   <MenuFormFlyout icon={<Link2 size={16} className="acira-menu-icon"/>} title={t("extensionmanager.addFromAWebStore")}>
     {close=><form className="menu-form-fields" aria-busy={busy} onSubmit={event=>{event.preventDefault();addFromLink();}}>
      <label>{t("extensionmanager.chromeWebStoreLink")}<input className="ab-input" autoFocus value={storeInput} maxLength={4096} placeholder="https://chromewebstore.google.com/…" spellCheck={false} autoComplete="off" aria-invalid={!!storeError||undefined} aria-describedby={storeError?'extension-link-error':undefined} onChange={event=>{setStoreInput(event.target.value);setStoreError('');}} disabled={busy||!ready}/></label>
      {storeError&&<p id="extension-link-error" className="menu-form-error" role="alert">{storeError}</p>}
@@ -66,8 +66,8 @@ export function ExtensionManager({profileId,profileName,tab,privateMode=false,on
      <div className="menu-form-actions"><button type="button" className="acira-button" onClick={close}>{t("dialog.cancel")}</button><button type="submit" className="acira-button acira-button-primary" disabled={busy||!ready||!storeInput.trim()}>{busy?t("extensionmanager.pleaseWait"):t("searchEngines.add")}</button></div>
     </form>}
    </MenuFormFlyout>
-   {onKeyboardShortcuts&&<ActionRow label={t("nativeCore.keyboardShortcuts")} onClick={onKeyboardShortcuts}/>}
-   <MenuFormFlyout title={t("extensionmanager.developerToolsLoadAnUnpacked")}>{close=><><p>{t("extensionmanager.loadAnExtensionYouAre")}</p>{error&&<p className="menu-form-error" role="alert">{error}</p>}<div className="menu-form-actions"><button type="button" className="acira-button" onClick={close}>{t("dialog.cancel")}</button><button type="button" className="acira-button acira-button-primary" disabled={busy||!ready} onClick={()=>void request({type:'load',profileId})}>{busy?t("extensionmanager.pleaseWait"):t("extensionmanager.loadFromFolder")}</button></div></>}</MenuFormFlyout>
+   {onKeyboardShortcuts&&<ActionRow icon={<Keyboard size={16} className="acira-menu-icon"/>} label={t("nativeCore.keyboardShortcuts")} onClick={onKeyboardShortcuts}/>}
+   <MenuFormFlyout icon={<Code2 size={16} className="acira-menu-icon"/>} title={t("extensionmanager.developerToolsLoadAnUnpacked")}>{close=><><p>{t("extensionmanager.loadAnExtensionYouAre")}</p>{error&&<p className="menu-form-error" role="alert">{error}</p>}<div className="menu-form-actions"><button type="button" className="acira-button" onClick={close}>{t("dialog.cancel")}</button><button type="button" className="acira-button acira-button-primary" disabled={busy||!ready} onClick={()=>void request({type:'load',profileId})}>{busy?t("extensionmanager.pleaseWait"):t("extensionmanager.loadFromFolder")}</button></div></>}</MenuFormFlyout>
   </section>;
  }
  // 22 Dec, as drawn: one row per extension (its picture, its name, its switch), pressed open for everything else it has; then the store link field and Get extensions. The settings page lays the box and the rows under it out (frame).

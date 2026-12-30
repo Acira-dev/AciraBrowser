@@ -37,7 +37,7 @@ describe('ASK2 case 1: a held request after a press', () => {
     expect(container.querySelector('.ap-approval__headline')?.textContent).toMatch(/Let the page send something to stats\.test\?$/)
     expect(text).not.toMatch(/\?\s*on www\.bbc\.com|\?\?/)
     expect(text).toContain('After “Search” was pressed, the page tried to send something to stats.test that Acira could not check.')
-    expect(text).toContain('“Send once” lets this one request go. “Don’t send” keeps it back; what you asked for may still work.')
+    expect(text).toContain('“Send once” lets the page finish this one send. “Don’t send” keeps it back; what you asked for may still work.')
     expect(text).not.toMatch(/can.t tell what this button does/)
     const buttons = [...container.querySelectorAll('button[data-choice]')].map((b) => b.textContent)
     expect(buttons).toEqual(expect.arrayContaining(['Don’t send', 'Send once']))
@@ -54,6 +54,21 @@ describe('ASK2 case 1: a held request after a press', () => {
     act(() => { vi.advanceTimersByTime(350) })
     expect(container.textContent).toContain('The page tried to send something to c2-eu.stats.test that Acira could not check.')
   })
+})
+
+// SENDONCE1: one yes covers one press; when the person is asked again for the same press the card says what is different this time
+describe('a held request after the person already said yes for that press', () => {
+  const line = (over: Record<string, unknown>): string | undefined => {
+    const { container, unmount } = render(<ApprovalCard approval={req({ values: { tool: 'egress_sentinel', kind: 'request', method: 'POST', host: 'c2-eu.stats.test', hostSite: 'stats.test', label: 'Comment', reason: 'unseen_cross_site_unsafe', ...over } })} />)
+    act(() => { vi.advanceTimersByTime(350) })
+    const t = container.querySelector('[data-testid="held-again"]')?.textContent ?? undefined
+    unmount()
+    return t
+  }
+  it('the first question has no such line', () => expect(line({})).toBeUndefined())
+  it('the very same thing again', () => expect(line({ again: 'same', saidYesTo: 'stats.test' })).toBe('You already said yes to exactly this, and it went out. The page wants to send it a second time.'))
+  it('more than the first one', () => expect(line({ again: 'more', saidYesTo: 'stats.test' })).toBe('You already said yes to stats.test for this press. This one is different: it may carry more than the first, such as text typed on the page.'))
+  it('another site', () => expect(line({ again: 'site', saidYesTo: 'robots.test' })).toBe('You said yes to robots.test. This one goes to another site, stats.test.'))
 })
 
 describe('ASK2 case 2: the reason line names the category', () => {

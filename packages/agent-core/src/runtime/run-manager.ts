@@ -906,6 +906,7 @@ export class AgentRuntimeImpl implements AgentRuntime {
             recordAsk({ runId: run.id, facts, ...(facts.trace ? { trace: facts.trace } : {}), clearance: { sites: [...c.sites], flows: c.flows }, remembered: [...remembered], ...d })
             return d
           },
+          pressAsked: (runId, tabId, at, answer) => this.dispatcher?.notePressAsked(this.runs.get(runId), tabId, at, answer), // SENDONCE1
           tabNonText: (runId, tabId) => this.dispatcher?.tabNonText(this.runs.get(runId), tabId) ?? true, // ASK6 F1
           stepEffectOf: (runId, tabId, at, waitMs) => this.dispatcher?.stepEffectOf(this.runs.get(runId), tabId, at, waitMs) ?? Promise.resolve(undefined), // ASK5
           tabNoForeign: (runId, tabId, site) => this.dispatcher?.tabNoForeign(this.runs.get(runId), tabId, site) ?? false,
@@ -1461,14 +1462,14 @@ export class AgentRuntimeImpl implements AgentRuntime {
     const curModel = run.modelId ?? current?.model
     const changed = (providerId && providerId !== curProvider) || (modelId && modelId !== curModel)
     if (!changed) return
-    const from = current ? `${current.kind}/${current.model}` : 'the first model'
     this.dropEarly(run)
     if (providerId) run.providerId = providerId
     if (modelId) run.modelId = modelId
     run.modelSwitchPending = true
     this.models.delete(run.id)
     this.helperModels.delete(run.id)
-    this.ledger.emit(run, { type: 'notice', level: 'info', tpl: 'notice.model_switched', values: { from: sanitizeValue(from, 80), to: sanitizeValue(modelId ?? providerId ?? '', 80), reason: 'you' } })
+    if (!current) return // 26 Dec 2026: no model was found for this run yet, so none was switched: the pick is simply the one it starts with
+    this.ledger.emit(run, { type: 'notice', level: 'info', tpl: 'notice.model_switched', values: { from: sanitizeValue(`${current.kind}/${current.model}`, 80), to: sanitizeValue(modelId ?? providerId ?? '', 80), reason: 'you' } })
   }
 
   async startRun(input: StartRunInput): Promise<{ runId: string; chatId: string }> {

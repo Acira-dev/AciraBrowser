@@ -350,12 +350,29 @@ function createUnit(opts, profileId) {
     return opts.shell.openExternal(u.toString());
   }
 
+  // 15.1: a session LENT by the browser (account-link.cjs LENT: an account with no Acira password has one session, and the browser keeps it). Two calls to the sign-in service are answered here for it, and nothing of them is sent: a new token
+  // comes from the browser, and a sign-out ends nothing on the service (the browser ends its own session, and is told of the person's sign-out below).
+  const linkOfBrowser = (() => { try { return require('../account/account-link.cjs'); } catch { return null; } })();
+  const said = (status, body) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const lentFetch = async (address, init) => {
+    const url = String(address), post = init && init.method === 'POST', held = post && linkOfBrowser && profileId ? sessionStore.load() : null;
+    if (held && held.refreshToken === linkOfBrowser.LENT) {
+      if (/\/auth\/v1\/token\?grant_type=refresh_token$/.test(url) && typeof init.body === 'string' && init.body.includes(linkOfBrowser.LENT)) {
+        const got = await linkOfBrowser.lend(profileId, held.userId);
+        if (got.ok) return said(200, { access_token: got.accessToken, refresh_token: linkOfBrowser.LENT, token_type: 'bearer', expires_in: Math.max(1, Math.floor((got.expiresAt - (opts.now || Date.now)()) / 1000)), user: { id: got.userId, email: got.email } });
+        if (got.error === 'gone') return said(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'The browser is signed out of this account.' });
+        throw new TypeError('fetch failed'); // nothing is known: the sign-in stays and is tried again
+      }
+      if (/\/auth\/v1\/logout(\?|$)/.test(url) && new Headers(init.headers).get('authorization') === `Bearer ${held.accessToken}`) return said(204, null);
+    }
+    return (opts.fetchImpl || fetch)(address, init);
+  };
+
   let cloud = null;
   if (typeof createCloud === 'function') {
     try {
       cloud = createCloud({
-        env, fileConfig, store: sessionStore, snapshotCache, openExternal,
-        ...(opts.fetchImpl ? { fetch: opts.fetchImpl } : {}),
+        env, fileConfig, store: sessionStore, snapshotCache, openExternal, fetch: lentFetch,
         ...(opts.now ? { now: opts.now } : {}),
         ...(opts.redirect ? { redirect: opts.redirect } : {}),
       });

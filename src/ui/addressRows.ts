@@ -8,6 +8,7 @@ import type { AddressSuggestion } from './addressSuggestions';
 import { copyText } from './pageActions';
 import { formatShortcut } from './platform';
 import { commandLabel } from './shortcutKeys';
+import { timerRow, type TypedTimer } from './typedTimer';
 
 /** The registry's commands as the address list matches them: shown in the active language, matched in it and in English. Loaded once per page, kept current. */
 let loaded: AddressCommand[] | undefined;
@@ -32,8 +33,16 @@ export function useAddressCommands(spaces = false): readonly AddressCommand[] {
   return commands;
 }
 
+/** 15.1: a typed timer or stopwatch starts in main (desktop/island-timer.cjs); the island shows it. */
+export const startTyped = (timer: TypedTimer): void => { void runtime.browserCommand({ type: 'timer', tabId: 'interface', action: 'start', seconds: timer.seconds, ...(timer.name ? { label: timer.name } : {}) }).catch(() => {}); };
+/** What was typed and sent with Enter, when it is a clear order for a timer ("timer 10m tea"): it starts, and nothing is searched. The same rule puts its row first in the list (ui/addressSuggestions.ts). */
+export function startOrder(text: string, settings: { island?: unknown }): boolean {
+  const order = settings.island === 'off' ? null : timerRow(text)?.timer; if (!order?.clear) return false;
+  startTyped(order); return true;
+}
 /** Choosing an answer copies it; choosing a command runs it. Returns false for any other row, which the caller opens as before. */
 export function runAddressRow(item: AddressSuggestion, dispatch: (action: BrowserAction) => void): boolean {
+  if (item.kind === 'timer' && item.timer) { startTyped(item.timer); return true; }
   if (item.kind === 'answer') {
     const text = item.copy ?? item.title;
     void copyText(text).then(() => dispatch({ type: 'toast', text: t('addresssuggestions.answerCopied', { value: text }) }), () => dispatch({ type: 'toast', text: t('addresssuggestions.couldntCopyAnswer'), tone: 'error' }));

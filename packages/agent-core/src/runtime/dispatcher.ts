@@ -971,6 +971,27 @@ export class Dispatcher {
     for (const w of e.get(tabId)?.waiters ?? []) w(undefined)
     e.set(tabId, { at, waiters: [] })
   }
+  /** SENDONCE1: the button presses among `lastActions` (their facts), and per run and tab the press whose request the person is being asked about ("Send once") with the answer to come. */
+  private readonly pressOf = new WeakMap<object, { facts: ActionFacts; profileId: string }>()
+  private readonly askedPress = new WeakMap<Run, Map<TabId, Promise<string>>>()
+  /**
+   * SENDONCE1: what a press made the page send is held and the person is asked: whatever the button is called, that press is a send. It is remembered as one, so the same button is not pressed a second time meanwhile (the page
+   * looks as if nothing happened, and a second press would post a second time), nor right after the yes without the "run it again?" question.
+   */
+  notePressAsked(run: Run | undefined, tabId: TabId, at: number, answer: Promise<string>): void {
+    const l = run && this.lastActions.get(run)?.get(tabId)
+    const press = l && l.at === at ? this.pressOf.get(l) : undefined
+    const limits = this.g.taskGuards?.limits
+    if (!run || !press || !limits) return
+    limits.notePress(run, press.facts, press.profileId, 'asked')
+    let m = this.askedPress.get(run)
+    if (!m) this.askedPress.set(run, (m = new Map()))
+    m.set(tabId, answer)
+    void answer.catch(() => 'drop_unanswered').then((v) => {
+      if (m.get(tabId) === answer) m.delete(tabId)
+      limits.notePress(run, press.facts, press.profileId, v === 'release' ? 'sent' : 'dropped')
+    })
+  }
   /** ASK5: per run and tab, what the step that began at `at` said it did to the page (the act tool's one-word outcome), and who waits for it. */
   private readonly stepEffects = new WeakMap<Run, Map<TabId, { at: number; effect?: string; done?: boolean; waiters: Array<(effect: string | undefined) => void> }>>()
   private noteStepEffect(run: Run, tabId: TabId, effect: string | undefined): void {
@@ -2646,6 +2667,20 @@ export class Dispatcher {
       if (facts.effect === 'write' && run.needsSnapshot.has(tabId)) {
         return this.refuse(st, 'stale_ref', 'The page may have changed since you last looked (the user was in control, or the outcome of the last change is unknown). Look at the tab again (snapshot, read, grid_read, a grep that finds something, or a screenshot) and check the page before changing anything.')
       }
+      // SENDONCE1: the same button again while the person is still being asked about what its first press sends: the call waits for that answer and the button is not pressed a second time
+      const asked = this.askedPress.get(run)?.get(tabId)
+      if (asked && g.taskGuards?.limits.duplicatePress(run, facts, profileId)) {
+        const v = await asked.catch(() => 'drop_unanswered')
+        if (stopped()) return cancelled()
+        if (v !== 'release') return this.refuse(st, v === 'drop' ? 'denied_by_user' : 'stale_ref', MODEL_MSG.pressNotLetGo)
+        run.needsSnapshot.add(tabId)
+        return this.refuse(st, 'stale_ref', MODEL_MSG.pressLetGo)
+      }
+      // SENDTWICE1: the same send button twice in one go (the first press has not reached a question yet, or needs none): not pressed again before the agent has looked at the page
+      if (g.taskGuards?.limits.sentBefore(run, facts, profileId)?.seen === false) {
+        run.needsSnapshot.add(tabId)
+        return this.refuse(st, 'stale_ref', MODEL_MSG.pressedAlready)
+      }
     }
     // An MCP lease is a hard boundary on every call, including tab-less reads that fall back to the default tab: a tab that
     // moved (a link, a redirect) to a site the person did not allow is refused, and scope is never widened for these runs.
@@ -3512,6 +3547,8 @@ export class Dispatcher {
           }
         }
         this.noteAction(run, facts.tabId, { url: facts.url, targetNameClass: dfacts.target_name_class, ...(typeof verdict.actionClass === 'string' ? { actionClass: verdict.actionClass } : {}), digest, kind: facts.kind, actSite: actedSiteOf(facts), ...(GUARD_KINDS.has(facts.kind) ? { guarded: !!facts.effectGuard } : {}), ...(late ? { late } : {}), ...(latePerson ? { latePerson: true } : {}), ...(GUARD_KINDS.has(facts.kind) && typedOf(facts) ? { typed: typedOf(facts) } : {}), ...(GUARD_KINDS.has(facts.kind) && facts.effectGuard?.hint === 'live' ? { live: true } : {}), ...(quietContext(facts) || (facts.kind === 'press' && !!facts.tabId && this.quietWindow(run, facts.tabId)) || ((facts.kind === 'click' || facts.kind === 'navigate') && verdict.decision === 'allow' && PLAIN_CLICK_CLASSES.has(verdict.actionClass)) ? { quiet: true } : {}), ...(label ? { label } : {}), ...(facts.target?.rect ? { rect: facts.target.rect as Rect } : {}) })
+        const noted = this.lastActions.get(run)?.get(facts.tabId)
+        if (noted && (facts.kind === 'click' || facts.kind === 'press')) this.pressOf.set(noted, { facts, profileId }) // SENDONCE1
         this.armFormAllowance(run, facts) // FIX24 (R7-01): a step on a GET form of page-offered choices earns the one-use allowance for the form's own submission (replaces the tab's earlier one; any other step clears it)
       }
 
@@ -3835,7 +3872,7 @@ export class Dispatcher {
     // ---- R101 W-GAPS-B (runtime/effect-limits.ts): a double submit. The same submit / send again on the same page moments later, nothing typed in between,
     // is a retry or a double click: the journal's own "this looks already done, run it again?" card (default no). Inside one run the journal only compares payments.
     if (!repeatOf && g.taskGuards && facts.effect === 'write') {
-      const dup = g.taskGuards.limits.duplicate(run, facts, verdict.actionClass, profileId)
+      const dup = g.taskGuards.limits.duplicate(run, facts, verdict.actionClass, profileId) ?? g.taskGuards.limits.duplicatePress(run, facts, profileId) ?? g.taskGuards.limits.sentBefore(run, facts, profileId) // SENDONCE1: or a press the person let send something moments ago; SENDTWICE1: or any send button that sent what was typed
       if (dup) {
         repeatOf = { id: `dup_${run.id}`, key: '', profileId, origin: facts.origin ?? originOf(facts.url) ?? '', chatId: run.chatId, runId: run.id, tool: tool.name, actionClass: verdict.actionClass, label: dup.label, state: dup.state, at: dup.at }
         finalDecision = 'ask'
@@ -4411,6 +4448,12 @@ export class Dispatcher {
           dropApproval()
           return this.refuse(st, 'stale_ref', 'The page may have changed since you last looked (the user was in control, or the outcome of the last change is unknown). Look at the tab again (snapshot, read, grid_read, a grep that finds something, or a screenshot) and check the page before changing anything.')
         }
+        // SENDTWICE1: two presses asked for at the same time both passed the check above; the first has been made while this one waited for its turn
+        if (!stopped() && currentFacts.tabId && g.taskGuards?.limits.sentBefore(run, currentFacts, profileId)?.seen === false) {
+          dropApproval()
+          run.needsSnapshot.add(currentFacts.tabId as TabId)
+          return this.refuse(st, 'stale_ref', MODEL_MSG.pressedAlready)
+        }
         if (!stopped() && g.networkHold?.unproven()) {
           dropApproval()
           return this.refuse(st, 'network_unproven', "The browser's network engine restarted and Acira could not check its protections again, so no step is taken for now. Nothing was done.")
@@ -4472,6 +4515,7 @@ export class Dispatcher {
           }
           writesStarted = t.started
           result = t.result
+          if (t.started && t.result.delivery !== 'not_sent') g.taskGuards?.limits.sendStarted(run, currentFacts, profileId) // SENDTWICE1
           if (t.finished) return t.result // askHuman already wrote this step
           break
         }
@@ -4484,6 +4528,7 @@ export class Dispatcher {
           }
           writesStarted = t.started
           result = t.result
+          if (t.started && t.result.delivery !== 'not_sent') g.taskGuards?.limits.sendStarted(run, currentFacts, profileId) // SENDTWICE1
           if (t.finished) return t.result
           break
         }
@@ -4519,6 +4564,7 @@ export class Dispatcher {
           const lk = limitKeyOf(currentFacts, verdict.actionClass, profileId)
           if (lk) guardStarted = g.taskGuards.limits.start(run, lk, st) // FIX3 (item 1a): the place reserved at the check becomes the count
           g.taskGuards.limits.remember(run, currentFacts, verdict.actionClass, profileId)
+          g.taskGuards.limits.sendStarted(run, currentFacts, profileId) // SENDTWICE1
           if (this.postStepOf(run, currentFacts, verdict.actionClass) === 'post') this.notePostStep(run, currentFacts, 'post')
         }
         // S2 (scheme allowlist): the person named this non-web address and approved it: the shell may hand exactly this one to the OS
@@ -7330,6 +7376,7 @@ export class Dispatcher {
       tg.limits.settle(run, started, result.delivery)
       if (facts.effect !== 'write') return
       tg.limits.settleRemembered(run, facts, actionClass, profileId, result.delivery)
+      if (result.delivery === 'not_sent') tg.limits.sendNotMade(run, facts, profileId) // SENDTWICE1
       if (result.ok) tg.limits.noteTyping(run, facts)
       if (result.ok && result.delivery !== 'not_sent') this.notePostTyped(run, facts, (st.call as { args?: unknown }).args)
       tg.sequences.record(run, facts, actionClass, profileId, result.delivery)
@@ -7812,7 +7859,10 @@ export class Dispatcher {
           /* not a web address */
         }
       }
-      if (facts.tabId && givesFreshLook(facts.kind, (out as { data?: unknown }).data)) run.needsSnapshot.delete(facts.tabId)
+      if (facts.tabId && givesFreshLook(facts.kind, (out as { data?: unknown }).data)) {
+        run.needsSnapshot.delete(facts.tabId)
+        g.taskGuards?.limits.noteLook(run, String(facts.tabId)) // SENDTWICE1
+      }
       // remember which saved card was typed on this tab: the order approval shows brand + last 4 (masked) next to the amount
       const filled = (facts as { vault?: { kind?: string; label?: string } }).vault
       if (facts.kind === 'vault_fill' && facts.tabId && filled?.kind === 'card' && filled.label && !(filled as { part?: string }).part) run.cardOnTab.set(facts.tabId, filled.label)

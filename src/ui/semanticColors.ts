@@ -274,7 +274,8 @@ export function semanticColorVariables(base:FinishSurfaces,highContrast=false,re
   result[`--popup-${name}`]=readable(color,popupSurfaces,4.6);
   result[`--native-popup-${name}`]=readable(color,nativeSurfaces,4.6);
  }
- for(const [name,color]of Object.entries(base.groups)){
+ // 15.1: a person's own icon in pink (ui/ownIconColor.ts): the tab groups' pink and red are nearly one color on a small drawing. Read against the same surfaces as the groups' colors.
+ for(const [name,color]of [...Object.entries(base.groups),['--own-icon-pink',deep?'#ff7fc0':'#d12f8b']]){
   if(name==='--tab-group-none'){result[name]=color;continue;}
   const joint=[...chromeSurfaces,chromeSelected];let glyph=readable(color,joint,3.2);
   // Beta 15, readable: on a frame that comes out DARK in Light (the seven deep finishes) that list still holds the light window's white open-tab card, which no tab wears on such a

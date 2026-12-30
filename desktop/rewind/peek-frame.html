@@ -14,7 +14,7 @@
 *,::before,::after{font-feature-settings:'cv11','ss03'!important}
 :root{
  --scrim:rgb(0 0 0/.40);--card:#1c1c1f;--ink:rgb(237 237 239/.92);--ink-2:rgb(237 237 239/.64);--ink-quiet:rgb(237 237 239/.44);--hover:rgb(255 255 255/.08);--press:rgb(255 255 255/.12);
- --glass:rgb(32 32 35/.74);--line:rgb(255 255 255/.10);--highlight:inset 0 1px 0 rgb(255 255 255/.06);--ring:#6ea8ff;--accent:#3b6eea;--on-accent:#fff;--danger:#f0867d;
+ --grip:rgb(255 255 255/.92);--glass:rgb(32 32 35/.74);--line:rgb(255 255 255/.10);--highlight:inset 0 1px 0 rgb(255 255 255/.06);--ring:#6ea8ff;--accent:#3b6eea;--on-accent:#fff;--danger:#f0867d;
  --e2:0 0 0 1px rgb(0 0 0/.45),0 1px 2px rgb(0 0 0/.2),0 8px 24px -4px rgb(0 0 0/.32),0 24px 64px -12px rgb(0 0 0/.36);
  --e3:var(--e2),0 32px 80px -16px rgb(0 0 0/.42);
  --lift:0 8px 24px -4px rgb(0 0 0/.32),0 24px 64px -12px rgb(0 0 0/.36),0 32px 80px -16px rgb(0 0 0/.42),0 0 10px 0 rgb(0 0 0/.55);
@@ -62,6 +62,9 @@ body.stated #matrix,body.stated #host{display:none}
 #bar{position:absolute;inset:0 0 auto;height:var(--header,44px);display:flex;align-items:center;gap:8px;padding:0 8px;container-type:inline-size;opacity:0}
 #bar::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--line)}
 body.slim #bar::after{display:none}
+/* The bar's own ground (15.1: Large always has a bar): the card's surface is 2px smaller than the card, so that it never shows round the page view's corners, and a bar on it alone was 2px narrower than the page on both
+   sides. It goes on 14px under the page view's top edge, behind that view's rounded corners. */
+#bar{isolation:isolate}#bar::before{content:'';position:absolute;z-index:-1;inset:0 0 -14px;border-radius:12px 12px 0 0;background:var(--card)}
 .group{display:flex;align-items:center;gap:2px;flex:none}
 .group.right{gap:6px}
 button{display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:4px;background:transparent;color:var(--ink);cursor:default;font:inherit;
@@ -114,6 +117,7 @@ button.rail.primary:active{background:color-mix(in srgb,var(--accent) 80%,var(--
 button.rail.primary:focus-visible{outline-color:var(--ink);outline-offset:1px}
 #rail svg,#more svg{width:17px;height:17px}
 #chip{position:absolute;top:-36px;inset-inline-start:0;height:32px;padding:2px;padding-inline-end:12px;border-radius:11px;display:flex;align-items:center;gap:2px;overflow:hidden;max-width:calc(100% - 16px)}
+/* over the page's own text (Small, or a size of one's own, puts it there): solid enough to read the address on */#chip{background:color-mix(in srgb,var(--card) 95%,transparent)}
 #chip button.icon{width:28px;height:28px;border-radius:8px}
 #chip .where{min-width:0;padding-inline:8px 2px;font-size:12px;line-height:16px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:8px}
 #chip .where b{font-weight:500;color:var(--ink);flex:none}#chip .where span{min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ink-quiet)}
@@ -124,6 +128,22 @@ button.rail.primary:focus-visible{outline-color:var(--ink);outline-offset:1px}
 #ttl{unicode-bidi:plaintext}
 @container (max-width:760px){#split>span{display:none}#split{width:28px;padding:0;justify-content:center}}
 @container (max-width:520px){#tab>span,#tab>kbd{display:none}#tab{width:28px;padding:0;justify-content:center}}
+/* The card's edges and corners can be dragged (15.1): strips just outside the card, under the chip and the column. Nothing shows at rest; under the pointer a short grip marks the edge, as on a split's divider. */
+#grips{position:absolute;opacity:0;pointer-events:none}
+body.formed #grips{opacity:1}body.formed #grips>i{pointer-events:auto}body.gone #grips{opacity:0}body.gone #grips>i{pointer-events:none}
+#grips>i{position:absolute;display:block;touch-action:none}
+#grips>i[data-edge=n]{left:14px;right:14px;top:-10px;height:10px;cursor:ns-resize}#grips>i[data-edge=s]{left:14px;right:14px;bottom:-10px;height:10px;cursor:ns-resize}
+#grips>i[data-edge=w]{top:14px;bottom:14px;left:-10px;width:10px;cursor:ew-resize}#grips>i[data-edge=e]{top:14px;bottom:14px;right:-10px;width:10px;cursor:ew-resize}
+#grips>i[data-edge=nw]{left:-10px;top:-10px;width:24px;height:24px;cursor:nwse-resize}#grips>i[data-edge=se]{right:-10px;bottom:-10px;width:24px;height:24px;cursor:nwse-resize}
+#grips>i[data-edge=ne]{right:-10px;top:-10px;width:24px;height:24px;cursor:nesw-resize}#grips>i[data-edge=sw]{left:-10px;bottom:-10px;width:24px;height:24px;cursor:nesw-resize}
+#grips>i::after{content:'';position:absolute;box-sizing:border-box;opacity:0;transition:opacity calc(120ms * var(--pace, 1)) var(--out);filter:drop-shadow(0 0 1px rgb(0 0 0/.5))}
+#grips>i[data-lit]::after{opacity:1}
+#grips>i:is([data-edge=n],[data-edge=s])::after{left:calc(50% - 20px);width:40px;height:3px;border-radius:2px;background:var(--grip)}#grips>i[data-edge=n]::after{bottom:3px}#grips>i[data-edge=s]::after{top:3px}
+#grips>i:is([data-edge=w],[data-edge=e])::after{top:calc(50% - 20px);height:40px;width:3px;border-radius:2px;background:var(--grip)}#grips>i[data-edge=w]::after{right:3px}#grips>i[data-edge=e]::after{left:3px}
+#grips>i:is([data-edge=nw],[data-edge=ne],[data-edge=sw],[data-edge=se])::after{width:20px;height:20px;border:3px solid var(--grip)}
+#grips>i[data-edge=nw]::after{left:4px;top:4px;border-right:0;border-bottom:0;border-top-left-radius:18px}#grips>i[data-edge=ne]::after{right:4px;top:4px;border-left:0;border-bottom:0;border-top-right-radius:18px}
+#grips>i[data-edge=sw]::after{left:4px;bottom:4px;border-right:0;border-top:0;border-bottom-left-radius:18px}#grips>i[data-edge=se]::after{right:4px;bottom:4px;border-left:0;border-top:0;border-bottom-right-radius:18px}
+body.reduced #grips>i::after{transition:none}
 #notice{position:absolute;z-index:3;max-width:420px;padding:9px 14px;border-radius:6px;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
  box-shadow:0 0 0 1px var(--line),var(--e2);color:var(--ink);opacity:0;transform:translateY(4px);transition:opacity calc(220ms * var(--pace, 1)) var(--strong),transform calc(220ms * var(--pace, 1)) var(--strong);pointer-events:none}
 #notice.show{opacity:1;transform:none}
@@ -135,6 +155,7 @@ body.gone #scrim,body.gone #card,body.gone #shade,body.gone #extras,body.gone #b
 <body>
 <div id="scrim"></div>
 <div id="shade"><div id="shadow"></div></div>
+<div id="grips" aria-hidden="true"><i data-edge="n"></i><i data-edge="s"></i><i data-edge="w"></i><i data-edge="e"></i><i data-edge="nw"></i><i data-edge="ne"></i><i data-edge="sw"></i><i data-edge="se"></i></div>
 <div id="card" role="dialog" aria-modal="false">
 <div id="surface"></div>
  <div id="fill"><canvas id="matrix" aria-hidden="true"></canvas><span id="host"></span>
@@ -241,6 +262,40 @@ $('dl').addEventListener('click',()=>peekFrame.command('download'));
 $('dl-tab').addEventListener('click',()=>peekFrame.command('tab'));
 for(const el of document.querySelectorAll('#rail [data-cmd],#more [data-cmd],#chip [data-cmd]'))el.addEventListener('click',()=>{const c=el.dataset.cmd;peekFrame.command(c==='reload'&&body.classList.contains('loading')?'stop':c);});
 
+/* Dragging an edge or a corner (15.1). The frame draws the card at once and tells main its size (once a frame), so the page view and the card move together; the card stays centred, so a side moves by twice the
+   pointer's way in width and the edge stays under it. The sums are peek-size.cjs's (dragSize) and peek.cjs's (peekGeometry), held equal by tests/peek-size.test.cjs. Screen coordinates, as on the DevTools divider. */
+//#sizing
+const sized=(start,edge,dx,dy,{least,most})=>{const x=edge.includes('e')?1:edge.includes('w')?-1:0,y=edge.includes('s')?1:edge.includes('n')?-1:0,hold=(v,a,b)=>Math.round(Math.max(a,Math.min(b,v)));
+ return {width:x?hold(start.width+2*x*dx,least.width,most.width):start.width,height:y?hold(start.height+2*y*dy,least.height,most.height):start.height};};
+const standing=(page,{width,height},room)=>({x:Math.round((page.width-width)/2),y:Math.round((page.height-height)/2),width,height,layout:(page.width-width)/2>=room.rail&&(page.height-height)/2>=room.chip?'rail':'bar'});
+//#endsizing
+let drag=null,glide=0,sizeFrame=0;
+const setLayout=(layout,header)=>{const slim=layout==='bar'&&header<44;body.dataset.layout=layout;root.style.setProperty('--header',header+'px');body.classList.toggle('slim',slim);body.classList.toggle('icons',slim);$('notice').hidden=layout==='rail';};
+const placeCard=c=>{for(const el of [card,$('shade'),$('extras'),$('grips')])Object.assign(el.style,{left:c.x+'px',top:c.y+'px',width:c.width+'px',height:c.height+'px'});Object.assign($('notice').style,{left:(c.x+c.width/2)+'px',top:Math.max(8,c.y-48)+'px',translate:'-50% 0'});};
+const showSize=size=>{const page=latest.geometry.frame,room=latest.room,at=standing(page,size,room);setLayout(at.layout,at.layout==='rail'?0:room.header);placeCard(at);peekFrame.size({type:'size',width:size.width,height:size.height});};
+const stopSizing=()=>{drag=null;cancelAnimationFrame(glide);cancelAnimationFrame(sizeFrame);glide=sizeFrame=0;for(const el of document.querySelectorAll('#grips>i'))el.removeAttribute('data-lit');};
+/* A double click on an edge: back to the size chosen in Settings, on the preview's own spring. */
+const glideTo=target=>{
+ const from={width:card.offsetWidth,height:card.offsetHeight},spec=tokenSpring('popover.grow',speed==='off'?'fast':speed),still=speed==='off'||body.classList.contains('reduced'),settle=still?0:springSettle(spec),began=performance.now();cancelAnimationFrame(glide);
+ const step=now=>{const t=Math.max(0,(now-began)/1000),done=t>=settle,v=done?1:springAt(spec,0,1,t).value;showSize({width:Math.round(from.width+(target.width-from.width)*v),height:Math.round(from.height+(target.height-from.height)*v)});if(done){glide=0;peekFrame.size({type:'up'});}else glide=requestAnimationFrame(step);};
+ glide=requestAnimationFrame(step);
+};
+for(const grip of document.querySelectorAll('#grips>i')){
+ const edge=grip.dataset.edge,lit=on=>{if(on||drag?.grip===grip)grip.setAttribute('data-lit','');else grip.removeAttribute('data-lit');};
+ grip.addEventListener('pointerenter',()=>lit(true));grip.addEventListener('pointerleave',()=>lit(false));
+ grip.addEventListener('pointerdown',event=>{
+  if(event.button!==0||!event.isPrimary||!latest?.limits||!latest.geometry||leaving)return;event.preventDefault();cancelAnimationFrame(glide);glide=0;
+  grip.setPointerCapture(event.pointerId);drag={grip,edge,id:event.pointerId,x:event.screenX,y:event.screenY,start:{width:card.offsetWidth,height:card.offsetHeight},moved:false,size:null};lit(true);peekFrame.size({type:'down',edge});
+ });
+ grip.addEventListener('pointermove',event=>{
+  if(!drag||drag.id!==event.pointerId)return;const dx=event.screenX-drag.x,dy=event.screenY-drag.y;if(!drag.moved&&Math.abs(dx)+Math.abs(dy)<=3)return;drag.moved=true;
+  drag.size=sized(drag.start,edge,dx,dy,latest.limits);if(!sizeFrame)sizeFrame=requestAnimationFrame(()=>{sizeFrame=0;if(drag?.size)showSize(drag.size);});
+ });
+ const end=event=>{if(!drag||drag.id!==event.pointerId)return;const last=drag;cancelAnimationFrame(sizeFrame);sizeFrame=0;if(last.size)showSize(last.size);drag=null;if(grip.hasPointerCapture(event.pointerId))grip.releasePointerCapture(event.pointerId);lit(grip.matches(':hover'));peekFrame.size({type:'up'});};
+ grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end);grip.addEventListener('lostpointercapture',end);
+ grip.addEventListener('dblclick',()=>peekFrame.size({type:'reset'}));
+}
+
 function enter(state){
  started=true;
  const g=state.geometry.card;
@@ -266,7 +321,7 @@ function enter(state){
 let returned=0,holding=false,stillTimer=0;
 const unpicture=()=>{clearTimeout(stillTimer);stillTimer=0;const picture=$('still');picture.hidden=true;picture.width=0;picture.height=0;body.classList.remove('pictured');};
 function reset(){
- for(const a of anim.splice(0))a.cancel();unpicture();
+ for(const a of anim.splice(0))a.cancel();unpicture();stopSizing();
  body.classList.remove('formed','gone');entered=false;started=false;leaving=false;holding=false;
  for(const el of [card,$('shade'),$('extras')]){el.style.opacity='';el.style.clipPath='';el.style.transform='';}
  $('notice').classList.remove('show');
@@ -282,7 +337,7 @@ function comeBack(state){
  createImageBitmap(new Blob([bytes],{type:'image/jpeg'})).then(bitmap=>{if(!holding||turn!==returned){bitmap.close();return;}const picture=$('still');picture.width=bitmap.width;picture.height=bitmap.height;picture.getContext('2d').drawImage(bitmap,0,0);bitmap.close();picture.hidden=false;go();},()=>{unpicture();go();});
 }
 function leave(state){
- if(leaving)return;leaving=true;started=true;holding=false;unpicture();body.classList.remove('formed');
+ if(leaving)return;leaving=true;started=true;holding=false;unpicture();stopSizing();body.classList.remove('formed');
  const g=state.geometry?.card||latest?.geometry?.card,link=state.link||latest?.link;
  if(speed==='off'||state.reducedMotion||!g){body.classList.add('gone');setTimeout(()=>peekFrame.command('gone'),0);return;}
  for(const a of anim.splice(0))a.cancel();
@@ -306,14 +361,15 @@ const local=host=>host==='localhost'||host.endsWith('.localhost')||host==='[::1]
 const parts=url=>{try{const u=new URL(url);return {host:u.host.replace(/^www\./,''),rest:(u.pathname==='/'?'':u.pathname)+u.search+u.hash,insecure:u.protocol==='http:'&&!local(u.hostname)};}catch{return {host:'',rest:'',insecure:false};}};
 peekFrame.onState(state=>{
  if(state.park){reset();return;}
- const layout=state.layout||'bar',header=state.header??44,slim=layout==='bar'&&header<44;
- body.dataset.layout=layout;root.style.setProperty('--header',header+'px');body.classList.toggle('slim',slim);body.classList.toggle('icons',slim);root.dir=state.dir==='rtl'?'rtl':'ltr';
+ if(state.glideTo){if(latest?.geometry&&!leaving)glideTo(state.glideTo);return;}
+ const layout=state.layout||'bar',header=state.header??44,sizing=Boolean(drag||glide)&&!state.leaving;/* while an edge moves, the frame's own size is the newer one */
+ if(!sizing)setLayout(layout,header);root.dir=state.dir==='rtl'?'rtl':'ltr';
  body.classList.toggle('light',state.dark===false);body.classList.toggle('reduced',!!state.reducedMotion||state.speed==='off');
  if(state.accent){root.style.setProperty('--accent',state.accent);const n=parseInt(state.accent.slice(1),16),lum=(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255;root.style.setProperty('--on-accent',lum>.62?'#111214':'#ffffff');}
  speed=state.speed==='fast'?'fast':state.speed==='off'?'off':'premium';root.style.setProperty('--pace',String(speed==='fast'?SCALES.fast.S:1));
  if(state.leaving){leave({...latest,...state});return;}
  latest=state;const g=state.geometry;
- if(g){for(const el of [card,$('shade'),$('extras')])Object.assign(el.style,{left:g.card.x+'px',top:g.card.y+'px',width:g.card.width+'px',height:g.card.height+'px'});Object.assign($('notice').style,{left:(g.card.x+g.card.width/2)+'px',top:Math.max(8,g.card.y-48)+'px',translate:'-50% 0'});}
+ if(g&&!sizing)placeCard(g.card);
  const labels=state.labels||{},keys=state.keys||{},{host,rest,insecure}=parts(state.url||'');
  $('host').textContent=host;$('ttl').textContent=state.title||host;$('domain').textContent=host;$('rest').textContent=rest;$('warn').textContent=insecure?(labels.notSecure||''):'';
  document.title=state.title||host||'Peek';card.setAttribute('aria-label',labels.frameLabel||'');card.setAttribute('aria-busy',state.loading?'true':'false');body.classList.toggle('loading',!!state.loading);
@@ -325,7 +381,6 @@ peekFrame.onState(state=>{
  for(const el of document.querySelectorAll('.g-copy'))el.hidden=!!state.copied;for(const el of document.querySelectorAll('.g-done'))el.hidden=!state.copied;
  $('reload2').querySelector('.g-reload').hidden=loading;$('reload2').querySelector('.g-stop').hidden=!loading;
  $('c-host').textContent=state.notice||host;$('c-rest').textContent=state.notice?'':rest;$('c-warn').textContent=!state.notice&&insecure?(labels.notSecure||''):'';$('chip').title=state.title||host;
- $('notice').hidden=layout==='rail';
  tip('back',name.back,keys.back);tip('reload',name.reload,keys.reload);tip('split',name.split,keys.split);tip('tab',name.tab,keys.tab);tip('close',name.close,keys.close);tip('copy',name.copy);$('copy-glyph').hidden=!!state.copied;$('done-glyph').hidden=!state.copied;
  $('back').disabled=!state.canGoBack;$('reload-glyph').hidden=loading;$('stop-glyph').hidden=!loading;
  $('split').querySelector('span').textContent=name.split;$('tab').querySelector('span').textContent=name.tab;$('tab').querySelector('kbd').textContent=keys.tab||'';

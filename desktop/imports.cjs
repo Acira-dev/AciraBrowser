@@ -68,7 +68,7 @@ function addSpaces(next,batch,profileId,spaces,{suffix=' · Arc',reuse=null}={})
   if(reusable){id=reusable.id;batch.replacedDefaultSpace={id,name:reusable.name,...(reusable.icon?{icon:reusable.icon}:{}),...(reusable.color?{color:reusable.color}:{})};Object.assign(reusable,{name,...(icon?{icon}:{}),...(color?{color}:{})});reusable=null;}
   else{id='workspace-'+randomUUID();next.workspaces.push({id,name,browserProfileId:profileId,...(icon?{icon}:{}),...(color?{color}:{})});batch.workspaceIds.push(id);}
   made++;
-  const addTab=(tab,pinned,group)=>{const tabId='tab-'+randomUUID();next.tabs.push({...importedTab(tabId,tab,profileId,group),...(pinned||tab.pinned===true?{pinned:true}:{}),...(tab.customTitle?{customTitle:String(tab.customTitle).slice(0,2048)}:{}),workspaceId:id});batch.tabIds.push(tabId);};
+  const addTab=(tab,pinned,group)=>{const tabId='tab-'+randomUUID();next.tabs.push({...importedTab(tabId,tab,profileId,group),...(pinned||tab.pinned===true?{pinned:true}:{}),...(tab.customTitle?{customTitle:String(tab.customTitle).slice(0,2048)}:{}),...(tab.ownIcon?{ownIcon:tab.ownIcon}:{}),workspaceId:id});batch.tabIds.push(tabId);};
   for(const tab of space.pinned||[])addTab(tab,true,'');
   /* Beta 14, pinned folders: a group may be `pinned` (it lives in the Pinned block) and may name a `parent` group of the same space (an inner folder, one level: the parent comes first in the list). */
   const groupIds=new Map();

@@ -9,6 +9,8 @@
 const { build, clean, sorted, ordinary } = require('./common.cjs');
 const inventory = require('../../transfer/inventory.cjs');
 const payloads = require('../../transfer/payload.cjs');
+const { same } = require('../sync-merge.cjs');
+const { takePreview } = require('../../preview-choice.cjs');
 
 const SETTING = 'setting:', SHORTCUT = 'shortcut:', PROFILE_LOOK = 'profile:look', PROFILE_SEARCH = 'profile:search';
 const SKIP_KEYS = new Set(['language', 'spaces']);
@@ -62,16 +64,29 @@ function createSettingsSection(deps, section) {
     for (const key of held(profileId, patch)) if (key in patch) { delete patch[key]; skipped.push(SETTING + key); }
     // the whole search choice is checked by the transfer's own rule (a search provider list is cleaned engine by engine)
     if (patch.searchProviders !== undefined && patch.searchProviders !== null && deps.searchProvidersChoice) { try { patch.searchProviders = deps.searchProvidersChoice(patch.searchProviders); } catch { delete patch.searchProviders; skipped.push(SETTING + 'searchProviders'); } }
+    const preview = takePreview(deps.getState(), profileId, patch); if (preview) deps.dispatch({ type: 'browser.profile.settings', id: profileId, patch: preview });   // 15.1: this profile's own, not that of the one in front
     if (Object.keys(patch).length) deps.dispatch({ type: 'settings.update', patch });
-    if (Object.keys(shortcuts).length && deps.stores?.shortcuts) { try { deps.stores.shortcuts.apply({ version: 1, app: 'acira-browser', bindings: shortcuts }); } catch { for (const id of Object.keys(shortcuts)) skipped.push(SHORTCUT + id); } }
-    else for (const id of Object.keys(shortcuts)) skipped.push(SHORTCUT + id);
-    for (const id of plan.remove || []) if (id.startsWith(SHORTCUT) && deps.stores?.shortcuts?.reset) { try { deps.stores.shortcuts.reset(id.slice(SHORTCUT.length)); } catch { skipped.push(id); } }
+    // 15.1: the store takes a whole table and puts it in place of its own (desktop/transfer/stores.cjs), so it gets this computer's shortcuts with the changes laid over them. Handed only the changes, it dropped every other
+    // shortcut here, and the next round took those away everywhere. A shortcut reset elsewhere is one that is not in the table.
+    const store = deps.stores?.shortcuts, gone = (plan.remove || []).filter((id) => id.startsWith(SHORTCUT)), byTable = Boolean(store) && !store.reset;
+    if (store && (Object.keys(shortcuts).length || (byTable && gone.length))) {
+      const ids = [...Object.keys(shortcuts).map((id) => SHORTCUT + id), ...(byTable ? gone : [])];
+      try {
+        const bindings = { ...(JSON.parse(store.exportJson()).bindings || {}), ...shortcuts };
+        if (byTable) for (const id of gone) delete bindings[id.slice(SHORTCUT.length)];
+        store.apply({ version: 1, app: 'acira-browser', bindings });
+      } catch { skipped.push(...ids); }
+    } else for (const id of Object.keys(shortcuts)) skipped.push(SHORTCUT + id);
+    if (store?.reset) for (const id of gone) { try { store.reset(id.slice(SHORTCUT.length)); } catch { skipped.push(id); } }
     // the profile's own look and search choice
     for (const item of wanted.filter((entry) => entry.id === PROFILE_LOOK || entry.id === PROFILE_SEARCH)) {
       const own = clean({ profile: { name: 'x', settings: item.value } }).profile?.settings;
       const patchOwn = item.id === PROFILE_LOOK ? (own?.appearance ? { appearance: own.appearance, ...(own.look ? { look: own.look } : {}) } : null) : (own && (own.searchEngine || own.searchProviderId) ? { ...(own.searchEngine ? { searchEngine: own.searchEngine } : {}), ...(own.searchProviderId ? { searchProviderId: own.searchProviderId } : {}) } : null);
       if (patchOwn) deps.dispatch({ type: 'browser.profile.settings', id: profileId, patch: patchOwn }); else skipped.push(item.id);
     }
+    // 15.1: a value this computer made something else of (a list with an entry it does not know) is not a change the person made: it stays as it is in the account (sync-held.cjs)
+    const now = new Map((await read(profileId)).map((item) => [item.id, item]));
+    for (const item of wanted) if (!same(now.get(item.id) ?? null, item)) skipped.push(item.id);
     return { skipped: [...new Set(skipped)] };
   }
 

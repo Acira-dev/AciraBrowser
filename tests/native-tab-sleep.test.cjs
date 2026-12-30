@@ -99,6 +99,26 @@ test('under real memory pressure the oldest frozen tabs are discarded early, two
  }
 });
 
+test('15.1, a Mac: what it can hand back at once counts as free, so a time the person chose holds until memory is really short',async()=>{
+ const {roomNow,underPressure}=require('../desktop/tab-sleep.cjs'),KB=1024*1024;
+ // an ordinary day on an 8 GB Mac: 300 MB untouched, 2.4 GB of cached files; Windows and Linux have only `free`
+ const day={total:8*KB,free:.3*KB,fileBacked:2.4*KB,purgeable:.1*KB},full={total:8*KB,free:.1*KB,fileBacked:.5*KB,purgeable:0};
+ assert.equal(underPressure({free:day.free*1024,total:day.total*1024}),true,'read by free alone it looked short every day');
+ assert.equal(underPressure(roomNow(day)),false);assert.equal(underPressure(roomNow(full)),true,'a full one is short');
+ assert.deepEqual(roomNow({total:8*KB,free:2*KB}),{free:2*KB*1024,total:8*KB*1024});assert.equal(underPressure(roomNow(undefined)),false,'no answer: nothing is thrown out for it');
+ // the sweep: with a time the person chose it asks what the Mac can really hand out; with none chosen it goes by the untouched pages, as before 15.1
+ for(const [picked,room,early] of [[true,day,0],[true,full,2],[false,day,2]]){
+  let time=1_000_000;const slept=[],tabs=new Map(['a','b','c','d'].map(id=>[id,{id}]));
+  const adapter={tabs:()=>[...tabs.values()],isVisible:id=>id==='a',protectedReason:()=>null,sleep:async id=>{slept.push(id);tabs.delete(id);return {slept:true};},freeze:async()=>true,unfreeze:async()=>{}};
+  const sleeper=createTabSleep({adapter,settings:()=>({enabled:true,idleMinutes:picked?240:15,neverSleep:[]}),timePicked:()=>picked,now:()=>time,freezeAfterMs:5*MIN,discardAfterMs:60*MIN,memory:()=>({free:.3*1024**3,total:8*1024**3}),room:()=>roomNow(room)});
+  await sleeper.sweep();time+=6*MIN;await sleeper.sweep();time+=MIN;const report=await sleeper.sweep();
+  assert.equal(report.pressure,early>0,`time chosen ${picked}`);assert.ok(early?slept.length>=early:slept.length===0,`time chosen ${picked}: ${slept}`);
+ }
+ const main=require('node:fs').readFileSync(require('node:path').join(__dirname,'..','desktop','main.cjs'),'utf8');
+ assert.ok(main.includes("timePicked:()=>state.settings.memorySaverChosen===true,room:()=>require('./tab-sleep.cjs').roomNow(process.getSystemMemoryInfo())"));
+ assert.ok(main.includes("sleep.underPressure(sleep.sleepTimeChosen(state.settings.memorySaver,state.settings.memorySaverChosen===true)?sleep.roomNow(process.getSystemMemoryInfo()):{free:os.freemem(),total:os.totalmem()})"),'side panel sites read the same');
+});
+
 test('the sweep tells the adapter whether the machine is short of memory, so a pinned tab is kept awake only while it is not',async()=>{
  const roomy=harness();await roomy.sleeper.sweep();roomy.advance(6*MIN);await roomy.sleeper.sweep();
  assert.ok(roomy.contexts.length>0&&roomy.contexts.every(([,context])=>context&&context.pressure===false),'plenty of free memory: pressure false');

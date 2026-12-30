@@ -12,7 +12,7 @@ import { t as tr } from '../i18n';
 const tabHost=(url:string)=>{try{const parsed=new URL(url);return parsed.protocol==='acira:'?'':parsed.host.replace(/^www\./,'');}catch{return url;}};
 /** Comfortable rows (the original viewer, founder 25 Oct) show the whole address under the title, without the scheme. */
 const tabAddress=(url:string)=>{try{const parsed=new URL(url);if(parsed.protocol==='acira:')return '';return (parsed.host.replace(/^www\./,'')+parsed.pathname.replace(/\/$/,'')+parsed.search).slice(0,240);}catch{return url;}};
-export type TabViewerDensity='comfortable'|'compact';
+export type TabViewerDensity='comfortable'|'compact'|'pictures';
 export function TabResults({tabs,groups,currentId,cursorId,inputMode,animateSelection,reducedMotion,speed,renderIcon,onCursor,onSelect,onClose,density='compact'}:{
  density?:TabViewerDensity;
  tabs:TabSession[];

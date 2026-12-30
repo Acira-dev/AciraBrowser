@@ -26,6 +26,17 @@
 .dlg .dlg-end{margin-left:0;margin-inline-start:auto}
 /* not in the sample (it has no disabled state): a button that waits for something reads dimmed */
 .dlg-btn:disabled{opacity:.55}
+/* 15.1: the devices a website may be given one of: a row is the well's own (36 high), the chosen one is filled and its ring closes; five and a half rows, then the list scrolls */
+.dlg-devices{margin-top:12px;padding:4px;max-height:206px;overflow-y:auto}
+.dlg-device{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:400 13px/18px var(--font-ui,Inter,system-ui,sans-serif);text-align:start;cursor:default;outline:none;transition:background-color 140ms var(--ease)}
+.dlg-device:hover,.dlg-device[aria-checked=true]{background:var(--hover)}
+:root .dlg[data-keys] .dlg-device:focus-visible{outline:var(--dlg-ring);outline-offset:-1.5px}
+.dlg-pick{box-sizing:border-box;flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ink-2);transition:border-color 140ms var(--ease),border-width 140ms var(--ease)}
+.dlg-device[aria-checked=true] .dlg-pick{border:5px solid var(--ink)}
+.dlg-device-name{flex:1;min-width:0;overflow-wrap:anywhere}
+.dlg-device-note{flex:none;max-width:45%;font-size:12px;line-height:16px;color:var(--ink-2);text-align:end}
+.dlg-device-none{padding:8px;font-size:12.5px;line-height:17px;color:var(--ink-2)}
+.dlg-device-hint{margin-top:8px;font-size:12.5px;line-height:17px;color:var(--ink-2);text-wrap:pretty}
 /* the release notes inside the Update ready prompt start on the title's text edge (the tile's 36 and the 12 gap), in the card's quiet ink */
 .update-prompt .update-pop-notes{padding:0;padding-inline-start:48px;font-size:12.5px;line-height:17px;color:var(--ink-2)}
 /* a card inside a pop-up kind that pads its content like a menu (the Update ready prompt): no padding, the card is the whole surface */

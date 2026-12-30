@@ -12,8 +12,6 @@ const LIMITS = Object.freeze({ SLICE_PIXELS: 4096, MAX_HEIGHT_PIXELS: 32768, MAX
 
 const KINDS = Object.freeze(['area', 'visible', 'full']);
 const isKind = value => KINDS.includes(value);
-/** The three kinds, the one used last first (it is what Enter picks in the menu). */
-const orderedKinds = last => (isKind(last) ? [last, ...KINDS.filter(kind => kind !== last)] : [...KINDS]);
 
 /** Whole CSS pixels that are a whole number of device pixels at this display scale (1 at 100 %, 4 at 125 %, 2 at 150 %): a slice boundary on such a
  * row is a device-pixel row too, so two slices meet exactly. */
@@ -87,4 +85,4 @@ function screenshotName(date = new Date()) {
 const SCREENSHOT_NAME = /^Acira screenshot \d{4}-\d{2}-\d{2} at \d{2}\.\d{2}\.\d{2}(?: \(\d+\))?\.png$/;
 const isScreenshotName = name => typeof name === 'string' && SCREENSHOT_NAME.test(name);
 
-module.exports = { LIMITS, KINDS, isKind, orderedKinds, wholeStep, planFullPage, encodePng, bgraToRgba, screenshotName, isScreenshotName };
+module.exports = { LIMITS, KINDS, isKind, wholeStep, planFullPage, encodePng, bgraToRgba, screenshotName, isScreenshotName };

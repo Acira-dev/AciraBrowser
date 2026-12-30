@@ -29,7 +29,7 @@ export interface UiPrefs {
 /** What the sending side hands to `transfer.send`: the preferences plus the two lists that become payload sections. */
 export interface CollectedUi extends UiPrefs { profile: UiPrefs['profile'] & { sidebarApps?: SidebarApps }; readingList: ReadingItem[] }
 /** What the receiving side hands to `applyUiPrefs` after `transfer.apply`: the validated `ui`, the Favorites and the reading list. */
-export interface IncomingUi { ui: UiPrefs; favorites?: readonly { url: string; title?: string; icon?: string }[]; readingList?: readonly ReadingItem[] }
+export interface IncomingUi { ui: UiPrefs; favorites?: readonly { url: string; title?: string; icon?: string; own?: string }[]; readingList?: readonly ReadingItem[] }
 
 const SAVED = 'acira-imported-ui:';
 const DOWNLOADS = 'acira.downloads.hideCompleted';

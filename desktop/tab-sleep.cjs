@@ -48,6 +48,10 @@ function neverSleeps(url,list){
 
 /** Real memory pressure: less than 12% of the machine's memory free, and never less than 1 GB (so a 4 GB laptop acts at 1 GB, a 32 GB desktop at 3.8 GB). */
 function underPressure({free,total}){return Number.isFinite(free)&&Number.isFinite(total)&&total>0&&free<Math.max(1024*1024*1024,total*.12);}
+/** What the computer can really hand out (15.1). A Mac keeps nearly all its memory in use: `free` counts only the untouched pages, a few hundred MB on an ordinary day, while the files it has cached
+ *  and what programs marked purgeable are given back at once. Read by `free` alone a Mac looked short of memory nearly always, so a tab the person had told to sleep after 4 hours went after 5
+ *  minutes. `info` is Electron's process.getSystemMemoryInfo() (KB; `fileBacked` and `purgeable` are there on a Mac only). */
+function roomNow(info){const kb=value=>Number.isFinite(value)?value:0;return {free:(kb(info?.free)+kb(info?.fileBacked)+kb(info?.purgeable))*1024,total:kb(info?.total)*1024};}
 // Under pressure, and always while no time has been chosen, a hidden tab that has been frozen long enough is discarded without waiting for the idle time, oldest first, a
 // couple per sweep so the machine gets room without every background tab vanishing at once. The same protections apply: nothing audible, edited, pinned or kept awake is
 // touched. A pinned tab loses its protection under real pressure only.
@@ -73,7 +77,7 @@ const THAW_PAYS=.25;
 // keep it from being unloaded (it would have been frozen, and unloaded in its time).
 const BACKGROUND_LIVE_MS=5*60*1000;
 const laterDefault=(run,ms)=>{const timer=setTimeout(run,ms);timer.unref?.();return()=>clearTimeout(timer);};
-function createTabSleep({adapter,settings,timePicked=()=>false,now=Date.now,freezeAfterMs=5*60*1000,discardAfterMs,retryMs=10*60*1000,memory=()=>({free:require('node:os').freemem(),total:require('node:os').totalmem()}),thawEveryMs=THAW_EVERY_MS,thawForMs=THAW_FOR_MS,later=laterDefault,onThawPass=null,busyShare=BUSY_SHARE,busyWindowMs=BUSY_WINDOW_MS,busyMinSpanMs=BUSY_MIN_SPAN_MS,thawPays=THAW_PAYS}){
+function createTabSleep({adapter,settings,timePicked=()=>false,now=Date.now,freezeAfterMs=5*60*1000,discardAfterMs,retryMs=10*60*1000,memory=()=>({free:require('node:os').freemem(),total:require('node:os').totalmem()}),room=memory,thawEveryMs=THAW_EVERY_MS,thawForMs=THAW_FOR_MS,later=laterDefault,onThawPass=null,busyShare=BUSY_SHARE,busyWindowMs=BUSY_WINDOW_MS,busyMinSpanMs=BUSY_MIN_SPAN_MS,thawPays=THAW_PAYS}){
  const records=new Map();
  // frozen: the page is stopped, since frozenAt. held: it is of the new class (held from unloading, stopped because it kept working). hold: what its own check found when it
  // froze (a stopped page cannot change it). thawing: it was let run for its short thaw and has not been dealt with since; thawedUntil: its few seconds are not over;
@@ -111,7 +115,8 @@ function createTabSleep({adapter,settings,timePicked=()=>false,now=Date.now,free
   const tabs=adapter.tabs(),live=new Set(tabs.map(tab=>tab.id));
   for(const id of records.keys())if(!live.has(id))records.delete(id);
   const discardMs=discardAfterMs??choice.idleMinutes*60*1000,time=now();
-  let pressure=false;try{pressure=choice.enabled&&underPressure(memory());}catch{}
+  // A time the person chose holds until the computer is really short (`room`). With none chosen nothing changes: `memory`, the older and stricter reading.
+  let pressure=false;try{pressure=choice.enabled&&underPressure(sleepTimeChosen(settings(),timePicked())?room():memory());}catch{}
   // `sooner` is about when; `pressure` stays the memory reading, which is also what lets a pinned tab go. An explicit discardAfterMs (the test knob) is a chosen time.
   const sooner=pressure||(choice.enabled&&discardAfterMs===undefined&&!sleepTimeChosen(settings(),timePicked()));
   let budget=PRESSURE_BUDGET;if(sooner)tabs.sort((a,b)=>(records.get(a.id)?.lastVisible??time)-(records.get(b.id)?.lastVisible??time));
@@ -372,4 +377,4 @@ function countsAsBackgroundUpdate({visible,discarding,loading,shownAt,openedAt,l
  const since=Math.max(Number(shownAt)||0,Number(openedAt)||0,Number(loadedAt)||0);
  return since>0&&now-since>BACKGROUND_UPDATE_GRACE_MS;
 }
-module.exports={sleepTimeChosen,BUSY_SHARE,BUSY_WINDOW_MS,BUSY_MIN_SPAN_MS,THAW_PAYS,THAW_EVERY_MS,THAW_FOR_MS,BACKGROUND_LIVE_MS,UPLOAD_MIN_BYTES,UPLOAD_LONG_MS,UPLOAD_GRACE_MS,uploadKind,createRequestWatch,asksForEventStream,UNLOAD_ONLY,blocksFreeze,holdsLock,sweepReason,createFreezer,LOCK_PROBE,underPressure,inspectPage,sleepProbe,inspectLive,SELECT_WORLD,SELECT_RECORD,createTabSleep,memorySaverChoice,normalizeSite,neverSleeps,stayAwakeKind,countsAsBackgroundUpdate,BACKGROUND_UPDATE_GRACE_MS,KEEP_ALIVE,DEFAULTS,IDLE_CHOICES};
+module.exports={roomNow,sleepTimeChosen,BUSY_SHARE,BUSY_WINDOW_MS,BUSY_MIN_SPAN_MS,THAW_PAYS,THAW_EVERY_MS,THAW_FOR_MS,BACKGROUND_LIVE_MS,UPLOAD_MIN_BYTES,UPLOAD_LONG_MS,UPLOAD_GRACE_MS,uploadKind,createRequestWatch,asksForEventStream,UNLOAD_ONLY,blocksFreeze,holdsLock,sweepReason,createFreezer,LOCK_PROBE,underPressure,inspectPage,sleepProbe,inspectLive,SELECT_WORLD,SELECT_RECORD,createTabSleep,memorySaverChoice,normalizeSite,neverSleeps,stayAwakeKind,countsAsBackgroundUpdate,BACKGROUND_UPDATE_GRACE_MS,KEEP_ALIVE,DEFAULTS,IDLE_CHOICES};

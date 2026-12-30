@@ -30,7 +30,7 @@ const PAGE=path.join(__dirname,'glow','glow.html'),LIGHT=path.join(__dirname,'gl
 const BAND={top:120,bottom:168},SIDES=['top','bottom']; // the strips' heights = the bands' (src/ui/agentGlow.ts GLOW_TOP.height, GLOW.height)
 const HOLE_PAD=4; // DIP around the pill / takeover bar: the light's cut-out and the guard's mouse pass-through
 const HOLE_SNAP=16; // DIP: a cut ending this close to the page's bottom edge runs to it (no bright sliver under the island)
-const FADE_MS={done:700,stopped:300},POLL_MS=33,PLACE_POLL_MS=250,HELD_TOAST_MS=1200;
+const FADE_MS={done:700,stopped:700},POLL_MS=33,PLACE_POLL_MS=250,HELD_TOAST_MS=1200;
 const NEEDS=new Set(['awaiting_approval','awaiting_rules','user_control']);
 const LUMINANCE_WORLD=1196;
 const LUMINANCE_SCRIPT=`(()=>{const read=e=>{if(!e)return null;const m=/rgba?\\(([^)]+)\\)/.exec(getComputedStyle(e).backgroundColor||'');if(!m)return null;const p=m[1].split(/[\\s,\\/]+/).filter(Boolean).map(Number);if(p.length>3&&!(p[3]>0))return null;return p;};const c=read(document.body)||read(document.documentElement);if(!c){const s=getComputedStyle(document.documentElement).colorScheme||'';return s.includes('dark')&&matchMedia('(prefers-color-scheme: dark)').matches?0.08:1;}return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255;})()`;
@@ -100,6 +100,11 @@ const MARK_KINDS=new Set(['click','type','select','end']);
 const zoomOf=rec=>{try{return rec.wc&&!rec.wc.isDestroyed()?rec.wc.getZoomFactor()||1:1;}catch{return 1;}};
 const inside=(p,r)=>Boolean(p&&r)&&p.x>=r.x&&p.y>=r.y&&p.x<r.x+r.width&&p.y<r.y+r.height;
 
+/** Reduce motion for the light: Acira's own setting, or the system's unless the person has picked motion over it (src/runtime/motion.ts effectiveReducedMotion). */
+const lightReduced=(settings,electron)=>{if(settings.reducedMotion)return true;if(settings.reducedMotionChosen)return false;try{return Boolean(electron.systemPreferences.getAnimationSettings().prefersReducedMotion);}catch{return false;}};
+/** The browser window is the one the person is in. In any other the light stays and holds still (battery). */
+const windowActive=win=>{try{return !win||typeof win.isFocused!=='function'||win.isFocused();}catch{return true;}};
+
 function createGlow({electron,locate,claimRunId=()=>undefined,log=()=>{},now=Date.now,guard=true,settings=null}){
  const {BrowserWindow,ipcMain,screen,nativeTheme}=electron;
  /* Behaviour rows (never throws; the row's default when there is no store): the light's strength, the cursor, the input guard */
@@ -129,7 +134,7 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
   const dark=settings.appearance==='dark'||(settings.appearance!=='light'&&Boolean(nativeTheme&&nativeTheme.shouldUseDarkColors));
   // Always dark darkens every site in the renderer (its computed colours stay light): a dark page then, whatever the measure says.
   const light=settings.websiteAppearance==='always-dark'?false:rec.light!==false;
-  return{site:typeof tab.siteColor==='string'?tab.siteColor:null,accent:typeof settings.accentColor==='string'?settings.accentColor:null,theme:dark?'dark':'light',light,reduced:Boolean(settings.reducedMotion),hole:holeOf(rec),intensity:glowLevel()};
+  return{site:typeof tab.siteColor==='string'?tab.siteColor:null,accent:typeof settings.accentColor==='string'?settings.accentColor:null,theme:dark?'dark':'light',light,reduced:Boolean(settings.reducedMotion),lightReduced:lightReduced(settings,electron),hole:holeOf(rec),intensity:glowLevel()};
  }
  /** The pill's rectangle in this window (DIP): the light is cut out there, so the pill (in the page, below this window) is never washed by it. While the person has
   * the tab it is the takeover bar's (overlay.cjs reports whichever is shown): the floating island with Hand back / Stop stays clear of the bottom band. The cut is
@@ -165,7 +170,7 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
    const lt=rec.lights[side];if(!lt.win||!lt.ready)continue;
    let hole=null;
    if(lk.hole&&lt.rect&&rec.rect){const oy=side==='top'?0:rec.rect.height-lt.rect.height,y=lk.hole[1]-oy;if(y<lt.rect.height&&y+lk.hole[3]>0)hole=[lk.hole[0],y,lk.hole[2],lk.hole[3]];}
-   const message={type:'state',mode:shownMode,intensity:lk.intensity,site:lk.site,accent:lk.accent,theme:lk.theme,light:lk.light,reduced:lk.reduced,hole};
+   const message={type:'state',mode:shownMode,intensity:lk.intensity,site:lk.site,accent:lk.accent,theme:lk.theme,light:lk.light,reduced:lk.lightReduced,still:!windowActive(rec.parent),hole};
    const key=JSON.stringify(message);
    if(key===lt.sent)continue;
    lt.sent=key;try{lt.win.webContents.send('acira-glow:message',message);}catch{/* closing */}
@@ -206,7 +211,7 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
  function watchParent(parent){
   if(parents.has(parent))return;
   const later=()=>schedulePlace();
-  const events=['move','moved','resize','resized','minimize','restore','maximize','unmaximize','show','hide','enter-full-screen','leave-full-screen'];
+  const events=['move','moved','resize','resized','minimize','restore','maximize','unmaximize','show','hide','enter-full-screen','leave-full-screen','focus','blur'];
   for(const e of events)parent.on(e,later);
   const closed=()=>{for(const rec of [...recs.values()])if(rec.parent===parent)drop(rec);parents.delete(parent);};
   parent.once('closed',closed);
@@ -329,7 +334,7 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
  }
 
  function update(rec){
-  const mode=glowMode(rec.indicator,runStates.get(runOf(rec.tabId)));
+  const mode=glowMode(rec.indicator,rec.stopped?'stopping':runStates.get(runOf(rec.tabId)));
   if(mode!=='off')rec.lastLive=mode;
   const changed=mode!==rec.mode;
   if(changed)note(rec.tabId,'state:'+mode+':'+String(runStates.get(runOf(rec.tabId))||'no_run_state')+':'+(runOf(rec.tabId)?'claimed':'no_claim'));
@@ -359,7 +364,7 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
   const rec=[...recs.values()].find(r=>(r.win&&!r.win.isDestroyed()&&r.win.webContents===event.sender)||strip(r,event.sender));
   if(!rec)return;
   const side=strip(rec,event.sender);
-  if(side){if(action==='ready'){rec.lights[side].ready=true;rec.lights[side].sent='';push(rec);}return;} // a strip has one door: ready
+  if(side){if(action==='ready'){const lt=rec.lights[side];lt.ready=true;lt.sent='';push(rec);if(!lt.shown)try{lt.win.webContents.send('acira-glow:message',{type:'pause'});}catch{/* closing */}}return;} // a strip has one door: ready
   if(action==='ready'){rec.ready=true;rec.sent='';push(rec);const kept=rec.early||[];rec.early=null;for(const m of kept)send(rec,m);return;}
   // The pill's and the toast's buttons (a trusted click in this browser-owned window): the overlay's route, by the run that holds the tab.
   const live=rec.mode==='working'||rec.mode==='needs';
@@ -383,14 +388,17 @@ const early=(rec,message)=>{if(rec.ready&&rec.win&&!rec.win.isDestroyed()){send(
    let rec=recs.get(tabId);
    const mode=indicator&&indicator.mode;
    if(!rec){if(!mode||mode==='off')return;rec={tabId,lights:{top:mkLight(),bottom:mkLight()},indicator:null,mode:'off',win:null,parent:null,ready:false,rect:null,shown:false,guard:false,ignore:true,pill:pillRects.get(tabId)||null,light:undefined,sent:'',fade:null,wc:null,offKeys:null,heldAt:0,lastLive:null,glowPill:null};recs.set(tabId,rec);}
+   if(rec.mode==='off')rec.stopped=false;
    rec.indicator=indicator?{mode,...(indicator.account?{account:{name:indicator.account.name,home:indicator.account.home===true}}:{})}:null;
    update(rec);
   },
   /** A run's state (agent-main's run.state events): awaiting_* = Acira needs you (no guard), stopping = Stop. */
   runState(runId,state){
    if(typeof runId!=='string')return;
-   if(!state||['done','stopped','error','interrupted','idle'].includes(state))runStates.delete(runId);else runStates.set(runId,state);
-   for(const rec of [...recs.values()])if(runOf(rec.tabId)===runId)update(rec);
+   const over=!state||['done','stopped','error','interrupted','idle'].includes(state);
+   if(over)runStates.delete(runId);else runStates.set(runId,state);
+   // A stopped run stays stopped until its tab is let go or it runs again: forgetting the state alone made the light and the pill come back for the moment in between.
+   for(const rec of [...recs.values()])if(runOf(rec.tabId)===runId){rec.stopped=over&&(state==='stopped'||rec.mode==='stopped');update(rec);}
   },
   /** Every CDP call of the agent on a tab (cdp-transport onAgentInput): mouse events move the cursor (CSS px of the page -> DIP). */
   cursor(tabId,method,params,sessionId){

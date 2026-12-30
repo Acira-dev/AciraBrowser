@@ -19,7 +19,8 @@ function ico(entries) {
 }
 const svg = () => Buffer.from('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#e00"/></svg>');
 /** A nativeImage that reads a PNG header and resizes to a header (no pixels): enough to see what the code asks for. */
-const nativeImage = { createFromBuffer: (bytes) => ({ isEmpty: () => bytes.length < 24, getSize: () => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }),
+const sized = (width, height) => ({ isEmpty: () => false, getSize: () => ({ width, height }), resize: (to) => { const side = to.width || to.height; return { getSize: () => ({ width: side, height: side }), toPNG: () => png(side) }; } });
+const nativeImage = { createFromBitmap: (pixels, { width, height }) => { if (pixels.length !== width * height * 4) throw new Error('not a bitmap'); return sized(width, height); }, createFromBuffer: (bytes) => ({ isEmpty: () => bytes.length < 24, getSize: () => ({ width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }),
   resize: (to) => { const side = to.width || to.height; return { getSize: () => ({ width: side, height: side }), toPNG: () => png(side) }; } }) };
 const response = (body, type) => ({ ok: true, headers: { get: (name) => (name.toLowerCase() === 'content-type' ? type : null) }, arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length) });
 const missing = { ok: false, headers: { get: () => '' }, arrayBuffer: async () => new ArrayBuffer(0) };

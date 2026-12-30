@@ -1,7 +1,7 @@
 'use strict';
 // Round 4 (S2), sync: the renderer bridge. Favorites and Customize live in the interface's own storage (localStorage), which the main process cannot read. So the section adapters ASK the interface of an open window, and the
 // interface answers, over the two channels that already exist and nothing new:
-//   main -> interface   the window's browser event (`emitBrowser`, 'acira:browser-event'): {type:'sync-bridge', id, op:'read'|'apply', kind:'favorites'|'customize', profileId, value?}
+//   main -> interface   the window's browser event (`emitBrowser`, 'acira:browser-event'): {type:'sync-bridge', id, op:'read'|'apply', kind:'favorites'|'favorite-icons'|'customize', profileId, value?}
 //   interface -> main   the feedback request (`window.acira.feedback`, 'acira:feedback') on the sync.* path: {type:'sync.bridge-answer', profileId, id, ok, value?}
 // An ask carries a random 128-bit id; only an answer that names a pending id AND the profile it was asked for is taken, the first one wins (every renderer of the window hears the event, one answers), and an ask nobody
 // answers within `timeoutMs` ends as "waiting". With no window open there is nobody to ask: the adapter reports "waiting" (error code 'waiting': the engine shows it as a section that waits, not as a failure) and does
@@ -12,7 +12,7 @@ const crypto = require('node:crypto');
 const { plainBytes, MAX_ITEMS_BYTES } = require('./sections/renderer-items.cjs');
 
 const TIMEOUT_MS = 8000, MAX_PENDING = 16;
-const KINDS = ['favorites', 'customize'], OPS = ['read', 'apply'];
+const KINDS = ['favorites', 'favorite-icons', 'customize'], OPS = ['read', 'apply'];
 const ID = /^[a-f0-9]{32}$/;
 
 const waiting = (why) => Object.assign(new Error(`The interface is not ready (${why}).`), { code: 'waiting' });

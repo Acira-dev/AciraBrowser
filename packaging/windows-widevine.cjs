@@ -48,7 +48,7 @@ async function preflight({env=process.env,platform=process.platform,python=defau
 /** resources\app -> resources\app.asar (*.node unpacked, as packaging/electron-builder.json asarUnpack). Returns the integrity record the program carries. */
 async function sealAsar(folder){
  const asar=require('@electron/asar'),source=path.join(folder,'resources','app'),archive=path.join(folder,'resources','app.asar');
- await require('./asar-whole.cjs').packWholeAsar(source,archive,{unpack:'**/*.node'},{asar}); // the pack, and the archive whole on disk before its header is hashed and anything is signed (asar-whole.cjs)
+ await require('./asar-whole.cjs').packWholeAsar(source,archive,{unpack:'*.node'},{asar}); // the pack, and the archive whole on disk before its header is hashed and anything is signed (asar-whole.cjs)
  await fs.rm(source,{recursive:true});
  return {[ASAR]:{algorithm:'SHA256',hash:sha(asar.getRawHeader(archive).headerString)}};
 }

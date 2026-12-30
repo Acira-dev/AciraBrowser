@@ -92,8 +92,9 @@ test('AI Studio reads the engine\'s own values: its API key calls carry Google\'
     assert.notEqual(farbling.scriptFor(studio, other), '', 'another site\'s frame inside it is still protected');
     assert.notEqual(farbling.scriptFor(studio, studio, { allowNativeAuthentication: false }), '', 'Tor retains fingerprint protection');
     assert.notEqual(farbling.scriptFor('https://aistudio.google.com.evil.test/'), '');
-    // Its requests to other sites still lose the high-entropy hints, as on any page.
-    assert.ok(reduceClientHints({ url: 'https://www.gstatic.com/probe', referrer: studio, requestHeaders: { 'Sec-CH-UA-Arch': 'arm' } }, level).requestHeaders);
+    // 15.1: its calls to Google's other hosts (the key list among them) carry the same hints the page itself reads; any other page's still lose the high-entropy ones.
+    assert.equal(reduceClientHints({ url: 'https://alkalimakersuite-pa.clients6.google.com/$rpc/x', referrer: studio, requestHeaders: { 'Sec-CH-UA-Arch': 'arm' } }, level).requestHeaders, undefined);
+    assert.ok(reduceClientHints({ url: 'https://www.gstatic.com/probe', referrer: 'https://example.com/', requestHeaders: { 'Sec-CH-UA-Arch': 'arm' } }, level).requestHeaders);
   }
 });
 

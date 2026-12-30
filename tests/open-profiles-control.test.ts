@@ -172,15 +172,15 @@ test('a workspace icon\'s menu starts with New workspace…, then Rename…, Ico
   assert.doesNotMatch(menu(windowOf({ profiles: 2, spaces: 'profiles' }), 'workspace-default'), /New workspace…/, 'in one window profiles are the spaces: no workspace to make');
 });
 
-test('menu heights hold the new rows: the sidebar menu (120 measured), the workspace icon menu, the tab strip menu and the profile menu', () => {
+test('menu heights hold the new rows: the sidebar menu (124 measured), the workspace icon menu, the tab strip menu and the profile menu', () => {
   const height = (kind: string, state: BrowserSnapshot, target?: object) => { store.clear(); if (target) store.set('acira-workspace-target', JSON.stringify({ ...target, at: Date.now() })); return popupNaturalHeight(kind, state, {}); };
   // measured in the real app on 6 Nov, three profiles and three workspaces (the rig in the shared notes folder)
   const rig = windowOf({ profiles: 3, workspaceCount: 3 });
-  assert.equal(height('workspace-context', rig, { mode: 'sidebar' }), 120, 'New workspace…, a divider, Customize sidebar, a divider and the Tabs layout row (81 before Beta 14 added that row; 120 measured in the real app on 13 Nov)');
-  assert.equal(height('workspace-context', windowOf({ workspaceCount: MAX_WORKSPACES }), { mode: 'sidebar' }), 81, 'Customize sidebar and the Tabs layout row (42 for Customize sidebar alone before Beta 14)');
+  assert.equal(height('workspace-context', rig, { mode: 'sidebar' }), 124, 'New workspace…, a divider, Customize sidebar, a divider and the Tabs layout row (124 measured in the real app on 27 Dec, with the 8px of room)');
+  assert.equal(height('workspace-context', windowOf({ workspaceCount: MAX_WORKSPACES }), { mode: 'sidebar' }), 85, 'Customize sidebar and the Tabs layout row');
   assert.equal(height('workspace-context', rig, { mode: 'context', workspaceId: 'workspace-default' }) - height('workspace-context', windowOf({ workspaceCount: MAX_WORKSPACES }), { mode: 'context', workspaceId: 'workspace-default' }), 39, 'New workspace… and its divider on top, until the limit');
-  assert.equal(height('profile', rig), 543, 'Open profiles adds a divider and its 70px block (measured 543)');
-  assert.equal(height('profile', windowOf({ profiles: 1, workspaceCount: 3 })), 543 - 79, 'one profile: no Open profiles block; the faces stand in one line, so two more add nothing');
+  assert.equal(height('profile', rig), 547, 'Open profiles adds a divider and its 70px block (543 measured, and the 4px of room since)');
+  assert.equal(height('profile', windowOf({ profiles: 1, workspaceCount: 3 })), 547 - 79, 'one profile: no Open profiles block; the faces stand in one line, so two more add nothing');
   const strip = (state: BrowserSnapshot) => height('strip-context', state);
   assert.equal(strip(windowOf({ workspaceCount: 1 })) - strip(windowOf({ workspaceCount: MAX_WORKSPACES })), 39, 'New workspace… and its divider, until the limit');
 });

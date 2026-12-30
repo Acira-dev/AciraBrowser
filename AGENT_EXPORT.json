@@ -1,25 +1,25 @@
 {
   "format": 1,
   "status": "complete",
-  "files": 3280,
-  "bytes": 39042893,
+  "files": 3283,
+  "bytes": 39103541,
   "replaced": 25,
   "removedDecisionSources": 13,
   "removedPrivateTooling": 26,
   "removedTests": {
     "importsCutSource": 198,
-    "viaHelper": 138,
+    "viaHelper": 139,
     "corpus": 244,
     "carriesPrivateStrings": 8,
-    "needsWhatIsLeftOut": 76,
+    "needsWhatIsLeftOut": 77,
     "nativeCore": 4,
     "secretShaped": 23,
     "failsWithoutTheDecisions": 274
   },
   "leftOutFiles": {
-    "services": 453,
-    "docs": 1959,
-    "other": 19495
+    "services": 455,
+    "docs": 1960,
+    "other": 19707
   },
   "findings": {
     "catalogKeys": 0,
@@ -28,5 +28,5 @@
     "deviceFilesWithPrivateStrings": 0,
     "deviceFilesWithPrivateStringsInComments": 7
   },
-  "treeSha256": "da8e4d4c00ba2699b9437ed0720676e93a30d90464508933d392a1b0b12e50e6"
+  "treeSha256": "3cfebfed536b9c552580df2cececef9f79fae56ed8c913279d52bacd8136ce35"
 }
